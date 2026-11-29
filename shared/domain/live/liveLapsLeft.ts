@@ -26,7 +26,7 @@ const LEADER_LAST_LAP_MAX_RATIO = 1.1;
  * or faster than the game's estimate, which does not follow its pace (Barcelona race 2026-11-12: estimate about 88.6 s,
  * last laps 89.6 s, laps left one short all race; Le Mans race 2026-11-24: estimate about 241-244 s, last laps
  * 236.5-238.3 s, laps left one short to lap 4, then switching 5 <-> 6). A lap off the estimate by more than
- * `LEADER_LAST_LAP_MAX_RATIO` is not its pace, nor is its start lap (Sebring School races 2026-11-17: 69-70.7 s against
+ * `LEADER_LAST_LAP_MAX_RATIO` (of the estimate, or of the pole when faster) is not its pace, nor is its start lap (Sebring School races 2026-11-17: 69-70.7 s against
  * about 64 s, inside the ratio; it moved the flag a lap later and laps left read one too many until its second lap).
  * The median, not the last lap: one 133.3 s lap among 131.6-131.8 s moved the flag 7.5 s, past the clock's end by 0.6 s,
  * and laps left read 9 for the 10 run (Spa race 2026-11-26, second event). Before its second lap the faster of the
@@ -36,15 +36,16 @@ const LEADER_LAST_LAP_MAX_RATIO = 1.1;
  */
 export function leaderLapSeconds(leader: LiveVehicleReading, laps: readonly number[], poleSeconds: number | null): number {
   const estimate = leader.estimatedLapTime;
-  const paced = positive(estimate)
-    ? laps.slice(-3).filter(lap => positive(lap) && lap >= estimate / LEADER_LAST_LAP_MAX_RATIO && lap <= estimate * LEADER_LAST_LAP_MAX_RATIO)
+  // The laps are its pace within the ratio of this reference, not of the estimate alone: a Hypercar leader lapping in
+  // 121-125 s against the player's 141.75 s estimate had every lap set aside, the pole all race (Spa race 2026-11-28).
+  const reference = poleSeconds !== null && positive(poleSeconds) && (!positive(estimate) || poleSeconds < estimate) ? poleSeconds : estimate;
+  const paced = positive(reference)
+    ? laps.slice(-3).filter(lap => positive(lap) && lap >= reference / LEADER_LAST_LAP_MAX_RATIO && lap <= reference * LEADER_LAST_LAP_MAX_RATIO)
     : [];
-  if (paced.length > 0) {
-    const sorted = [...paced].sort((a, b) => a - b);
-    const middle = Math.floor(sorted.length / 2);
-    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-  }
-  return poleSeconds !== null && positive(poleSeconds) && (!positive(estimate) || poleSeconds < estimate) ? poleSeconds : estimate;
+  if (paced.length === 0) return reference;
+  const sorted = [...paced].sort((x, y) => x - y);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /** The class leader's estimated lap time when it races in the player's (known) class, else null. */

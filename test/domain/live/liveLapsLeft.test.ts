@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeLapsLeft } from '../../../shared/domain/live/liveLapsLeft.js';
+import { computeLapsLeft, leaderLapSeconds } from '../../../shared/domain/live/liveLapsLeft.js';
 import type { LiveOwnPace } from '../../../shared/domain/live/liveLapsLeft.js';
 import { vehicleReading } from '../../helpers/liveReadings.js';
 import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
@@ -207,5 +207,14 @@ describe('leader pace', () => {
     expect(computeLapsLeft(session, player, leader, null, own)).toEqual({ laps: 5, estimated: true });
     expect(computeLapsLeft(session, player, leader, null, own, { laps: [131.84, 131.59, 133.3], poleSeconds: 131.37 }))
       .toEqual({ laps: 6, estimated: true });
+  });
+
+  it("reads the leader's laps against the pole when the estimate is far slower (Spa race 2026-11-28, Hypercar leader)", () => {
+    // Online every car's estimate is the player's 141.75 s; the Hypercar leader lapped in 121-125 s, pole 120.36 s.
+    const leader = vehicleReading({ id: 1, vehicleClass: 'Hyper', totalLaps: 11, estimatedLapTime: 141.75 });
+    expect(leaderLapSeconds(leader, [121.38, 121.38, 121.58], 120.36)).toBe(121.38);
+    // An in-lap or a stop lap is still set aside, and without a pole the estimate stays the reference.
+    expect(leaderLapSeconds(leader, [121.38, 150.2], 120.36)).toBe(121.38);
+    expect(leaderLapSeconds(leader, [121.38], null)).toBe(141.75);
   });
 });
