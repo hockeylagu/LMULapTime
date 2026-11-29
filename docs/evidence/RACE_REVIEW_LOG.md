@@ -3,6 +3,91 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
+## 2026-11-28 — GT3, Spa GP, Hypercar and GT3 (BMW M4 LMGT3)
+
+**Session**: qualifying `08Q1` (141.775, overall pole 120.359), race `07R1` (40 min, dry, 62 cars, class grid 16 →
+class P5, overall 51 → 27, 17 laps). VE, no stop, Mediums. Model version 25.
+
+**Scorecard**:
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | OK: median +0.3 % fuel, −0.2 % VE (7 eligible), worst eligible −1.3 % (lap 11) |
+| 2 | Laps | OK: 17 planned (garage, green) and run; 17 from the green to the flag, no total change |
+| 3 | Start load | OK: 0.96 lap of VE at the flag against 0.31 + 0.5; 85 % set, 84 % asked |
+| 4 | Formation lap | OK: fuel 0.18 lap, VE unchanged |
+| 5 | Stops | n/a: no stop |
+| 6 | Tyre wear | Edge: worst 0.858 at the flag against 0.825 planned (+3.3 points, less wear) |
+| 7 | Incidents | Lap 1 Turn 1 pile-up (three cars stopped, impact 647); laps 6, 14, 15 invalid; no slip events after lap 0 |
+| 8 | Weather | n/a: dry |
+| 9 | Data | OK: capture, native DuckDB and replay (Endurance R1 2) linked; leader inputs recorded |
+| 10 | Learning | OK: processed; spa_gp BMW cohort gated (sessions) |
+| 11 | Result | Overall 51 → 43 on lap 1 (Turn 1), then steady gains to 27; class 16 → 5 |
+| 12 | Traffic | OK: laps 2, 7–9, 13, 17 flagged, mostly Hypercars lapping |
+| 13 | Driving | Clean median +2.84 s off the class winner (S2 +1.54, S3 +0.90); best 142.035 against qualifying 141.775, theoretical 141.88, consistency 99.8. Takeaway: S2 |
+| 14 | App output | OK |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change (v25) | Miss (mechanism): the total held, but on the pole alone: every car's estimate was the player's 141.75 s, so each of the Hypercar leader's 121–125 s laps fell outside ×1.1 of it and the median never applied (the pole 120.36 s is about 1.6 % fast) |
+| 17 | Radio | OK: about 30 short behind calls spread over the race; two repeats (watch list) |
+
+**Changed** (LIVE_MODEL_VERSION 26): the leader's laps are its pace within ×1.1 of the faster of its estimate and the
+pole (the value used before its second lap), not of the estimate alone (`leaderLapSeconds`). Here the median of its
+real laps (about 121.4–122 s) replaces the pole; the Spa LMP3 laps already passed.
+
+**Fuel margin** (driver: "a little bit conservative"): the flag leaves 0.3–0.5 lap above the reserve from the garage's
+per-lap use (about 1.3 % above the race's) and rounding up; raising the reserve would add to it. Reserve unchanged.
+
+**Watch list** (recheck at every review):
+- v26 at the next race: laps left steady from the green, and the leader's laps used from its second (the median, not
+  the pole, once it has laps); check a race where the pole is faster than the race pace (Barcelona 11-12: pole 88.11,
+  laps 89.6). v25 held at Spa 11-28 (17 throughout) on the pole alone.
+- v24: no tyre warning from an incident lap (held at Spa 11-26 race 1 after the lap 2 contact).
+- v23 save-to-finish not yet exercised: a short finish reads SAVE TO FINISH, no box calls; check the 10 % limit.
+- v24 repair stops: the leader's flag after a repair stop carries no stop of its own (check with `ldr`).
+- Laps left near a lap edge (Sebring 11-22, Le Mans 11-24, Sebring 11-25: 3 s, 4 laps one short): one slow leader lap
+  was the cause at Spa 11-26 (fixed in v25); own pace median with traffic laps is the other input.
+- Radio: traffic calls while crawling and regrouped train calls fixed (11-25, radio session); Spa 11-28 multiclass
+  held (about 30 short behind calls, spread out); repeats there: "Hyper Ferrari behind" twice in 1.6 s, the Turn 16
+  slow car twice; driver asked whether the traffic call volume suits. Same call queued many times a second (save calls), bursts, clears right after their warnings (11-22,
+  11-24); radio code is another session's work (told).
+- Garage laps (v21): held in seven more races (Barcelona 11-24, three on 11-25, two at Spa 11-26, Spa 11-28).
+- Garage use per lap about 1.3 % above the race's (Spa 11-26 ×2, Spa 11-28: qualifying and practice laps use more):
+  with rounding up to a whole litre or %, the flag leaves 0.3–0.5 lap above the reserve (Spa LMP3 ×3, Barcelona 11-24
+  and 11-27, Spa 11-28). The driver finds it a little conservative; reserve unchanged (Le Mans 11-24 ran 0.13 lap
+  below it). A steady bias for the learning once the cohorts have sessions; check before any reserve change.
+- Spa tyre wear: less than planned (11-26 race 2 +3.0, 11-28 +3.3 points at the flag).
+- Race tyre wear planned from a few qualifying laps and the used set (11-21: 0.77 planned, 0.935 at the flag on new
+  tyres); see "race vs qualifying tyre wear" below.
+- Own pace median takes the start lap and incident laps (11-17 race 2: 13–14 left on laps 3–4 for 15–16; Barcelona
+  11-24: 18 → 19 → 18 on lap 2).
+- Leader pace in multiclass laps left (11-12): check that the in-race count holds; garage flag without the leader's
+  slow start lap (+8.5 s at Barcelona) and the crossing margin to the flag are candidates if a garage plan is short again.
+- Wet garage with no wet lap in the event (11-10): still the dry estimate; layout wet history would cover it.
+- Fuel use rising as the track dries: the meter lags it (11-10: +2 % on the last stint, below the reserve; 11-11 held).
+- Late pit request toggles (11-10, 11-11, 11-12, 11-17 races 2 and 3, 11-21 and 11-22 after the flag; 11-24 from the
+  switching total; 11-25 Spa and Portimão, both Spa races 11-26, Spa 11-28 on the last two laps): asked the driver whether deliberate.
+- Start load against plan by choice (Le Mans 11-05: +5–6 L; Barcelona 11-12 +1–2 L; Sebring 11-17 −2 to −4 %; Bahrain
+  11-21 −2 L; Sebring 11-22 second event −2 %; Le Mans 11-24 +6 %, which saved the race; Sebring 11-25 +4 %, Portimão
+  11-25 +3 %).
+- History by class, not car (not applied): recheck when a car's first race at a layout follows another car's there.
+- Game crash clears the event meters ('offline' reset); with the history above it fell to the other car's history.
+- Game session-start placeholder estimate feeding the game-forecast learning (Daytona race 1 lap 3, +65 %).
+- Tyres picked in the MFD after service starts are not fitted (Daytona race 2 lap 20, game behaviour); a warning could help.
+- Grid forecast read against the session length before the start ("rain in 47 s" Daytona, "none @64" Le Mans 11-05,
+  Bahrain 11-21 and all three races 11-25).
+- Wets on forecast rain: forecast term needs several races. Grip 0 and 1 unconfirmed.
+- Deployment: driver changes several laps after the advice (Daytona); check the earlier advice at the next hybrid race.
+- Driving: Le Mans pace ~4 s off the class front (S2 on 11-10, S3 on 11-11, again 11-24); incident laps (11-05, 11-11 last-lap wall);
+  front lockups doubled on 11-11; Barcelona S2 +0.45 s; Sebring starts (11-17 race 3 and 11-22: 10 places on lap 1;
+  11-22 second event: 2 places on laps 1–4) and contact (11-17 race 2); Bahrain lap 6 spin; Sebring 11-25 lap 3 crash;
+  Spa S2 (+1.75 s 11-25, +0.9 s in both races 11-26, +1.54 s in the GT3 11-28) and lockups (11-25 lap 6, 11-26 race 1 lap 7, 9 s and 2 places).
+- An off or lockup lap labelled traffic when a car closes up behind afterwards (Spa 11-25 lap 6, Spa 11-26 race 1
+  lap 7): parser change with a `DB_PARSER_VERSION` bump if a third race shows it.
+- Carried: start load bias (Silverstone); laps left mid-race 30 vs 29 (Silverstone); race vs qualifying tyre wear;
+  "lowest 2 of 5" meter; race plan from the leader's pace; damage pace after impact.
+- Qualifying split into several recordings at its start (Barcelona 11-24: 4 in 17 s, one empty; Sebring 11-25 one
+  empty); the slip tool did not crash on 11-25 or 11-26.
+
 ## 2026-11-26 — LMP3, Spa GP, two races (Ginetta G61-LT-P325 Evo)
 
 **Sessions** (dry, 20 min, fuel, no stop, model version 24, first races with the leader in the audit):
