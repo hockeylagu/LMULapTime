@@ -106,6 +106,7 @@ describe('shaderParts', () => {
     const maps = { albedo: map('A', true) };
     const unit = (k: number) => (k * GAME_LIGHT_UNIT).toFixed(8);
     expect(shaderParts(surface('highLumSun', { maps })).emissive).toBe(`lum.rgb*${unit(500)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),64.0))*vSurfaceLampShare*lum.a`);
+    expect(shaderParts(surface('highLumLed', { maps })).emissive).toBe(`lum.rgb*${unit(5000)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),64.0))*vSurfaceLampShare*lum.a`);
     expect(shaderParts(surface('highLumTrackside', { maps })).emissive).toBe(`lum.rgb*${unit(100)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),8.0))*vSurfaceLampShare*lum.a`);
     expect(shaderParts(surface('lowLumEmissive', { maps })).declarations).toContain('varying float vSurfaceLampShare;');
     expect(shaderParts(surface('highLumSun', { maps })).declarations).toContain('varying float vSurfaceFacing;');

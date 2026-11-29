@@ -107,12 +107,12 @@ function waterParts(config: SurfaceConfig, { sample, uv, number, uniforms }: Sha
 }
 
 /**
- * The power of a bright luminous panel's facing term (a sun-bright panel narrowly, a trackside one broadly); null for other kinds.
+ * The power of a bright luminous panel's facing term (a sun-bright or LED panel narrowly, a trackside one broadly); null for other kinds.
  * Its cosine, N.V, is taken per vertex and blended across the panel (`vSurfaceFacing`), as the game's program does: taken per
  * pixel, a flat panel's middle faces the eye squarely and its glow peaks far higher than the game's.
  */
 export function luminousFacingPower(config: SurfaceConfig): string | null {
-  return config.kind === 'highLumSun' ? '64.0' : config.kind === 'highLumTrackside' ? '8.0' : null;
+  return config.kind === 'highLumSun' || config.kind === 'highLumLed' ? '64.0' : config.kind === 'highLumTrackside' ? '8.0' : null;
 }
 
 /**
@@ -122,7 +122,7 @@ export function luminousFacingPower(config: SurfaceConfig): string | null {
  */
 function luminousParts(config: SurfaceConfig, { sample }: ShaderContext): ExtendedParts {
   const kind = config.kind;
-  const mult = glslNumber((kind === 'highLumSun' ? 500 : kind === 'highLumTrackside' ? 100 : 20) * GAME_LIGHT_UNIT);
+  const mult = glslNumber((kind === 'highLumLed' ? 5000 : kind === 'highLumSun' ? 500 : kind === 'highLumTrackside' ? 100 : 20) * GAME_LIGHT_UNIT);
   const facing = luminousFacingPower(config);
   const view = facing ? `*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),${facing}))` : '';
   return {
@@ -158,7 +158,7 @@ function screenParts(config: SurfaceConfig, { sample, number }: ShaderContext): 
 function familyParts(config: SurfaceConfig, context: ShaderContext, tint: string): ExtendedParts {
   const { sample } = context;
   switch (config.kind) {
-    case 'lowLumEmissive': case 'highLumTrackside': case 'highLumSun':
+    case 'lowLumEmissive': case 'highLumTrackside': case 'highLumSun': case 'highLumLed':
       return luminousParts(config, context);
     case 'dashboard': case 'externalMonitor':
       return screenParts(config, context);

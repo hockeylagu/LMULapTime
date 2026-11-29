@@ -15,7 +15,7 @@ export const LAMP_MIN_PX = 1.5;
 export const LAMP_ATTRIBUTE = '_lmu_lamp';
 
 /** The glowing kinds, whose emission is the whole of what they draw. */
-export const isLampKind = (kind: SurfaceConfig['kind']): boolean => kind === 'lowLumEmissive' || kind === 'highLumTrackside' || kind === 'highLumSun';
+export const isLampKind = (kind: SurfaceConfig['kind']): boolean => kind === 'lowLumEmissive' || kind === 'highLumTrackside' || kind === 'highLumSun' || kind === 'highLumLed';
 
 /** Lamp points this close (metres) are one point: a bulb's faces split their vertices by normal. */
 const WELD_M = 0.001;

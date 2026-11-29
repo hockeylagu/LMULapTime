@@ -33,7 +33,7 @@ const SHAPES: Record<SurfaceKind, Shape> = {
   roadDecal: { adjust: { ...ADJUST, overlayStrength: 1 }, blending: { range: 1, darkening: 1 } },
   dashboard: { adjust: ADJUST, dashboard: { roughness: 1, emissiveStrength: 1, emissiveNight: 1 } },
   externalMonitor: { adjust: ADJUST, dashboard: { roughness: 1, emissiveStrength: 1, emissiveNight: 1 } },
-  lowLumEmissive: { adjust: ADJUST }, highLumTrackside: { adjust: ADJUST }, highLumSun: { adjust: ADJUST }, diffuse: { adjust: ADJUST }, water: { adjust: ADJUST },
+  lowLumEmissive: { adjust: ADJUST }, highLumTrackside: { adjust: ADJUST }, highLumSun: { adjust: ADJUST }, highLumLed: { adjust: ADJUST }, diffuse: { adjust: ADJUST }, water: { adjust: ADJUST },
   tyre: { adjust: { ...ADJUST, farLight: 1 }, wear: { albedoMultiply: 1, roughnessAdjust: 1 } },
 };
 const FLAGS: Partial<Record<SurfaceKind, Record<string, string>>> = { terrain: { layers: '3' }, road: { decalBlend: 'addSub', ambientOcclusion: 'local' } };
