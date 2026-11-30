@@ -34,7 +34,7 @@ const CAR_RADIUS_M = 4;
 /** Poses of a window a far car's road fit samples, and the largest fit taken (as the full models' wheels do). */
 const FIT_SAMPLES = 32, MAX_FIT_M = 0.75;
 /** How far from the camera a far car's headlights and brake lights glow (`farGlows`, the nearest `FAR_GLOW_MAX`). */
-const FAR_GLOW_M = 300;
+const FAR_GLOW_M = 1000;
 const BRAKE = RACE_POSE_CHANNELS.indexOf('brake'), LAMPS = RACE_POSE_CHANNELS.indexOf('lamps');
 
 /** A body's cars with their far models loaded. Their full models build per body (`buildNear`), the far models in or not. */
