@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeLapsLeft, leaderLapSeconds } from '../../../shared/domain/live/liveLapsLeft.js';
+import { computeLapsLeft, lappingFactor, leaderLapSeconds } from '../../../shared/domain/live/liveLapsLeft.js';
 import type { LiveOwnPace } from '../../../shared/domain/live/liveLapsLeft.js';
 import { vehicleReading } from '../../helpers/liveReadings.js';
 import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
@@ -45,8 +45,9 @@ describe('laps left', () => {
     const player = vehicleReading({ id: 7, vehicleClass: 'LMP3', lapStartEt: 1930.35, estimatedLapTime: 96 });
     const own: LiveOwnPace = { lapSeconds: 97.6, stopSeconds: 0, stopCostSeconds: 0, stopsMade: 0, lapFraction: 0 };
     expect(computeLapsLeft(session, player, leader, null, own)).toEqual({ laps: 2, estimated: true });
-    // A slow last lap (start, pit or incident) is not its pace: the estimate stands.
-    expect(computeLapsLeft(session, player, { ...leader, lastLapTime: 120 }, null, own)).toEqual({ laps: 1, estimated: true });
+    // A slow last lap (start, pit or incident) is not its pace: the estimate stands, slowed for lapping the LMP3s (89.9 s,
+    // the flag at 2030.2: the 2 run; the 120 s lap would read 1).
+    expect(computeLapsLeft(session, player, { ...leader, lastLapTime: 120 }, null, own)).toEqual({ laps: 2, estimated: true });
   });
   it('keeps the leader on its estimate after its start lap', () => {
     // Sebring School race 2026-11-17 (19 laps run) at 201.7 s, just after the player's lap 1: the leader's lap 2 from
@@ -209,6 +210,21 @@ describe('leader pace', () => {
     expect(computeLapsLeft(session, player, leader, null, own)).toEqual({ laps: 5, estimated: true });
     expect(computeLapsLeft(session, player, leader, null, own, { laps: [131.84, 131.59, 133.3], poleSeconds: 131.37 }))
       .toEqual({ laps: 6, estimated: true });
+  });
+
+  it('times a leader of a faster class slower than its laps, for lapping (Spa race 2026-11-30: 17 read to lap 5, 18 run)', () => {
+    // At 612.8 s the player starts lap 4 (3 done) at 142.74 s a lap; the Hypercar leader on its lap 4 from 528.6 s after
+    // a 121.66 s lap, the clock ending at 2558.6. Its pace alone puts the flag at 2596.8 s: 14 left. Its race ran 123.5 s.
+    const session = { kind: 'race' as const, endSeconds: 2558.6, elapsedSeconds: 612.8, gamePhase: 5 };
+    const leader = vehicleReading({ id: 1, vehicleClass: 'Hyper', totalLaps: 3, lapStartEt: 528.6, estimatedLapTime: 141.8, lastLapTime: 121.66 });
+    const player = vehicleReading({ id: 7, vehicleClass: 'GT3', totalLaps: 3, lapStartEt: 612.8, estimatedLapTime: 141.8 });
+    const gt3: LiveOwnPace = { lapSeconds: 142.74, stopSeconds: 0, stopCostSeconds: 0, stopsMade: 0, lapFraction: 0 };
+    const pace = { laps: [121.66], poleSeconds: 120.47 };
+    // x 1.015, 123.48 s: the flag at 2627.8 s, 15 left: the 18 run.
+    expect(computeLapsLeft(session, player, leader, null, gt3, pace)).toEqual({ laps: 15, estimated: true });
+    expect(lappingFactor(player, leader)).toBe(1.015);
+    // A leader of the player's class laps nobody: its pace alone.
+    expect(computeLapsLeft(session, player, { ...leader, vehicleClass: 'GT3' }, null, gt3, pace)).toEqual({ laps: 14, estimated: true });
   });
 
   it("reads the leader's laps against the pole when the estimate is far slower (Spa race 2026-11-28, Hypercar leader)", () => {

@@ -1,6 +1,6 @@
 import type { LiveLapsLeft, LiveSessionInfo } from '../../types/live.js';
 import type { LiveVehicleReading } from './liveLifecycle.js';
-import { knownCarClass } from '../vehicleMapping.js';
+import { classRank, knownCarClass } from '../vehicleMapping.js';
 
 const FINISHED = 1;
 const GREEN = 5;
@@ -46,6 +46,21 @@ export function leaderLapSeconds(leader: LiveVehicleReading, laps: readonly numb
   const sorted = [...paced].sort((x, y) => x - y);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/**
+ * Slower than its pace by this share: a leader of a faster class laps the player's class all race. Its race ran 1.5-2.5 %
+ * slower than the pole and 0.4-1.35 % slower than its laps 2-4 (Barcelona 2026-11-12, Sebring 11-25, Spa 11-28 and 11-30;
+ * leaders of the player's own class 0.3-1.5 % and about 0 %): at Spa 11-30 the garage planned 17 laps for 18 (16.99 of
+ * the player's laps to the flag: the asked load would not have finished) and the total read 17 to lap 5.
+ */
+const LAPPING_ALLOWANCE = 0.015;
+
+/** The factor on the leader's lap time for the flag: `1 + LAPPING_ALLOWANCE` when it races in a faster class than the player's, else 1. */
+export function lappingFactor(player: LiveVehicleReading | null | undefined, leader: LiveVehicleReading | null | undefined): number {
+  const own = classRank(knownCarClass(player?.vehicleClass));
+  const theirs = classRank(knownCarClass(leader?.vehicleClass));
+  return own !== null && theirs !== null && theirs > own ? 1 + LAPPING_ALLOWANCE : 1;
 }
 
 /** The class leader's estimated lap time when it races in the player's (known) class, else null. */
@@ -144,7 +159,7 @@ export function computeLapsLeft(
   const leaderStops = (leader.pitStops ?? 0) < own.stopsMade + (stop > 0 ? 1 : 0);
   const leaderStop = leaderStops && Number.isFinite(own.stopCostSeconds) ? Math.max(0, own.stopCostSeconds) : 0;
   const flag = projectRaceFlagSeconds(session.endSeconds, leader.lapStartEt, leaderLapSeconds(leader,
-    leaderPace?.laps ?? (leader.totalLaps >= 2 ? [leader.lastLapTime] : []), leaderPace?.poleSeconds ?? null), leaderStop);
+    leaderPace?.laps ?? (leader.totalLaps >= 2 ? [leader.lastLapTime] : []), leaderPace?.poleSeconds ?? null) * lappingFactor(player, leader), leaderStop);
   if (flag === null) return null;
   const pace = ownPace ?? classLeaderLapSeconds(player, classLeader) ?? player.estimatedLapTime;
   if (!(player.lapStartEt >= 0) || !positive(pace)) return null;

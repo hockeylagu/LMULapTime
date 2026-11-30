@@ -78,6 +78,17 @@ const poleGarageLaps = (withQualifying: boolean) => {
     leader: vehicleReading({ id: 3, bestLapTime: 0, estimatedLapTime: 241.2 }) }), { lapsLeft: null })?.garage?.laps;
 };
 
+/** Spa 2026-11-30: a GT3 at 141.8 s, the pole 120.47 s, 40 minutes; the leader of `leaderClass`. */
+const spaGt3 = (totalLaps: number) => vehicleReading({ totalLaps, estimatedLapTime: 141.8, vehicleClass: 'GT3' });
+const lappingGarageLaps = (leaderClass: string) => {
+  const tracker = new LiveStrategyTracker();
+  tracker.applyRest({ type: 'schedule', raceMinutes: 40, hasQualifying: true });
+  context(tracker, at(700, { sessionCode: 5, endEt: 900, player: spaGt3(3), classLeader: null,
+    leader: vehicleReading({ id: 3, vehicleClass: leaderClass, bestLapTime: 120.47, estimatedLapTime: 141.8 }) }), { lapsLeft: null });
+  return context(tracker, at(30, { sessionCode: 10, inRealtime: false, gamePhase: 0, player: spaGt3(0), classLeader: null,
+    leader: vehicleReading({ id: 3, vehicleClass: leaderClass, bestLapTime: 0, estimatedLapTime: 141.8 }) }), { lapsLeft: null })?.garage?.laps;
+};
+
 const wetCars = (totalLaps: number) => ({ player: vehicleReading({ totalLaps, estimatedLapTime: 218.7, vehicleClass: 'GT3' }),
   classLeader: vehicleReading({ id: 4, estimatedLapTime: 218.7, vehicleClass: 'GT3' }), leader: vehicleReading({ id: 3, estimatedLapTime: 217.3 }) });
 
@@ -344,6 +355,13 @@ describe('LiveStrategyTracker', () => {
     expect(poleGarageLaps(true)).toBe(7);
     // Without qualifying the estimate stays: 5 racing laps.
     expect(poleGarageLaps(false)).toBe(6);
+  });
+
+  it('plans a leader of a faster class slower than its pole, for lapping (Spa 2026-11-30: 17 planned, 18 run)', () => {
+    // The Hypercar at 120.47 s x 1.015: its 20th lap ends at 2445.6 s, 17.25 of the GT3's laps: 18 racing laps and the formation lap.
+    expect(lappingGarageLaps('Hyper')).toBe(19);
+    // At the pole itself the flag was at 2409.4 s, 16.99 laps: the 17 planned. A leader of the player's class keeps it.
+    expect(lappingGarageLaps('GT3')).toBe(18);
   });
 
   it('plans a wet race garage from the event wet laps, not the dry estimates (Le Mans 2026-11-11: 18 planned, 16 run)', () => {

@@ -15,7 +15,7 @@ import { tyreCrossover } from './liveTyreCrossover.js';
 import { isWetCompound, liveTrackWet, RAIN_WET_MIN } from '../lapConditions.js';
 import { median } from '../pitStops.js';
 import type { LiveUsageObservation } from '../../types/liveAudit.js';
-import { classLeaderLapSeconds, raceClockRunning } from './liveLapsLeft.js';
+import { classLeaderLapSeconds, lappingFactor, raceClockRunning } from './liveLapsLeft.js';
 import { plannedServiceSeconds, refuelBase, refuelSeconds } from './livePitTime.js';
 import { planRaceStrategies } from '../strategy/raceStrategy.js';
 import { estimateFromHistory } from '../strategy/strategyHistory.js';
@@ -606,7 +606,8 @@ export class LiveStrategyTracker {
     // (Le Mans 2026-11-24: estimate about 241 s, pole 238.3 s, race laps 236.5-238.3 s; 5 laps planned for the 6 run).
     const leaderEstimates = race ? [reading.leader?.estimatedLapTime, this.qualifyingBest].filter((value): value is number =>
       value != null && value > 0) : [];
-    const leaderEstimate = leaderEstimates.length > 0 ? Math.min(...leaderEstimates) : null;
+    // A leader of a faster class laps the player's class: slower than its pole by `lappingFactor` (Spa 2026-11-30).
+    const leaderEstimate = leaderEstimates.length > 0 ? Math.min(...leaderEstimates) * lappingFactor(reading.player, reading.leader) : null;
     const leaderLapSeconds = leaderEstimate !== null && wetPace && estimated !== null ? leaderEstimate * ownLaps / estimated : leaderEstimate;
     const plan = planGarage({
       kind,
