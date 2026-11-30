@@ -119,6 +119,8 @@ describe('automatic correction runtime', () => {
   });
 });
 
+const readAllEvents = async (): Promise<StoredLearningEvent[]> => events();
+
 describe('refreshLiveLearning', () => {
   it('builds eligible compact examples without reading a loaded session and skips an unchanged projection', async () => {
     const { db } = verifiedDatabase();
@@ -145,10 +147,9 @@ describe('refreshLiveLearning', () => {
 
   it('invalidates and rebuilds after canonical XML classification changes', async () => {
     const { db } = verifiedDatabase();
-    const read = async (): Promise<StoredLearningEvent[]> => events();
-    await refreshLiveLearning(db.getDb(), 'recordings', () => false, read);
+    await refreshLiveLearning(db.getDb(), 'recordings', () => false, readAllEvents);
     db.getDb().prepare(`UPDATE session_laps SET is_clean=0 WHERE session_id='session-verified' AND lap_number=2`).run();
-    expect(await refreshLiveLearning(db.getDb(), 'recordings', () => false, read)).toBe(1);
+    expect(await refreshLiveLearning(db.getDb(), 'recordings', () => false, readAllEvents)).toBe(1);
     expect(readCurrentLearningExamples(db.getDb()).every((example) => example.exclusions.includes('lap-not-clean-representative'))).toBe(true);
   });
 

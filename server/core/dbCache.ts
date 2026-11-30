@@ -37,6 +37,6 @@ export function compressJson(value: unknown): Buffer {
   });
 }
 
-export function decompressJson<T>(buf: Buffer): T {
-  return JSON.parse(zlib.brotliDecompressSync(buf).toString('utf8')) as T;
+export function decompressJson(buf: Buffer): unknown {
+  return JSON.parse(zlib.brotliDecompressSync(buf).toString('utf8'));
 }

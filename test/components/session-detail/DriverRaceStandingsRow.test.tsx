@@ -12,10 +12,13 @@ const driver = (trackLimits: LapTrackLimit[]): DriverData => ({
   bestS1: 22.5, bestS2: 37.8, bestS3: 45.4, theoreticalBest: 105.755, declaredLapsCount: 12, laps: [], trackLimits,
 });
 
+const lap = (lapNumber: number, position: number): LapData => ({ lapNumber, position, lapTime: 100, s1: 30, s2: 35, s3: 35,
+  topSpeed: 250, fCompound: 'Dry', rCompound: 'Dry', isPitStop: false, isValid: true });
+
+const limit = (action: string): LapTrackLimit => ({ description: action, action });
+
 describe('DriverRaceStandingsRow', () => {
   it('gives the peak and the laps led within the class in a multiclass race', () => {
-    const lap = (lapNumber: number, position: number): LapData => ({ lapNumber, position, lapTime: 100, s1: 30, s2: 35, s3: 35,
-      topSpeed: 250, fCompound: 'Dry', rCompound: 'Dry', isPitStop: false, isValid: true });
     // Overall P19 at best P15, yet first of the class on lap 2: the only class rival ran behind then.
     const player: DriverData = { ...driver([]), carClass: 'LMP3', position: 19, classPosition: 2, gridPosition: 37, classGridPosition: 3,
       highestPosition: 15, lapsLedCount: 0, laps: [lap(1, 20), lap(2, 15), lap(3, 19)] };
@@ -27,7 +30,6 @@ describe('DriverRaceStandingsRow', () => {
   });
 
   it('counts the track limit events and, apart, the warnings among them (Portimão 2026-10-29)', () => {
-    const limit = (action: string): LapTrackLimit => ({ description: action, action });
     render(<DriverRaceStandingsRow session={session} selectedDriver={driver([
       limit('Warning'), ...Array.from({ length: 9 }, () => limit('No Further Action')), limit('Warning'),
     ])} isMultiClass={false} />);

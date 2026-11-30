@@ -177,6 +177,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
         else pollTimer.current = setTimeout(() => { void refresh(forceRefresh); }, SERVER_RETRY_MS);
       }
     }
+    // oxlint-disable-next-line react/memo-dependencies -- startScanPolling is stable, but react-hooks/exhaustive-deps needs it listed
   }, [startScanPolling]);
 
   // The server can start a scan by itself (after a session); its events wake the polling that would otherwise be idle.
@@ -203,6 +204,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
     loadedKey.current = null;
     startScanPolling();
     return () => cancelPending();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- demoMode re-runs the load when a route enters or leaves demo mode
   }, [startScanPolling, demoMode]);
 
   return { status, loading, isRefreshing, replayScanStatus, gameRunning,

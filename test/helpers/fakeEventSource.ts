@@ -32,7 +32,7 @@ export class FakeEventSource {
   }
 
   public static byUrl(url: string): FakeEventSource {
-    const found = [...FakeEventSource.instances].reverse().find((source) => source.url === url);
+    const found = FakeEventSource.instances.findLast((source) => source.url === url);
     if (!found) throw new Error(`No EventSource opened for ${url}`);
     return found;
   }

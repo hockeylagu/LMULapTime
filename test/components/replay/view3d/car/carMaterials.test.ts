@@ -101,10 +101,10 @@ it('draws tyres, screens and windscreens with the surface program: a screen laye
   // A screen's backing layer is opaque (its alpha unused) and its readout layer blends over it, as the game draws them.
   const built = [of('tyre', { wear: { albedoMultiply: 0.6, roughnessAdjust: 0.3 } }), of('dashboard', screen, false), of('dashboard', screen, true),
     of('externalMonitor', screen, true), of('windscreen', { windscreen: {} }), of('windscreenInside')]
-    .map(recipe => createCarMaterial(recipe, appearance, () => new Texture(), testShading()));
+    .map(made => createCarMaterial(made, appearance, () => new Texture(), testShading()));
   // The surface program's family, on its own albedo map. The windscreen is on the standard model: three's physical model at index 1.5,
   // specular level 1 and white, as three drew it, is the same light.
-  expect(built.map(material => composedParts(material)?.find(part => part.name === 'surface')?.ownTextures)).toEqual(Array(6).fill(['surface_albedo']));
+  expect(built.map(material => composedParts(material)?.find(part => part.name === 'surface')?.ownTextures)).toEqual(Array.from({ length: 6 }, () => ['surface_albedo']));
   expect(built.map(material => [material.transparent, material.depthWrite, 'IOR' in material.defines])).toEqual([
     [false, true, false], [false, true, false], [true, false, false], [true, false, false], [true, false, false], [true, false, false],
   ]);

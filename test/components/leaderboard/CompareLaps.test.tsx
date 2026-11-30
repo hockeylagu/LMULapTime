@@ -4,6 +4,26 @@ import { CompareLaps, telemetryPair } from '../../../src/components/leaderboard/
 import type { ComparableLap } from '../../../shared/types/index.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
 
+const lap = (lapNumber: number, lapTime: number, sectors: [number, number, number]) => ({
+  id: `sess1_driver_0_lap_${lapNumber - 1}`,
+  sessionId: 'sess1',
+  driverOrdinal: 0,
+  lapOrdinal: lapNumber - 1,
+  sessionName: 'P1',
+  sessionType: 'Practice',
+  timeString: '2026/05/28 14:00',
+  driverName: 'Sim Driver',
+  carType: 'Ferrari 296 GT3',
+  carClass: 'GT3',
+  lapNumber,
+  lapTime,
+  s1: sectors[0],
+  s2: sectors[1],
+  s3: sectors[2],
+  topSpeed: 280.0,
+  isValid: true,
+});
+
 describe('CompareLaps component', () => {
   const mockSessions = [
     {
@@ -23,26 +43,6 @@ describe('CompareLaps component', () => {
       sessionName: 'Q1',
     },
   ].map(session => makeSessionCard(session));
-
-  const lap = (lapNumber: number, lapTime: number, sectors: [number, number, number]) => ({
-    id: `sess1_driver_0_lap_${lapNumber - 1}`,
-    sessionId: 'sess1',
-    driverOrdinal: 0,
-    lapOrdinal: lapNumber - 1,
-    sessionName: 'P1',
-    sessionType: 'Practice',
-    timeString: '2026/05/28 14:00',
-    driverName: 'Sim Driver',
-    carType: 'Ferrari 296 GT3',
-    carClass: 'GT3',
-    lapNumber,
-    lapTime,
-    s1: sectors[0],
-    s2: sectors[1],
-    s3: sectors[2],
-    topSpeed: 280.0,
-    isValid: true,
-  });
 
   const mockCompareData = {
     laps: [lap(1, 122.5, [30.5, 45.5, 46.5]), lap(2, 121.8, [30.2, 45.1, 46.5])],
@@ -283,19 +283,19 @@ describe('CompareLaps component', () => {
   });
 });
 
-describe('telemetryPair', () => {
-  const lap = (id: string, isPlayer = false) => ({ id, isPlayer } as ComparableLap);
+const pairLap = (id: string, isPlayer = false) => ({ id, isPlayer } as ComparableLap);
 
+describe('telemetryPair', () => {
   it("opens the player's lap against the other driver's, whichever is the baseline", () => {
-    const me = lap('me', true);
-    const rival = lap('rival');
+    const me = pairLap('me', true);
+    const rival = pairLap('rival');
     expect(telemetryPair([rival, me], me)).toEqual({ target: me, base: rival });
     expect(telemetryPair([me, rival], rival)).toEqual({ target: me, base: rival });
   });
 
   it('otherwise opens the lap against the baseline', () => {
-    const p1 = lap('P1');
-    const p2 = lap('P2');
+    const p1 = pairLap('P1');
+    const p2 = pairLap('P2');
     expect(telemetryPair([p1, p2], p2)).toEqual({ target: p1, base: p2 });
     expect(telemetryPair([p1, p2], null)).toEqual({ target: p2, base: p1 });
   });

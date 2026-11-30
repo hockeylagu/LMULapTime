@@ -18,8 +18,8 @@ const descriptor = {
   ],
 };
 // The brake frame has a start file (reduced levels): the far glow loads that instead.
-const textures = [{ sha256: 'brake', levels: 12, start: { sha256: 'brake-start', levels: 10 } }, { sha256: 'hon', start: null }];
-const body = (alias: string) => ({ vehicleId: alias, resource: { folder: 'proto', textures }, descriptor }) as unknown as LoadedBody;
+const textureFiles = [{ sha256: 'brake', levels: 12, start: { sha256: 'brake-start', levels: 10 } }, { sha256: 'hon', start: null }];
+const body = (alias: string) => ({ vehicleId: alias, resource: { folder: 'proto', textures: textureFiles }, descriptor }) as unknown as LoadedBody;
 
 /** A lamp's glow mesh as the far model carries it: in the body's frame at `z`, each of its six faces under the option part given (0: none). */
 function glowMesh(z: number, faceOptions: number[]): BufferGeometry {
@@ -34,25 +34,32 @@ const farLamps = (brakeFaces = [1, 1, 1, 1, 1, 1]): FarLamps => ({
   lamps: [{ lamp: 0, geometry: glowMesh(-2, brakeFaces) }, { lamp: 1, geometry: glowMesh(2, [0, 0, 0, 0, 0, 0]) }, { lamp: 2, geometry: glowMesh(-2, [0, 0, 0, 0, 0, 0]) }],
 });
 
+/** A car's frame x m along. */
+const at = (x: number) => new Matrix4().makeTranslation(x, 0, 0);
+
 async function loadedGlows(far = farLamps()) {
   const parent = new Group(), changed = vi.fn();
   const textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn() };
   const glows = createFarGlows(parent, textures, async () => {}, changed);
-  const at = (x: number) => new Matrix4().makeTranslation(x, 0, 0);
   glows.lamps(body('A'), far);
   glows.draw([{ body: body('A'), frame: at(0), braking: false, headlights: false }]);
   await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
   const meshes = () => parent.getObjectsByProperty('isInstancedMesh', true) as InstancedMesh[];
   const byName = (name: string) => meshes().filter(mesh => mesh.name === `far-glow-${name}`);
-  return { glows, at, meshes, byName, textures };
+  return { glows, meshes, byName, textures };
 }
+
+// The far model's mesh is in the body's frame already: each instance sits on its car's frame.
+const placed = (mesh: InstancedMesh, index: number) => { const m = new Matrix4(); mesh.getMatrixAt(index, m); return new Vector3().setFromMatrixPosition(m); };
+
+const centreZ = (mesh: InstancedMesh) => { mesh.geometry.computeBoundingBox(); return mesh.geometry.boundingBox!.getCenter(new Vector3()).z; };
 
 describe('createFarGlows', () => {
   it('draws a far car brake light while it brakes and its headlights while they are on, on its body frame', async () => {
-    const { glows, at, meshes, byName, textures } = await loadedGlows();
+    const { glows, meshes, byName, textures } = await loadedGlows();
     // Every state frame of the brake and headlight lamps, the off frames included (the game draws them dark); no lamp without states.
     expect(meshes().map(mesh => mesh.name).sort()).toEqual(['far-glow-blglo', 'far-glow-blglo', 'far-glow-hlglo', 'far-glow-hlglo']);
-    expect(textures.load.mock.calls.map(call => String(call[0])).sort((a, b) => a.localeCompare(b))).toEqual(['textures/brake-start.ktx2.zst', 'textures/hoff.ktx2.zst', 'textures/hon.ktx2.zst', 'textures/off.ktx2.zst']);
+    expect(textures.load.mock.calls.map(call => call[0]).sort((a, b) => a.localeCompare(b))).toEqual(['textures/brake-start.ktx2.zst', 'textures/hoff.ktx2.zst', 'textures/hon.ktx2.zst', 'textures/off.ktx2.zst']);
     // Asked for while its glows were loading: nothing draws yet.
     expect(meshes().map(mesh => [mesh.visible, mesh.count])).toEqual([[false, 0], [false, 0], [false, 0], [false, 0]]);
     const [brakeOff, brake] = byName('blglo'), [headOff, head] = byName('hlglo');
@@ -62,10 +69,7 @@ describe('createFarGlows', () => {
 
     glows.draw([{ body: body('A'), frame: at(10), braking: true, headlights: false }, { body: body('A'), frame: at(20), braking: true, headlights: true }]);
     expect([brakeOff.visible, brake.visible, brake.count, headOff.count, head.visible, head.count]).toEqual([false, true, 2, 1, true, 1]);
-    // The far model's mesh is in the body's frame already: each instance sits on its car's frame.
-    const placed = (mesh: InstancedMesh, index: number) => { const m = new Matrix4(); mesh.getMatrixAt(index, m); return new Vector3().setFromMatrixPosition(m); };
     expect([placed(brake, 0).toArray(), placed(brake, 1).toArray(), placed(head, 0).toArray()]).toEqual([[10, 0, 0], [20, 0, 0], [20, 0, 0]]);
-    const centreZ = (mesh: InstancedMesh) => { mesh.geometry.computeBoundingBox(); return mesh.geometry.boundingBox!.getCenter(new Vector3()).z; };
     expect([Math.round(centreZ(brake) * 1e3), Math.round(centreZ(head) * 1e3)]).toEqual([-2000, 2000]);
     // In the game's order among blended parts, as on the full model: just before the glass of the lamp's own order.
     expect([brake.renderOrder, head.renderOrder]).toEqual([-0.5, 1.5]);
@@ -74,7 +78,7 @@ describe('createFarGlows', () => {
   });
 
   it("leaves out a lamp under an option part the car's livery does not show", async () => {
-    const { glows, at, byName } = await loadedGlows();
+    const { glows, byName } = await loadedGlows();
     glows.draw([{ body: body('B'), frame: at(0), braking: true, headlights: true }]);
     expect(byName('blglo').map(mesh => mesh.count)).toEqual([0, 0]);
     expect(byName('hlglo').map(mesh => mesh.count)).toEqual([0, 1]);
@@ -82,7 +86,7 @@ describe('createFarGlows', () => {
 
   it('draws the parts of one lamp under different option parts apart, each for the liveries that show it', async () => {
     // The brake glow's first face belongs to no option part, the other five to the option.
-    const { glows, at, byName } = await loadedGlows(farLamps([0, 1, 1, 1, 1, 1]));
+    const { glows, byName } = await loadedGlows(farLamps([0, 1, 1, 1, 1, 1]));
     // The off frame's two parts, then the brake frame's.
     expect(byName('blglo').map(mesh => mesh.geometry.index!.count)).toEqual([6, 30, 6, 30]);
     const parts = byName('blglo').slice(2);
@@ -95,7 +99,7 @@ describe('createFarGlows', () => {
   });
 
   it('builds a body once and frees its glows on dispose', async () => {
-    const { glows, at, meshes, textures } = await loadedGlows();
+    const { glows, meshes, textures } = await loadedGlows();
     glows.draw([{ body: body('A'), frame: at(0), braking: true, headlights: false }]);
     expect(textures.load).toHaveBeenCalledTimes(4);
     const [mesh] = meshes(), dispose = vi.spyOn(mesh.geometry, 'dispose'), material = vi.spyOn(mesh.material as Material, 'dispose');

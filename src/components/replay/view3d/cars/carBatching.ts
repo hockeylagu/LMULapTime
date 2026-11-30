@@ -14,7 +14,7 @@ export const GUARANTEED_TEXTURE_UNITS = 16;
  * (`userData.surfaceTextureUnits`, carMaterials.ts) leave no room for the batch's vertex textures keeps its own draws: a cabin part
  * with nine maps and the cabin volume needed 17 units batched, and three bound the 17th to no unit.
  */
-export function batchable(mesh: Mesh<BufferGeometry, Material | Material[]>): mesh is Mesh<BufferGeometry, Material> {
+export function batchable(mesh: Mesh): mesh is Mesh<BufferGeometry, Material> {
   const material = mesh.material;
   if (Array.isArray(material)) return false;
   const units: unknown = material.userData.surfaceTextureUnits;
@@ -117,7 +117,7 @@ export async function batchCars(tables: readonly CarParts[]): Promise<CarBatchSe
     const mesh = part.mesh;
     const livery = liveryLayerOf(mesh) !== undefined;
     if (!batchable(mesh)) {
-      if (livery) throw Error(`Car livery material ${String((mesh.material as Material).name)} cannot be batched`);
+      if (livery) throw Error(`Car livery material ${(mesh.material as Material).name} cannot be batched`);
       unbatched.add(mesh.geometry); continue;
     }
     // A livery material's parts share one batch, which carries their layers: they need one vertex layout.

@@ -127,15 +127,15 @@ export const LiveDashboardCard: React.FC = () => {
               <Select id="live-voice-volume" value={settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume}
                 onChange={voiceVolume => void save({ voiceVolume })}
                 options={VOICE_VOLUME_CHOICES.map(value => ({ value, label: `${value} %` }))}
-                disabled={settings === null || isSaving || settings.voice === false} size="compact" mono className="w-28" />
-              <button type="button" disabled={settings === null || settings.voice === false}
+                disabled={settings === null || isSaving || !settings.voice} size="compact" mono className="w-28" />
+              <button type="button" disabled={settings === null || !settings.voice}
                 onClick={() => playSample(clips, settings?.voiceOutput ?? null, settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume)}
                 className={`rounded border border-lmu-rule px-3 py-1 text-sm text-lmu-text-soft hover:bg-lmu-card disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`}>
                 Play sample
               </button>
             </div>
             <RadioOutputSetting value={settings?.voiceOutput ?? null} volume={settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume}
-              disabled={settings === null || isSaving || settings.voice === false} onChange={voiceOutput => void save({ voiceOutput })} />
+              disabled={settings === null || isSaving || !settings.voice} onChange={voiceOutput => void save({ voiceOutput })} />
             <p className="text-xs leading-relaxed text-lmu-muted">
               Radio calls on the live dashboard: urgent ones at once, the others on a straight. They play from George&apos;s prepared clips
               on the radio output; a call with no clip yet is said in the browser&apos;s English voice, which always plays on the Windows

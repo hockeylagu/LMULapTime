@@ -28,6 +28,18 @@ const LAPS = [
 ];
 const BEST = { lapSeconds: 121.406, lapSectors: [37.2, 45.0, 39.2] as [number, number, number], bestSectors: [37.15, 44.98, 39.154] as [number, number, number], bestPossibleSeconds: 121.284 };
 
+const wet = (raining: number, avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'steady', sequence: number) => liveSnapshot({
+  sequence, weather: { trackTempC: 30, trackTempTrend: 'steady', raining, avgPathWetness, wetnessTrend },
+});
+
+const race = () => liveSnapshot({
+  lapsLeft: { laps: 12, estimated: true },
+  recentLaps: [liveLap(12, 121.832, [37.204, 45.116, 39.512])],
+  sessionBest: BEST,
+});
+
+const quali = () => liveSnapshot({ session: liveSession({ kind: 'qualifying' }), recentLaps: [LAPS[2]], sessionBest: BEST });
+
 describe('live driving views', () => {
   beforeEach(() => {
     FakeEventSource.install();
@@ -100,9 +112,6 @@ describe('live driving views', () => {
 
     it('turns the weather slot to the track wetness and its trend once rain falls or the line is wet, ahead of a forecast', () => {
       render(<LivePage />);
-      const wet = (raining: number, avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'steady', sequence: number) => liveSnapshot({
-        sequence, weather: { trackTempC: 30, trackTempTrend: 'steady', raining, avgPathWetness, wetnessTrend },
-      });
       send(wet(0.3, 0.35, 'rising', 1));
       expect(screen.getByTestId('live-wetness')).toHaveTextContent('TRACK WET 35% ↑');
       expect(screen.getByTestId('live-wetness')).toHaveAttribute('aria-label', 'Track wetness, getting wetter');
@@ -116,11 +125,6 @@ describe('live driving views', () => {
   });
 
   describe('race', () => {
-    const race = () => liveSnapshot({
-      lapsLeft: { laps: 12, estimated: true },
-      recentLaps: [liveLap(12, 121.832, [37.204, 45.116, 39.512])],
-      sessionBest: BEST,
-    });
 
     it('shows the lap in progress with its delta, the last lap and its sectors against the best ones, the BEST row and the place in the bar', () => {
       render(<LivePage />);
@@ -186,7 +190,6 @@ describe('live driving views', () => {
   });
 
   describe('qualifying', () => {
-    const quali = () => liveSnapshot({ session: liveSession({ kind: 'qualifying' }), recentLaps: [LAPS[2]], sessionBest: BEST });
 
     it('takes the practice layout with laps left in place of the session best, and no place', () => {
       render(<LivePage />);

@@ -22,6 +22,8 @@ export interface TelemetrySteerForceChannelProps {
 export const formatSteerForce = (pct: number | undefined): string =>
   pct === undefined ? '—' : `${pct > 0 ? '+' : ''}${pct.toFixed(0)}%${Math.abs(pct) < 1 ? '' : pct > 0 ? ' L' : ' R'}`;
 
+const estimated = (point?: { driverForceEstimated?: true }) => (point?.driverForceEstimated ? '≈ ' : '');
+
 export const TelemetrySteerForceChannel: React.FC<TelemetrySteerForceChannelProps> = React.memo(({
   steerForcePath,
   baselineSteerForcePath,
@@ -51,7 +53,6 @@ export const TelemetrySteerForceChannel: React.FC<TelemetrySteerForceChannelProp
 
   const force = currentPoint?.driverForcePct;
   const baseForce = currentComparison?.baseline.driverForcePct;
-  const estimated = (point?: { driverForceEstimated?: true }) => (point?.driverForceEstimated ? '≈ ' : '');
   const moment = currentPoint?.passiveCounterSteer ? { label: 'COUNTER-STEER', className: 'text-lmu-loss-soft' }
     : currentPoint?.steerHoldStill ? { label: 'LIGHT HANDS', className: 'text-lmu-warn-soft' } : null;
 

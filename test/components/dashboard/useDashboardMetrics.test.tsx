@@ -34,6 +34,11 @@ function makeSession(overrides: Parameters<typeof makeDetailedSession>[0] = {}):
   });
 }
 
+const rated = (id: string, percentage: number, carClass = 'Hyper', venue = 'Monza', course = 'GP') => makeSession({
+  id, trackVenue: venue, trackCourse: course, trackLengthMeters: venue.includes('Curva') ? 3970 : 5793,
+  playerDriver: { ...makeSession().playerDriver!, carClass, bestLapPacePercentage: percentage, bestLapPaceCategory: 'Midpack' },
+});
+
 describe('useDashboardMetrics', () => {
   it('computes both lap counts and distance in km per track and per car', () => {
     const sessions = [makeSession()];
@@ -137,10 +142,6 @@ describe('useDashboardMetrics', () => {
   });
 
   it('equally weights qualified layout/class bests, merging layout aliases and excluding wet or unrated sessions', () => {
-    const rated = (id: string, percentage: number, carClass = 'Hyper', venue = 'Monza', course = 'GP') => makeSession({
-      id, trackVenue: venue, trackCourse: course, trackLengthMeters: venue.includes('Curva') ? 3970 : 5793,
-      playerDriver: { ...makeSession().playerDriver!, carClass, bestLapPacePercentage: percentage, bestLapPaceCategory: 'Midpack' },
-    });
     const wet = rated('wet', 80);
     wet.playerDriver!.bestLapWet = true;
     const unrated = rated('unrated', 70);

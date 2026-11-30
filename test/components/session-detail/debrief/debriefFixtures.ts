@@ -111,7 +111,7 @@ export const radioCalls: SessionRadioCall[] = [
 export function mockWatchServer(analysisStatus = 200, body: unknown = analysis) {
   clearLayoutCornersCache();
   const fetchMock = vi.fn((input: string, _init?: RequestInit) => {
-    const url = String(input);
+    const url = input;
     if (url.startsWith('/api/session/R1/corner-analysis')) return analysisStatus === 200 ? json(body) : json({ error: 'Session summaries are rebuilding' }, analysisStatus);
     if (url.startsWith('/api/corners?')) return json(layout);
     if (url.startsWith('/api/session/R1/strategy')) return json({ strategy: null, plan: null });

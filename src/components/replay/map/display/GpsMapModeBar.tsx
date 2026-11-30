@@ -93,7 +93,7 @@ export const GpsMapModeBar: React.FC<GpsMapModeBarProps> = ({
       {onChangeColorBy && onToggleRacingLines && (
         <Select<LineChoice> aria-label="Racing line" title="Show the racing line plain or coloured, or hide it" size="compact"
           icon={<Route className="w-3.5 h-3.5" />} caption="Line:" value={!showRacingLines ? 'off' : traceShown ? `trace:${traceChannel}` : colorBy}
-          onChange={chooseLine} renderValue={option => (option && String(option.value).startsWith('trace:') ? <>3D: {option.label}</> : option?.label)}
+          onChange={chooseLine} renderValue={option => (option && option.value.startsWith('trace:') ? <>3D: {option.label}</> : option?.label)}
           options={[{group: 'Line', options: [{value: 'off', label: 'Off'}, {value: 'default', label: 'Plain'},
             ...modes.map(mode => ({value: mode, label: MODE_LABELS[mode]}))]},
           ...(onShowTrace ? [{group: '3D trace', options: TRACE_CHOICES.map(({channel, label}) => ({value: `trace:${channel}` as const, label,

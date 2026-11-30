@@ -41,28 +41,39 @@ function loadCachedLapFixture(name: string): ReplayTrajectoryData {
   } as ReplayTrajectoryData;
 }
 
-describe('compareLapSegments over the lap\'s speed dips', () => {
-  // Speed trace with genuine turning points at both ends (100->200->minSpeed->200->100),
-  // so the boundary "max" points actually register - not a flat plateau the algorithm
-  // can't turn around on. Corner window: entry@30m, min@70m, exit@110m; lap ends at 140m.
-  function buildLap(minSpeedKmh: number, extraTimeThroughCorner: number): ReplayTrajectoryPoint[] {
-    const speeds = [100, 150, 200, 200, 180, 150, minSpeedKmh, minSpeedKmh, 150, 180, 200, 200, 180, 150, 100];
-    let t = 0;
-    return speeds.map((speedKmh, i) => {
-      const distM = i * 10;
-      // Corner spans (30, 110]; add the extra delay across just that stretch.
-      t += distM > 30 && distM <= 110 ? extraTimeThroughCorner : 0.3;
-      return { x: distM, y: 0, z: 0, speedKmh, throttle: 0, brake: 0, steerYaw: 0, timeSec: t };
-    });
-  }
+// Speed trace with genuine turning points at both ends (100->200->minSpeed->200->100),
+// so the boundary "max" points actually register - not a flat plateau the algorithm
+// can't turn around on. Corner window: entry@30m, min@70m, exit@110m; lap ends at 140m.
+function buildLap(minSpeedKmh: number, extraTimeThroughCorner: number): ReplayTrajectoryPoint[] {
+  const speeds = [100, 150, 200, 200, 180, 150, minSpeedKmh, minSpeedKmh, 150, 180, 200, 200, 180, 150, 100];
+  let t = 0;
+  return speeds.map((speedKmh, i) => {
+    const distM = i * 10;
+    // Corner spans (30, 110]; add the extra delay across just that stretch.
+    t += distM > 30 && distM <= 110 ? extraTimeThroughCorner : 0.3;
+    return { x: distM, y: 0, z: 0, speedKmh, throttle: 0, brake: 0, steerYaw: 0, timeSec: t };
+  });
+}
 
-  function withBrakeThrottle(points: ReplayTrajectoryPoint[], brakeOnDistM: number, throttleOnDistM: number): ReplayTrajectoryPoint[] {
-    return points.map(p => ({
-      ...p,
-      brake: p.x >= brakeOnDistM && p.x < 70 ? 60 : 0,
-      throttle: p.x >= throttleOnDistM ? 100 : 0,
-    }));
-  }
+function withBrakeThrottle(points: ReplayTrajectoryPoint[], brakeOnDistM: number, throttleOnDistM: number): ReplayTrajectoryPoint[] {
+  return points.map(p => ({
+    ...p,
+    brake: p.x >= brakeOnDistM && p.x < 70 ? 60 : 0,
+    throttle: p.x >= throttleOnDistM ? 100 : 0,
+  }));
+}
+
+
+// Simulates two recordings of literally the same physical lap, but each one's own
+// odometer (distM) starts at a different offset from the true physical start/finish line -
+// e.g. one replay's lap-split landed a few meters late. Without re-zeroing both to the
+// same canonical reference (stationM), matching "distance from point[0]" would compare
+// the wrong physical spots and produce bogus brake-point deltas.
+function shiftRecording(points: ReplayTrajectoryPoint[], shiftM: number): ReplayTrajectoryPoint[] {
+  return points.map(p => ({ ...p, distM: p.x + shiftM, stationM: p.x }));
+}
+
+describe('compareLapSegments over the lap\'s speed dips', () => {
 
   it('builds a contiguous straight -> corner -> straight breakdown of the whole lap', () => {
     const baseline = buildLap(100, 0.3);
@@ -169,14 +180,6 @@ describe('compareLapSegments over the lap\'s speed dips', () => {
   });
 
   it('keeps brake/throttle deltas correct even when the two recordings are independently mis-trimmed around the line', () => {
-    // Simulates two recordings of literally the same physical lap, but each one's own
-    // odometer (distM) starts at a different offset from the true physical start/finish line -
-    // e.g. one replay's lap-split landed a few meters late. Without re-zeroing both to the
-    // same canonical reference (stationM), matching "distance from point[0]" would compare
-    // the wrong physical spots and produce bogus brake-point deltas.
-    function shiftRecording(points: ReplayTrajectoryPoint[], shiftM: number): ReplayTrajectoryPoint[] {
-      return points.map(p => ({ ...p, distM: p.x + shiftM, stationM: p.x }));
-    }
 
     const baseline = shiftRecording(withBrakeThrottle(buildLap(100, 0.3), 40, 80), 0);
     // This recording's own odometer starts 5m late relative to the true line, but is

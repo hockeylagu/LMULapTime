@@ -11,6 +11,27 @@ import { describe, it, expect } from 'vitest';
 import { enrichTrajectoryWithTrackGeometry, getTrackDefinition } from '../../../server/tracks/serverTrackSync.js';
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
 
+// Samples along Monza's own centreline around the line, 0.1 s apart; the timing loop
+// sliced the lap three samples after the line (a late remote timing event).
+const lapAroundTheLine = () => {
+  const centerline = getTrackDefinition('monza_gp')?.centerline ?? [];
+  const at = (i: number): ReplayTrajectoryPoint => {
+    const [x, z] = centerline[(i + centerline.length) % centerline.length];
+    return { x, y: 0, z, timeSec: 100 + i * 0.1, speedKmh: 250 };
+  };
+  const leadIn = [-4, -3, -2, -1, 0, 1, 2].map(at);
+  const lap = [3, 4, 5, 6, 7, 8, 9, 10].map(at);
+  const trajectory: ReplayTrajectoryData = {
+    replayName: 'Monza_Test.Vcr',
+    pointsCount: lap.length,
+    points: lap,
+    leadInPoints: leadIn,
+    leadOutPoints: [11, 12].map(at),
+    bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 },
+  };
+  return trajectory;
+};
+
 describe('serverTrackSync', () => {
   it('loads a synthetic provider definition and caches it in memory', () => {
     const def = getTrackDefinition('monza_gp');
@@ -182,26 +203,6 @@ describe('serverTrackSync', () => {
   });
 
   describe('cutting the lap at the start/finish line', () => {
-    // Samples along Monza's own centreline around the line, 0.1 s apart; the timing loop
-    // sliced the lap three samples after the line (a late remote timing event).
-    const lapAroundTheLine = () => {
-      const centerline = getTrackDefinition('monza_gp')?.centerline ?? [];
-      const at = (i: number): ReplayTrajectoryPoint => {
-        const [x, z] = centerline[(i + centerline.length) % centerline.length];
-        return { x, y: 0, z, timeSec: 100 + i * 0.1, speedKmh: 250 };
-      };
-      const leadIn = [-4, -3, -2, -1, 0, 1, 2].map(at);
-      const lap = [3, 4, 5, 6, 7, 8, 9, 10].map(at);
-      const trajectory: ReplayTrajectoryData = {
-        replayName: 'Monza_Test.Vcr',
-        pointsCount: lap.length,
-        points: lap,
-        leadInPoints: leadIn,
-        leadOutPoints: [11, 12].map(at),
-        bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 },
-      };
-      return trajectory;
-    };
 
     it('ends a full lap exactly at the track length it reports', () => {
       const centerline = getTrackDefinition('monza_gp')?.centerline ?? [];

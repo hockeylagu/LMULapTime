@@ -4,6 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { SessionTableRow } from '../../../src/components/session-list/SessionTableRow.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
 
+const modifierClick = (el: HTMLElement, init: { ctrlKey?: boolean; metaKey?: boolean }) => {
+  // The test DOM cannot open a new tab; swallow the browser default after React has seen the click.
+  el.addEventListener('click', (e) => e.preventDefault(), { once: true });
+  fireEvent.click(el, init);
+};
+
 describe('SessionTableRow', () => {
   const baseSession = makeSessionCard({
     id: 'session-race-1',
@@ -192,11 +198,6 @@ describe('SessionTableRow', () => {
 
     it('leaves ctrl-clicks to the browser: no in-app handler, no row handler', () => {
       const { onSelectSession, onOpenReplay } = setup();
-      const modifierClick = (el: HTMLElement, init: { ctrlKey?: boolean; metaKey?: boolean }) => {
-        // The test DOM cannot open a new tab; swallow the browser default after React has seen the click.
-        el.addEventListener('click', (e) => e.preventDefault(), { once: true });
-        fireEvent.click(el, init);
-      };
       modifierClick(screen.getByText('Autodromo Nazionale Monza'), { ctrlKey: true });
       modifierClick(screen.getByRole('link', { name: /Analyze/ }), { metaKey: true });
       modifierClick(screen.getByRole('link', { name: /Open replay telemetry/ }), { ctrlKey: true });

@@ -5,6 +5,16 @@ import fs from 'fs';
 import os from 'os';
 import { DuckDbReader, normalizeDuckDbGForces } from '../../../server/telemetry/duckdbReader.js';
 
+const removeQuietly = (dir: string) => {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // Still locked: left for a later run.
+  }
+};
+
+const round = (value: number | null) => (value === null ? null : Math.round(value * 1000) / 1000);
+
 describe('DuckDbReader', () => {
   it('normalizes exported G-force labels to ISO 8855 lateral and longitudinal axes', () => {
     // LMU's "G Force Long" holds lateral G (+ left turn); "G Force Lat" holds longitudinal G (+ braking).
@@ -18,13 +28,6 @@ describe('DuckDbReader', () => {
   // Isolate native database fixtures in a fresh temporary folder for each run.
   const TEMP_PREFIX = 'lmu-duckdb-reader-';
   const testDbDir = fs.mkdtempSync(path.join(os.tmpdir(), TEMP_PREFIX));
-  const removeQuietly = (dir: string) => {
-    try {
-      fs.rmSync(dir, { recursive: true, force: true });
-    } catch {
-      // Still locked: left for a later run.
-    }
-  };
   const testDbPath = path.join(testDbDir, 'Bahrain_Test_P_2026-09-13T20_33_32Z.duckdb');
 
   beforeAll(async () => {
@@ -159,7 +162,6 @@ describe('DuckDbReader', () => {
     await reader.open();
     try {
       const states = await reader.getLapEndStates();
-      const round = (value: number | null) => (value === null ? null : Math.round(value * 1000) / 1000);
       // The lap counter turns 1 at 10 s and 2 at 110 s: fuel and VE at 20 Hz, the wear in percent as 0..1 tread.
       expect(states.map(state => ({ lap: state.lap, fuel: round(state.fuel), ve: round(state.ve), tread: state.tread?.map(round) }))).toEqual([
         { lap: 1, fuel: 75.3, ve: 94.6, tread: [0.985, 0.982, 0.975, 0.973] },

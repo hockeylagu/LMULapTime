@@ -119,7 +119,7 @@ describe('refreshReplayCornerPasses', () => {
 
 describe('sequenceSegments', () => {
   it('runs each sequence to the next start, the last one across the line', () => {
-    const map = { sequences: gt3Map('x').sequences.slice().reverse() };
+    const map = { sequences: gt3Map('x').sequences.toReversed() };
     expect(sequenceSegments(map, 1000)).toEqual([{ id: 1, startM: 20, endM: 380 }, { id: 3, startM: 380, endM: 1020 }]);
     expect(sequenceSegments({ sequences: [map.sequences[0]] }, 1000)).toEqual([{ id: 3, startM: 380, endM: 1380 }]);
   });

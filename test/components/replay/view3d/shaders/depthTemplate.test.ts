@@ -6,6 +6,9 @@ import { depthCutOutPart, depthTemplate } from '../../../../../src/components/re
 
 const includes = (source: string) => [...source.matchAll(/#include <(\w+)>/g)].map(match => match[1]);
 
+const named = (name: string, key: string) => ({name, slots: {}, uniforms: () => ({[`${name}_map`]: {value: null}, [`${name}_uv`]: {value: new Vector4()}}),
+  cutOut: (own: Record<string, IUniform>) => cutOutOf(own[key], own[`${name}_uv`])});
+
 describe('depth template', () => {
   it("packs depth as three's depth material does, from three's chunks unchanged", () => {
     const {vertexShader, fragmentShader} = composeShader(depthTemplate, []);
@@ -48,8 +51,6 @@ describe('depth template', () => {
     expect(() => composedVariant(new MeshBasicMaterial(), [])).toThrow('is not composed');
   });
   it('lets one part only give the cut-out of a material, and only from uniforms it gives', () => {
-    const named = (name: string, key: string) => ({name, slots: {}, uniforms: () => ({[`${name}_map`]: {value: null}, [`${name}_uv`]: {value: new Vector4()}}),
-      cutOut: (own: Record<string, IUniform>) => cutOutOf(own[key], own[`${name}_uv`])});
     const material = composedMaterial(depthTemplate, [named('a', 'a_map')]);
     expect(composedCutOut(material)?.map).toBe(material.uniforms.a_map);
     expect(() => composedMaterial(depthTemplate, [named('a', 'a_map'), named('b', 'b_map')])).toThrow('already cuts out');

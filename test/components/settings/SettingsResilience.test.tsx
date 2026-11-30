@@ -9,12 +9,13 @@ import type { BenchmarkDiffSummary, ReferenceBenchmarkDiff } from '../../../shar
 
 const json = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
+const diff = (extra: Partial<ReferenceBenchmarkDiff>): ReferenceBenchmarkDiff => ({
+  id: 1, timestamp: 'garbage', totalEntries: 1,
+  totalAffectedSessions: 1, totalCategoryShifts: 1, added: [], removed: [], ...extra,
+  updated: [{ key: 'k', trackName: 'Spa', carClass: 'Hyper', patch: '1.4', type: 'updated', oldAlienSec: 120, newAlienSec: 119 }],
+} as unknown as ReferenceBenchmarkDiff);
+
 describe('Plurals and dates in the benchmark card', () => {
-  const diff = (extra: Partial<ReferenceBenchmarkDiff>): ReferenceBenchmarkDiff => ({
-    id: 1, timestamp: 'garbage', totalEntries: 1,
-    totalAffectedSessions: 1, totalCategoryShifts: 1, added: [], removed: [], ...extra,
-    updated: [{ key: 'k', trackName: 'Spa', carClass: 'Hyper', patch: '1.4', type: 'updated', oldAlienSec: 120, newAlienSec: 119 }],
-  } as unknown as ReferenceBenchmarkDiff);
 
   it('says "1 lap changed pace category" and "1 of your session", then the plural forms', () => {
     const { unmount } = render(<ReferenceChangesList updateDiff={diff({})} />);
@@ -34,19 +35,22 @@ describe('Plurals and dates in the benchmark card', () => {
   });
 });
 
+const rows = (count: number) => Array.from({ length: count }, (_, i) => ({
+  filename: `Track ${String(i).padStart(4, '0')} R1 1.Vcr`, fileSizeBytes: 2 * 1024 ** 4, compressedSizeBytes: 1024 ** 3,
+  replayDateMs: Date.UTC(2026, 0, 1) + i * 1000, driversCount: 20, durationSec: 600, trajectoriesCached: 20, replayVersion: 'v7', isOnDisk: i % 2 === 0,
+}));
+
+const bodyRows = () => screen.getAllByRole('row').length - 1;
+
+function mockReplays(list: unknown[]) {
+  global.fetch = vi.fn().mockImplementation(() => json(list));
+}
+
+
 describe('Cached replays at scale', { timeout: 20000 }, () => {
   const pageSize = 5;
   const Harness: React.FC = () => <ReplayCacheCard replay={useReplayCache(null)} replayScanStatus={null} rowsPerPage={pageSize} />;
-  const rows = (count: number) => Array.from({ length: count }, (_, i) => ({
-    filename: `Track ${String(i).padStart(4, '0')} R1 1.Vcr`, fileSizeBytes: 2 * 1024 ** 4, compressedSizeBytes: 1024 ** 3,
-    replayDateMs: Date.UTC(2026, 0, 1) + i * 1000, driversCount: 20, durationSec: 600, trajectoriesCached: 20, replayVersion: 'v7', isOnDisk: i % 2 === 0,
-  }));
-  const bodyRows = () => screen.getAllByRole('row').length - 1;
   afterEach(() => vi.restoreAllMocks());
-
-  function mockReplays(list: unknown[]) {
-    global.fetch = vi.fn().mockImplementation(() => json(list));
-  }
 
   it('draws one page of 2,000 rows and grows by one page, with separators on the totals', async () => {
     mockReplays(rows(2000));
@@ -92,9 +96,10 @@ describe('Cached replays at scale', { timeout: 20000 }, () => {
   });
 });
 
+const replayRow = (name: string) => ({ filename: name, fileSizeBytes: 1, compressedSizeBytes: 1, replayDateMs: Date.UTC(2026, 0, 1), driversCount: 1, durationSec: 60, trajectoriesCached: 1, replayVersion: 'v7', isOnDisk: true });
+
 describe('Replay cache requests', () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
-  const replayRow = (name: string) => ({ filename: name, fileSizeBytes: 1, compressedSizeBytes: 1, replayDateMs: Date.UTC(2026, 0, 1), driversCount: 1, durationSec: 60, trajectoriesCached: 1, replayVersion: 'v7', isOnDisk: true });
 
   it('drops a slow earlier answer when a newer request has already been answered', async () => {
     const answers: Array<(value: unknown) => void> = [];

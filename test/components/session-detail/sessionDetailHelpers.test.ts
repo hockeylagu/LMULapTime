@@ -3,6 +3,8 @@ import { findWeekendSessions, CandidateRelatedSession, WeekendSessionLink } from
 import { sessionLapComparePath } from '../../../src/components/session-detail/sessionDetailHelpers.js';
 import { DetailedSession, DriverData } from '../../../shared/types/index.js';
 
+const links = (found: WeekendSessionLink[]) => found.map((l) => `${l.type}:${l.target.id}`);
+
 describe('sessionDetailHelpers', () => {
   describe('findWeekendSessions', () => {
     const MIN = 60_000;
@@ -10,7 +12,6 @@ describe('sessionDetailHelpers', () => {
     const monza = { trackVenue: 'Autodromo Nazionale Monza', trackCourse: 'Grand Prix' };
     const session = (fields: Partial<CandidateRelatedSession>): DetailedSession =>
       ({ ...monza, laps: [], drivers: [], ...fields }) as unknown as DetailedSession;
-    const links = (found: WeekendSessionLink[]) => found.map((l) => `${l.type}:${l.target.id}`);
 
     it('returns nothing without a current session, candidates or a weekend session type', () => {
       const race = session({ id: 'r', sessionType: 'Race', timestamp: T0 });

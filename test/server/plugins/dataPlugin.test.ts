@@ -16,9 +16,13 @@ afterEach(()=>{for(const dir of directories.splice(0))fs.rmSync(dir,{recursive:t
 /** The record fields alone: the contract's parser without the bodies list. */
 const parseVehicleCatalog=(value:unknown)=>parseCatalog(value,{bodies:'optional'}).vehicles;
 const catalog={vehicles:[{id:'synthetic',model:'Test Car',carClass:'Hyper',vehicleIds:['TEST_CAR'],dimensions:{lengthM:5,widthM:2},outlineXZ:[[-1,-2.5],[1,-2.5],[1,2.5],[-1,2.5]],replayOriginOffsetXZ:[0,0]}]};
+const parse=(value:unknown)=>parseVehicleCatalog({...catalog,vehicles:[{...catalog.vehicles[0],handling:value}]});
+
+/** A model variant of the synthetic car with its own deployment list. */
+const variantOf=(ids:string[],list?:number[])=>({id:ids[0].toLowerCase(),vehicleIds:ids,extra:{deploymentKw:list}});
+
 it('accepts bounded physics defaults while rejecting incomplete or inconsistent steering data',()=>{
   const handling={wheelbaseM:3.1,steeringRatio:12,defaultSteeringWheelRangeDeg:480,defaultSteeringLockDeg:20};
-  const parse=(value:unknown)=>parseVehicleCatalog({...catalog,vehicles:[{...catalog.vehicles[0],handling:value}]});
   expect(parse(handling)[0].handling).toEqual(handling);
   expect(parse({wheelbaseM:3.1})[0].handling).toEqual({wheelbaseM:3.1});
   for(const value of [{},null,{wheelbaseM:NaN},{wheelbaseM:6},{wheelbaseM:'3'},
@@ -26,10 +30,10 @@ it('accepts bounded physics defaults while rejecting incomplete or inconsistent 
     {...handling,defaultSteeringWheelRangeDeg:Infinity}])expect(()=>parse(value)).toThrow();
 });
 it('accepts an ascending kW deployment list and rejects malformed ones',()=>{
-  const parse=(value:unknown)=>parseVehicleCatalog({...catalog,vehicles:[{...catalog.vehicles[0],deploymentKw:value}]});
-  expect(parse([0,40,60,120])[0].deploymentKw).toEqual([0,40,60,120]);
+  const parseDeployment=(value:unknown)=>parseVehicleCatalog({...catalog,vehicles:[{...catalog.vehicles[0],deploymentKw:value}]});
+  expect(parseDeployment([0,40,60,120])[0].deploymentKw).toEqual([0,40,60,120]);
   expect(parseVehicleCatalog(catalog)[0].deploymentKw).toBeUndefined();
-  for(const value of [[],[60],[0,20,20],[0,40,20],[0,NaN],[-5,0],[0,600],['20',40],{}])expect(()=>parse(value)).toThrow();
+  for(const value of [[],[60],[0,20,20],[0,40,20],[0,NaN],[-5,0],[0,600],['20',40],{}])expect(()=>parseDeployment(value)).toThrow();
 });
 function fixture() {
   const built=syntheticPackage();directories.push(built.dir);
@@ -74,12 +78,12 @@ describe('local data plugin snapshot',()=>{
   });
   it('uses exact aliases, unambiguous model fallback and defensive snapshots',()=>{const {dir,write}=fixture();const p=new DataPlugin(dir);expect(p.vehicle({vehicleId:'test_car.veh'})?.model).toBe('Test Car');expect(p.vehicle({carType:'Test Car'})?.id).toBe('synthetic');expect(p.vehicle({carType:'Unknown'})).toBeNull();p.vehicles()[0].model='Changed';expect(p.vehicles()[0].model).toBe('Test Car');write('vehicles/index.json',{});expect(p.vehicle({vehicleId:'TEST_CAR'})?.id).toBe('synthetic');expect(new DataPlugin(dir).status.state).toBe('invalid');});
   it('shares a deployment list across model variants only when they agree',()=>{
-    const built=fixture();const kw=(ids:string[],list?:number[])=>({id:ids[0].toLowerCase(),vehicleIds:ids,extra:{deploymentKw:list}});
+    const built=fixture();
     const load=(variant:{id:string;vehicleIds:string[];extra:{deploymentKw?:number[]}})=>{built.setVehicles([{id:'synthetic',vehicleIds:['TEST_CAR'],extra:{deploymentKw:[0,20,40]}},variant]);built.commit();return new DataPlugin(built.dir);};
-    expect(load(kw(['TEST_VARIANT'],[0,20,40])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toEqual([0,20,40]);
-    expect(load(kw(['TEST_VARIANT'],[0,20,40])).deploymentKw({carType:'Test Car',carClass:'GT3'})).toBeNull();
-    expect(load(kw(['TEST_VARIANT'],[0,10,20])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toBeNull();
-    expect(load(kw(['TEST_VARIANT'])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toBeNull();
+    expect(load(variantOf(['TEST_VARIANT'],[0,20,40])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toEqual([0,20,40]);
+    expect(load(variantOf(['TEST_VARIANT'],[0,20,40])).deploymentKw({carType:'Test Car',carClass:'GT3'})).toBeNull();
+    expect(load(variantOf(['TEST_VARIANT'],[0,10,20])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toBeNull();
+    expect(load(variantOf(['TEST_VARIANT'])).deploymentKw({carType:'Test Car',carClass:'Hyper'})).toBeNull();
   });
   it('does not choose arbitrary model variants',()=>{const built=fixture();built.setVehicles([{id:'synthetic',vehicleIds:['TEST_CAR']},{id:'variant',vehicleIds:['TEST_VARIANT']}]);built.commit();const p=new DataPlugin(built.dir);expect(p.vehicle({carType:'Test Car'})).toBeNull();expect(p.vehicle({vehicleId:'TEST_VARIANT'})?.id).toBe('variant');});
   it('rejects junction escapes',()=>{const a=fixture(),b=fixture();fs.rmSync(path.join(a.dir,'vehicles'),{recursive:true});fs.symlinkSync(path.join(b.dir,'vehicles'),path.join(a.dir,'vehicles'),'junction');expect(new DataPlugin(a.dir).status.state).toBe('invalid');});

@@ -140,6 +140,11 @@ describe('racePlanView', () => {
   });
 });
 
+// Two completed rows (held blank until driven), then one while damage takes the top.
+const completed = () => screen.queryAllByTestId(/^live-history-(latest|row|blank)$/).length;
+
+const rows = () => screen.getAllByTestId('live-garage-check');
+
 describe('race page with a plan', () => {
   beforeEach(() => {
     FakeEventSource.install();
@@ -176,8 +181,6 @@ describe('race page with a plan', () => {
     expect(screen.getByTestId('live-race-plan')).toBe(plan);
     expect(plan).toHaveAttribute('data-mode', 'pit');
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD38%SET 50%');
-    // Two completed rows (held blank until driven), then one while damage takes the top.
-    const completed = () => screen.queryAllByTestId(/^live-history-(latest|row|blank)$/).length;
     expect(completed()).toBe(2);
     expect(screen.queryByTestId('live-damage-row')).not.toBeInTheDocument();
 
@@ -216,7 +219,6 @@ describe('race page with a plan', () => {
     const inGarage = (kind: 'qualifying' | 'race' | 'practice', patch: Partial<LiveGaragePlan>, sequence: number) => liveSnapshot({
       sequence, lifecycle: 'garage', session: liveSession({ kind, inRealtime: false }), strategy: { ...base, resource: null, pit: null, garage: { ...garage, ...patch } },
     });
-    const rows = () => screen.getAllByTestId('live-garage-check');
 
     send(inGarage('qualifying', {}, 1));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QUALIFYING');

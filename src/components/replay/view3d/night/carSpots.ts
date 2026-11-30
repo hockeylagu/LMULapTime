@@ -89,8 +89,11 @@ function placeOwner({box, frame}: SpotCar, spot: number): void {
   setVec4(OWNERS_AT, 2 * spot + 1, levelLength.x, levelLength.z, half(levelLength), half(WORLD_UP));
 }
 
+const cosHalf = (degrees: number) => Math.cos(degrees * Math.PI / 360);
+const tail = (beam: Beam) => beam.spot.states ? 1 : 0;
+
 export function createCarSpots(): CarSpots {
-  const pool: Beam[] = [], cosHalf = (degrees: number) => Math.cos(degrees * Math.PI / 360);
+  const pool: Beam[] = [];
   const frustum = new Frustum(), viewProjection = new Matrix4(), owner = new Vector3();
   const across = new Vector3(), up = new Vector3(), points = Array.from({length: 5}, () => new Vector3()), UP = new Vector3(0, 1, 0);
   /**
@@ -128,7 +131,6 @@ export function createCarSpots(): CarSpots {
         }
       }
       // Headlights before the tail spots, each by key; a stable sort keeps the cars' order on ties and a car's two headlights in order.
-      const tail = (beam: Beam) => beam.spot.states ? 1 : 0;
       const nearest = pool.slice(0, count).sort((a, b) => tail(a) - tail(b) || a.key - b.key).slice(0, CAR_SPOTS);
       nearest.forEach(({position, direction, spot, colour, car}, i) => {
         setVec4(SPOTS_AT, 4 * i, position.x, position.y, position.z, spot.rangeM);

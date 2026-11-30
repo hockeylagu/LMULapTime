@@ -39,8 +39,9 @@ describe('racePosePoint', () => {
   });
 });
 
+const poses = (window: RacePoseWindow | null) => ({ windowAt: () => window }) as unknown as RacePoseCache;
+
 describe('RaceCarHud', () => {
-  const poses = (window: RacePoseWindow | null) => ({ windowAt: () => window }) as unknown as RacePoseCache;
 
   it('shows the followed car\'s readings named by its number', () => {
     const clock = createRaceClock(0, 300, 100);

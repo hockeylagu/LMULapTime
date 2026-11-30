@@ -130,7 +130,7 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
       onChange: (pinned) => {
         setPinError(null);
         void (pinned ? pinHabitFocus : unpinHabitFocus)({ layoutKey, carClass, turnId })
-          .then(retry, (error: unknown) => setPinError({ cornerId: row.corner.id, message: apiErrorMessage(error, 'The focus could not be changed') }));
+          .then(retry, (pinFailure: unknown) => setPinError({ cornerId: row.corner.id, message: apiErrorMessage(pinFailure, 'The focus could not be changed') }));
       },
     };
   };

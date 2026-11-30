@@ -146,9 +146,11 @@ it("leaves the car's world matrices alone: a kept car's part table owns them", (
   for (const [object, elements] of worlds) expect(object.matrixWorld.elements).toEqual(elements);
 });
 
+const flatRoad = () => 0;
+
 it('queries road contact once per sample and interpolates wheel travel without per-frame lookups', () => {
   const car = makeCar('#38bdf8', false, rigModel());
-  let height: (point: {z: number}) => number | null = () => 0;
+  let height: (point: {z: number}) => number | null = flatRoad;
   const surface = vi.fn((point: {z: number}) => height(point));
   const animation = createWheelAnimation(car, lap, surface);
   height = point => -0.02 * point.z;

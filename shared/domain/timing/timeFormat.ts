@@ -1,6 +1,6 @@
 export function formatTime(seconds: number | string | null | undefined): string {
   if (seconds === null || seconds === undefined || seconds === '') return '--:--.---';
-  const num = typeof seconds === 'number' ? seconds : parseFloat(String(seconds));
+  const num = typeof seconds === 'number' ? seconds : parseFloat(seconds);
   if (isNaN(num) || num <= 0) return '--:--.---';
   if (!Number.isFinite(num)) return '--:--.---';
   const ms = Math.round(num * 1000);
@@ -11,7 +11,7 @@ export function formatTime(seconds: number | string | null | undefined): string 
 
 export function formatElapsedSeconds(seconds: number | string | null | undefined): string {
   if (seconds === null || seconds === undefined || seconds === '') return '--:--';
-  const num = typeof seconds === 'number' ? seconds : parseFloat(String(seconds));
+  const num = typeof seconds === 'number' ? seconds : parseFloat(seconds);
   if (isNaN(num) || num < 0) return '--:--';
   if (!Number.isFinite(num)) return '--:--';
   const tenths = Math.round(num * 10);
@@ -29,7 +29,7 @@ export function formatElapsedSeconds(seconds: number | string | null | undefined
 export function parseTimeStringToSeconds(timeStr: string | number): number | null {
   if (typeof timeStr === 'number') return isNaN(timeStr) || timeStr <= 0 ? null : timeStr;
   if (!timeStr) return null;
-  const str = String(timeStr).trim();
+  const str = timeStr.trim();
   if (str === '--.----' || str === '--.---' || str === '--:--.---' || str === '') return null;
   
   if (str.includes(':')) {

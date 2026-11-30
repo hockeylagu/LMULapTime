@@ -74,10 +74,10 @@ export class ReplayTelemetryService {
     // A file that fails to open is reported once, not once per pass.
     const failed = new Set<string>();
     const readers = new Map<string, DuckDbReader>();
+    const gap = (lap: { lapTimeSec: number }) => (lapTimeSec ? Math.abs(lap.lapTimeSec - lapTimeSec) : 0);
     try {
       const exact = await this.firstLap(files, failed, readers, async reader => {
         const laps = await reader.getLapList();
-        const gap = (lap: { lapTimeSec: number }) => (lapTimeSec ? Math.abs(lap.lapTimeSec - lapTimeSec) : 0);
         // The closer lap time wins when both numbers qualify (two laps within 0.5 s of each other).
         const numbered = laps
           .filter(lap => (lap.lapNumber === lapNumber || lap.lapNumber === lapNumber - 1) && gap(lap) <= 0.5)

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 // Loaded with the file: the store imports DuckDB lazily, so the first fixture write would otherwise carry the
 // process's one-time DuckDB load (~200 ms) inside whichever test runs first.
+// oxlint-disable-next-line import/no-unassigned-import -- loaded for its side effect: the one-time DuckDB load happens at file load, outside the tests
 import '@duckdb/node-api';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readLearningEventsInWorker } from '../../../../server/live/learning/reader.js';

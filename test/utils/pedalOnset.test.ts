@@ -16,10 +16,11 @@ const throttleOn = (dtSec: number, durationSec: number, throttleAt: (t: number) 
   return findThresholdCrossingDistM(points, dists, 0, toDist, p => p.throttle, THROTTLE_ON_THRESHOLD_PCT, 0, THROTTLE_ON_MIN_HOLD_SEC);
 };
 
+// Partial throttle, one sample spiking to 97% at 0.4 s (a sample at every spacing tested), full throttle from 1.5 s (30 m).
+const spikeThenPickUp = (dtSec: number) => (t: number) =>
+  Math.abs(t - 0.4) < dtSec / 2 ? 97 : t >= 1.5 ? 100 : 40;
+
 describe('findThresholdCrossingDistM with a minimum hold (throttle pick-up)', () => {
-  // Partial throttle, one sample spiking to 97% at 0.4 s (a sample at every spacing tested), full throttle from 1.5 s (30 m).
-  const spikeThenPickUp = (dtSec: number) => (t: number) =>
-    Math.abs(t - 0.4) < dtSec / 2 ? 97 : t >= 1.5 ? 100 : 40;
 
   it.each([0.04, 0.08, 0.1])('ignores a single-sample spike and finds the pick-up at %s s spacing', dtSec => {
     const d = throttleOn(dtSec, 3, spikeThenPickUp(dtSec));

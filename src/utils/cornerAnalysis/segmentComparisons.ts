@@ -287,8 +287,8 @@ export function compareLapSegments(
       ? primaryTurnInDistM - primaryBrakingDistM
       : null;
 
-    const phaseDelta = (startDistM: number, endDistM: number): number =>
-      Number((deltaAt(endDistM) - deltaAt(startDistM)).toFixed(3));
+    const phaseDelta = (fromDistM: number, toDistM: number): number =>
+      Number((deltaAt(toDistM) - deltaAt(fromDistM)).toFixed(3));
     const rotationStartDistM = primaryTurnInDistM ?? entry.distM;
     const phaseTiming: CornerPhaseTiming = {
       entry: primaryTurnInDistM !== null

@@ -45,9 +45,10 @@ export function uvShiftUniform(animation: SurfaceUvAnimation): IUniform<Vector2>
   return { get value() { return uvShift(animation, clockSec, out); } };
 }
 
+const pair = (p: unknown) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+
 /** Whether a package UV animation is well formed. */
 export function isUvAnimation(value: unknown): value is SurfaceUvAnimation {
   const given = value as Partial<SurfaceUvAnimation> | null;
-  const pair = (p: unknown) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
   return !!given && (given.mode === 'scroll' || given.mode === 'step') && pair(given.rate) && pair(given.step);
 }

@@ -70,7 +70,7 @@ export const RaceCarMarkers: React.FC<Props> = ({ viewBox, positions, cars, foll
                   className={followed ? 'fill-lmu-bg' : 'fill-lmu-text'} fillOpacity={0.7} />
               </g>
             ) : (
-              <circle r={(followed ? 6 : 4.5) * markerScale} className={`${followed ? `fill-lmu-text ${tone.stroke}` : `${tone.fill} stroke-lmu-bg`}`}
+              <circle r={(followed ? 6 : 4.5) * markerScale} className={followed ? `fill-lmu-text ${tone.stroke}` : `${tone.fill} stroke-lmu-bg`}
                 strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
             )}
           </g>

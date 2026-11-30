@@ -77,7 +77,7 @@ export class ClipVoice {
     source.connect(gain).connect(context.destination);
     this.source = source;
     await new Promise<void>(resolve => {
-      source.onended = () => resolve();
+      source.addEventListener('ended', () => resolve());
       source.start();
     });
     if (this.source === source) this.source = null;

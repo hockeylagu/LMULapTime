@@ -12,11 +12,11 @@ import { useRequest } from '../../api/useRequest.js';
 type SessionDetailResponse = DetailedSession & {
   historyContext?: {
     ready?: boolean;
-    relatedSessions: WeekendSessionLink<CandidateRelatedSession>[];
+    relatedSessions: WeekendSessionLink[];
     personalBests: Array<{ driverOrdinal: number; bestLapTime: number | null }>;
   };
 };
-const NO_RELATED: WeekendSessionLink<CandidateRelatedSession>[] = [];
+const NO_RELATED: WeekendSessionLink[] = [];
 
 export interface UseSessionDetailDataParams {
   sessionId: string;
@@ -71,6 +71,7 @@ export function useSessionDetailData({
       .then((refData) => { if (isCurrent) setRefCache(refData); })
       .catch(() => null);
     return () => { isCurrent = false; };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the targets load again with each session and data revision
   }, [sessionId, hasInitialProgression, hasInitialSessions, revision]);
   const [chartMetric, setChartMetric] = useState<'lapTime' | 'sectors' | 'topSpeed' | 'tireWear' | 'fuelEnergy' | 'positions'>('lapTime');
   const [hiddenSeries, setHiddenSeries] = useState<Record<string, boolean>>({});

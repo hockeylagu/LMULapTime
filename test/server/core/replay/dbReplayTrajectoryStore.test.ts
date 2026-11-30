@@ -24,6 +24,8 @@ const lap = (lapNumber: number): ReplayTrajectoryData => ({
   ],
 });
 
+const summary = (lapNumber: number, lapTimeSec: number) => ({ lapNumber, lapTimeSec, s1Sec: 30, s2Sec: 30, s3Sec: lapTimeSec - 60 });
+
 describe('dbReplayTrajectoryStore', () => {
   let db: DatabaseType;
 
@@ -37,7 +39,6 @@ describe('dbReplayTrajectoryStore', () => {
   const setVersion = (version: string) => db.prepare('UPDATE replay_trajectories SET parser_version = ?').run(version);
 
   describe('lap list', () => {
-    const summary = (lapNumber: number, lapTimeSec: number) => ({ lapNumber, lapTimeSec, s1Sec: 30, s2Sec: 30, s3Sec: lapTimeSec - 60 });
 
     it('recovers pit classification for deleted recordings after rebuilding summaries from facts', () => {
       const summaries = [{ ...summary(2, 90), isBest: true }, summary(3, 100), summary(4, 101)];

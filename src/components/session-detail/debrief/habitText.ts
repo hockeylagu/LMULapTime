@@ -24,6 +24,9 @@ export const HABIT_EXPLANATIONS: Record<HabitRule, string> = {
   exitSpeed: `Your speed at the end of the corner is at least ${SPEED_GAP_KMH} km/h under the target's.`,
 };
 
+const pair = (label: string, own: number | null, target: number | null) =>
+  (own !== null && target !== null ? `${label} ${Math.round(own)} → ${Math.round(target)} km/h` : null);
+
 /**
  * The speeds to hit under a habit ("Apex 95 → 100 km/h · Exit 148 → 154 km/h"), the driver's then the target's: the
  * apex, then the exit when it is slower too, as the result of the apex; a slow exit with the apex level leads with the
@@ -32,8 +35,6 @@ export const HABIT_EXPLANATIONS: Record<HabitRule, string> = {
 export function habitSpeedLine(habit: Pick<CornerHabit, 'rule' | 'speeds'> | null): string | null {
   if (!habit) return null;
   const { minKmh, targetMinKmh, exitKmh, targetExitKmh } = habit.speeds;
-  const pair = (label: string, own: number | null, target: number | null) =>
-    (own !== null && target !== null ? `${label} ${Math.round(own)} → ${Math.round(target)} km/h` : null);
   const apex = pair('Apex', minKmh, targetMinKmh);
   const exitSlower = exitKmh !== null && targetExitKmh !== null && targetExitKmh - exitKmh >= SPEED_GAP_KMH;
   const exit = habit.rule === 'exitSpeed' || exitSlower ? pair('Exit', exitKmh, targetExitKmh) : null;

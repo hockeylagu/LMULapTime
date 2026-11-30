@@ -57,7 +57,7 @@ function rangeOf(mesh: Mesh): {inSq: number; outSq: number} {
  * front in each pass. A program whose samplers plus the batch's vertex textures pass `maxTextures` (three's limit on texture units
  * across both stages) keeps its mesh's own draw, and so does a node the night switch shows and hides (night/nightSwitch.ts).
  */
-function batchable(mesh: Mesh<BufferGeometry, Material | Material[]>, maxTextures: number): mesh is Mesh<BufferGeometry, Material> {
+function batchable(mesh: Mesh, maxTextures: number): mesh is Mesh<BufferGeometry, Material> {
   if (!mesh.visible || sceneVisibility(mesh) || Array.isArray(mesh.material) || mesh.material.userData.surfaceConfigured !== true) return false;
   const units: unknown = mesh.material.userData.surfaceTextureUnits;
   if (typeof units !== 'number') throw Error(`Configured scenery material without its texture unit count (${mesh.name})`);
@@ -151,7 +151,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
       const stored = new Map<BufferGeometry, number>(), switchedGeometry = new Set<BufferGeometry>();
       root.traverse(object => {
         if (!(object instanceof Mesh)) return;
-        const mesh = object as Mesh<BufferGeometry, Material | Material[]>;
+        const mesh = object as Mesh;
         const ownKey: unknown = mesh.userData.lmuMaterial;
         // A switched part keeps its own draw but counts toward its material's totals: the batches free their arrays once every part arrived.
         if (sceneVisibility(mesh) && typeof ownKey === 'string' && totals.has(ownKey)) {

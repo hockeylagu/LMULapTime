@@ -350,6 +350,7 @@ async function* runReplayWorker(
 
   try {
     while (true) {
+      // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- The worker's error listener sets workerError while this loop awaits.
       while (messages.length === 0 && !workerError) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- Each wait depends on the state the previous turn left behind.
         await new Promise<void>((resolve) => { notify = resolve; });

@@ -393,6 +393,11 @@ describe('ServerContext background session sync', () => {
   });
 });
 
+const practice = (id: string, iso: string) => ({
+  id, timestamp: Date.parse(iso), trackVenue: 'Circuit de la Sarthe', trackCourse: 'Circuit de la Sarthe',
+  sessionType: 'Practice', sessionName: 'P1', drivers: [],
+} as unknown as DetailedSession);
+
 describe('ServerContext configuration and telemetry enrichment', () => {
   it('queries replay candidates on demand without hydrating the full replay history', () => {
     const sessionDbMock = {
@@ -554,10 +559,6 @@ describe('ServerContext configuration and telemetry enrichment', () => {
         sessionType: 'P', timestampStr: '2026-09-14T18:37:49Z', timestampEpochMs: recordedAt,
       });
       const context = createContext(sessionDb);
-      const practice = (id: string, iso: string) => ({
-        id, timestamp: Date.parse(iso), trackVenue: 'Circuit de la Sarthe', trackCourse: 'Circuit de la Sarthe',
-        sessionType: 'Practice', sessionName: 'P1', drivers: [],
-      } as unknown as DetailedSession);
       // The practice the file records, and a 0-lap session LMU saved 9 minutes later.
       const recorded = practice('14_46_14-22P1', '2026-09-14T18:37:31Z');
       const empty = practice('14_48_31-61P1', '2026-09-14T18:46:32Z');
@@ -712,6 +713,14 @@ describe('ServerContext reference laptime refresh', () => {
   });
 });
 
+const replayRow = (filename: string, mtimeMs: number, durationSec: number) => ({
+  filename,
+  file_path: 'C:\\replays\\' + filename,
+  file_size_bytes: 100,
+  file_mtime_ms: mtimeMs,
+  metadata: { durationSec },
+});
+
 describe('ServerContext replay scan progress', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -744,13 +753,6 @@ describe('ServerContext replay scan progress', () => {
 
   describe('stored replay match re-check', () => {
     const xmlMtimeMs = Date.parse('2026-09-03T18:41:14.451Z');
-    const replayRow = (filename: string, mtimeMs: number, durationSec: number) => ({
-      filename,
-      file_path: 'C:\\replays\\' + filename,
-      file_size_bytes: 100,
-      file_mtime_ms: mtimeMs,
-      metadata: { durationSec },
-    });
     const previousRace = replayRow('Circuit de la Sarthe R1 27.Vcr', Date.parse('2026-09-03T17:41:39.560Z'), 2206);
     const ownRace = replayRow('Circuit de la Sarthe R1 28.Vcr', Date.parse('2026-09-03T18:41:14.416Z'), 2166);
 
@@ -758,7 +760,7 @@ describe('ServerContext replay scan progress', () => {
       vi.spyOn(fs, 'statSync').mockReturnValue({ mtimeMs: xmlMtimeMs } as unknown as fs.Stats);
       const sessionDbMock = {
         getReplayMatchingEntries: vi.fn(() => storedReplays.map(row => replayIndexEntryFromStored({...row, metadata: row.metadata as import('../../../shared/types/index.js').ReplayMetadata}))),
-        getReplayMatchingEntry: vi.fn((name: string) => { const row = storedReplays.find(row => row.filename === name); return row ? replayIndexEntryFromStored({...row, metadata: row.metadata as import('../../../shared/types/index.js').ReplayMetadata}) : undefined; }),
+        getReplayMatchingEntry: vi.fn((name: string) => { const row = storedReplays.find(stored => stored.filename === name); return row ? replayIndexEntryFromStored({...row, metadata: row.metadata as import('../../../shared/types/index.js').ReplayMetadata}) : undefined; }),
         ...storedTelemetryLinks,
         getTelemetryMetadata: vi.fn(() => []),
         updateSessionMatchingReplay: vi.fn(),

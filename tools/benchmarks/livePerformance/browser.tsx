@@ -1,6 +1,7 @@
 /* oxlint-disable typescript/unbound-method -- Saves prototype methods to wrap and call them with the right this. */
 import { createRoot } from 'react-dom/client';
 import { LivePage } from '../../../src/components/live/LivePage.js';
+// oxlint-disable-next-line import/no-unassigned-import -- The page's stylesheet: imported for its side effect, as the app's entry does.
 import '../../../src/index.css';
 
 interface Metrics {

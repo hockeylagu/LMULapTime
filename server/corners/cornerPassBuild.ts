@@ -51,6 +51,8 @@ const percentToShare = (value: unknown): number | null => {
 const NEAR_CELL_M = 5;
 const NEAR_TRACK_M = 30;
 
+const cellKey = (ix: number, iz: number) => ix * 1_000_003 + iz;
+
 /**
  * Whether a point is within about NEAR_TRACK_M of the centre line, from a grid of the cells around its points.
  * A sample far off it (a retired car parked behind the barriers for the rest of the race) would make the
@@ -59,7 +61,6 @@ const NEAR_TRACK_M = 30;
 export function nearTrackTest(index: CenterlineSpatialIndex): (x: number, z: number) => boolean {
   const cells = new Set<number>();
   const reach = Math.ceil(NEAR_TRACK_M / NEAR_CELL_M);
-  const key = (ix: number, iz: number) => ix * 1_000_003 + iz;
   for (let k = 0; k < index.points.length; k++) {
     const [px, pz] = index.points[k];
     // Along each centre line segment every few metres, so long straight segments leave no hole.
@@ -68,10 +69,10 @@ export function nearTrackTest(index: CenterlineSpatialIndex): (x: number, z: num
       const along = (s / steps) * (index.segmentLengths[k] ?? 0);
       const ix = Math.floor((px + index.tangents[k].x * along) / NEAR_CELL_M);
       const iz = Math.floor((pz + index.tangents[k].z * along) / NEAR_CELL_M);
-      for (let dx = -reach; dx <= reach; dx++) for (let dz = -reach; dz <= reach; dz++) cells.add(key(ix + dx, iz + dz));
+      for (let dx = -reach; dx <= reach; dx++) for (let dz = -reach; dz <= reach; dz++) cells.add(cellKey(ix + dx, iz + dz));
     }
   }
-  return (x, z) => cells.has(key(Math.floor(x / NEAR_CELL_M), Math.floor(z / NEAR_CELL_M)));
+  return (x, z) => cells.has(cellKey(Math.floor(x / NEAR_CELL_M), Math.floor(z / NEAR_CELL_M)));
 }
 
 /** One stored lap at full rate, its driving samples placed on the centre line from the start line. */

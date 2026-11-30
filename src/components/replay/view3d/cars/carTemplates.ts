@@ -120,9 +120,9 @@ export function createCarTemplates(): CarTemplates {
     hold(car) {
       const key = car.resource.sha256;
       if (held.has(key)) return;
-      const parse = body(car);
-      held.set(key, parse);
-      parse.catch(() => { if (held.get(key) === parse) held.delete(key); });
+      const bodyParse = body(car);
+      held.set(key, bodyParse);
+      bodyParse.catch(() => { if (held.get(key) === bodyParse) held.delete(key); });
     },
     release: car => { held.delete(car.resource.sha256); },
   };

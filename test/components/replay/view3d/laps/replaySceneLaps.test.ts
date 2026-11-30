@@ -130,6 +130,7 @@ vi.mock('../../../../../src/components/replay/view3d/scenery/chunkLoader.js', ()
 vi.mock('../../../../../src/components/replay/view3d/scenery/cachedKtx2Loader.js', () => ({CachedKtx2Loader: class Loader {
   constructor(_renderer: unknown, private readonly textureDetail?: {maxPx?: unknown; start?: (url: string) => {url: string; skip: number} | undefined}) {}
   async loadAsync(url: string) {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- inside a vi.mock factory, which runs before module scope exists
     const texture = new Texture(), start = this.textureDetail?.start?.(url), name = (path: string) => path.split('/').at(-1)!;
     // The loader cuts no levels: the package sizes car textures.
     if (this.textureDetail?.maxPx) throw Error('car textures load at the package size');
@@ -255,7 +256,7 @@ it('caches static scenery matrices after the scene reflection without freezing t
   const handle = await openScene(document.createElement('div'), layout, lap, null, vi.fn(), assets);
   try {
     // Chunks still loading behind the window join (and freeze) later.
-    for (const root of [...chunks.roots.values()].filter(root => root.parent)) {
+    for (const root of [...chunks.roots.values()].filter(chunkRoot => chunkRoot.parent)) {
       expect(root.matrixWorldAutoUpdate).toBe(false);
       expect(root.matrixWorld.determinant()).toBeCloseTo(-1);
       root.traverse(object => { expect(object.matrixAutoUpdate).toBe(false); });
@@ -478,6 +479,9 @@ it('loads the whole circuit, shows the window around the car, hides what left it
   expect(chunks.roots.get('horizon')!.parent).toBeNull();
 });
 
+// The next view's bar starts past the track, scenery and lighting, and fills as its car builds and compiles.
+const step = (progress: SceneLoadProgress) => [progress.track, progress.lighting, progress.cars, progress.shaders];
+
 it('hands its shell to the next view: one renderer, the canvas moving to its element', async () => {
   const first = document.createElement('div'), second = document.createElement('div');
   const shell = createSceneShell(layout, {daylightClock: lap.daylightClock, firstView: {kind: 'lap', lapDistanceM: lapFirstStation(lap, layout)}});
@@ -496,8 +500,6 @@ it('hands its shell to the next view: one renderer, the canvas moving to its ele
   expect(shell.renderer.domElement).toBe(canvas);
   expect(canvas.parentElement).toBe(second);
   expect(shell.scene.getObjectsByProperty('name', 'body-envelope').length).toBeGreaterThan(0);
-  // The next view's bar starts past the track, scenery and lighting, and fills as its car builds and compiles.
-  const step = (progress: SceneLoadProgress) => [progress.track, progress.lighting, progress.cars, progress.shaders];
   expect(step(steps[0])).toEqual([1, 1, 0, 0]); expect(describeLoad(steps[0]).label).toBe('Preparing the car');
   expect(step(steps.at(-1)!)).toEqual([1, 1, 1, 1]); expect(describeLoad(steps.at(-1)!).fraction).toBe(1);
   // A new lap counts its cars in the corner note until they show.

@@ -138,7 +138,7 @@ describe('offline learning calibration', () => {
     const invalid = { ...examples[0], actual: Number.NaN };
     const report = evaluateLearningCalibration([...examples, invalid], 0.4);
     expect(report.baseline.excludedCount).toBe(1);
-    expect(report.calibration).toEqual(evaluateLearningCalibration([...examples].reverse(), 0.4).calibration);
+    expect(report.calibration).toEqual(evaluateLearningCalibration(examples.toReversed(), 0.4).calibration);
     expect(examples).toEqual(original);
     expect(() => evaluateLearningCalibration(examples, 1)).toThrow(RangeError);
   });

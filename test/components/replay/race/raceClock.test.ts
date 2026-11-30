@@ -44,8 +44,17 @@ describe('createRaceClock', () => {
   });
 });
 
+const window = (index: number) => ({ fromSec: index * 60, hz: 10, count: 601, slots: [], data: new Float32Array(0) }) as RacePoseWindow;
+
+// One car (slot 7): no pose before 143.8 s, then poses.
+const posed = (index: number) => {
+  const data = new Float32Array(601 * RACE_POSE_CHANNEL_COUNT).fill(Number.NaN);
+  const from = index === 2 ? 238 : index > 2 ? 0 : 601;
+  for (let sample = from; sample < 601; sample++) data[sample * RACE_POSE_CHANNEL_COUNT] = 1;
+  return { fromSec: index * 60, hz: 10, count: 601, slots: [7], data } as RacePoseWindow;
+};
+
 describe('createRacePoseCache', () => {
-  const window = (index: number) => ({ fromSec: index * 60, hz: 10, count: 601, slots: [], data: new Float32Array(0) }) as RacePoseWindow;
 
   it('loads the window under the clock, fetches the next past half way and drops far windows', async () => {
     const fetchWindow = vi.fn((index: number) => Promise.resolve(window(index)));
@@ -67,13 +76,6 @@ describe('createRacePoseCache', () => {
   });
 
   it('finds where a car out of the replay next appears, in the windows ahead, once', async () => {
-    // One car (slot 7): no pose before 143.8 s, then poses.
-    const posed = (index: number) => {
-      const data = new Float32Array(601 * RACE_POSE_CHANNEL_COUNT).fill(Number.NaN);
-      const from = index === 2 ? 238 : index > 2 ? 0 : 601;
-      for (let sample = from; sample < 601; sample++) data[sample * RACE_POSE_CHANNEL_COUNT] = 1;
-      return { fromSec: index * 60, hz: 10, count: 601, slots: [7], data } as RacePoseWindow;
-    };
     const fetchWindow = vi.fn((index: number) => (index > 3 ? Promise.reject(new Error('past the end')) : Promise.resolve(posed(index))));
     const cache = createRacePoseCache(60, fetchWindow, vi.fn());
     const next = await cache.nextPose(7, 0);

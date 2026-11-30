@@ -186,7 +186,7 @@ function serializeObservation(observation: LiveCaptureObservation): string {
   }
   let data: string | undefined;
   try { data = JSON.stringify(observation.data); }
-  catch (error: unknown) { throw new Error(`Live capture observation data is not JSON: ${error instanceof Error ? error.message : String(error)}`); }
+  catch (error: unknown) { throw new Error(`Live capture observation data is not JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error }); }
   if (data === undefined) throw new Error('Live capture observation data must have a JSON representation');
   return data;
 }

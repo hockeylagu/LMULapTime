@@ -6,6 +6,13 @@ import { parseReplayMetadata, replayCloudCells, replayCloudCover, replayCloudVar
 import { extractReplayTrajectory } from '../../../../server/replay/decode/replayTrajectory.js';
 import { createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
+const weatherPayload = (ambientRaw: number, rain: number[]): Buffer => {
+  const payload = Buffer.alloc(80);
+  payload[38] = ambientRaw;
+  rain.forEach((value, i) => { payload[42 + i * 4] = value; });
+  return payload;
+};
+
 describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-vcr-weather-test-'));
 
@@ -115,12 +122,6 @@ describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
     expect(traj.maxRainIntensity).toBe(5);
   });
   it('reads practice / qualifying weather (race bit clear) and ignores look-alike headers', () => {
-    const weatherPayload = (ambientRaw: number, rain: number[]): Buffer => {
-      const payload = Buffer.alloc(80);
-      payload[38] = ambientRaw;
-      rain.forEach((value, i) => { payload[42 + i * 4] = value; });
-      return payload;
-    };
     const filePath = path.join(tempDir, 'practice_weather.vcr');
     fs.writeFileSync(filePath, createSliceVcrBuffer({
       slices: [
@@ -171,6 +172,7 @@ describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
   });
 
   it("reads the session's start time of day from the first weather packet (byte 78, quarter hours), and none without a packet", () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- writes into this describe's `tempDir`; the rule misses that reference
     const write = (name: string, weather?: { timeOfDayQuarter: number }) => {
       const filePath = path.join(tempDir, name);
       fs.writeFileSync(filePath, createSliceVcrBuffer({ trackName: 'Sebring_Dusk', slices: [{ sTime: 5.0, driverSlot: 1, x: 0, y: 0, z: 0, throttle: 100, brake: 0, weather }] }));
@@ -182,6 +184,7 @@ describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
 
   it('reads the cloud variant of each cell code from the sky setup packet, and none from a replay without one', () => {
     const variants = ['01', '01', '01', '01', '01', '01', '02', '01', '01', '03', '02', '03', '02', '01', '02'];
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- writes into this describe's `tempDir`; the rule misses that reference
     const write = (name: string, cloudVariants?: string[]) => {
       const filePath = path.join(tempDir, name);
       fs.writeFileSync(filePath, createSliceVcrBuffer({ trackName: 'Spa_Cloud_Variants', slices: [{ sTime: 5.0, driverSlot: 1, x: 0, y: 0, z: 0, throttle: 100, brake: 0, weather: { cloudVariants } }] }));

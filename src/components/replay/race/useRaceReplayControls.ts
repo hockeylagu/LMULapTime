@@ -88,5 +88,6 @@ export function useRaceUrlSync(clock: RaceClock, followSlot: number | null, onSt
       unsubscribe();
       if (timer) clearTimeout(timer);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new followed car schedules a URL write of its own
   }, [clock, followSlot]);
 }

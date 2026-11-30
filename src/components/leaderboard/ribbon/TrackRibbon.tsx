@@ -27,6 +27,7 @@ export const TrackRibbon: React.FC<TrackRibbonProps> = ({ layouts, selectedLayou
     if (left < strip.scrollLeft || left + card.offsetWidth > strip.scrollLeft + strip.clientWidth) {
       strip.scrollLeft = Math.max(0, left - 8);
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the strip scrolls again when the selection or the cards change
   }, [selectedLayoutKey, layouts]);
 
   if (error) {

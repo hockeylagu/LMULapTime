@@ -155,8 +155,9 @@ describe('describeCornerEvidence', () => {
   });
 });
 
+const lap = (source: 'duckdb' | 'vcr', stationSource: 'track' | 'odometer') => ({ source, stationSource }) as ReplayTrajectoryData;
+
 describe('comparisonConfidence', () => {
-  const lap = (source: 'duckdb' | 'vcr', stationSource: 'track' | 'odometer') => ({ source, stationSource }) as ReplayTrajectoryData;
 
   it('trusts two 100 Hz laps matched on the track map fully', () => {
     expect(comparisonConfidence(lap('duckdb', 'track'), lap('duckdb', 'track'))).toBe(1);

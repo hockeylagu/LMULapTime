@@ -15,6 +15,8 @@ const WHITE = [255, 255, 255, 255] as const;
 /** A TC bar flashes at this rate while TC intervenes (the one rate the game passes to an element). */
 export const TC_FLASH_HZ = 10;
 
+const flag = (value: boolean | undefined) => value === undefined ? null : {x: value ? 1 : 0, flashHz: null};
+
 /**
  * An element's input from the lap's sample, and the flash rate the game gives it; null where the replay carries nothing the game
  * reads for it: the element is not drawn (wheel slip, flags, tyre temperatures and pressures, fuel, battery; user decision
@@ -22,7 +24,6 @@ export const TC_FLASH_HZ = 10;
  * ABS is active (full). `delta` is the lap delta at this sample (`readoutLapExtras`), undefined while unknown.
  */
 export function readoutInput(element: CarReadoutElement, readout: CarReadout, point: ReplayTrajectoryPoint, delta?: number): {x: number; flashHz: number | null} | null {
-  const flag = (value: boolean | undefined) => value === undefined ? null : {x: value ? 1 : 0, flashHz: null};
   switch (element.name) {
     case 'RPMBar': return point.engineRpm === undefined ? null : {x: rpmInput(point.engineRpm, readout.rpm.min, readout.rpm.max, readout.revLimitRpm), flashHz: null};
     case 'RPMAltBar': return point.engineRpm === undefined ? null : {x: rpmInput(point.engineRpm, readout.rpm.altMin, readout.rpm.altMax, readout.revLimitRpm), flashHz: null};

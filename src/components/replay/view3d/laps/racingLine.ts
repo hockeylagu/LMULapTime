@@ -133,14 +133,14 @@ function bakeColours(line: Mesh<BufferGeometry, ShaderMaterial>, state: {display
   const display = state.display(), bake = colourBaker(display);
   const attribute = line.geometry.getAttribute('color') as Float32BufferAttribute, color = new Color();
   for (let i = 0; i < attribute.count / 2; i++) {
-    const {r, g, b} = bake(colors(state, i), color);
+    const {r, g, b} = bake(colourAt(state, i), color);
     attribute.setXYZ(i * 2, r, g, b); attribute.setXYZ(i * 2 + 1, r, g, b);
   }
   attribute.needsUpdate = true;
   state.baked = display;
 }
 
-const colors = (state: {colors: string[]}, i: number) => state.colors[i] ?? TELEMETRY_COLORS.primary;
+const colourAt = (state: {colors: string[]}, i: number) => state.colors[i] ?? TELEMETRY_COLORS.primary;
 
 export function colorRacingLine(line: Mesh<BufferGeometry, ShaderMaterial>, colors: string[]): void {
   const state = lineColours.get(line);

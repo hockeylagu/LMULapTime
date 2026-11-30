@@ -89,6 +89,7 @@ export function useTelemetryStripInteraction({
     viewportRef.current = { start: distStart, end: distEnd };
     publishedRangeRef.current = activeZoomRange ?? null;
   }
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new distance table drops the viewport held for the old one
   useEffect(() => { viewportRef.current = null; }, [cumDists]);
   useEffect(() => () => {
     if (viewportRafRef.current !== null) cancelAnimationFrame(viewportRafRef.current);
@@ -132,6 +133,7 @@ export function useTelemetryStripInteraction({
     const wheel = (event: WheelEvent) => wheelRef.current(event);
     element.addEventListener('wheel', wheel, { passive: false });
     return () => element.removeEventListener('wheel', wheel);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- points.length re-attaches once the strip's element renders with points
   }, [points.length, enabled]);
   const indexAtRatio = useCallback((ratio: number): number => {
     const targetDist = distStart + Math.max(0, Math.min(1, ratio)) * distSpan;

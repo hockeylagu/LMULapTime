@@ -130,19 +130,19 @@ export const MapLayersControl: React.FC<Props> = ({ layers, onChange, available,
           {key === 'brakeMarkers' && layers.brakeMarkers && available.brakeMarkers !== false && (
             <div className="pl-5 py-1 flex flex-col gap-1 border-l border-lmu-border ml-2 mb-1" role="group" aria-label="Braking marker types">
               <label className="flex gap-2 items-center text-[11px] select-none text-lmu-text-soft cursor-pointer hover:text-lmu-text">
-                <input type="checkbox" checked={layers.brakeDistance !== false}
+                <input type="checkbox" checked={layers.brakeDistance}
                   onChange={e => onChange({ ...layers, brakeDistance: e.target.checked })}
                   className={`accent-lmu-accent w-3 h-3 cursor-pointer ${FOCUS_RING}`} />
                 Distance (100, 50...)
               </label>
               <label className="flex gap-2 items-center text-[11px] select-none text-lmu-text-soft cursor-pointer hover:text-lmu-text">
-                <input type="checkbox" checked={layers.brakeAds !== false}
+                <input type="checkbox" checked={layers.brakeAds}
                   onChange={e => onChange({ ...layers, brakeAds: e.target.checked })}
                   className={`accent-lmu-accent w-3 h-3 cursor-pointer ${FOCUS_RING}`} />
                 Sponsor ads (TOT, DHL...)
               </label>
               <label className="flex gap-2 items-center text-[11px] select-none text-lmu-text-soft cursor-pointer hover:text-lmu-text">
-                <input type="checkbox" checked={layers.brakeDigi !== false}
+                <input type="checkbox" checked={layers.brakeDigi}
                   onChange={e => onChange({ ...layers, brakeDigi: e.target.checked })}
                   className={`accent-lmu-accent w-3 h-3 cursor-pointer ${FOCUS_RING}`} />
                 Digi boards (DIGI)

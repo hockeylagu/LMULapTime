@@ -86,8 +86,9 @@ describe('schema 10 manifest and files', () => {
   });
 });
 
+const mutate = (change: (built: Package) => void) => { const built = build(); change(built); built.commit(); return state(built); };
+
 describe('scenery validation', () => {
-  const mutate = (change: (built: Package) => void) => { const built = build(); change(built); built.commit(); return state(built); };
 
   it.each([
     ['an unknown row field', (built: Package) => { (built.scenery as Record<string, unknown>).extra = 1; }],
@@ -270,8 +271,15 @@ describe('scenery validation', () => {
   });
 });
 
+/** Replaces the vehicle catalog written by `commit()` with raw records and bodies. */
+const rewrite = (change: (built: Package, vehicle: Record<string, unknown>) => unknown) => {
+  const built = build(); built.commit();
+  built.write('vehicles/index.json', change(built, built.record(built.vehicles[0])) as object);
+  return state(built);
+};
+
+
 describe('car validation', () => {
-  const mutate = (change: (built: Package) => void) => { const built = build(); change(built); built.commit(); return state(built); };
 
   it('accepts an interior file and texture start files on a body', () => {
     const built = build(), interior = {...built.rowOf(built.store(bodyGlbPath, Buffer.from('interior'))), triangles: 10, vertices: 30};
@@ -291,13 +299,6 @@ describe('car validation', () => {
     ['a body that states its descriptor path', (built: Package) => { Object.assign(built.car, {descriptor: bodyDescriptorPath(built.car.folder)}); }],
     ['a body hash that is not a hash', (built: Package) => { built.car.sha256 = 'GLB'; }],
   ])('rejects %s', (_name, change) => { expect(mutate(change)).toBe('invalid'); });
-
-  /** Replaces the vehicle catalog written by `commit()` with raw records and bodies. */
-  const rewrite = (change: (built: Package, vehicle: Record<string, unknown>) => unknown) => {
-    const built = build(); built.commit();
-    built.write('vehicles/index.json', change(built, built.record(built.vehicles[0])) as object);
-    return state(built);
-  };
 
   it.each([
     ['a body serving ids outside its records', (built: Package, vehicle: Record<string, unknown>) => ({ vehicles: [vehicle], bodies: [{ ...built.car, vehicleIds: ['OTHER_CAR'] }] })],
@@ -326,9 +327,10 @@ describe('car validation', () => {
   });
 });
 
+/** The response body of a file route as bytes. */
+const bytesOf = (res: request.Test) => res.buffer().parse((response, done) => { const parts: Buffer[] = []; response.on('data', (part: Buffer) => parts.push(part)); response.on('end', () => done(null, Buffer.concat(parts))); });
+
 describe('scenery, car and rendering routes', () => {
-  /** The response body of a file route as bytes. */
-  const bytesOf = (res: request.Test) => res.buffer().parse((response, done) => { const parts: Buffer[] = []; response.on('data', (part: Buffer) => parts.push(part)); response.on('end', () => done(null, Buffer.concat(parts))); });
 
   it('serves layouts, car resources and package files as is, uncached', async () => {
     const built = build(), app = express();
@@ -377,7 +379,7 @@ describe('scenery, car and rendering routes', () => {
 describe('cloud map files', () => {
   it('rejects a cloud map whose mip lengths do not add up to its size', () => {
     const built = build(), map = Object.values(built.rendering.sky.clouds.maps)[0];
-    map.mipByteLengths = [...map.mipByteLengths].reverse().slice(1);
+    map.mipByteLengths = map.mipByteLengths.toReversed().slice(1);
     built.commit();
     expect(state(built)).toBe('invalid');
   });

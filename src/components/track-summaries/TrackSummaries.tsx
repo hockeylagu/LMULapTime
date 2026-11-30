@@ -17,6 +17,13 @@ export interface TrackSummariesProps {
   setSelectedCarClass: (carClass: string) => void;
 }
 
+const getPaceCategoryForLap = (lapTime: number | null, refEntry: ReferenceLaptimeEntry | null): { category: PaceCategory; pct: number } | null => {
+  if (!lapTime || !Number.isFinite(lapTime) || lapTime <= 0 || !refEntry || !Number.isFinite(refEntry.targets.alienSec) || refEntry.targets.alienSec <= 0) return null;
+  const pct = (lapTime / refEntry.targets.alienSec) * 100;
+  if (!Number.isFinite(pct)) return null;
+  return { category: getPaceCategoryFromPercentage(pct), pct };
+};
+
 export const TrackSummaries: React.FC<TrackSummariesProps> = ({
   sessions,
   onSelectTrack,
@@ -37,6 +44,7 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
     fetchJson<{tracks:TrackSummary[]}>(`/api/tracks?carClass=${encodeURIComponent(selectedCarClass)}`,{signal:controller.signal})
       .then(data=>{setStoredTracks(data.tracks);setTrackError(null);}).catch((err:unknown)=>{if(!isAbortError(err))setTrackError(apiErrorMessage(err,'Unable to load circuits.'));});
     return ()=>controller.abort();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a data revision loads the circuits again
   },[sessions,selectedCarClass,revision]);
 
   useEffect(() => {
@@ -54,6 +62,7 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
       });
     // The loader is shared: ignore this view's completion without cancelling other consumers.
     return () => { active = false; };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry bumps retryCount to load the targets again
   }, [retryCount]);
   // The first load starts from the shared cache's state; a retry shows loading again.
   const retryBenchmarks = () => {
@@ -75,13 +84,6 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
 
     return Object.values(aggregated).sort((a, b) => a.trackVenue.localeCompare(b.trackVenue));
   }, [sessions, selectedCarClass,storedTracks]);
-
-  const getPaceCategoryForLap = (lapTime: number | null, refEntry: ReferenceLaptimeEntry | null): { category: PaceCategory; pct: number } | null => {
-    if (!lapTime || !Number.isFinite(lapTime) || lapTime <= 0 || !refEntry || !Number.isFinite(refEntry.targets.alienSec) || refEntry.targets.alienSec <= 0) return null;
-    const pct = (lapTime / refEntry.targets.alienSec) * 100;
-    if (!Number.isFinite(pct)) return null;
-    return { category: getPaceCategoryFromPercentage(pct), pct };
-  };
 
   const paceByTrack = useMemo(() => {
     const lookup = createBenchmarkLookup(refCache?.entries ?? {});

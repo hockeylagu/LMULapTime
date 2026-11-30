@@ -361,6 +361,7 @@ export const CIRCUIT_SPECIFICATIONS: Record<string, CircuitSpecification> = {
     city: 'Sakhir, Southern Governorate',
     officialLengthMeters: 3705,
     officialLengthKm: 3.705,
+    // oxlint-disable-next-line approx-constant -- the circuit's length in miles, not ln(10)
     officialLengthMiles: 2.302,
     turnCount: 10,
     direction: 'Clockwise',

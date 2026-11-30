@@ -163,5 +163,5 @@ try {
     phases: [decode, transport], checksum }, null, 2));
 } finally {
   observer.disconnect();
-  for (const dispose of cleanup.reverse()) dispose();
+  for (const dispose of cleanup.toReversed()) dispose();
 }

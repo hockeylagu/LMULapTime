@@ -34,6 +34,9 @@ async function page() {
   await current.waitForSelector('[data-testid="pedal-trace"]');
   pages.push({ current, session });
 }
+/** @param {PerformanceMetrics} list @param {string} key */
+const get = (list, key) => list.metrics.find(item => item.name === key)?.value ?? 0;
+
 /** @param {string} name @param {number} durationMs */
 async function phase(name, durationMs) {
   await fetch(`${base}/metrics`);
@@ -48,8 +51,6 @@ async function phase(name, durationMs) {
   for (let i = 0; i < pages.length; i++) {
     const { current, session } = pages[i];
     const after = await session.send('Performance.getMetrics');
-    /** @param {PerformanceMetrics} list @param {string} key */
-    const get = (list, key) => list.metrics.find(item => item.name === key)?.value ?? 0;
     const metrics = await current.evaluate(() => /** @type {Window & {livePerf: ClientMetrics}} */ (window).livePerf);
     clients.push({ events: metrics.events, deliveryMs: summary(metrics.deliveryMs),
       drawAgeMs: summary(metrics.drawAgeMs), drawMs: summary(metrics.drawMs),

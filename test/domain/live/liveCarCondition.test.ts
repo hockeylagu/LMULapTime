@@ -129,7 +129,7 @@ describe('LiveTyreTracker', () => {
     // Seen live: a flat read 0 at the crossing into the pits, then the changed tyre read 93%.
     const tyres = new LiveTyreTracker();
     for (const fr of [0.977, 0.973, 0, 0.93, 0.926]) tyres.lapCompleted([0.99, fr, 0.99, 0.99]);
-    expect(tyres.tyres('Medium', undefined, null).wheels?.map(wheel => wheel.wearPerLap)).toEqual([0, null, 0, 0]);
+    expect(tyres.tyres('Medium', undefined, null).wheels?.map(tyre => tyre.wearPerLap)).toEqual([0, null, 0, 0]);
     tyres.lapCompleted([0.99, 0.922, 0.99, 0.99]);
     expect(tyres.tyres('Medium', undefined, null).wheels?.[1].wearPerLap).toBe(0.004);
   });

@@ -115,6 +115,12 @@ function ownerAt<T>(file: DuckDbFileInfo, spans: Span<T>[], accepts: (owner: T) 
   return best?.owner;
 }
 
+const layoutIdentity = (venue: string, course: string, sceneDesc?: string) => {
+  const spec = getCircuitSpecification(venue, course, sceneDesc);
+  return Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, spec.layoutKey)
+    ? spec.layoutKey : JSON.stringify([venue, course]);
+};
+
 /**
  * Decides the files with no stored match: each goes to the session it was recorded in, else to the
  * replay it was recorded in when that replay has no session with files. A stored match is never
@@ -148,11 +154,6 @@ export function decideTelemetryLinks(input: TelemetryLinkInput): TelemetryLink[]
   const spanEligible = <T>(file: DuckDbFileInfo, span: Span<T>) => file.timestampEpochMs <= 0
     ? true
     : span.startMs > 0 && file.timestampEpochMs >= span.startMs - SLACK_MS && file.timestampEpochMs <= span.endMs + SLACK_MS;
-  const layoutIdentity = (venue: string, course: string, sceneDesc?: string) => {
-    const spec = getCircuitSpecification(venue, course, sceneDesc);
-    return Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, spec.layoutKey)
-      ? spec.layoutKey : JSON.stringify([venue, course]);
-  };
 
   for (const file of input.files) {
     if (claimed.has(file.filename)) continue;
@@ -213,6 +214,8 @@ export interface TelemetryLinkSource {
   getTelemetryLapCacheFilenames(sessionId?: string): Set<string>;
 }
 
+const add = (map: Map<string, string[]>, key: string, filename: string) => map.set(key, [...(map.get(key) ?? []), filename]);
+
 /**
  * The stored matches, as every view reads them. A matched file counts only while it can serve
  * telemetry: it is still on disk, or some of its laps are cached.
@@ -231,7 +234,6 @@ export class TelemetryLinks {
     const rows = new Map<string, TelemetryMetadataRecord>();
     const bySession = new Map<string, string[]>();
     const byReplay = new Map<string, string[]>();
-    const add = (map: Map<string, string[]>, key: string, filename: string) => map.set(key, [...(map.get(key) ?? []), filename]);
     for (const row of source.getTelemetryMetadata(sessionId)) {
       rows.set(row.filename, row);
       if (row.matchedSessionId) add(bySession, row.matchedSessionId, row.filename);

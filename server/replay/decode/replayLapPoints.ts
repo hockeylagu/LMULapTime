@@ -98,6 +98,12 @@ export function buildTrajectoryPoints(
  */
 export const LAP_EDGE_PADDING_SEC = 2;
 
+const timeOf = (p: ReplayTrajectoryPoint) => p.timeSec ?? NaN;
+// Times are stored to 0.01 s, so two consecutive samples can share one: only going back in
+// time or a teleport breaks the recording.
+const isContinuous = (a: ReplayTrajectoryPoint, b: ReplayTrajectoryPoint) =>
+  timeOf(b) >= timeOf(a) && Math.hypot(b.x - a.x, b.z - a.z) < MAX_SAMPLE_JUMP_M;
+
 /**
  * The recording within LAP_EDGE_PADDING_SEC before and after a lap, taken from the laps either
  * side of it (the end of the previous lap is the run-up to this one's start line), stopping at a
@@ -111,16 +117,12 @@ export function lapEdgesFromNeighbours(
   const first = lap[0];
   const last = lap[lap.length - 1];
   if (!first || !last) return { leadIn: [], leadOut: [] };
-  const timeOf = (p: ReplayTrajectoryPoint) => p.timeSec ?? NaN;
-  // Times are stored to 0.01 s, so two consecutive samples can share one: only going back in
-  // time or a teleport breaks the recording.
-  const isContinuous = (a: ReplayTrajectoryPoint, b: ReplayTrajectoryPoint) =>
-    timeOf(b) >= timeOf(a) && Math.hypot(b.x - a.x, b.z - a.z) < MAX_SAMPLE_JUMP_M;
 
   const leadIn: ReplayTrajectoryPoint[] = [];
   let after = first;
-  for (let i = (previous?.length ?? 0) - 1; i >= 0 && previous; i--) {
-    const p = previous[i];
+  const prior = previous ?? [];
+  for (let i = prior.length - 1; i >= 0; i--) {
+    const p = prior[i];
     if (timeOf(p) >= timeOf(first)) continue;
     if (timeOf(first) - timeOf(p) > LAP_EDGE_PADDING_SEC || !isContinuous(p, after)) break;
     leadIn.unshift(p);

@@ -34,7 +34,7 @@ export function createGeometryWarmup(renderer: WebGLRenderer) {
       root.traverse(object => {
         // A mesh in no camera layer is never drawn (a batch's stand-in part): nothing of it goes to the GPU.
         if (!(object instanceof Mesh) || !object.visible || object.layers.mask === 0 || !(object.geometry instanceof BufferGeometry)) return;
-        geometries.add((object as Mesh<BufferGeometry>).geometry);
+        geometries.add((object as Mesh).geometry);
       });
       for (const geometry of geometries) {
         signal.throwIfAborted();

@@ -14,12 +14,13 @@ function fixture() {
   return {renderer, root, render, setRenderTarget, compile, first, second};
 }
 
+const bytes = (geometry: BoxGeometry) => Object.values(geometry.attributes).reduce((sum, attribute) => sum + attribute.array.byteLength, geometry.index!.array.byteLength);
+
 it('uploads each shared geometry once offscreen, passing its bytes to the slice and restoring the render target', async () => {
   const {renderer, root, render, setRenderTarget, first, second} = fixture();
   const geometries: unknown[] = [];
   render.mockImplementation(scene => { geometries.push((scene.children[0] as Mesh).geometry); });
   const slice = vi.fn((_bytes: number) => undefined), warmup = createGeometryWarmup(renderer);
-  const bytes = (geometry: BoxGeometry) => Object.values(geometry.attributes).reduce((sum, attribute) => sum + attribute.array.byteLength, geometry.index!.array.byteLength);
   try {
     await warmup.upload(root, new PerspectiveCamera(), new AbortController().signal, slice);
     expect(geometries).toEqual([first, second]);
@@ -41,19 +42,22 @@ it('links its program when created, for its own target and for geometry with pos
   } finally { warmup.dispose(); }
 });
 
+/** A slice callback that does nothing. */
+const noSlice = () => undefined;
+
 it('restores the target after an upload error and does not upload canceled or disposed work', async () => {
-  const {renderer, root, render} = fixture(), slice = () => undefined;
+  const {renderer, root, render} = fixture();
   const warmup = createGeometryWarmup(renderer), camera = new PerspectiveCamera();
   try {
     render.mockImplementation(() => { throw Error('upload failed'); });
-    await expect(warmup.upload(root, camera, new AbortController().signal, slice)).rejects.toThrow('upload failed');
+    await expect(warmup.upload(root, camera, new AbortController().signal, noSlice)).rejects.toThrow('upload failed');
     expect(renderer.getRenderTarget()).toBeNull();
     render.mockClear();
     const abort = new AbortController(); abort.abort();
-    await expect(warmup.upload(root, camera, abort.signal, slice)).rejects.toThrow();
+    await expect(warmup.upload(root, camera, abort.signal, noSlice)).rejects.toThrow();
     expect(render).not.toHaveBeenCalled();
     warmup.dispose();
-    await warmup.upload(root, camera, new AbortController().signal, slice);
+    await warmup.upload(root, camera, new AbortController().signal, noSlice);
     expect(render).not.toHaveBeenCalled();
   } finally { warmup.dispose(); }
 });

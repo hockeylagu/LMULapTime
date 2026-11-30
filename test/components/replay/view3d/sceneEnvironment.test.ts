@@ -90,26 +90,28 @@ it('uses the analytic sky, PMREM and a sun light without three shadow maps, keep
   expect(scene.children.some(child => child instanceof DirectionalLight)).toBe(false);
 });
 
+const raceSessions = (race: number, sunBearingDeg?: number) => [{id: 'race' as const, localTime: '11:00', sunElevationDeg: race, sunBearingDeg}, {id: 'qualify' as const, localTime: '15:00', sunElevationDeg: 46.1},
+  {id: 'practice1' as const, localTime: '11:00', sunElevationDeg: 51.88}, {id: 'practice2' as const, localTime: '15:30', sunElevationDeg: 40.89}];
+
 it('lights a layout from its published daylight: race-start sun height and bearing', () => {
-  const sessions = (race: number, sunBearingDeg?: number) => [{id: 'race' as const, localTime: '11:00', sunElevationDeg: race, sunBearingDeg}, {id: 'qualify' as const, localTime: '15:00', sunElevationDeg: 46.1},
-    {id: 'practice1' as const, localTime: '11:00', sunElevationDeg: 51.88}, {id: 'practice2' as const, localTime: '15:30', sunElevationDeg: 40.89}];
-  const fuji = sceneLighting(venue({date: '2023-09-10', sessions: sessions(51.88, 136.26), airPollution: 0.5, hazeBaseScale: 0.55, ...TEST_HAZE_WEIGHTS, latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9}));
+  const fuji = sceneLighting(venue({date: '2023-09-10', sessions: raceSessions(51.88, 136.26), airPollution: 0.5, hazeBaseScale: 0.55, ...TEST_HAZE_WEIGHTS, latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9}));
   expect(Math.asin(fuji.sunDirection.y) * 180 / Math.PI).toBeCloseTo(51.88, 6);
   expect(fuji.sunDirection.x).toBeCloseTo(0.42680, 5);
   expect(fuji.sunDirection.z).toBeCloseTo(0.44600, 5);
   expect(fuji.sunDirection.length()).toBeCloseTo(1, 9);
   // A published race start after sunset is held on the horizon.
-  expect(sceneLighting(venue({date: '2023-11-04', sessions: sessions(-3, 250), airPollution: 0.8, hazeBaseScale: 1, ...TEST_HAZE_WEIGHTS, latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9})).sunDirection.y).toBe(0);
+  expect(sceneLighting(venue({date: '2023-11-04', sessions: raceSessions(-3, 250), airPollution: 0.8, hazeBaseScale: 1, ...TEST_HAZE_WEIGHTS, latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9})).sunDirection.y).toBe(0);
   // A package session without a bearing shows nothing rather than a guessed sun.
-  expect(() => sceneLighting(venue({...afternoon, sessions: sessions(40)}))).toThrow('race session has no sun bearing');
+  expect(() => sceneLighting(venue({...afternoon, sessions: raceSessions(40)}))).toThrow('race session has no sun bearing');
 });
+
+const height = (lighting: {sunDirection: {y: number}}) => Math.asin(lighting.sunDirection.y) * 180 / Math.PI;
 
 it("places the sun at the replay's clock: session start plus session time at the layout's location", () => {
   const sessions = [{id: 'race' as const, localTime: '13:00', sunElevationDeg: 50, sunBearingDeg: 180}, {id: 'qualify' as const, localTime: '12:45', sunElevationDeg: 46.1},
     {id: 'practice1' as const, localTime: '11:00', sunElevationDeg: 51.88}, {id: 'practice2' as const, localTime: '15:30', sunElevationDeg: 40.89}];
   const located = {date: '2023-09-10', sessions, airPollution: 0.5, hazeBaseScale: 0.55, ...TEST_HAZE_WEIGHTS, latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9};
   const fuji = {latitudeDeg: 35.37, longitudeDeg: 138.93, utcOffsetHours: 9};
-  const height = (lighting: {sunDirection: {y: number}}) => Math.asin(lighting.sunDirection.y) * 180 / Math.PI;
   // An online event's start (here 15:30 qualifying, 120 s in) wins over the session default.
   expect(height(sceneLighting(venue(located), {session: 'qualify', startMinute: 930, sessionTimeSec: 120})))
     .toBeCloseTo(skyBodies(fuji, '2023-09-10', 932 * 60).sun.elevationDeg, 6);
@@ -120,13 +122,14 @@ it("places the sun at the replay's clock: session start plus session time at the
   expect(height(sceneLighting(venue(located)))).toBeCloseTo(50, 6);
 });
 
+const sunAt = (latitudeDeg: number, date: string, minute: number) => skyBodies({latitudeDeg, longitudeDeg: 0, utcOffsetHours: 0}, date, minute * 60).sun;
+
 it('places the sun as the sky middleware does: overhead at the equator at solar noon on the equinox, east in the morning, west in the afternoon', () => {
-  const sun = (latitudeDeg: number, date: string, minute: number) => skyBodies({latitudeDeg, longitudeDeg: 0, utcOffsetHours: 0}, date, minute * 60).sun;
-  expect(sun(0, '2026-03-20', 12 * 60 + 7).elevationDeg).toBeGreaterThan(89);
-  const morning = sun(48, '2026-06-21', 9 * 60), afternoon = sun(48, '2026-06-21', 15 * 60 + 4);
+  expect(sunAt(0, '2026-03-20', 12 * 60 + 7).elevationDeg).toBeGreaterThan(89);
+  const morning = sunAt(48, '2026-06-21', 9 * 60), lateAfternoon = sunAt(48, '2026-06-21', 15 * 60 + 4);
   expect(morning.bearingDeg).toBeGreaterThan(90); expect(morning.bearingDeg).toBeLessThan(135);
-  expect(afternoon.bearingDeg).toBeGreaterThan(225); expect(afternoon.bearingDeg).toBeLessThan(270);
-  expect(morning.elevationDeg).toBeCloseTo(afternoon.elevationDeg, 0);
+  expect(lateAfternoon.bearingDeg).toBeGreaterThan(225); expect(lateAfternoon.bearingDeg).toBeLessThan(270);
+  expect(morning.elevationDeg).toBeCloseTo(lateAfternoon.elevationDeg, 0);
 });
 
 it("takes the sun's colour and strength from the layout's sun grid in scene units, dimmed by the replay's cloud cover", () => {

@@ -13,6 +13,12 @@ const result: LiveSessionResult = { kind: 'qualifying', settled: true, trackName
   bestLap: 121.406, cleanAverage: 122, cleanLaps: 3, completeHistory: true, pitStops: 0, resourceKind: 've', resourceRemaining: 20,
   actualPerLap: 2.5, plannedPerLap: 2.6, tyreTread: 0.93 };
 
+const send = (kind: 'qualifying' | 'race', settled = true) => act(() => FakeEventSource.byUrl('/api/live/stream').emit('snapshot', liveSnapshot({
+  lifecycle: 'garage', session: liveSession({ kind, inRealtime: false, gamePhase: 8 }), result: { ...result, kind, completeHistory: false, settled },
+  audit: { runId: 'saved-session', status: 'recording' },
+  identity: { layoutKey: 'bahrain_wec', layoutName: 'Bahrain', carClass: 'GT3', vehicleModel: null, personalBestSeconds: 121 },
+})));
+
 describe('live dashboard improvements', () => {
   it('shows the estimated first pit lap in the planned-stop preparation preview', () => {
     const garage = { ...planGarage({ kind: 've', formationLap: true, sessionSeconds: 2700, lapSeconds: 121.4, perLap: 4.5,
@@ -102,16 +108,16 @@ describe('live dashboard improvements', () => {
 
   it('includes qualifying context and the actual fuel ratio in race preparation', () => {
     const strategy = liveStrategy();
-    const screen = liveScreen(liveSnapshot({ lifecycle: 'garage', session: liveSession({ inRealtime: false }), qualifyingResult: result,
+    const garageScreen = liveScreen(liveSnapshot({ lifecycle: 'garage', session: liveSession({ inRealtime: false }), qualifyingResult: result,
       strategy: { ...strategy, garage: { kind: 've', unit: '%', sessionMinutes: 20, laps: 10, lapSeconds: 120, perLap: 2.5, perLapSource: 'measured', lapsMeasured: 3,
         reserveLaps: 0.5, needed: 27, stops: 0, setInGarage: 30, tyres: null },
         fuelRatio: { recommended: 0.84, source: 'game', pairedLaps: 0, garageSetting: 0.86, mfdSetting: null, excessLitres: 0.54, fuelBiasLaps: null } },
     }));
-    expect(screen.note).toBe('QUALI P4 2:01.406');
-    expect(screen.preparation).toEqual({ laps: 9, length: '20 MIN', stopPlan: 'NO STOP PLANNED' });
-    expect(screen.checks[1]).toMatchObject({ label: 'FUEL RATIO', target: '0.84', current: '0.86', action: { text: 'LOWER' } });
-    expect(screen.checks[0].note).toBeUndefined();
-    expect(screen.checks[1].note).toBe('GAME ESTIMATE');
+    expect(garageScreen.note).toBe('QUALI P4 2:01.406');
+    expect(garageScreen.preparation).toEqual({ laps: 9, length: '20 MIN', stopPlan: 'NO STOP PLANNED' });
+    expect(garageScreen.checks[1]).toMatchObject({ label: 'FUEL RATIO', target: '0.84', current: '0.86', action: { text: 'LOWER' } });
+    expect(garageScreen.checks[0].note).toBeUndefined();
+    expect(garageScreen.checks[1].note).toBe('GAME ESTIMATE');
     // On the grid the clock is the countdown to the start: no length, laps or stop plan until the green flag.
     const grid = liveScreen(liveSnapshot({ lifecycle: 'garage', session: liveSession({ inRealtime: false }),
       strategy: { ...strategy, garage: { kind: 've', unit: '%', sessionMinutes: null, laps: null, lapSeconds: 120, perLap: 2.5, perLapSource: 'measured',
@@ -131,11 +137,6 @@ describe('live dashboard improvements', () => {
 
   it('shows passive post-qualifying and post-race summaries with partial-history labels and silent automatic saving', () => {
     render(<LivePage />);
-    const send = (kind: 'qualifying' | 'race', settled = true) => act(() => FakeEventSource.byUrl('/api/live/stream').emit('snapshot', liveSnapshot({
-      lifecycle: 'garage', session: liveSession({ kind, inRealtime: false, gamePhase: 8 }), result: { ...result, kind, completeHistory: false, settled },
-      audit: { runId: 'saved-session', status: 'recording' },
-      identity: { layoutKey: 'bahrain_wec', layoutName: 'Bahrain', carClass: 'GT3', vehicleModel: null, personalBestSeconds: 121 },
-    })));
     send('qualifying', false);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QUALIFYING · WAITING');
     expect(screen.getByText('PROVISIONAL RESULT')).toBeInTheDocument();

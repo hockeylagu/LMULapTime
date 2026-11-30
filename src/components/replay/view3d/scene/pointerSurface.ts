@@ -36,6 +36,9 @@ const PROBE_SHADER = {
 /** Milliseconds between looks at whether the GPU has answered the queries (as three's own asynchronous reads poll). */
 const POLL_MS = 4;
 
+// The near and far planes in normalized device depth: a reversed projection puts the near plane at 1 and the far one at 0.
+const planes = (reversed: boolean) => (reversed ? {near: 1, far: 0} : {near: -1, far: 1});
+
 export function createPointerSurface(renderer: WebGLRenderer): PointerSurface {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const target = new WebGLRenderTarget(1, 1, {depthTexture: new DepthTexture(1, 1, FloatType)});
@@ -47,8 +50,6 @@ export function createPointerSurface(renderer: WebGLRenderer): PointerSurface {
   const cameras = {perspective: new PerspectiveCamera(), orthographic: new OrthographicCamera()};
   const at = new Vector3();
   let disposed = false;
-  // The near and far planes in normalized device depth: a reversed projection puts the near plane at 1 and the far one at 0.
-  const planes = (reversed: boolean) => (reversed ? {near: 1, far: 0} : {near: -1, far: 1});
   return {
     ray(view, x, y, width, height, ray = new Ray()) {
       const ndcX = ((Math.floor(x) + 0.5) / width) * 2 - 1, ndcY = 1 - ((Math.floor(y) + 0.5) / height) * 2, {near, far} = planes(view.reversedDepth);
@@ -79,8 +80,8 @@ export function createPointerSurface(renderer: WebGLRenderer): PointerSurface {
         // Sent now: a paused replay draws no frame that would send them, and its answer waited a second.
         gl.flush();
       } finally { renderer.autoClear = autoClear; renderer.setRenderTarget(previous); }
+      const end = () => { if (!gl.isContextLost()) for (const query of queries) gl.deleteQuery(query); };
       return new Promise((resolve, reject) => {
-        const end = () => { if (!gl.isContextLost()) for (const query of queries) gl.deleteQuery(query); };
         const poll = () => {
           if (disposed || gl.isContextLost()) { end(); reject(new Error('The pointer surface was disposed or lost its graphics context.')); return; }
           if (!queries.every(query => gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE) === true)) { setTimeout(poll, POLL_MS); return; }

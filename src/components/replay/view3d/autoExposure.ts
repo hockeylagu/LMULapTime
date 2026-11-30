@@ -406,7 +406,7 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
       renderer.setRenderTarget(previous);
       return Promise.all([canvas, metering, adapting, bloom.link(renderer)]).then(() => {});
     },
-    render(scene, camera, quiet = false) {
+    render(scene, viewCamera, quiet = false) {
       renderer.getDrawingBufferSize(size);
       if (size.x !== hdr.width || size.y !== hdr.height) { hdr.setSize(size.x, size.y); }
       // WebGL clears new storage: both states start at 0, before any metering (an exposure of 1).
@@ -418,7 +418,7 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
       exposureUniforms.exposure_state.value = states[current].texture;
       renderer.setRenderTarget(hdr);
       // Multisampled: the cut-outs cut by their coverage (the pass block's alpha cut).
-      withPass({surface_alphaCut: 0}, () => renderer.render(scene, camera));
+      withPass({surface_alphaCut: 0}, () => renderer.render(scene, viewCamera));
       outputMaterial.uniforms.glare.value = bloom.render(renderer, hdr.texture, hdr.width, hdr.height);
       renderer.setRenderTarget(null);
       renderer.render(output, quadCamera);

@@ -21,7 +21,7 @@ export const ReplayLaunchButton: React.FC<ReplayLaunchButtonProps> = ({ hasDuckD
   const job = scan?.sessionReplayJobs?.find(item => item.sessionId === sessionId);
   const processing = job?.status === 'processing';
   const failed = job?.status === 'failed';
-  const usableDespiteFailure = failed && Boolean(job?.playable || hasDuckDb);
+  const usableDespiteFailure = failed && (job?.playable || hasDuckDb);
   // A queued replay waits for its turn even with 100Hz telemetry; one left queued for a retry
   // (an interrupted driver) still opens if its own laps are stored.
   const queued = job?.status === 'queued' && !job.playable;

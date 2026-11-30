@@ -27,9 +27,10 @@ function reader(versionKey: string | null): CornerPassReader {
   };
 }
 
+const replayLap = (driverSlot: number, lapNumber: number, startSec: number | null = 10) =>
+  ({ driverSlot, lapNumber, startSec, endSec: startSec === null ? null : startSec + 60, isOutLap: lapNumber === 1, isValid: true });
+
 describe('cornerPassLaps', () => {
-  const replayLap = (driverSlot: number, lapNumber: number, startSec: number | null = 10) =>
-    ({ driverSlot, lapNumber, startSec, endSec: startSec === null ? null : startSec + 60, isOutLap: lapNumber === 1, isValid: true });
 
   it('takes the session flags of the car\'s driver, else the replay\'s own; laps without a clock are left out', () => {
     const laps = cornerPassLaps(

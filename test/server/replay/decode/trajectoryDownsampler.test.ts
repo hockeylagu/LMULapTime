@@ -9,6 +9,8 @@ const lap = (count: number, at: (i: number) => Partial<ReplayTrajectoryPoint> = 
 const stride = (points: ReplayTrajectoryPoint[], maxPoints: number) =>
   Array.from({ length: maxPoints }, (_, i) => points[Math.floor((i * points.length) / maxPoints)]);
 
+const chatter = (kept: ReplayTrajectoryPoint[]) => kept.filter(p => (p.timeSec ?? 0) >= 5 && (p.timeSec ?? 0) < 15);
+
 describe('selectFeatureSamples', () => {
   it('returns exactly maxPoints ascending indices, keeping the first and last samples', () => {
     const selected = selectFeatureSamples(lap(1000), 137);
@@ -62,7 +64,6 @@ describe('selectFeatureSamples', () => {
 
   it('keeps both levels of a chattering throttle at half resolution, where every other sample keeps only one', () => {
     const points = lap(200, i => (i >= 50 && i < 150 ? { throttle: i % 2 === 0 ? 33 : 100 } : {}));
-    const chatter = (kept: ReplayTrajectoryPoint[]) => kept.filter(p => (p.timeSec ?? 0) >= 5 && (p.timeSec ?? 0) < 15);
     expect(new Set(chatter(stride(points, 100)).map(p => p.throttle))).toEqual(new Set([33]));
     const kept = selectFeatureSamples(points, 100).map(i => points[i]);
     expect(new Set(chatter(kept).map(p => p.throttle))).toEqual(new Set([33, 100]));

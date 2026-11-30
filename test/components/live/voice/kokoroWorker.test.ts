@@ -8,9 +8,15 @@ const kokoro = vi.hoisted(() => {
 vi.mock('kokoro-js', () => ({ env: kokoro.env, KokoroTTS: { from_pretrained: kokoro.load } }));
 
 const replies: KokoroResponse[] = [];
-const scope = { onmessage: null as ((event: MessageEvent<KokoroRequest>) => void) | null, postMessage: (message: KokoroResponse) => replies.push(message) };
+/** The message listeners the worker module registered on its scope. */
+const listeners: Array<(event: MessageEvent<KokoroRequest>) => void> = [];
+const scope = {
+  addEventListener: (type: string, listener: (event: MessageEvent<KokoroRequest>) => void) => { if (type === 'message') listeners.push(listener); },
+  postMessage: (message: KokoroResponse) => replies.push(message),
+};
 const send = async (request: KokoroRequest) => {
-  scope.onmessage!({ data: request } as MessageEvent<KokoroRequest>);
+  expect(listeners).toHaveLength(1);
+  listeners[0]({ data: request } as MessageEvent<KokoroRequest>);
   await vi.waitFor(() => expect(replies.length).toBeGreaterThan(0));
   return replies.splice(0);
 };
@@ -19,6 +25,7 @@ describe('Kokoro worker', () => {
   beforeEach(async () => {
     vi.resetModules();
     replies.length = 0;
+    listeners.length = 0;
     vi.stubGlobal('self', scope);
     kokoro.load.mockImplementation((_model: string, options: { progress_callback: (progress: object) => void }) => {
       options.progress_callback({ status: 'progress', file: 'model.onnx', progress: 50 });

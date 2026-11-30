@@ -10,6 +10,13 @@ import {
 import { ReplayEventInfo, ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { createMockVcrBuffer, createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
+function makeStr4(str: string): Buffer {
+  const sBuf = Buffer.from(str, 'utf8');
+  const lBuf = Buffer.alloc(4);
+  lBuf.writeUInt32LE(sBuf.length, 0);
+  return Buffer.concat([lBuf, sBuf]);
+}
+
 /**
  * Creates a VCR buffer with drivers encoded in the primary binary parser format:
  * [0x00, slotByte, nameLen, nameBytes, vehicleLen, vehicleBytes, liveryLen, liveryBytes, teamLen, teamBytes, carNumLen, carNumBytes]
@@ -47,13 +54,6 @@ function createBinaryDriverVcrBuffer(options: {
   }
 
   const framesBuf = Buffer.concat([streamPrefix, ...sliceBufs]);
-
-  function makeStr4(str: string): Buffer {
-    const sBuf = Buffer.from(str, 'utf8');
-    const lBuf = Buffer.alloc(4);
-    lBuf.writeUInt32LE(sBuf.length, 0);
-    return Buffer.concat([lBuf, sBuf]);
-  }
 
   const rawEvStr = JSON.stringify(options.eventInfo || { eventTitle: 'Binary Test', session: 'PRACTICE' });
   const metaParts: Buffer[] = [
@@ -108,6 +108,24 @@ function createBinaryDriverVcrBuffer(options: {
   offsetBuf.writeUInt32LE(metaOffset, 0);
 
   return Buffer.concat([headerBuf, irsrBuf, verBuf, offsetBuf, framesBuf, metadataBuf]);
+}
+
+function buildFullTrajectory(pointCount: number): ReplayTrajectoryData {
+  const points: ReplayTrajectoryPoint[] = [];
+  for (let i = 0; i < pointCount; i++) {
+    points.push({ x: i, y: 0, z: i * 2, speedKmh: i, throttle: 100, brake: 0 });
+  }
+  return {
+    replayName: 'Full_Res.Vcr',
+    pointsCount: points.length,
+    currentLap: 1,
+    laps: [{ lapNumber: 1, lapTimeSec: 90, s1Sec: 30, s2Sec: 30, s3Sec: 30 }],
+    sectors: { s1Frame: Math.floor(pointCount / 3), s2Frame: Math.floor((2 * pointCount) / 3) },
+    bounds: { minX: 0, maxX: pointCount, minZ: 0, maxZ: pointCount * 2, spanX: pointCount, spanZ: pointCount * 2 },
+    points,
+    maxPoints: 0,
+    isFullResolution: true,
+  };
 }
 
 describe('replayParser - metadata, player detection & downsampling', () => {
@@ -328,23 +346,6 @@ describe('replayParser - metadata, player detection & downsampling', () => {
   });
 
   describe('downsampleReplayTrajectory', () => {
-    function buildFullTrajectory(pointCount: number): ReplayTrajectoryData {
-      const points: ReplayTrajectoryPoint[] = [];
-      for (let i = 0; i < pointCount; i++) {
-        points.push({ x: i, y: 0, z: i * 2, speedKmh: i, throttle: 100, brake: 0 });
-      }
-      return {
-        replayName: 'Full_Res.Vcr',
-        pointsCount: points.length,
-        currentLap: 1,
-        laps: [{ lapNumber: 1, lapTimeSec: 90, s1Sec: 30, s2Sec: 30, s3Sec: 30 }],
-        sectors: { s1Frame: Math.floor(pointCount / 3), s2Frame: Math.floor((2 * pointCount) / 3) },
-        bounds: { minX: 0, maxX: pointCount, minZ: 0, maxZ: pointCount * 2, spanX: pointCount, spanZ: pointCount * 2 },
-        points,
-        maxPoints: 0,
-        isFullResolution: true,
-      };
-    }
 
     it('returns the same object untouched when maxPoints is 0 or covers all points', () => {
       const full = buildFullTrajectory(500);

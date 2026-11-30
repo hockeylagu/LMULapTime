@@ -3,17 +3,20 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { SessionRulesModal } from '../../../src/components/session-detail/standings/SessionRulesModal.js';
 import type { SessionSettings } from '../../../shared/types/index.js';
 
+const baseSettings: SessionSettings = {
+  modeSetting: 'Multiplayer',
+  serverName: 'Official Race Server',
+  damageMultiplier: 100,
+  fuelMultiplier: 1,
+  tireMultiplier: 1,
+  tireWarmers: true,
+  fixedSetups: true,
+  durationMinutes: 20,
+};
+
+const view = (isOpen: boolean) => <><button>Open rules</button><SessionRulesModal isOpen={isOpen} onClose={vi.fn()} settings={baseSettings} /></>;
+
 describe('SessionRulesModal', () => {
-  const baseSettings: SessionSettings = {
-    modeSetting: 'Multiplayer',
-    serverName: 'Official Race Server',
-    damageMultiplier: 100,
-    fuelMultiplier: 1,
-    tireMultiplier: 1,
-    tireWarmers: true,
-    fixedSetups: true,
-    durationMinutes: 20,
-  };
 
   it('renders modal with warm tires and fixed setup', () => {
     render(<SessionRulesModal isOpen={true} onClose={vi.fn()} settings={baseSettings} />);
@@ -66,7 +69,6 @@ describe('SessionRulesModal', () => {
   });
 
   it('contains keyboard focus and restores focus and page interaction on close', () => {
-    const view = (isOpen: boolean) => <><button>Open rules</button><SessionRulesModal isOpen={isOpen} onClose={vi.fn()} settings={baseSettings} /></>;
     const { rerender, container } = render(view(false));
     const trigger = screen.getByRole('button', { name: 'Open rules' });
     trigger.focus();

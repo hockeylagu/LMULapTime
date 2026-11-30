@@ -15,6 +15,22 @@ import type { ReplayStreamProgress } from '../../../../server/replay/replayProgr
 import { REPLAY_CACHE_VERSION } from '../../../../server/core/dbCache.js';
 import { createMockVcrBuffer, createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
+const drain = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
+  first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<T> => {
+  let step = first;
+  while (!step.done) { progress.push(step.value.stageDescription); step = await iterator.next(); }
+  return step.value;
+};
+
+const errorOf = (iterator: AsyncGenerator<ReplayStreamProgress, unknown, void>, first: IteratorResult<ReplayStreamProgress, unknown>, progress: string[]) =>
+  drain(iterator, first, progress).then(() => null, (error: unknown) => error);
+
+const outcomeOf = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
+  first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<{ value?: T; error?: unknown }> => {
+  try { return { value: await drain(iterator, first, progress) }; }
+  catch (error) { return { error }; }
+};
+
 describe('worker SQLite persistence', () => {
   let directory: string;
   let db: SessionDatabase;
@@ -39,19 +55,12 @@ describe('worker SQLite persistence', () => {
     fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
-  const store = async (host: SessionDatabase, source: string, mtimeMs: number, fileSizeBytes: number) => {
+  const store = async (host: SessionDatabase, source: string, sourceMtimeMs: number, sourceSizeBytes: number) => {
     const extraction = storeReplayTrajectoryInWorker(host, source, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: true,
+      filename, mtimeMs: sourceMtimeMs, fileSizeBytes: sourceSizeBytes, driverSlotKey: 1, isPrimary: true,
     });
     let step = await extraction.next();
     while (!step.done) step = await extraction.next();
-    return step.value;
-  };
-
-  const drain = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
-    first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<T> => {
-    let step = first;
-    while (!step.done) { progress.push(step.value.stageDescription); step = await iterator.next(); }
     return step.value;
   };
 
@@ -251,11 +260,9 @@ describe('worker SQLite persistence', () => {
     const waiterFirst = await waiter.next();
     const ownerProgress: string[] = [];
     const waiterProgress: string[] = [];
-    const consume = (iterator: AsyncGenerator<ReplayStreamProgress, unknown, void>, first: IteratorResult<ReplayStreamProgress, unknown>, progress: string[]) =>
-      drain(iterator, first, progress).then(() => null, (error: unknown) => error);
     const [ownerError, waiterError] = await Promise.all([
-      consume(owner, ownerFirst, ownerProgress),
-      consume(waiter, waiterFirst, waiterProgress),
+      errorOf(owner, ownerFirst, ownerProgress),
+      errorOf(waiter, waiterFirst, waiterProgress),
     ]);
 
     expect(ownerError).toBeInstanceOf(Error);
@@ -302,20 +309,15 @@ describe('worker SQLite persistence', () => {
     const ownerProgress: string[] = [];
     const unrelatedProgress: string[] = [];
     const laterProgress: string[] = [];
-    const consume = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
-      first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<{ value?: T; error?: unknown }> => {
-      try { return { value: await drain(iterator, first, progress) }; }
-      catch (error) { return { error }; }
-    };
-    const ownerResult = await consume(owner, ownerFirst, ownerProgress);
+    const ownerResult = await outcomeOf(owner, ownerFirst, ownerProgress);
     expect(ownerResult.error).toBeInstanceOf(Error);
     if (cancelUnrelated) {
       await unrelated.return({ drivers: [], failures: [] });
     } else {
-      const unrelatedResult = await consume(unrelated, unrelatedFirst, unrelatedProgress);
+      const unrelatedResult = await outcomeOf(unrelated, unrelatedFirst, unrelatedProgress);
       expect(unrelatedResult.value?.drivers).toEqual([expect.objectContaining({ driverSlotKey: 2, isPrimary: false })]);
     }
-    const laterResult = await consume(later, laterFirst, laterProgress);
+    const laterResult = await outcomeOf(later, laterFirst, laterProgress);
     expect(laterResult.error).toBeInstanceOf(Error);
     expect(ownerProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(1);
     expect(unrelatedProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(cancelUnrelated ? 0 : 1);

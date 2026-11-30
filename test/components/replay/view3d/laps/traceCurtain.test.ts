@@ -16,9 +16,12 @@ const lapOf = (count: number): ReplayTrajectoryData => ({
 });
 const values = (edges: number[][]) => ({edges, edgeColours: edges.map(() => '#ff0000'), fillColours: edges[0].map(() => '#00ff00'), edgeOpacity: 1});
 
+/** Road under the first four samples (x up to 3), none past them. */
+const roadToX3 = (point: {x: number}) => (point.x <= 3 ? 1 : null);
+
 it('stands the fill from the road to the highest edge and breaks it where a sample has no value or no road', () => {
-  const lap = lapOf(5), road = (point: {x: number}) => (point.x <= 3 ? 1 : null);
-  const curtain = makeTraceCurtain(lap, new Vector3(0, 1, 0), values([[0, 0.5, NaN, 1, 1], [0.2, 0.25, 0.3, 0.1, 1]]), road, () => display, CURTAIN_ORDER.primary);
+  const lap = lapOf(5);
+  const curtain = makeTraceCurtain(lap, new Vector3(0, 1, 0), values([[0, 0.5, NaN, 1, 1], [0.2, 0.25, 0.3, 0.1, 1]]), roadToX3, () => display, CURTAIN_ORDER.primary);
   const positions = curtain.geometry.getAttribute('position'), rises = curtain.geometry.getAttribute(CURTAIN_RISE_ATTRIBUTE);
   // Both fill vertices stand on the road; the top rises by the higher edge's share: half the full height.
   expect(positions.getY(3)).toBe(positions.getY(2));
@@ -56,6 +59,9 @@ it('re-drapes on scenery streamed in later', () => {
   expect(curtain.geometry.getAttribute('position').getY(0)).toBeCloseTo(2.02);
 });
 
+// A ring lies on the road round its foot, 7 px out, so overhead it shows; the car's cursor line has none.
+const reach = (mesh: Mesh) => { const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox!); return [box.max.x, box.max.z, box.max.y]; };
+
 it('stands the cursor line where the car is between samples, as tall as the curtain there, and follows the line fades', () => {
   const root = new Group(), lap = lapOf(4), baseline = lapOf(4);
   const layer = createCurtainLayer(root, new Vector3(), () => 0, () => display, lap, baseline);
@@ -83,8 +89,6 @@ it('stands the cursor line where the car is between samples, as tall as the curt
   layer.hover({lap: 'primary', index: 2});
   expect(hover.visible).toBe(true); expect(hover.position.x).toBe(2); expect(hover.scale.y).toBeCloseTo(CURTAIN_HEIGHT_M);
   expect(hover.material.opacity).toBe(0.5); expect(hover.material.depthTest).toBe(false);
-  // A ring lies on the road round its foot, 7 px out, so overhead it shows; the car's cursor line has none.
-  const reach = (mesh: Mesh) => { const box = mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox!); return [box.max.x, box.max.z, box.max.y]; };
   expect(reach(hover)).toEqual([7, 7, 1]); expect(reach(cursor as Mesh)).toEqual([1, 1, 1]);
   layer.hover(null); expect(hover.visible).toBe(false);
   layer.fade(1, 0);
@@ -95,10 +99,14 @@ it('stands the cursor line where the car is between samples, as tall as the curt
   expect(root.children).toHaveLength(0);
 });
 
+// Beside the car: its own height, without walking the lap for the distance.
+const unread = () => { throw Error('read the lap distance'); };
+
+/** 8 % of the height a 50° camera sees at `d` m. */
+const wantedAt = (d: number) => 0.08 * 2 * d * Math.tan(Math.PI * 25 / 180);
+
 it('steps its height from a far free camera, with slack going down, and keeps its own beside the car', () => {
-  const camera = new PerspectiveCamera(50), wantedAt = (d: number) => 0.08 * 2 * d * Math.tan(Math.PI * 25 / 180);
-  // Beside the car: its own height, without walking the lap for the distance.
-  const unread = () => { throw Error('read the lap distance'); };
+  const camera = new PerspectiveCamera(50);
   for (const mode of ['chase', 'cockpit', 'trackside'] as const) expect(curtainStep(mode, camera, unread, 3)).toBe(0);
   // Orbit: the step nearest 8 % of the height seen at the lap's nearest point; 500 m off wants ~37 m: 30 m (100 from 55 m).
   expect(CURTAIN_STEPS_M[curtainStep('orbit', camera, () => 500, 0)]).toBe(30);

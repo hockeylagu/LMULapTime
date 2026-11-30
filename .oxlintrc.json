@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "import"],
-  "categories": { "correctness": "error", "perf": "error" },
+  "categories": { "correctness": "error", "perf": "error", "suspicious": "error" },
   "ignorePatterns": [
     "dist/**", "coverage/**", "public/track-outlines/**",
     "shared/packageContract/**" // Verbatim copy of the pipeline's contract module (npm run package -- sync-contract there; the pipeline checks the copy against its source): fix it there, not here.
@@ -33,6 +33,12 @@
     "unicorn/no-new-array": "off", // Hot numeric code preallocates arrays by length (new Array<number>(n)); Array.from is slower.
     "oxc/no-map-spread": "off", // Per-item copies in map() are deliberate: rows stay immutable.
     "react/no-array-index-key": "off", // Index keys mark positions (gradient stops, ticks, fixed columns, report text); filtered lists key by data.
+    "react/react-in-jsx-scope": "off", // React 19's automatic JSX runtime needs no React import.
+    "typescript/no-unsafe-type-assertion": "off", // Casts are deliberate at decode and parse boundaries and in test fixtures (user, 2026-11-29).
+    "unicorn/no-array-sort": "off", // Sorting a locally built array in place is deliberate: toSorted() would copy it (user, 2026-11-29).
+    "typescript/consistent-return": "off", // An effect's early bare return beside a cleanup return is the React idiom (user, 2026-11-29).
+    "unicorn/require-post-message-target-origin": "off", // Our postMessage calls go to workers and ports, which take no target origin.
+    "oxc/no-async-endpoint-handlers": "off", // Express 5 passes a rejected async handler's error to next().
     "max-lines": ["error", { "max": 1000, "skipBlankLines": false, "skipComments": false }]
   },
   "overrides": [

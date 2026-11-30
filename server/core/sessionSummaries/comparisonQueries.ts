@@ -188,6 +188,12 @@ export function queryTelemetryComparableLaps(
   return { laps, total, page, pageSize, carTypes };
 }
 
+const tagged = (lap: ComparableLap | null, kind: 'overall' | 'player'): ComparableLap | null => {
+  if (!lap) return null;
+  if (kind === 'overall') return { ...lap, isOverallTrackBest: true, tag: `🏆 All-Time Best (${lap.driverName})` };
+  return { ...lap, isAllTimePB: true, isPlayer: true, tag: '⭐ Personal Best' };
+};
+
 /** SQL-scoped comparison reads; only the result page and two exact best laps are materialized. */
 export function queryCompactComparableLaps(
   db: DatabaseType,
@@ -233,11 +239,6 @@ export function queryCompactComparableLaps(
   const playerDto = toDto(playerBest);
   const bestS1 = sector.s1; const bestS2 = sector.s2; const bestS3 = sector.s3;
   const theoreticalBestSec = computeTheoreticalBest(bestS1, bestS2, bestS3);
-  const tagged = (lap: ComparableLap | null, kind: 'overall' | 'player'): ComparableLap | null => {
-    if (!lap) return null;
-    if (kind === 'overall') return { ...lap, isOverallTrackBest: true, tag: `🏆 All-Time Best (${lap.driverName})` };
-    return { ...lap, isAllTimePB: true, isPlayer: true, tag: '⭐ Personal Best' };
-  };
   return {
     laps, playerBestLap: tagged(playerDto, 'player'), overallTrackBestLap: tagged(bestValidDto, 'overall'),
     bestS1, bestS2, bestS3,

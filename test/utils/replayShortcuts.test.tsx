@@ -64,6 +64,12 @@ describe('replay shortcuts on buttons', () => {
   });
 });
 
+const arrow = (target: Element) => {
+  const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
+  Object.defineProperty(event, 'target', { value: target });
+  return event;
+};
+
 describe('keys after a mouse click', () => {
   afterEach(() => { document.body.innerHTML = ''; });
 
@@ -71,11 +77,6 @@ describe('keys after a mouse click', () => {
     const header = document.createElement('button'); const option = document.createElement('div');
     const trigger = document.createElement('button'); trigger.setAttribute('aria-haspopup', 'listbox');
     document.body.append(header, option, trigger);
-    const arrow = (target: Element) => {
-      const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
-      Object.defineProperty(event, 'target', { value: target });
-      return event;
-    };
     header.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); header.focus();
     expect(isPageTarget(arrow(header))).toBe(true);
     // A pick from the list: the mouse presses an option, focus goes back to the trigger.
@@ -90,13 +91,14 @@ describe('keys after a mouse click', () => {
   });
 });
 
+const key = (target: Element, init: KeyboardEventInit) => {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+};
+
 describe('useReplayKeys', () => {
   afterEach(() => { document.body.innerHTML = ''; });
-  const key = (target: Element, init: KeyboardEventInit) => {
-    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
-    target.dispatchEvent(event);
-    return event;
-  };
 
   it('acts once per press, leaves typing and declined keys alone, and keeps an element scope to that element or the page', () => {
     const view = document.createElement('div'); const other = document.createElement('div'); const input = document.createElement('input');

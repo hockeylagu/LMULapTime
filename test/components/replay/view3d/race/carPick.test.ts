@@ -147,11 +147,13 @@ describe('carsUnder', () => {
   });
 });
 
+// A ray 0.6 m up (the middle of a car's box) along native +z (scene -z), `left` metres along native x (scene x).
+const ray = (left = 0) => new Ray(new Vector3(left, 0.6, 0), new Vector3(0, 0, -1));
+
+// A span as metres ahead along native z, rounded to the centimetre.
+const ahead = (spans: ReturnType<typeof carSpans>) => spans.map(({car, enter, leave}) => [car.slot, Math.round(-enter.z * 100) / 100, Math.round(-leave.z * 100) / 100]);
+
 describe('carSpans', () => {
-  // A ray 0.6 m up (the middle of a car's box) along native +z (scene -z), `left` metres along native x (scene x).
-  const ray = (left = 0) => new Ray(new Vector3(left, 0.6, 0), new Vector3(0, 0, -1));
-  // A span as metres ahead along native z, rounded to the centimetre.
-  const ahead = (spans: ReturnType<typeof carSpans>) => spans.map(({car, enter, leave}) => [car.slot, Math.round(-enter.z * 100) / 100, Math.round(-leave.z * 100) / 100]);
 
   it('gives where the ray passes through each car, car by car as listed, its box grown by a few centimetres', () => {
     // The near car's box from 17.5 to 22.5 m ahead, the far one's from 37.5 to 42.5 m: 10 cm more each way.

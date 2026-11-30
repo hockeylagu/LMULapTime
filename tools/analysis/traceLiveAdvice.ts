@@ -77,7 +77,7 @@ for (const filename of fs.readdirSync(directory).filter(name => name.endsWith('.
   try {
     console.log(`\n${filename.slice(0, 70)}`);
     const rows = (await connection.runAndReadAll(`SELECT elapsed_seconds, CAST(data AS VARCHAR) AS data FROM capture_observations
-      WHERE kind='strategy-audit-v1' ORDER BY elapsed_seconds`)).getRowObjectsJson() as Array<{ elapsed_seconds: number; data: string }>;
+      WHERE kind='strategy-audit-v1' ORDER BY elapsed_seconds`)).getRowObjectsJson() as Array<{ elapsed_seconds: number | null; data: string }>;
     let last = '';
     let total: number | null = null;
     let garage: Garage | null = null;

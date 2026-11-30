@@ -200,11 +200,12 @@ function tyreSurfaceAverage(slot: Buffer): number | null {
   return Number.isFinite(average) && average > -KELVIN + 1 ? Math.round(average * 10) / 10 : null;
 }
 
+const finite = (value: number): number => (Number.isFinite(value) ? value : 0);
+
 /** Fuel, damage flags and compound of one telemetry vehicle slot. */
 function decodeCar(slot: Buffer): LiveCarReading {
   const at = VEHICLE_TELEMETRY.offsets;
   const wheel = (index: number, field: string): boolean => slot.readUInt8(at.wheels + index * WHEEL.size + WHEEL.offsets[field]) !== 0;
-  const finite = (value: number): number => (Number.isFinite(value) ? value : 0);
   const motorMapMax = slot.readUInt8(at.motorMapMax);
   const motorState = slot.readUInt8(at.electricBoostMotorState);
   return {

@@ -77,6 +77,40 @@ export interface LapDeltaResult {
   isFasterOverall: boolean | null;
 }
 
+// Delta helper for time (in seconds)
+const computeTimeDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
+  if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
+    return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
+  }
+  const delta = parseFloat((targetVal - baseVal).toFixed(3));
+  if (Math.abs(delta) < 0.0005) {
+    return { delta: 0, formatted: '±0.000s', deltaClass: 'text-white font-semibold' };
+  }
+  if (delta < 0) {
+    // Faster than baseline (motorsport purple or green)
+    return { delta, formatted: `${delta.toFixed(3)}s`, deltaClass: 'text-lmu-green font-bold' };
+  }
+  // Slower than baseline (red / orange / yellow)
+  return { delta, formatted: `+${delta.toFixed(3)}s`, deltaClass: 'text-lmu-loss font-medium' };
+};
+
+// Delta helper for speed (in km/h)
+const computeSpeedDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
+  if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
+    return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
+  }
+  const delta = parseFloat((targetVal - baseVal).toFixed(1));
+  if (Math.abs(delta) < 0.05) {
+    return { delta: 0, formatted: '±0.0 km/h', deltaClass: 'text-white font-semibold' };
+  }
+  if (delta > 0) {
+    // Higher top speed
+    return { delta, formatted: `+${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-cyan font-bold' };
+  }
+  // Lower top speed
+  return { delta, formatted: `${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-loss font-medium' };
+};
+
 /**
  * Computes deltas comparing targetLap against baselineLap.
  * Positive time delta means targetLap is SLOWER than baseline (+0.320s).
@@ -84,40 +118,6 @@ export interface LapDeltaResult {
  * Positive speed delta means targetLap is FASTER in top speed (+4.2 km/h).
  */
 export function computeLapDeltas(baseline: ComparableLap, target: ComparableLap): LapDeltaResult {
-  // Delta helper for time (in seconds)
-  const computeTimeDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
-    if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
-      return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
-    }
-    const delta = parseFloat((targetVal - baseVal).toFixed(3));
-    if (Math.abs(delta) < 0.0005) {
-      return { delta: 0, formatted: '±0.000s', deltaClass: 'text-white font-semibold' };
-    }
-    if (delta < 0) {
-      // Faster than baseline (motorsport purple or green)
-      return { delta, formatted: `${delta.toFixed(3)}s`, deltaClass: 'text-lmu-green font-bold' };
-    }
-    // Slower than baseline (red / orange / yellow)
-    return { delta, formatted: `+${delta.toFixed(3)}s`, deltaClass: 'text-lmu-loss font-medium' };
-  };
-
-  // Delta helper for speed (in km/h)
-  const computeSpeedDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
-    if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
-      return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
-    }
-    const delta = parseFloat((targetVal - baseVal).toFixed(1));
-    if (Math.abs(delta) < 0.05) {
-      return { delta: 0, formatted: '±0.0 km/h', deltaClass: 'text-white font-semibold' };
-    }
-    if (delta > 0) {
-      // Higher top speed
-      return { delta, formatted: `+${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-cyan font-bold' };
-    }
-    // Lower top speed
-    return { delta, formatted: `${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-loss font-medium' };
-  };
-
   const lapRes = computeTimeDelta(baseline.lapTime, target.lapTime);
   const s1Res = computeTimeDelta(baseline.s1, target.s1);
   const s2Res = computeTimeDelta(baseline.s2, target.s2);

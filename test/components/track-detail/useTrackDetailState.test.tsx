@@ -28,6 +28,15 @@ const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </MemoryRouter>
 );
 
+/** Stands in for a fetch's resolve until the held fetch starts. */
+const noop = () => {};
+
+const DeepLinkWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <MemoryRouter initialEntries={['/track/Monza?model=Ferrari%20499P']}>
+    {children}
+  </MemoryRouter>
+);
+
 describe('useTrackDetailState', () => {
   const mockTrackData = {
     trackName: 'Autodromo Nazionale Monza',
@@ -136,7 +145,7 @@ describe('useTrackDetailState', () => {
   });
 
   it('shows loading during a retry when the requested track has no retained data', async () => {
-    let resolveRetry: (value: Response) => void = () => {};
+    let resolveRetry: (value: Response) => void = noop;
     vi.spyOn(global, 'fetch')
       .mockRejectedValueOnce(new Error('offline'))
       .mockImplementationOnce(() => new Promise<Response>(resolve => { resolveRetry = resolve; }));
@@ -169,7 +178,7 @@ describe('useTrackDetailState', () => {
   });
 
   it('ignores late responses after the route changes', async () => {
-    let resolveOld: (value: Response) => void = () => {};
+    let resolveOld: (value: Response) => void = noop;
     vi.spyOn(global, 'fetch')
       .mockImplementationOnce(() => new Promise<Response>(resolve => { resolveOld = resolve; }))
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ...mockTrackData, trackName: 'Spa' }) } as Response);
@@ -184,7 +193,7 @@ describe('useTrackDetailState', () => {
 
   it('reloads a previously visited track when returning after another track fails', async () => {
     let requests = 0;
-    let resolveReturn: (value: Response) => void = () => {};
+    let resolveReturn: (value: Response) => void = noop;
     vi.spyOn(global, 'fetch').mockImplementation(() => {
       requests++;
       if (requests === 1) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockTrackData, trackName: 'A' }) } as Response);
@@ -244,12 +253,6 @@ describe('useTrackDetailState', () => {
         ok: true,
         json: () => Promise.resolve(mockTrackData),
       } as Response)
-    );
-
-    const DeepLinkWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-      <MemoryRouter initialEntries={['/track/Monza?model=Ferrari%20499P']}>
-        {children}
-      </MemoryRouter>
     );
 
     const { result, rerender } = renderHook(

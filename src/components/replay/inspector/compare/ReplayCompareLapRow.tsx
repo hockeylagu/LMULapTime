@@ -34,7 +34,7 @@ export const ReplayCompareLapRow: React.FC<ReplayCompareLapRowProps> = React.mem
     >
       <span className="flex min-w-0 items-center gap-2">
           <SessionTypeChip session={{ sessionName: lap.sessionName, sessionType: lap.sessionType || 'Session' }} className="min-w-0 max-w-20 truncate" />
-          {Boolean(lap.hasRain || lap.weatherCondition === 'Wet' || lap.weatherCondition === 'Dynamic Weather') && (
+          {(lap.hasRain || lap.weatherCondition === 'Wet' || lap.weatherCondition === 'Dynamic Weather') && (
             <span
               className="inline-flex items-center gap-0.5 px-1 py-px rounded text-[10px] font-bold bg-lmu-azure-strong/20 text-lmu-azure border border-lmu-azure-strong/30 shrink-0"
               title={lap.weatherCondition || 'Wet Session'}

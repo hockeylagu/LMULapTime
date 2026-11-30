@@ -180,13 +180,15 @@ function sequencesOf(turns: readonly SequenceTurn[], laps: readonly SequenceLap[
   // Walked in driving order from the first sequence that stands, so the held turns keep their order.
   const firstKept = sequences.findIndex(Boolean);
   let holder: MapSequence | null = null;
-  for (let k = 0; firstKept >= 0 && k < runs.length; k++) {
-    const runIndex = (firstKept + k) % runs.length;
-    const own = sequences[runIndex];
-    if (own) { holder = own; continue; }
-    const ids = runs[runIndex].map(index => turns[index].id);
-    holder?.turnIds.push(...ids);
-    holder?.exitTurnIds.push(...ids);
+  if (firstKept >= 0) {
+    for (let k = 0; k < runs.length; k++) {
+      const runIndex = (firstKept + k) % runs.length;
+      const own = sequences[runIndex];
+      if (own) { holder = own; continue; }
+      const ids = runs[runIndex].map(index => turns[index].id);
+      holder?.turnIds.push(...ids);
+      holder?.exitTurnIds.push(...ids);
+    }
   }
   return sequences.filter((sequence): sequence is MapSequence => sequence !== null);
 }
@@ -199,9 +201,10 @@ export interface SequenceCheck {
   startOffsetM: number | null;
 }
 
+const key = (ids: number[]) => ids.join(',');
+
 /** The map checked against a second map built the same way from other laps (the driver's own). */
 export function checkSequenceMap(map: SequenceMap, check: SequenceMap): SequenceCheck[] {
-  const key = (ids: number[]) => ids.join(',');
   const checked = new Map(check.sequences.map(sequence => [key(sequence.turnIds), sequence]));
   return map.sequences.map(sequence => {
     const other = checked.get(key(sequence.turnIds));

@@ -22,15 +22,17 @@ function body() {
   };
 }
 
+/** One shadowed mesh of a car, x m along. */
+const carPart = (name: string, geometry: BufferGeometry, material: Material, x: number) => {
+  const mesh = new Mesh(geometry, material); mesh.name = name; mesh.position.x = x; mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+};
+
 /** A car: a hull, a wing and a wheel rim (under spin_fl) in carbon, a tyre, glass and a lamp. */
 function car(shared: ReturnType<typeof body>) {
   const model = new Group(), spin = new Group();
-  const part = (name: string, geometry: BufferGeometry, material: Material, x: number) => {
-    const mesh = new Mesh(geometry, material); mesh.name = name; mesh.position.x = x; mesh.castShadow = true; mesh.receiveShadow = true;
-    return mesh;
-  };
-  const hull = part('hull', shared.solid, shared.carbon, 0), wing = part('wing', shared.solid, shared.carbon, -2), rim = part('rim', shared.solid, shared.carbon, 0);
-  const tyre = part('tyre', shared.solid, shared.rubber, 1), glass = part('glass', shared.plain, shared.glass, 0), lamp = part('lamp', shared.plain, shared.lamp, 0);
+  const hull = carPart('hull', shared.solid, shared.carbon, 0), wing = carPart('wing', shared.solid, shared.carbon, -2), rim = carPart('rim', shared.solid, shared.carbon, 0);
+  const tyre = carPart('tyre', shared.solid, shared.rubber, 1), glass = carPart('glass', shared.plain, shared.glass, 0), lamp = carPart('lamp', shared.plain, shared.lamp, 0);
   spin.name = 'spin_fl'; spin.position.set(1, 0, 1); spin.add(rim);
   model.add(hull, wing, spin, tyre, glass, lamp);
   const root = makeCar('#38bdf8', false, model);
@@ -41,6 +43,8 @@ const at = new Matrix4();
 const instanceOf = (table: CarParts, mesh: Mesh) => table.parts.find(part => part.mesh === mesh)!.instance;
 const batchesIn = (parent: Group) => parent.children.filter((child): child is BatchedMesh => child instanceof BatchedMesh);
 const expectClose = (actual: Matrix4, expected: Matrix4) => actual.elements.forEach((value, index) => expect(value).toBeCloseTo(expected.elements[index], 4));
+
+const withUnits = (units: number) => { const made = lit(); made.userData.surfaceTextureUnits = units; return made; };
 
 describe('batchable and layoutOf', () => {
   it('accepts lit single-material meshes only, glass included', async () => {
@@ -59,7 +63,6 @@ describe('batchable and layoutOf', () => {
 
   it('leaves out a surface material with no room for the batch textures', () => {
     const geometry = new BoxGeometry(1, 1, 1);
-    const withUnits = (units: number) => { const made = lit(); made.userData.surfaceTextureUnits = units; return made; };
     expect(batchable(new Mesh(geometry, withUnits(14)))).toBe(true);
     expect(batchable(new Mesh(geometry, withUnits(15)))).toBe(false);
   });
@@ -89,7 +92,7 @@ describe('batchCars, one car', () => {
   it('keeps instances in the car frame: the car moving changes nothing, a turning spin node does', async () => {
     const { root, table, rim, spin, wing } = car(body());
     await batchCars([table]);
-    const field = new Group(); field.add(root);
+    const scene = new Group(); scene.add(root);
     const batch = batchesIn(root)[0], id = instanceOf(table, rim);
     table.sync();
     expect(new Vector3().setFromMatrixPosition(batch.getMatrixAt(id, at)).toArray()).toEqual([1, 0, 1]);
@@ -107,15 +110,16 @@ describe('batchCars, one car', () => {
   });
 });
 
+async function field() {
+  const shared = body(), parent = new Group(), a = car(shared), b = car(shared);
+  a.root.position.set(10, 0, 0); b.root.position.set(0, 0, 20); b.root.rotation.y = 0.8;
+  parent.add(a.root, b.root);
+  const set = await batchCars([a.table, b.table]);
+  parent.add(set.shared);
+  return { shared, parent, a, b, set };
+}
+
 describe('batchCars, several cars', () => {
-  async function field() {
-    const shared = body(), parent = new Group(), a = car(shared), b = car(shared);
-    a.root.position.set(10, 0, 0); b.root.position.set(0, 0, 20); b.root.rotation.y = 0.8;
-    parent.add(a.root, b.root);
-    const set = await batchCars([a.table, b.table]);
-    parent.add(set.shared);
-    return { shared, parent, a, b, set };
-  }
 
   it('shares one batch per material, sized for every car, drawing in the parent frame of the cars', async () => {
     const { a, b, set, shared } = await field();

@@ -6,6 +6,17 @@ function point(overrides: Partial<ReplayTrajectoryPoint>): ReplayTrajectoryPoint
   return { x: 0, y: 0, z: 0, ...overrides };
 }
 
+// The same throttle event sampled every `dtSec` (the server resamples each lap to a fixed
+// point count, so spacing is ~40 ms on a short lap and ~100 ms at Le Mans).
+const sampled = (dtSec: number, durationSec: number, at: (t: number) => Partial<ReplayTrajectoryPoint>) =>
+  Array.from({ length: Math.round(durationSec / dtSec) + 1 }, (_, i) => point({ timeSec: 100 + i * dtSec, ...at(i * dtSec) }));
+
+const dipBetween = (from: number, to: number) => (t: number) => ({ throttle: t >= from && t < to ? 10 : 100, brake: 0 });
+
+const underBrake = (from: number, to: number) => (t: number) => ({ brake: 60, throttle: t >= from && t < to ? 60 : 0 });
+
+const neutralBetween = (from: number, to: number) => (t: number) => ({ gear: t >= from && t < to ? 0 : t < from ? 3 : 4 });
+
 describe('applyTelemetryPostProcessing', () => {
   it('bridges a short neutral (clutch) gap between two real gears to the new gear', () => {
     const points = [
@@ -63,11 +74,6 @@ describe('applyTelemetryPostProcessing', () => {
   });
 
   describe('windows are durations, not sample counts', () => {
-    // The same throttle event sampled every `dtSec` (the server resamples each lap to a fixed
-    // point count, so spacing is ~40 ms on a short lap and ~100 ms at Le Mans).
-    const sampled = (dtSec: number, durationSec: number, at: (t: number) => Partial<ReplayTrajectoryPoint>) =>
-      Array.from({ length: Math.round(durationSec / dtSec) + 1 }, (_, i) => point({ timeSec: 100 + i * dtSec, ...at(i * dtSec) }));
-    const dipBetween = (from: number, to: number) => (t: number) => ({ throttle: t >= from && t < to ? 10 : 100, brake: 0 });
 
     it.each([0.04, 0.1])('bridges a 0.1 s upshift cut at %s s spacing', dtSec => {
       const result = applyTelemetryPostProcessing(sampled(dtSec, 1, dipBetween(0.5, 0.6)));
@@ -80,7 +86,6 @@ describe('applyTelemetryPostProcessing', () => {
     });
 
     it.each([0.04, 0.1])('removes a 0.2 s rev-match blip under braking but keeps 0.8 s of overlap at %s s spacing', dtSec => {
-      const underBrake = (from: number, to: number) => (t: number) => ({ brake: 60, throttle: t >= from && t < to ? 60 : 0 });
       const blip = applyTelemetryPostProcessing(sampled(dtSec, 1.5, underBrake(0.5, 0.7)));
       expect(blip.every(p => p.throttle === 0)).toBe(true);
       const overlap = applyTelemetryPostProcessing(sampled(dtSec, 2, underBrake(0.5, 1.3)));
@@ -88,7 +93,6 @@ describe('applyTelemetryPostProcessing', () => {
     });
 
     it.each([0.04, 0.1])('bridges a 0.2 s neutral gap but keeps 1 s in neutral at %s s spacing', dtSec => {
-      const neutralBetween = (from: number, to: number) => (t: number) => ({ gear: t >= from && t < to ? 0 : t < from ? 3 : 4 });
       expect(applyTelemetryPostProcessing(sampled(dtSec, 1, neutralBetween(0.5, 0.7))).some(p => p.gear === 0)).toBe(false);
       expect(applyTelemetryPostProcessing(sampled(dtSec, 2, neutralBetween(0.5, 1.5))).some(p => p.gear === 0)).toBe(true);
     });
@@ -171,13 +175,14 @@ describe('applyTelemetryPostProcessingToTrajectory', () => {
   });
 });
 
+// 2 s at 120 km/h, 1 g to the left, a sample every 20 ms; the wheel at `steer` (normalized, ISO).
+const lap = (steer: number, extra: Partial<ReplayTrajectoryPoint> = {}): ReplayTrajectoryData => ({
+  replayName: 'test', pointsCount: 101, bounds: { minX: 0, maxX: 67, minZ: 0, maxZ: 0, spanX: 67, spanZ: 0 },
+  steeringForceFit: { c1: 20, c2: 10 },
+  points: Array.from({ length: 101 }, (_, i) => point({ x: i * 0.67, timeSec: i * 0.02, speedKmh: 120, accelLatG: 1, steerYaw: steer, ...extra })),
+});
+
 describe('the estimated steering force', () => {
-  // 2 s at 120 km/h, 1 g to the left, a sample every 20 ms; the wheel at `steer` (normalized, ISO).
-  const lap = (steer: number, extra: Partial<ReplayTrajectoryPoint> = {}): ReplayTrajectoryData => ({
-    replayName: 'test', pointsCount: 101, bounds: { minX: 0, maxX: 67, minZ: 0, maxZ: 0, spanX: 67, spanZ: 0 },
-    steeringForceFit: { c1: 20, c2: 10 },
-    points: Array.from({ length: 101 }, (_, i) => point({ x: i * 0.67, timeSec: i * 0.02, speedKmh: 120, accelLatG: 1, steerYaw: steer, ...extra })),
-  });
 
   it('gives a lap without measured FFB the force of its car fit, flagged estimated, with counter-steer and never holding still', () => {
     const points = applyTelemetryPostProcessingToTrajectory(lap(-0.1)).points;

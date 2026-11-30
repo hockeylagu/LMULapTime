@@ -50,6 +50,10 @@ const FILTER_OPTIONS: Array<{ key: CompareLapFilter; label: string; title: strin
   { key: 'all', label: 'All Drivers', title: 'All drivers across all sessions' },
 ];
 
+const normalize = (val?: string | null) => (val || '').toLowerCase().trim();
+const matchesIdentity = (lap: ComparableLap, identity: string | null | undefined) => Boolean(identity &&
+  lap.sessionId === identity);
+
 export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
   laps,
   pagination,
@@ -74,10 +78,7 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
   onSelectLap,
 }) => {
   const dialogRef = useModalFocus(true, onClose);
-  const normalize = (val?: string | null) => (val || '').toLowerCase().trim();
   const effectiveSessionId = currentSessionId || selectedSessionId || null;
-  const matchesIdentity = (lap: ComparableLap, identity: string | null | undefined) => Boolean(identity &&
-    lap.sessionId === identity);
   const isCurrent = (lap: ComparableLap) => matchesIdentity(lap, effectiveSessionId) &&
     (currentLapNumber == null || lap.lapNumber === currentLapNumber) &&
     (!currentDriverName || normalize(lap.driverName) === normalize(currentDriverName));

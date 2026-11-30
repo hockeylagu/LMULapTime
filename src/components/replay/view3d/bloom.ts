@@ -48,16 +48,17 @@ const VERTEX = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(pos
 /** The name of the bloom's full-screen scene, which is not the replay scene. */
 export const BLOOM_PASS = 'bloom-pass';
 
+const level = () => new WebGLRenderTarget(1, 1, {type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false});
+const pass =(fragmentShader: string, uniforms: Record<string, IUniform>) =>
+  new ShaderMaterial({vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false});
+
 export function createBloom(chain: SceneryBloomChain, exposure: BloomExposure): Bloom {
-  const level = () => new WebGLRenderTarget(1, 1, {type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false});
   const t = {
     half: level(), quarter: level(), bright: level(), temp0: level(), a: level(), b: level(),
     down1: level(), temp1: level(), c: level(), down2: level(), temp2: level(), d: level(), sum: level(), out: level(),
   };
   const quad = new PlaneGeometry(2, 2), camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new Scene(), mesh = new Mesh(quad);
   scene.name = BLOOM_PASS; scene.add(mesh);
-  const pass =(fragmentShader: string, uniforms: Record<string, IUniform>) =>
-    new ShaderMaterial({vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false});
   // A reduction: four bilinear taps half a source texel off the centre, which on a 2:1 step is the 2 × 2 block's mean. One tap
   // skipped source texels on the uneven steps (an odd size, the quarter to the first level), so a distant lamp a pixel wide went in
   // and out of the bloom from frame to frame as it moved.
@@ -125,11 +126,11 @@ export function createBloom(chain: SceneryBloomChain, exposure: BloomExposure): 
   const resize = (w: number, h: number) => {
     width = w; height = h;
     const at = (f: number): [number, number] => [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))];
-    const [first, second, third] = chain.levelScales;
+    const [firstScale, secondScale, thirdScale] = chain.levelScales;
     t.half.setSize(...at(1 / 2)); t.quarter.setSize(...at(1 / 4));
-    for (const r of [t.bright, t.temp0, t.a, t.b, t.sum]) r.setSize(...at(first));
-    for (const r of [t.down1, t.temp1, t.c]) r.setSize(...at(second));
-    for (const r of [t.down2, t.temp2, t.d]) r.setSize(...at(third));
+    for (const r of [t.bright, t.temp0, t.a, t.b, t.sum]) r.setSize(...at(firstScale));
+    for (const r of [t.down1, t.temp1, t.c]) r.setSize(...at(secondScale));
+    for (const r of [t.down2, t.temp2, t.d]) r.setSize(...at(thirdScale));
     t.out.setSize(...at(chain.outputScale));
     (up.uniforms.texel.value as Vector2).set(1 / t.out.width, 1 / t.out.height);
   };

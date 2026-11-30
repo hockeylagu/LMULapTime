@@ -68,7 +68,7 @@ it('gives a batch its own depth material beside a plain mesh of the same materia
   expect(seen[1]).toBe(seen[2]); expect(seen[0]).not.toBe(seen[1]);
   expect(seen.every(depth => depth instanceof MeshDepthMaterial && depth.side === FrontSide)).toBe(true);
   // Each caster draws with its layer's depth offset.
-  expect(seen.map(depth => [depth.polygonOffset, depth.polygonOffsetFactor, depth.polygonOffsetUnits])).toEqual(Array(3).fill([true, 1, 419]));
+  expect(seen.map(depth => [depth.polygonOffset, depth.polygonOffsetFactor, depth.polygonOffsetUnits])).toEqual(Array.from({length: 3}, () => [true, 1, 419]));
 });
 
 it('draws the shadow in plain depth while the scene uses a reversed depth range, then goes back to it', () => {
@@ -131,14 +131,15 @@ it('walks the scene and swaps materials once for several layers, each rendered w
   expect(calls.every(call => call.depth && call.blind)).toBe(true);
 });
 
+const composedOf = (texture: Texture, side: Side = FrontSide) => {
+  const own = {surface_albedo: {value: texture}, surface_uv_albedo: {value: new Vector4()}, surface_scale_albedo: {value: new Vector2(8, 8)}};
+  const part = {name: 'cut', slots: {}, uniforms: () => own,
+    cutOut: (u: Record<string, IUniform>) => cutOutOf(u.surface_albedo, u.surface_uv_albedo, {scale: u.surface_scale_albedo})};
+  return composedMaterial(litTemplate, [part], {alphaTest: 0.5, side});
+};
+
 it("cuts a composed surface by its cut-out where it reads it, and draws a card with its shadow turn, cut by its cut-out and side", () => {
   const scene = new Scene(), fence = new Texture(), leaves = new Texture();
-  const composedOf = (texture: Texture, side: Side = FrontSide) => {
-    const own = {surface_albedo: {value: texture}, surface_uv_albedo: {value: new Vector4()}, surface_scale_albedo: {value: new Vector2(8, 8)}};
-    const part = {name: 'cut', slots: {}, uniforms: () => own,
-      cutOut: (u: Record<string, IUniform>) => cutOutOf(u.surface_albedo, u.surface_uv_albedo, {scale: u.surface_scale_albedo})};
-    return composedMaterial(litTemplate, [part], {alphaTest: 0.5, side});
-  };
   const wall = new Mesh(new BoxGeometry(), composedOf(fence)), gate = new Mesh(new BoxGeometry(), composedOf(fence));
   const tree = new Mesh(new BoxGeometry(), Object.assign(composedOf(leaves, DoubleSide), {shadowSide: DoubleSide}));
   tree.customDepthMaterial = billboardShadowMaterial();

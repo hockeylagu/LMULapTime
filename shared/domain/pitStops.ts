@@ -102,7 +102,7 @@ export interface StopEnergy {
  */
 export function stopEnergy(points: EnergyPoint[], stop: PitStopTimes): StopEnergy | undefined {
   const withEnergy = points.filter((p): p is { timeSec: number; virtualEnergy: number } => typeof p.virtualEnergy === 'number');
-  const before = [...withEnergy].reverse().find((p) => p.timeSec <= stop.entrySec) ?? withEnergy[0];
+  const before = withEnergy.toReversed().find((p) => p.timeSec <= stop.entrySec) ?? withEnergy[0];
   if (!before) return undefined;
   const start = stop.jacksSec ?? stop.entrySec;
   const end = stop.completeSec ?? stop.exitSec ?? start;

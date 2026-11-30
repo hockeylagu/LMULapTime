@@ -197,5 +197,5 @@ export function nextRungs(board: Leaderboard, targetTime: number, count = 3): Le
   return board.entries
     .filter((e) => !e.isPlayer && e.bestLap.lapTime < targetTime)
     .slice(-count)
-    .reverse();
+    .toReversed();
 }

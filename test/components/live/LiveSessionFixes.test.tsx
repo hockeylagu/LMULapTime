@@ -7,11 +7,12 @@ import { liveTiming } from '../../helpers/liveSnapshot.js';
 
 afterEach(() => { vi.useRealTimers(); });
 
+const clock = () => within(screen.getByTestId('live-history-current')).getAllByRole('cell')[0];
+
 it('ticks smoothly without snapping backward on delayed updates, and bounds run-on before lap rollover', () => {
   vi.useFakeTimers();
   const store = new LiveTimingStore();
   render(<LivePracticeHistory laps={[]} best={null} store={store} />);
-  const clock = () => within(screen.getByTestId('live-history-current')).getAllByRole('cell')[0];
   act(() => store.set(liveTiming({ lapNumber: 1, lapElapsedSeconds: 10.09 })));
   expect(clock()).toHaveTextContent('0:10.0');
   act(() => { vi.advanceTimersByTime(220); });

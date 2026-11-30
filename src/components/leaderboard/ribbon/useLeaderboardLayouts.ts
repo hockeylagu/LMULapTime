@@ -25,6 +25,7 @@ export function useLeaderboardLayouts(): LeaderboardLayoutsState {
         setState({ layouts: [], loading: false, error: apiErrorMessage(err, 'Your tracks could not be loaded.') });
       });
     return () => controller.abort();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry bumps attempt to load the layouts again
   }, [attempt]);
 
   // The first load starts in the loading state; a retry enters it here.

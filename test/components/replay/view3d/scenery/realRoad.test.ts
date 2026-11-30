@@ -51,6 +51,8 @@ describe('surface state attribute', () => {
   });
 });
 
+const patched = (config: SurfaceConfig) => surfaceMaterial(new MeshStandardMaterial(), config, Object.fromEntries(Object.keys(config.maps).map(key => [key, new Texture()])));
+
 describe('road and kerb surface state terms', () => {
   it('lays the groove by the vertex rubber over the road details, weighted by the mask below and above half', () => {
     const glsl = literal(road({ groove: 'perVertex', grooveMap: 'on', roadDetailsMap: 'on' }, { groove: map('G'), roadDetails: map('R') }));
@@ -88,7 +90,6 @@ describe('road and kerb surface state terms', () => {
     expect(shaderParts(config, { uniforms: false }).normals).toContain('blendWet.r*realRoadKeep*0.5');
   });
   it('reads the vertex state in the vertex stage, with no texture', () => {
-    const patched = (config: SurfaceConfig) => surfaceMaterial(new MeshStandardMaterial(), config, Object.fromEntries(Object.keys(config.maps).map(key => [key, new Texture()])));
     const perVertex = patched(road({ groove: 'perVertex' }));
     expect(perVertex.vertexShader).toContain(`attribute vec2 ${REALROAD_STATE_ATTRIBUTE};`);
     expect(perVertex.vertexShader).toContain(`vSurfaceRealRoad = ${REALROAD_STATE_ATTRIBUTE};`);

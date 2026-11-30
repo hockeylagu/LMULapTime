@@ -36,6 +36,7 @@ export function useSequenceMaps() {
     if (!regenerating) return;
     const timer = setTimeout(reload, POLL_MS);
     return () => clearTimeout(timer);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each new list starts the next poll while the map regenerates
   }, [regenerating, maps.data, reload]);
 
   const regenerate = async (layoutKey: string, carClass: string) => {

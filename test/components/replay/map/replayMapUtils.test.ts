@@ -16,6 +16,8 @@ import {
 import type { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { getDistancesInReferenceFrame, getTrajectoryDistances } from '../../../../src/utils/lapAlignment.js';
 
+const at = (speedKmh: number) => getHeatmapColor({ x: 0, y: 0, z: 0, speedKmh }, 'speed');
+
 describe('replayMapUtils', () => {
   const mockPoints: ReplayTrajectoryPoint[] = [
     { x: 10, y: 0, z: 20, speedKmh: 80, throttle: 0, brake: 100 },
@@ -118,7 +120,6 @@ describe('replayMapUtils', () => {
   });
 
   it('steps the speed gradient so nearby speeds share a colour (the racing line is drawn per colour run)', () => {
-    const at = (speedKmh: number) => getHeatmapColor({ x: 0, y: 0, z: 0, speedKmh }, 'speed');
     expect(at(200)).toBe(at(202));
     expect(at(200)).not.toBe(at(215));
   });

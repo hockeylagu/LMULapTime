@@ -46,8 +46,8 @@ import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
 import type { CarAppearance, CarSurface } from '../../../../../shared/types/scenes/car.js';
 
 /** A car material drawn by the surface program's probe read alone (carReflection.ts), bound to its car's probe. */
-function probeMaterial(reflects: boolean, overhead = true): ShaderMaterial {
-  const probe = carSurfaceProbe(reflects, overhead), material = composedMaterial(litTemplate, probe.parts);
+function probeMaterial(reflects: boolean, withOverhead = true): ShaderMaterial {
+  const probe = carSurfaceProbe(reflects, withOverhead), material = composedMaterial(litTemplate, probe.parts);
   probe.bind(material);
   return material;
 }
@@ -199,7 +199,7 @@ it('gives a near car the probe: its glass and trim the prefiltered cube, its pai
 });
 
 it("corrects either of the car's surface reads for the scenery overhead, in a program of its own", () => {
-  const fragment = (reflects: boolean, overhead = true) => probeMaterial(reflects, overhead).fragmentShader;
+  const fragment = (reflects: boolean, withOverhead = true) => probeMaterial(reflects, withOverhead).fragmentShader;
   // The scenery rule's cube read (trim, lamps): corrected right after it.
   const trim = fragment(true);
   expect(trim).toContain('vec4 overheadFix(vec3 r)');

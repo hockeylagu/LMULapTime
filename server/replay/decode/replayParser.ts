@@ -209,6 +209,14 @@ export function replayCloudCover(cells: Buffer): number {
   return Math.round(density / (15 * cells.length * 2) * 100) / 100;
 }
 
+function readPStr(buf: Buffer, offset: number): { str: string; nextOffset: number } {
+  if (offset >= buf.length) return { str: '', nextOffset: offset };
+  const len = buf[offset];
+  if (offset + 1 + len > buf.length) return { str: '', nextOffset: offset + 1 };
+  const str = buf.toString('utf8', offset + 1, offset + 1 + len).trim();
+  return { str, nextOffset: offset + 1 + len };
+}
+
 /**
  * Parses replay header and extracts metadata block, driver roster, and session info.
  * Seeks directly to metadataOffset for sub-5ms performance.
@@ -327,14 +335,6 @@ export function parseReplayMetadata(
       if (endTimeSec > startTimeSec) {
         durationSec = endTimeSec - startTimeSec;
       }
-    }
-
-    function readPStr(buf: Buffer, offset: number): { str: string; nextOffset: number } {
-      if (offset >= buf.length) return { str: '', nextOffset: offset };
-      const len = buf[offset];
-      if (offset + 1 + len > buf.length) return { str: '', nextOffset: offset + 1 };
-      const str = buf.toString('utf8', offset + 1, offset + 1 + len).trim();
-      return { str, nextOffset: offset + 1 + len };
     }
 
     // Driver extraction

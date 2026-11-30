@@ -29,7 +29,7 @@ export interface ShaderContext {
 
 export function glslNumber(n: number): string {
   if (!Number.isFinite(n)) throw Error('Invalid shader constant');
-  return Number(n).toFixed(8);
+  return n.toFixed(8);
 }
 
 export function glslVec(a: readonly number[]): string {

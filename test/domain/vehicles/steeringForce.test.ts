@@ -15,6 +15,8 @@ function trace(seconds: number, wheelDeg: (t: number) => number, ffbPct: (t: num
 }
 const count = (flags: boolean[]) => flags.filter(Boolean).length;
 
+const ramp = (t: number) => -(t < 0.5 ? 50 : t < 1 ? 50 - (t - 0.5) * 50 : 25);
+
 describe('computeSteeringForce', () => {
   it('follows the FFB, opposite in sign, while the wheel is held at a steady angle', () => {
     const force = trace(1, () => 30, () => -40);
@@ -32,7 +34,6 @@ describe('computeSteeringForce', () => {
   });
 
   it('does not mark a force change while the wheel moves, or near the straight ahead', () => {
-    const ramp = (t: number) => -(t < 0.5 ? 50 : t < 1 ? 50 - (t - 0.5) * 50 : 25);
     expect(count(trace(2, t => 30 + t * 20, ramp).holdingStill)).toBe(0);
     expect(count(trace(2, () => 5, ramp).holdingStill)).toBe(0);
     expect(count(trace(2, () => 30, ramp, 10).holdingStill)).toBe(0);

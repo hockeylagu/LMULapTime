@@ -70,10 +70,11 @@ export function skipSurfaceTextures(parser: GLTFParser): GLTFLoaderPlugin {
   };
 }
 
+const file = (sha256: string) => `${SCENERY_FILES}textures/${sha256}.ktx2.zst`;
+
 /** `textures` is the layout's texture list: a texture loads no larger than the size the package gives it there (`maxPx`). */
 export function createChunkLoader(renderer: WebGLRenderer, textures: readonly SceneryTexture[]): ChunkLoader {
   startDecoderWorkers();
-  const file = (sha256: string) => `${SCENERY_FILES}textures/${sha256}.ktx2.zst`;
   const rows = new Map(textures.map(texture => [file(texture.sha256), texture]));
   const ktx2 = new CachedKtx2Loader(renderer, {maxPx: url => rows.get(url)?.maxPx, start: url => { const row = rows.get(url); return row?.start && {url: file(row.start.sha256), skip: row.levels - row.start.levels}; }});
   const gltf = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).register(skipSurfaceTextures);

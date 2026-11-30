@@ -147,7 +147,7 @@ export const SessionLapTable: React.FC<SessionLapTableProps> = ({
             <button
               type="button"
               onClick={() => setExpandedLaps(allExpanded ? new Set() : new Set(lapsWithDetails))}
-              className={`${HEADER_BUTTON}`}
+              className={HEADER_BUTTON}
               aria-expanded={allExpanded}
               title="Show or hide traffic, incidents, track limits and penalties under every lap"
             >
@@ -162,7 +162,7 @@ export const SessionLapTable: React.FC<SessionLapTableProps> = ({
             return (
               <Link
                 to={compareUrl}
-                className={`${HEADER_BUTTON}`}
+                className={HEADER_BUTTON}
                 title="Compare your best lap from this session"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5 text-lmu-muted" aria-hidden="true" />

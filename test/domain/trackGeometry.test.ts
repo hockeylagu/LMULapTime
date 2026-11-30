@@ -170,8 +170,9 @@ describe('track geometry runtime validation', () => {
   });
 });
 
+const withSurfaces = (surfaces: unknown) => ({ ...legacy(), surfaces });
+
 describe('track map surfaces and brake markers', () => {
-  const withSurfaces = (surfaces: unknown) => ({ ...legacy(), surfaces });
   it('accepts the surface set and brake markers without rewriting them', () => {
     const geometry = { ...legacy(), surfaces: mapSurfaces(), brakeMarkers: [
       { id: 'brake-150', center: [12, 34], label: '150', stationM: 900, side: 'left' },

@@ -70,7 +70,7 @@ export interface LapSpan {
 /** The replay times of a lap's first and last sample that has one. */
 export function lapSpanFrom(points: ReadonlyArray<Pick<ReplayTrajectoryPoint, 'timeSec'>>): LapSpan | null {
   const first = points.find(p => typeof p.timeSec === 'number');
-  const last = [...points].reverse().find(p => typeof p.timeSec === 'number');
+  const last = points.findLast(p => typeof p.timeSec === 'number');
   if (first?.timeSec === undefined || last?.timeSec === undefined) return null;
   return { startSec: first.timeSec, endSec: last.timeSec };
 }
@@ -188,10 +188,11 @@ export function driverEventsFrom(trajectory: Pick<ReplayTrajectoryData, 'pitEven
   return [...pits, ...contacts, ...penalties];
 }
 
+const same = (a: number[], b: number[]): boolean => a.length === b.length && a.every((slot, i) => slot === b[i]);
+
 /** The running order snapshots where the order changes; of two at the same time, the later holds. */
 export function runningOrderFrom(history: ReadonlyArray<ReplayStandingsSnapshot>): ReplayRunningOrderFact[] {
   const rows: ReplayRunningOrderFact[] = [];
-  const same = (a: number[], b: number[]): boolean => a.length === b.length && a.every((slot, i) => slot === b[i]);
   for (const snapshot of history) {
     const last = rows[rows.length - 1];
     if (last && last.timeSec === snapshot.timeSec) {

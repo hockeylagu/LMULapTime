@@ -16,6 +16,13 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+const frame = (sessionCode: number, overrides: Partial<LiveScoringReading> = {}) => scoringReading({
+  sessionCode, currentEt: 0, endEt: 300, inRealtime: false, gamePhase: 0,
+  player: vehicleReading({ totalLaps: 0 }), ...overrides,
+});
+
+const title = (text: string) => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
+
 it('renders the whole weekend without controls or stale results between stages', () => {
   render(<LivePage />);
   const timing = new LiveSessionTracker();
@@ -33,11 +40,6 @@ it('renders the whole weekend without controls or stale results between stages',
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   };
-  const frame = (sessionCode: number, overrides: Partial<LiveScoringReading> = {}) => scoringReading({
-    sessionCode, currentEt: 0, endEt: 300, inRealtime: false, gamePhase: 0,
-    player: vehicleReading({ totalLaps: 0 }), ...overrides,
-  });
-  const title = (text: string) => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(text);
   send(null, 'menu'); title('IN MENU');
   send(null, 'loading'); title('LOADING');
   send(frame(1)); title('PRACTICE');

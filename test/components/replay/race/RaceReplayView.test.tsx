@@ -47,6 +47,15 @@ function poseWindow(index: number): RacePoseWindow {
   return { fromSec: index * 60, hz: 10, count, slots: [1, 2], data };
 }
 
+/** The race view with its 2D/3D view held as the page holds it (the URL's `view`). */
+function Held(props: Partial<React.ComponentProps<typeof RaceReplayView>>) {
+  const [shown, setShown] = useState<'2d' | '3d'>(props.view ?? '2d');
+  return <RaceReplayView sessionId="s1" onClose={vi.fn()} onOpenLap={vi.fn()} onStateChange={vi.fn()} initialTimeSec={30} {...props}
+    view={shown} onViewChange={next => { setShown(next); props.onViewChange?.(next); }} />;
+}
+
+const view = (props: Partial<React.ComponentProps<typeof RaceReplayView>> = {}) => render(<Held {...props} />);
+
 describe('RaceReplayView', () => {
   // The 3D view's code loaded first, as the lap view loads it ahead: imported lazily, its stand-in took over a second when other
   // test files ran beside this one.
@@ -89,13 +98,6 @@ describe('RaceReplayView', () => {
     expect(screen.queryByRole('button', { name: /Skip to start/ })).toBeNull();
   });
 
-  /** The race view with its 2D/3D view held as the page holds it (the URL's `view`). */
-  function Held(props: Partial<React.ComponentProps<typeof RaceReplayView>>) {
-    const [shown, setShown] = useState<'2d' | '3d'>(props.view ?? '2d');
-    return <RaceReplayView sessionId="s1" onClose={vi.fn()} onOpenLap={vi.fn()} onStateChange={vi.fn()} initialTimeSec={30} {...props}
-      view={shown} onViewChange={next => { setShown(next); props.onViewChange?.(next); }} />;
-  }
-  const view = (props: Partial<React.ComponentProps<typeof RaceReplayView>> = {}) => render(<Held {...props} />);
 
   it('shows every car on the map and in the standings, following the player', async () => {
     view();

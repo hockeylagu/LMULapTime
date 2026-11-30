@@ -82,11 +82,12 @@ const DetailLine: React.FC<{ line: string; section: string; lap?: LapData; event
   );
 };
 
+const priority = (label: string) => label.startsWith('Position ') ? 0 : label === 'Pit stop' ? 1 : 2;
+
 /** A quiet lap debrief: neutral prose, small severity cues, and emphasis on places gained. */
 export const SessionLapDetailsRow: React.FC<SessionLapDetailsRowProps> = ({ lapNumber, lap, lapEvents, sections, columnCount }) => {
   const context = sections.filter(section => section.label === 'Left out of average' || section.label === 'Conditions');
   const events = sections.filter(section => !context.includes(section));
-  const priority = (label: string) => label.startsWith('Position ') ? 0 : label === 'Pit stop' ? 1 : 2;
   const orderedEvents = [...events].sort((a, b) => priority(a.label) - priority(b.label));
   const compact = events.length === 1;
   return (

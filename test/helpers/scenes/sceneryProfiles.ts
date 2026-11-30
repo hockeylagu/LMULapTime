@@ -70,19 +70,21 @@ export function testShading(): SceneryShading {
   };
 }
 
+const frame = (x: number, y: number, z: number) => [x, y, z, x, y, z, x, y, z, x, y, z];
+
+const level = (bytes: number[]) => Uint8Array.from(bytes);
+
 /**
  * A synthetic cloud field: a 2 × 2 lower layer and one upper cell, a `thick` type (a flat 2 km sheet, one opaque material) on codes
  * 0 to 7, a `thin` one (two materials, one half as opaque) on 8 to 14, and a clear code 15. The opacity map is a 2 × 2 texture of full value.
  */
 export function testClouds(): SceneryClouds {
-  const frame = (x: number, y: number, z: number) => [x, y, z, x, y, z, x, y, z, x, y, z];
   const flat = { positions: [-1000, 0, -1000, 1000, 0, -1000, 1000, 0, 1000, -1000, 0, 1000], uvs: [0, 0, 1, 0, 1, 1, 0, 1],
     normals: frame(0, -1, 0), tangents: frame(1, 0, 0), binormals: frame(0, 0, 1), triangles: [0, 1, 2, 2, 3, 0] };
   const light: SceneryClouds['types'][string]['materials'][number]['light'] = { uv: { scale: [1, 1], offset: [0, 0] },
     albedo: { max: [1, 1, 1], min: [0.8, 0.85, 0.9], randomMax: 0, randomMin: 0.2 }, ambient: { scalar: 2, occlusion: 1 },
     backlight: { narrowScalar: 4, narrowPower: 2048, wideScalar: 2, widePower: 8, base: 0.1 }, diffuse: { clear: 2, overcast: 1, depthScale: 1 } };
   const material = (name: string, scalar: number) => ({ name, opacity: { scalar, visibility: 1, randomRange: 0 }, cloudMap: 'full', light, sideMap: 'side', endMap: 'end' });
-  const level = (bytes: number[]) => Uint8Array.from(bytes);
   return {
     layers: {
       lower: { cells: 2, instances: 4, spacingM: 1000, heightM: 2000, jitter: 0, drift: { windOffsetMs: 10, divisorM: 10000 } },
@@ -187,9 +189,10 @@ export function testSun(): ScenerySun {
 /** A synthetic Hosek-Wilkie A–I with a strong glow around the sun (not the published data). */
 const TEST_HOSEK_DISTRIBUTION = [-1.07, -0.17, 1.11, 3.67, -4.25, 0.88, 0.16, 1.95, 0.69];
 
+const channel = (values: number[]) => Array.from({ length: values.length * 6 * 10 * 2 }, (_, i) => values[i % values.length]);
+
 /** Hosek-Wilkie datasets (albedo × turbidity × control point) holding one distribution and radiance per channel everywhere. */
 function testHosekDatasets(distributions: number[][], radiances: number[]): Pick<SceneryHosekSky, 'coefficients' | 'radiances'> {
-  const channel = (values: number[]) => Array.from({ length: values.length * 6 * 10 * 2 }, (_, i) => values[i % values.length]);
   return {
     coefficients: distributions.map(channel) as SceneryHosekSky['coefficients'],
     radiances: radiances.map(value => channel([value])) as SceneryHosekSky['radiances'],
@@ -212,12 +215,15 @@ export function catalogSky(sky: ScenerySky, layoutKeys: string[]) {
 /** The daylight's haze weights and height scalars, for daylight fixtures. */
 export const TEST_HAZE_WEIGHTS = { hazeCloudyScale: 1, hazeStormScale: 1, hazeDawnScale: 1, fogHeightAltitudeScalar: 1, fogHeightExponentScalar: 1 };
 
+/** One shadow camera of the package's cascaded block. */
+const camera = (nearM: number, farM: number, splitRatio: number, count: number) => ({ nearM, farM, farScale: 1, splitRatio, count, splitsM: resolveShadowSplits(nearM, farM, splitRatio, count), depthBias: Array<number>(count).fill(5e-5), slopeBias: 1, biasClamp: 0 });
+
 /**
  * The cascaded shadow block the package contract accepts (six cascade tiles, splits that follow the split scheme), for the package files: `testShading().shadows`
  * is shaped for the viewer tests and is not a valid published block.
  */
 export function packageShadows(): SceneryShading['shadows'] {
-  const shadows = testShading().shadows, camera = (nearM: number, farM: number, splitRatio: number, count: number) => ({ nearM, farM, farScale: 1, splitRatio, count, splitsM: resolveShadowSplits(nearM, farM, splitRatio, count), depthBias: Array<number>(count).fill(5e-5), slopeBias: 1, biasClamp: 0 });
+  const shadows = testShading().shadows;
   return { ...shadows, atlas: { ...shadows.atlas, cascadeTiles: [[0, 0, 0], [0, 32, 0], [1, 0, 0], [1, 32, 0], [0, 0, 32], [0, 32, 32]] },
     cameras: { chase: camera(0.1, 300, 0.9, 3), cockpit: camera(0.01, 200, 0.9, 2), tv: shadows.cameras.tv } };
 }

@@ -16,6 +16,13 @@ export interface TelemetryAccelLonChannelProps {
   source?: 'vcr' | 'duckdb';
 }
 
+const formatG = (g: number | undefined): string => {
+  if (g === undefined) return '0.00 G';
+  const sign = g > 0 ? '+' : '';
+  const label = Math.abs(g) < 0.08 ? '' : g > 0 ? ' Power' : ' Braking';
+  return `${sign}${g.toFixed(2)} G${label}`;
+};
+
 export const TelemetryAccelLonChannel: React.FC<TelemetryAccelLonChannelProps> = React.memo(({
   accelLonPath,
   baselineAccelLonPath,
@@ -57,13 +64,6 @@ export const TelemetryAccelLonChannel: React.FC<TelemetryAccelLonChannelProps> =
   const lonG = currentPoint?.accelLonG;
   const hasLonG = lonG !== undefined || Boolean(accelLonPath);
   const baseLonG = currentComparison?.baseline.accelLonG;
-
-  const formatG = (g: number | undefined): string => {
-    if (g === undefined) return '0.00 G';
-    const sign = g > 0 ? '+' : '';
-    const label = Math.abs(g) < 0.08 ? '' : g > 0 ? ' Power' : ' Braking';
-    return `${sign}${g.toFixed(2)} G${label}`;
-  };
 
   return (
     <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-warn-deep/20">

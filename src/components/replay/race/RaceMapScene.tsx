@@ -150,6 +150,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
     observer.observe(area);
     hudElements(area).forEach(element => observer.observe(element));
     return () => observer.disconnect();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a newly followed car changes the HUD boxes the home view keeps clear of
   }, [viewportRef, trackBox, followSlot]);
   // The Corners layer's sequences are the followed car's class map (the player's car before one is followed).
   const cornerClass = (followSlot === null ? undefined : cars.get(followSlot))?.carClass

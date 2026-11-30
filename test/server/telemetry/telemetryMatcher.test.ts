@@ -36,6 +36,16 @@ import {
 } from '../../../server/telemetry/telemetryMatcher.js';
 import { DetailedSession, ReplayMetadata } from '../../../shared/types/index.js';
 
+const makeCandidate = (name: string, timestampEpochMs: number): DuckDbFileInfo => ({
+  filename: name, filePath: name, mtimeMs: 0, fileSizeBytes: 1,
+  trackName: 'Spa-Francorchamps', sessionType: 'P', timestampStr: '', timestampEpochMs,
+});
+
+const at = (filename: string, iso: string): DuckDbFileInfo => ({
+  filename, filePath: `C:\\fake\\${filename}`, mtimeMs: 0, fileSizeBytes: 1024,
+  trackName: 'Spa', sessionType: 'R', timestampStr: iso, timestampEpochMs: Date.parse(iso),
+});
+
 describe('telemetryMatcher', () => {
   it('parses typical DuckDB telemetry filenames accurately', () => {
     const parsed1 = parseDuckDbFilename('Bahrain International Circuit_P_2026-09-13T20_33_32Z.duckdb');
@@ -346,10 +356,6 @@ describe('telemetryMatcher', () => {
       trackName: 'Spa-Francorchamps', sessionType: 'Practice', timeSliceCount: 1, totalEvents: 1,
       durationSec: 1, drivers: [],
     };
-    const makeCandidate = (name: string, timestampEpochMs: number): DuckDbFileInfo => ({
-      filename: name, filePath: name, mtimeMs: 0, fileSizeBytes: 1,
-      trackName: 'Spa-Francorchamps', sessionType: 'P', timestampStr: '', timestampEpochMs,
-    });
     const nearest = makeCandidate('nearest.duckdb', 105_000);
     const distant = makeCandidate('distant.duckdb', 120_000);
     expect(findDuckDbForReplay([distant, nearest], replay, 100_000)?.file.filename).toBe('nearest.duckdb');
@@ -396,10 +402,6 @@ describe('telemetryMatcher', () => {
   });
 
   it('rejects a low-margin replay match instead of silently choosing one candidate', () => {
-    const at = (filename: string, iso: string): DuckDbFileInfo => ({
-      filename, filePath: `C:\\fake\\${filename}`, mtimeMs: 0, fileSizeBytes: 1024,
-      trackName: 'Spa', sessionType: 'R', timestampStr: iso, timestampEpochMs: Date.parse(iso),
-    });
     const replay = { filename: 'Spa R1.Vcr', trackName: 'Spa', sessionType: 'Race', drivers: [] } as unknown as ReplayMetadata;
     const savedAt = Date.parse('2026-09-14T11:00:00Z');
 

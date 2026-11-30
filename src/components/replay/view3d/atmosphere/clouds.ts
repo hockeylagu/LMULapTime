@@ -79,9 +79,9 @@ export function cloudSheets(clouds: SceneryClouds, moment: CloudMoment, eyeY: nu
       const px = mesh.positions[v * 3], py = mesh.positions[v * 3 + 1], pz = mesh.positions[v * 3 + 2];
       const out = [R[0] * px + R[1] * py + R[2] * pz + X, R[3] * px + R[4] * py + R[5] * pz + Y, R[6] * px + R[7] * py + R[8] * pz + Z];
       for (let c = 0; c < 3; c++) { vertices[v * 3 + c] = out[c]; centre[c] += out[c] / count; }
-      [mesh.tangents, mesh.binormals, mesh.normals].forEach((axis, k) => {
+      [mesh.tangents, mesh.binormals, mesh.normals].forEach((axis, axisIndex) => {
         const ax = axis[v * 3], ay = axis[v * 3 + 1], az = axis[v * 3 + 2];
-        for (let c = 0; c < 3; c++) frame[v * 9 + k * 3 + c] = R[c * 3] * ax + R[c * 3 + 1] * ay + R[c * 3 + 2] * az;
+        for (let c = 0; c < 3; c++) frame[v * 9 + axisIndex * 3 + c] = R[c * 3] * ax + R[c * 3 + 1] * ay + R[c * 3 + 2] * az;
       });
     }
     let radius = 0;

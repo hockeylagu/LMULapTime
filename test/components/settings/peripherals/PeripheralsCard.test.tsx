@@ -11,6 +11,8 @@ import { liveSnapshot } from '../../../helpers/liveSnapshot.js';
 vi.mock('../../../../src/api/peripheralsApi.js', () => ({ fetchPeripherals: vi.fn(), refreshPeripheralHealth: vi.fn(), fetchLoadedPresets: vi.fn(async () => ({ devices: [], observedAt: 0 })), fetchPresetCatalog: vi.fn(async () => null), fetchPresetMappings: vi.fn(async () => ({ cars: [], mappings: [] })) }));
 const status: PeripheralStatus = { id: 'simagic', label: 'Simagic', install: 'not-installed', error: null, settings: { enabled: false, automatic: true, wheel: null }, health: null, observedAt: null, devices: [], lastRun: null, car: null, target: null, currentLoad: { key: '', generation: 0, phase: 'idle', skipReason: null }, busy: false, applyBlockedReason: null };
 afterEach(cleanup);
+const preset = (presetUuid: string, name: string) => ({ presetUuid, name, tags: ['lmu'], official: false, active: false, available: true });
+
 describe('peripheral interface', () => {
   it('explains optional installation and disables unavailable enablement', async () => {
     vi.mocked(fetchPeripherals).mockResolvedValue([status]);
@@ -50,7 +52,6 @@ describe('peripheral interface', () => {
     await waitFor(() => { expect(save).toHaveBeenCalledWith([{ scopeKind: 'class', scopeKey: 'LMP2_ELMS', presetUuid: '11' }]); });
   });
   it('lists the presets that no saved assignment or suggestion gives a car, after the matches', () => {
-    const preset = (presetUuid: string, name: string) => ({ presetUuid, name, tags: ['lmu'], official: false, active: false, available: true });
     const catalog = { device: { productUuid: '1', deviceUuid: '2', name: 'GT NEO' }, presets: [preset('1', 'GT3 296'), preset('2', 'HYP Peugeot'), preset('3', 'LMP2 WEC')], refreshedAt: null, lastError: null };
     const mappings = [{ scopeKind: 'class' as const, scopeKey: 'LMP2', productUuid: '1', deviceUuid: '2', presetUuid: '3', broken: false }];
     const car = { model: 'Ferrari 296 LMGT3', carClass: 'GT3', aliases: [] };
@@ -59,7 +60,6 @@ describe('peripheral interface', () => {
     expect(rows).toEqual(['Ferrari 296 LMGT3 →: GT3 296', 'No car →: HYP Peugeot']);
   });
   it('lists unassigned presets inside the collapsed assignments', async () => {
-    const preset = (presetUuid: string, name: string) => ({ presetUuid, name, tags: ['lmu'], official: false, active: false, available: true });
     const device = { productUuid: '1', deviceUuid: '2', name: 'GT NEO' };
     const catalog = { device, presets: [preset('1', 'GT3 296'), preset('2', 'HYP Peugeot'), preset('3', 'LMP2 WEC')], refreshedAt: null, lastError: null };
     const mappings = [{ scopeKind: 'model' as const, scopeKey: 'Ferrari 296 LMGT3', productUuid: '1', deviceUuid: '2', presetUuid: '1', broken: false }, { scopeKind: 'class' as const, scopeKey: 'LMP2', productUuid: '1', deviceUuid: '2', presetUuid: '3', broken: false }];

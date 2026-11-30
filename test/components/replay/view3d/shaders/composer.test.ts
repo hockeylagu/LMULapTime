@@ -85,8 +85,8 @@ it("draws an exclusive slot's own template code until a part fills it, and refus
   expect(composeShader(owning, []).fragmentShader).toContain('OWN;');
   const filled = composeShader(owning, [part('lookup', {fragmentIrradiance: {at: 0, glsl: 'PART;'}})]).fragmentShader;
   expect(filled).toContain('PART;'); expect(filled).not.toContain('OWN;');
-  const shared: ShaderTemplate = {...template, fragment: slot => slot('fragmentColour', 'OWN;')};
-  expect(() => composeShader(shared, [])).toThrow('gives code of its own to slot fragmentColour, which is not exclusive');
+  const ownCode: ShaderTemplate = {...template, fragment: slot => slot('fragmentColour', 'OWN;')};
+  expect(() => composeShader(ownCode, [])).toThrow('gives code of its own to slot fragmentColour, which is not exclusive');
 });
 
 it("carries the template's defines into every program and its key, and refuses a family define the template sets", () => {

@@ -5,37 +5,39 @@ import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { PointComparison } from '../../../../src/utils/replayComparison.js';
 import { getTrajectoryDistances } from '../../../../src/utils/lapAlignment.js';
 
-describe('telemetryChartPaths - Dynamic Delta Gradient & Fading', () => {
-  const createMockPoint = (timeSec: number, speedKmh: number = 180): ReplayTrajectoryPoint => ({
-    timeSec,
-    x: timeSec * 50,
-    y: 0,
-    z: 0,
-    speedKmh,
+const createMockPoint = (timeSec: number, speedKmh: number = 180): ReplayTrajectoryPoint => ({
+  timeSec,
+  x: timeSec * 50,
+  y: 0,
+  z: 0,
+  speedKmh,
+  throttle: 100,
+  brake: 0,
+  steerYaw: 0,
+});
+
+const createMockComparison = (point: ReplayTrajectoryPoint, deltaTimeSec: number): PointComparison => ({
+  primary: point,
+  deltaTimeSec,
+  deltaSpeedKmh: 0,
+  deltaThrottle: 0,
+  deltaBrake: 0,
+  deltaSteer: 0,
+  baseline: {
+    timeSec: point.timeSec ?? 0,
+    speedKmh: 180,
     throttle: 100,
     brake: 0,
+    gear: 4,
     steerYaw: 0,
-  });
+    x: (point.timeSec ?? 0) * 50,
+    y: 0,
+    z: 0,
+  },
+});
 
-  const createMockComparison = (point: ReplayTrajectoryPoint, deltaTimeSec: number): PointComparison => ({
-    primary: point,
-    deltaTimeSec,
-    deltaSpeedKmh: 0,
-    deltaThrottle: 0,
-    deltaBrake: 0,
-    deltaSteer: 0,
-    baseline: {
-      timeSec: point.timeSec ?? 0,
-      speedKmh: 180,
-      throttle: 100,
-      brake: 0,
-      gear: 4,
-      steerYaw: 0,
-      x: (point.timeSec ?? 0) * 50,
-      y: 0,
-      z: 0,
-    },
-  });
+
+describe('telemetryChartPaths - Dynamic Delta Gradient & Fading', () => {
 
   it('returns empty result when points array is empty', () => {
     const result = computeTelemetryChartPaths([], [], 0, 0, []);
@@ -75,7 +77,7 @@ describe('telemetryChartPaths - Dynamic Delta Gradient & Fading', () => {
     const comparisons: PointComparison[] = [];
     for (let i = 0; i <= 20; i++) {
       const t = 10 + i * 0.1;
-      const dt = +(i * 0.05); // +0.5s/s rate
+      const dt = i * 0.05; // +0.5s/s rate
       const pt = createMockPoint(t);
       points.push(pt);
       comparisons.push(createMockComparison(pt, dt));

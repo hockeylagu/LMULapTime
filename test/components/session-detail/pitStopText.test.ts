@@ -22,9 +22,11 @@ describe('describePitService', () => {
   });
 });
 
+const lap = (lapNumber: number, extra: Partial<LapData> = {}) => ({ lapNumber, isPitStop: false, ...extra } as LapData);
+
+const damage = (lapNumber: number, description: string) => ({ type: 'damage' as const, description, lapNumber });
+
 describe('damageBeforeStop', () => {
-  const lap = (lapNumber: number, extra: Partial<LapData> = {}) => ({ lapNumber, isPitStop: false, ...extra } as LapData);
-  const damage = (lapNumber: number, description: string) => ({ type: 'damage' as const, description, lapNumber });
 
   it('finds the last damage since the previous stop', () => {
     const laps = [lap(2), lap(3, { isPitStop: true }), lap(5), lap(8, { isPitStop: true })];

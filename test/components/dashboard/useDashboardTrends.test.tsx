@@ -3,6 +3,29 @@ import { renderHook } from '@testing-library/react';
 import { useDashboardTrends } from '../../../src/components/dashboard/useDashboardTrends.js';
 import { makeDetailedSession } from '../../helpers/sessionCardFixture.js';
 
+const session = (id: string, timeString: string, carType: string, carClass: string, pace: number) => makeDetailedSession({
+  id,
+  filename: `${id}.xml`,
+  trackVenue: 'Bahrain International Circuit',
+  timeString,
+  sessionType: 'Race',
+  sessionName: 'R1',
+  driversCount: 20,
+  playerDriver: {
+    name: 'Samuel Lague',
+    carType,
+    carClass,
+    bestLapTime: 120,
+    bestS1: null,
+    bestS2: null,
+    bestS3: null,
+    theoreticalBest: null,
+    bestLapPacePercentage: pace,
+    declaredLapsCount: 10,
+  },
+});
+
+
 describe('useDashboardTrends', () => {
   it('returns safe defaults for empty sessions', () => {
     const { result } = renderHook(() => useDashboardTrends([]));
@@ -76,7 +99,7 @@ describe('useDashboardTrends', () => {
           ],
         },
       },
-    ].map(session => makeDetailedSession(session));
+    ].map(fields => makeDetailedSession(fields));
 
     const { result } = renderHook(() => useDashboardTrends(mockSessions));
     expect(result.current.hasData).toBe(true);
@@ -169,7 +192,7 @@ describe('useDashboardTrends', () => {
           lapsCount: 6,
         },
       },
-    ].map(session => makeDetailedSession(session));
+    ].map(fields => makeDetailedSession(fields));
 
     const { result } = renderHook(() => useDashboardTrends(sessionsWithEmptyAndPractice));
     expect(result.current.hasData).toBe(true);
@@ -249,33 +272,11 @@ describe('useDashboardTrends', () => {
           lapsCount: 20,
         },
       },
-    ].map(session => makeDetailedSession(session));
+    ].map(fields => makeDetailedSession(fields));
 
     const { result } = renderHook(() => useDashboardTrends(tiedSessions));
     expect(result.current.latestOuting?.id).toBe('sess-r1');
     expect(result.current.latestOuting?.sessionType).toBe('Race');
-  });
-
-  const session = (id: string, timeString: string, carType: string, carClass: string, pace: number) => makeDetailedSession({
-    id,
-    filename: `${id}.xml`,
-    trackVenue: 'Bahrain International Circuit',
-    timeString,
-    sessionType: 'Race',
-    sessionName: 'R1',
-    driversCount: 20,
-    playerDriver: {
-      name: 'Samuel Lague',
-      carType,
-      carClass,
-      bestLapTime: 120,
-      bestS1: null,
-      bestS2: null,
-      bestS3: null,
-      theoreticalBest: null,
-      bestLapPacePercentage: pace,
-      declaredLapsCount: 10,
-    },
   });
 
   it('draws the pace trend in the latest outing car class only', () => {

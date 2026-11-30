@@ -37,6 +37,9 @@ export interface ChunkRow {
   lapStartM?: number; lapEndM?: number;
 }
 
+/** A catalog row without the path: schema 9 rows state none. */
+const rowOf = <T extends { asset: string }>({ asset: _asset, ...row }: T): Omit<T, 'asset'> => row;
+
 /**
  * A schema 9 package on disk: one track with map surfaces and a brake marker, one vehicle record with its textured car body, logos, the rendering profiles
  * with their cloud map files and scenery with a horizon and two main sectors. Every row, descriptor and the manifest is a plain object a test may change
@@ -54,8 +57,6 @@ export function syntheticPackage() {
     write(asset, bytes);
     return { asset, sha256: hash, byteLength: bytes.length };
   };
-  /** A catalog row without the path: schema 9 rows state none. */
-  const rowOf = <T extends { asset: string }>({ asset: _asset, ...row }: T): Omit<T, 'asset'> => row;
   const geometry = syntheticTrack(), L = geometry.lengthM;
   // Map surfaces and brake markers are outside geometryRevision, so adding them keeps the synthetic revisions valid. The file's keys are in the package's order.
   const full: Record<string, unknown> = { ...geometry, surfaces: { road: [], kerb: [], runoff: [], pit: [], otherRoad: [] },

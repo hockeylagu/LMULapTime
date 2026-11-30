@@ -276,6 +276,10 @@ function turnMistakes(driver: AnalysisDriver, corner: AnalysisCorner, turnId: nu
   });
 }
 
+const byPriority = (a: CornerHabit, b: CornerHabit) => b.priority - a.priority;
+// A loss the quickest driver in the same car does not share is the car: told apart, never coached.
+const isCar = (habit: CornerHabit) => habit.sameCarLossSec !== null && habit.sameCarLossSec < HALF_LOSS_SEC;
+
 /**
  * The driver's corners at a layout in one session: habits against the layout's target (the best true pace in the
  * class, the same driver for every session), and mistakes against the driver's own usual.
@@ -333,9 +337,6 @@ export function analyzeCorners(input: CornerAnalysisInput): CornerAnalysis {
       lossSec: usualSec !== null && chosen ? usualSec - chosen.usual.usualSec : null, reference: chosen?.usual ?? null,
     };
   });
-  const byPriority = (a: CornerHabit, b: CornerHabit) => b.priority - a.priority;
-  // A loss the quickest driver in the same car does not share is the car: told apart, never coached.
-  const isCar = (habit: CornerHabit) => habit.sameCarLossSec !== null && habit.sameCarLossSec < HALF_LOSS_SEC;
   const driving = habits.filter(habit => !isCar(habit));
   return {
     laps: driver.laps.length,

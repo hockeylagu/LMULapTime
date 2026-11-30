@@ -12,21 +12,25 @@ describe('session telemetry API paths', () => {
   });
 });
 
+const respond = (body: unknown, ok = true) => vi.fn(async () => new Response(JSON.stringify(body), {status: ok ? 200 : 500, headers: {'Content-Type': 'application/json'}}));
+
+const signal = () => new AbortController().signal;
+
+/** A fetch that answers only when its returned `answer` is called, and rejects as fetch does once its signal aborts. */
+const held = () => {
+  let answer: (() => void) | undefined;
+  const fetching = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+    answer = () => resolve(new Response(JSON.stringify({replayName: 'A.Vcr'}), {headers: {'Content-Type': 'application/json'}}));
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+  }));
+  return {fetching, answer: () => answer?.()};
+};
+
+const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));
+
 describe('race overview', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
-  const respond = (body: unknown, ok = true) => vi.fn(async () => new Response(JSON.stringify(body), {status: ok ? 200 : 500, headers: {'Content-Type': 'application/json'}}));
 
-  const signal = () => new AbortController().signal;
-  /** A fetch that answers only when its returned `answer` is called, and rejects as fetch does once its signal aborts. */
-  const held = () => {
-    let answer = () => {};
-    const fetching = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
-      answer = () => resolve(new Response(JSON.stringify({replayName: 'A.Vcr'}), {headers: {'Content-Type': 'application/json'}}));
-      init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-    }));
-    return {fetching, answer: () => answer()};
-  };
-  const nextTask = () => new Promise(resolve => setTimeout(resolve, 0));
 
   it('asks once per session, keeps the last one, and asks again after a failure', async () => {
     const failing = respond({error: 'No replay'}, false);

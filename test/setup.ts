@@ -1,19 +1,21 @@
+// oxlint-disable-next-line import/no-unassigned-import -- registers the jest-dom matchers on vitest's expect
 import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import React, { useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 
+const RouterMirror: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.location.hash = `#${location.pathname}${location.search}${location.hash}`;
+  }, [location]);
+
+  return React.createElement(React.Fragment, null, children);
+};
+
 vi.mock('@testing-library/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@testing-library/react')>();
-  const RouterMirror: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const location = useLocation();
-
-    useEffect(() => {
-      window.location.hash = `#${location.pathname}${location.search}${location.hash}`;
-    }, [location]);
-
-    return React.createElement(React.Fragment, null, children);
-  };
 
   const render = (ui: React.ReactElement, options?: Parameters<typeof actual.render>[1]) => {
     const rawHash = window.location.hash.replace(/^#/, '');
@@ -39,37 +41,39 @@ const ChartSeriesContext = React.createContext<{
   entries: Array<{ dataKey?: string; value?: string; color?: string; type?: string }>;
 }>({ register: () => {}, entries: [] });
 
+const htmlOverlay = (content: React.ReactNode) => React.createElement('svg', null,
+  React.createElement('foreignObject', null, content));
+
+const ChartContainer: React.FC<{
+  children?: React.ReactNode;
+  data?: unknown[];
+  onClick?: (state: { activeLabel?: number; activePayload?: unknown[] }) => void;
+}> = ({ children, data, onClick }) => {
+  const [entries, setEntries] = React.useState<Array<{ dataKey?: string; value?: string; color?: string; type?: string }>>([]);
+  const register = React.useCallback((entry: { dataKey?: string; value?: string; color?: string; type?: string }) => {
+    setEntries((prev) => (prev.some((e) => e.dataKey === entry.dataKey) ? prev : [...prev, entry]));
+  }, []);
+
+  const firstItem = data && data.length > 0 ? data[0] : undefined;
+
+  return React.createElement(
+    ChartSeriesContext.Provider,
+    { value: { register, entries } },
+    React.createElement(
+      'div',
+      { 'data-testid': 'recharts-chart' },
+      React.createElement('button', {
+        type: 'button',
+        'aria-label': 'Select lap 2',
+        'data-testid': 'recharts-click-trigger',
+        onClick: () => onClick?.({ activeLabel: 2, activePayload: firstItem ? [{ payload: firstItem }] : undefined }),
+      }),
+      React.createElement('svg', null, children),
+    ),
+  );
+};
+
 vi.mock('recharts', () => {
-  const htmlOverlay = (content: React.ReactNode) => React.createElement('svg', null,
-    React.createElement('foreignObject', null, content));
-  const ChartContainer: React.FC<{
-    children?: React.ReactNode;
-    data?: unknown[];
-    onClick?: (state: { activeLabel?: number; activePayload?: unknown[] }) => void;
-  }> = ({ children, data, onClick }) => {
-    const [entries, setEntries] = React.useState<Array<{ dataKey?: string; value?: string; color?: string; type?: string }>>([]);
-    const register = React.useCallback((entry: { dataKey?: string; value?: string; color?: string; type?: string }) => {
-      setEntries((prev) => (prev.some((e) => e.dataKey === entry.dataKey) ? prev : [...prev, entry]));
-    }, []);
-
-    const firstItem = data && data.length > 0 ? data[0] : undefined;
-
-    return React.createElement(
-      ChartSeriesContext.Provider,
-      { value: { register, entries } },
-      React.createElement(
-        'div',
-        { 'data-testid': 'recharts-chart' },
-        React.createElement('button', {
-          type: 'button',
-          'aria-label': 'Select lap 2',
-          'data-testid': 'recharts-click-trigger',
-          onClick: () => onClick?.({ activeLabel: 2, activePayload: firstItem ? [{ payload: firstItem }] : undefined }),
-        }),
-        React.createElement('svg', null, children),
-      ),
-    );
-  };
 
   return {
     ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
@@ -232,15 +236,15 @@ if (typeof window !== 'undefined') {
 }
 
 // Safe default mock for global.fetch in DOM tests
-const currentFetch = global.fetch as (typeof global.fetch & { _isDefaultMock?: boolean }) | undefined;
-if (!currentFetch || currentFetch._isDefaultMock === undefined) {
+const currentFetch = global.fetch as (typeof global.fetch & { isDefaultMock?: boolean }) | undefined;
+if (!currentFetch || currentFetch.isDefaultMock === undefined) {
   const defaultFetch = vi.fn().mockImplementation(() =>
     Promise.resolve({
       ok: true,
       json: () => Promise.resolve({}),
       text: () => Promise.resolve(''),
     })
-  ) as typeof global.fetch & { _isDefaultMock?: boolean };
-  defaultFetch._isDefaultMock = true;
+  ) as typeof global.fetch & { isDefaultMock?: boolean };
+  defaultFetch.isDefaultMock = true;
   global.fetch = defaultFetch;
 }

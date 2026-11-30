@@ -94,6 +94,9 @@ const dropPreLineSamples = (points: ReplayTrajectoryPoint[], L: number) => {
   return points.slice(Math.max(0, first));
 };
 
+// Halved the way the server reduces a lap to the requested resolution.
+const half = (lap: ReplayTrajectoryPoint[]) => applyTelemetryPostProcessing(selectFeatureSamples(lap, Math.ceil(lap.length / 2)).map(i => lap[i]));
+
 if (process.env.LMU_PERSONAL_FIXTURES) describe.each(PAIRS)('lap comparison invariants: %s', name => {
   const pair = loadLapPair(name);
   const P = pair.primary.points;
@@ -151,8 +154,6 @@ if (process.env.LMU_PERSONAL_FIXTURES) describe.each(PAIRS)('lap comparison inva
   });
 
   invariant(name, 'I5', 'halving the telemetry resolution keeps pedal points within one sample', () => {
-    // Halved the way the server reduces a lap to the requested resolution.
-    const half = (lap: ReplayTrajectoryPoint[]) => applyTelemetryPostProcessing(selectFeatureSamples(lap, Math.ceil(lap.length / 2)).map(i => lap[i]));
     const halfP = half(pair.primary.rawPoints);
     const halfB = half(pair.baseline.rawPoints);
     const halfCorners = computePairSegments(halfP, halfB, L, pair.primary.layoutKey).filter(isCorner);

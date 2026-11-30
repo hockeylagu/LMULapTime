@@ -17,18 +17,24 @@ function readBoardQuery(source: Record<string, unknown>): LeaderboardQuery | nul
   return { layoutKey, carClass, carType: queryString(source.carType)?.trim() || null };
 }
 
+const scopeOf = (board: Leaderboard, query: LeaderboardQuery): RivalScope => ({
+  layoutKey: board.layoutKey,
+  carClass: board.carClass,
+  carType: query.carType ?? '',
+});
+
+const withBoardQuery = (source: Record<string, unknown>, res: Response) => {
+  const query = readBoardQuery(source);
+  if (!query) res.status(400).json({ error: 'layout and carClass are required' });
+  return query;
+};
+
 /** /api/leaderboard/* and /api/rivals/*: where the player stands among the real drivers met on each layout. */
 export function createLeaderboardRouter(context: ServerContext): Router {
   const router = Router();
   router.use(['/leaderboard', '/rivals'], requireSessionSummaries(context));
   const boardFor = (query: LeaderboardQuery): Leaderboard =>
     queryCompactLeaderboard(context.sessionDb.getDb(), query, loadReferenceLaptimesFromCache()?.entries ?? []);
-
-  const scopeOf = (board: Leaderboard, query: LeaderboardQuery): RivalScope => ({
-    layoutKey: board.layoutKey,
-    carClass: board.carClass,
-    carType: query.carType ?? '',
-  });
 
   /** Brings the stored rival up to date with the board, and describes the chase. */
   const rivalStatus = (query: LeaderboardQuery, board = boardFor(query)): RivalStatus => {
@@ -37,12 +43,6 @@ export function createLeaderboardRouter(context: ServerContext): Router {
     const resolution = resolveRival(board, db.getActiveRival(scope), Date.now());
     if (resolution.beaten || resolution.retimed || resolution.created) db.applyRivalResolution(scope, resolution);
     return describeRival(board, db.getActiveRival(scope), db.getBeatenRivals(scope), queryCompactPlayerSessionBests(db.getDb(), query));
-  };
-
-  const withBoardQuery = (source: Record<string, unknown>, res: Response) => {
-    const query = readBoardQuery(source);
-    if (!query) res.status(400).json({ error: 'layout and carClass are required' });
-    return query;
   };
 
   router.get('/leaderboard/layouts', (_req, res) => {

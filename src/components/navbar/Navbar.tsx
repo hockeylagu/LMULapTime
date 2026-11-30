@@ -20,6 +20,12 @@ export interface NavbarProps {
   isRefreshing: boolean;
 }
 
+const tabClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium transition-colors ${FOCUS_RING} ${isActive
+    ? 'bg-lmu-accent text-white'
+    : 'text-lmu-muted hover:text-white hover:bg-lmu-raised/60'
+  }`;
+
 export const Navbar: React.FC<NavbarProps> = ({
   status,
   replayScanStatus,
@@ -28,12 +34,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const location = useLocation();
   const tabSearch = location.pathname === '/telemetry' ? '' : location.search;
-  const tabClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium transition-colors ${FOCUS_RING} ${isActive
-      ? 'bg-lmu-accent text-white'
-      : 'text-lmu-muted hover:text-white hover:bg-lmu-raised/60'
-    }`;
-
   const isScanRunning = Boolean(
     replayScanStatus?.running ||
     ('sessionScan' in (replayScanStatus || {}) && (replayScanStatus as ScanStatus)?.sessionScan?.running) ||

@@ -87,6 +87,7 @@ export function useGpsMapPanZoom({
       panOffsetRef.current = { x: 0, y: 0 };
       setPanOffset({ x: 0, y: 0 }); setFollowCar(true);
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a scrub moving the car on either axis takes the view back to it
   }, [currentPos?.sx, currentPos?.sy]);
 
   const [renderedSize, setRenderedSize] = useState<number>(800);
@@ -159,9 +160,9 @@ export function useGpsMapPanZoom({
     const rect = (viewportRef.current ?? el).getBoundingClientRect();
     const W = rect.width || 800;
     const H = rect.height || 800;
-    const renderedSize = Math.min(W, H);
-    const offsetDomX = (W - renderedSize) / 2;
-    const offsetDomY = (H - renderedSize) / 2;
+    const sidePx = Math.min(W, H);
+    const offsetDomX = (W - sidePx) / 2;
+    const offsetDomY = (H - sidePx) / 2;
 
     const effectiveOld = currentZoom * BASE_ZOOM;
     const visibleOld = viewBoxSize / effectiveOld;
@@ -171,18 +172,18 @@ export function useGpsMapPanZoom({
     const vyOld = currentCenterY - visibleOld / 2;
 
     // Clamp cursor position to rendered SVG box to avoid jumping if cursor is in letterbox margins
-    const clampedX = Math.max(offsetDomX, Math.min(offsetDomX + renderedSize, clientX - rect.left));
-    const clampedY = Math.max(offsetDomY, Math.min(offsetDomY + renderedSize, clientY - rect.top));
+    const clampedX = Math.max(offsetDomX, Math.min(offsetDomX + sidePx, clientX - rect.left));
+    const clampedY = Math.max(offsetDomY, Math.min(offsetDomY + sidePx, clientY - rect.top));
     const cursorRelX = clampedX - offsetDomX;
     const cursorRelY = clampedY - offsetDomY;
 
-    const scaleOld = renderedSize / visibleOld;
+    const scaleOld = sidePx / visibleOld;
     const pointSvgX = vxOld + cursorRelX / scaleOld;
     const pointSvgY = vyOld + cursorRelY / scaleOld;
 
     const effectiveNew = nextZoom * BASE_ZOOM;
     const visibleNew = viewBoxSize / effectiveNew;
-    const scaleNew = renderedSize / visibleNew;
+    const scaleNew = sidePx / visibleNew;
 
     const vxNew = pointSvgX - cursorRelX / scaleNew;
     const vyNew = pointSvgY - cursorRelY / scaleNew;
@@ -245,6 +246,7 @@ export function useGpsMapPanZoom({
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new map size binds the wheel again, to the container it renders in
   }, [viewBoxSize]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -255,9 +257,9 @@ export function useGpsMapPanZoom({
     hasPannedRef.current = false;
     const el = containerRef.current;
     const rect = (viewportRef.current ?? el)?.getBoundingClientRect();
-    const renderedSize = Math.min(rect?.width || 800, rect?.height || 800);
+    const sidePx = Math.min(rect?.width || 800, rect?.height || 800);
     const visibleSize = viewBoxSize / (zoomLevelRef.current * BASE_ZOOM);
-    const factor = visibleSize / (renderedSize || 800);
+    const factor = visibleSize / (sidePx || 800);
 
     const isFollow = followCarRef.current;
     let startPanX = panOffsetRef.current.x;

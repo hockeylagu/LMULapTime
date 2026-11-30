@@ -9,7 +9,12 @@ vi.mock('../../../../src/components/live/voice/kokoroVoice.js', () => ({
   KokoroVoice: class { say = kokoro.say; ended = kokoro.ended; stop = kokoro.stop; dispose = kokoro.dispose; setOutput = kokoro.setOutput; },
 }));
 
-class Utterance { volume = 1; lang = ''; rate = 1; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(public text: string) {} }
+class Utterance {
+  volume = 1; lang = ''; rate = 1; onend: (() => void) | null = null;
+  readonly listeners = new Map<string, (event: Event) => void>();
+  constructor(public text: string) {}
+  addEventListener(type: string, listener: (event: Event) => void) { this.listeners.set(type, listener); }
+}
 const speak = vi.fn<(utterance: Utterance) => void>();
 const cancel = vi.fn();
 const spoken = () => speak.mock.calls.map(([utterance]) => utterance.text);

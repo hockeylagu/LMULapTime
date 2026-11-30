@@ -21,13 +21,14 @@ describe('stationAt', () => {
   });
 });
 
+const at = (m: number) => ({ kind: 'lap' as const, lapDistanceM: m });
+
 describe('viewMoved', () => {
   it('replans on the first view and when the view kind changes', () => {
     expect(viewMoved(null, { kind: 'lap', lapDistanceM: 0 }, 4000)).toBe(true);
     expect(viewMoved({ kind: 'lap', lapDistanceM: 0 }, { kind: 'free', x: 0, z: 0 }, 4000)).toBe(true);
   });
   it('replans a lap view only after the replan distance, across the wrap too', () => {
-    const at = (m: number) => ({ kind: 'lap' as const, lapDistanceM: m });
     expect(viewMoved(at(100), at(100 + LAP_REPLAN_M - 1), 4000)).toBe(false);
     expect(viewMoved(at(100), at(100 + LAP_REPLAN_M), 4000)).toBe(true);
     expect(viewMoved(at(3990), at(5), 4000)).toBe(false);

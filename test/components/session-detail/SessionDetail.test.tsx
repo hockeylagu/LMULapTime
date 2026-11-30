@@ -3,6 +3,10 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { SessionDetail } from '../../../src/components/session-detail/SessionDetail.js';
 import { mockDetailedSession } from './mockSessionDetail.js';
 
+const getLapTitles = () => screen
+  .getAllByTitle(/Details for Lap/)
+  .map((row) => row.getAttribute('title'));
+
 describe('SessionDetail component - overview, telemetry & settings', () => {
   beforeEach(() => {
     global.fetch = vi.fn().mockResolvedValue({
@@ -53,9 +57,6 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
 
     await screen.findByRole('heading', { name: /^Laps\s*3$/ });
 
-    const getLapTitles = () => screen
-      .getAllByTitle(/Details for Lap/)
-      .map((row) => row.getAttribute('title'));
     const lapHeader = screen.getByTitle('Sort by Lap');
     const lapTimeHeader = screen.getByTitle('Sort by Lap Time');
 

@@ -44,6 +44,7 @@ describe('four-wheel chart bounds', () => {
       wheelSpeeds: [250, 250, 250, 250], tirePressures: [180, 180, 190, 190],
       tireWear: [95, 95, 90, 90], tireTemps: [90, 90, 100, 100],
     };
+    // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- one read-only sample repeated; 150k copies would only slow the test
     const result = computeCornerExtrema(Array<ReplayTrajectoryPoint>(150_000).fill(sample), [], 300);
     expect(result).toMatchObject({
       hasBrakeTemps: true, hasSuspPos: true, hasWheelSpeeds: true,

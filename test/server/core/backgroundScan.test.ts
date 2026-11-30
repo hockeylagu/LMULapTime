@@ -14,17 +14,23 @@ function settled<R>(iterator: AsyncIterator<ScanProgress, R, void>, status: Scan
   });
 }
 
+async function* twoFileScan(): AsyncGenerator<ScanProgress, { total: number }, void> {
+  yield { processed: 1, total: 2, currentFile: 'a.xml', stage: 'parse', filePercent: 50 };
+  yield { processed: 2, total: 2, currentFile: 'b.xml' };
+  return { total: 2 };
+}
+
+async function* failingScan(): AsyncGenerator<ScanProgress, number, void> {
+  yield { processed: 1, total: 3, currentFile: 'a.Vcr', stage: 'decode', filePercent: 10 };
+  throw new Error('disk gone');
+}
+
 describe('pumpScanInBackground', () => {
   it('mirrors each progress step into the status and ends with the result', async () => {
-    async function* scan(): AsyncGenerator<ScanProgress, { total: number }, void> {
-      yield { processed: 1, total: 2, currentFile: 'a.xml', stage: 'parse', filePercent: 50 };
-      yield { processed: 2, total: 2, currentFile: 'b.xml' };
-      return { total: 2 };
-    }
     const status: ScanRunStatus<{ total: number }> = startedScanStatus();
     const seen: ScanProgress[] = [];
 
-    const outcome = await settled(scan(), status, seen);
+    const outcome = await settled(twoFileScan(), status, seen);
 
     expect(seen).toHaveLength(2);
     expect(outcome).toEqual({ result: { total: 2 } });
@@ -36,13 +42,9 @@ describe('pumpScanInBackground', () => {
   });
 
   it('stops on an error and records its message', async () => {
-    async function* scan(): AsyncGenerator<ScanProgress, number, void> {
-      yield { processed: 1, total: 3, currentFile: 'a.Vcr', stage: 'decode', filePercent: 10 };
-      throw new Error('disk gone');
-    }
     const status: ScanRunStatus<number> = startedScanStatus();
 
-    const outcome = await settled(scan(), status);
+    const outcome = await settled(failingScan(), status);
 
     expect('error' in outcome).toBe(true);
     expect(status).toMatchObject({ running: false, processed: 1, error: 'disk gone', result: null, currentStage: null, filePercent: null });

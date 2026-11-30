@@ -22,6 +22,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+/** A `size` px texture (1024 by default) read from its start file, a quarter of its size: the two levels above come when it sharpens. */
+const streamedTexture = (size = 1024) => {
+  const levels = Array.from({length: Math.log2(size) + 1}, (_, i) => ({data: new Uint8Array(Math.ceil((size >> i) / 4) ** 2 * 16), width: size >> i, height: size >> i}));
+  const made = new CompressedTexture(levels.slice(2), size / 4, size / 4, RGBA_BPTC_Format);
+  startStreaming(made, {missing: 2, load: async () => levels.slice(0, 2), drop: () => {}});
+  return made;
+};
+
+/** Runs frames until none is asked for, the levels a frame asked for arriving before the next; returns how many ran. */
+const drain = async () => { let ran = 0; while (frames.length && ran < 100) { await settledFrame(); ran++; } return ran; };
+
 /** A renderer double whose textures are on the GPU once `upload` ran for them, as after their first draw. */
 function fixture() {
   const bound: Texture[] = [], versions = new WeakMap<object, number>();
@@ -34,21 +45,12 @@ function fixture() {
   };
   const renderer = {getRenderTarget: () => null, setRenderTarget: () => {}, compile: () => {}, compileAsync: () => Promise.resolve(), initTexture, render: () => {}} as unknown as WebGLRenderer;
   const changed = vi.fn(), warmup = createSceneWarmup(renderer, new Scene(), new PerspectiveCamera(), () => {}, changed, () => Promise.resolve(), () => {});
-  /** A `size` px texture (1024 by default) read from its start file, a quarter of its size: the two levels above come when it sharpens. */
-  const texture = (size = 1024) => {
-    const levels = Array.from({length: Math.log2(size) + 1}, (_, i) => ({data: new Uint8Array(Math.ceil((size >> i) / 4) ** 2 * 16), width: size >> i, height: size >> i}));
-    const made = new CompressedTexture(levels.slice(2), size / 4, size / 4, RGBA_BPTC_Format);
-    startStreaming(made, {missing: 2, load: async () => levels.slice(0, 2), drop: () => {}});
-    return made;
-  };
   const upload = (made: Texture) => { made.needsUpdate = true; renderer.initTexture(made); };
-  /** Runs frames until none is asked for, the levels a frame asked for arriving before the next; returns how many ran. */
-  const drain = async () => { let ran = 0; while (frames.length && ran < 100) { await settledFrame(); ran++; } return ran; };
-  return {warmup, texture, upload, drain, changed, bound};
+  return {warmup, upload, changed, bound};
 }
 
 it('sharpens a queued texture once it is on the GPU, and asks for no frame while it is not', async () => {
-  const {warmup, texture, upload, drain, changed} = fixture(), undrawn = texture();
+  const {warmup, upload, changed} = fixture(), undrawn = streamedTexture();
   try {
     warmup.sharpen(undrawn); warmup.shown();
     expect([frames.length, isStreaming(undrawn)]).toEqual([0, true]); // Nothing to copy yet: the queue is empty, no frame loop runs.
@@ -63,7 +65,7 @@ it('sharpens a queued texture once it is on the GPU, and asks for no frame while
 });
 
 it('keeps a held texture on its reduced levels until released, then sharpens it when it is on the GPU', async () => {
-  const {warmup, texture, upload, drain} = fixture(), drawn = texture(), undrawn = texture();
+  const {warmup, upload} = fixture(), drawn = streamedTexture(), undrawn = streamedTexture();
   try {
     warmup.hold(drawn); warmup.hold(undrawn); warmup.shown();
     upload(drawn);
@@ -76,12 +78,14 @@ it('keeps a held texture on its reduced levels until released, then sharpens it 
   } finally { warmup.dispose(); }
 });
 
+const chunk = (...maps: Texture[]) => maps.map(map => new Mesh(new PlaneGeometry(), mapped(map)));
+
+const box = (x: number) => new Box3(new Vector3(x, 0, 0), new Vector3(x + 10, 1, 10));
+
 it('sharpens the car first, then the scenery nearest the camera, the track surfaces and then the largest first within a band', async () => {
-  const {warmup, texture, upload, drain, bound} = fixture(), signal = new AbortController().signal;
-  const [car, fieldCar, far, nearSmall, nearLarge, road, roadUnder] = [texture(512), texture(), texture(), texture(512), texture(), texture(512), texture()];
+  const {warmup, upload, bound} = fixture(), signal = new AbortController().signal;
+  const [car, fieldCar, far, nearSmall, nearLarge, road, roadUnder] = [streamedTexture(512), streamedTexture(), streamedTexture(), streamedTexture(512), streamedTexture(), streamedTexture(512), streamedTexture()];
   trackSurfaceTextures.add(road); trackSurfaceTextures.add(roadUnder);
-  const chunk = (...maps: Texture[]) => maps.map(map => new Mesh(new PlaneGeometry(), mapped(map)));
-  const box = (x: number) => new Box3(new Vector3(x, 0, 0), new Vector3(x + 10, 1, 10));
   try {
     await warmup.queue(chunk(far), signal, box(500));
     await warmup.queue(chunk(roadUnder), signal, box(0));
@@ -99,7 +103,7 @@ it('sharpens the car first, then the scenery nearest the camera, the track surfa
 });
 
 it('swaps whole textures within the frame budget: the first one even if bigger, the frames after it paying off the excess', async () => {
-  const {warmup, texture, upload, drain, bound} = fixture(), [big, other, small, smaller] = [texture(2048), texture(2048), texture(512), texture(512)];
+  const {warmup, upload, bound} = fixture(), [big, other, small, smaller] = [streamedTexture(2048), streamedTexture(2048), streamedTexture(512), streamedTexture(512)];
   try {
     for (const made of [big, other, small, smaller]) { upload(made); warmup.sharpen(made); }
     bound.length = 0;
@@ -185,9 +189,10 @@ it("uploads a composed material's own textures and any other material's texture 
   } finally { warmup.dispose(); }
 });
 
+const part = () => new Mesh(new PlaneGeometry(), new MeshBasicMaterial());
+
 it("links and draws a shown warm-up's materials one a frame before it ends; behind the loading screen all link at once and the first frame draws", async () => {
   let target: WebGLRenderTarget | null = null;
-  const part = () => new Mesh(new PlaneGeometry(), new MeshBasicMaterial());
   const loaded = new Group(), shown = new Group(), first = part(), second = part(), parts = new Set<Object3D>([first, second, loaded.add(part()).children[0]]);
   shown.add(first, second);
   // The draws of the parts (the geometry warm-up draws its own probe), with the frame each was in.
@@ -214,6 +219,7 @@ it("links and draws a shown warm-up's materials one a frame before it ends; behi
     const done = warmup.warm(shown, new AbortController().signal).then(() => { ended = true; });
     await vi.waitFor(async () => { await settledFrame(); expect(drawn).toHaveLength(1); });
     expect([drawn[0][0], ended]).toEqual([first, false]);
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- `ended` is set by the warm promise's callback, which the frames let run
     while (!ended) await settledFrame();
     await done;
     expect(drawn.map(([object]) => object)).toEqual([first, second]);

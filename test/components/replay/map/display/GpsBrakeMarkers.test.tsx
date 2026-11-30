@@ -23,6 +23,8 @@ const badgeOf = (container: HTMLElement, id: string) =>
 const tickOf = (container: HTMLElement, id: string) =>
   container.querySelector(`[data-marker-id="${id}"] line`) as SVGLineElement;
 
+const ids = (c: HTMLElement) => [...c.querySelectorAll('[data-marker-id]')].map(el => el.getAttribute('data-marker-id'));
+
 describe('GpsBrakeMarkers', () => {
   const markers = [marker('a', '150', 20, 100), marker('b', '100', 60, 400)];
 
@@ -67,7 +69,6 @@ describe('GpsBrakeMarkers', () => {
 
   it('applies the distance, ad and digi filters', () => {
     const mixed = [marker('n', '150', 20, 1), marker('ad', 'BRAND', 40, 2), marker('d', 'DIGI', 60, 3)];
-    const ids = (c: HTMLElement) => [...c.querySelectorAll('[data-marker-id]')].map(el => el.getAttribute('data-marker-id'));
     expect(ids(renderMarkers(mixed, 0.2).container)).toEqual(['n', 'ad', 'd']);
     expect(ids(renderMarkers(mixed, 0.2, { showDistance: false }).container)).toEqual(['ad', 'd']);
     expect(ids(renderMarkers(mixed, 0.2, { showAds: false }).container)).toEqual(['n', 'd']);

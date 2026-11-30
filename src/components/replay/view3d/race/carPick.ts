@@ -28,7 +28,7 @@ export function placeOnRoad(body: Box3, poseY: number, groundY: number | null, b
   return box;
 }
 
-const toEnvelope = new Matrix4(), a = new Vector3(), b = new Vector3(), c = new Vector3(), triangle = new Box3();
+const toEnvelope = new Matrix4(), vertexA = new Vector3(), vertexB = new Vector3(), vertexC = new Vector3(), triangle = new Box3();
 
 /**
  * The cells a part is cut into, metres across (x) and along (z) the car: a body shell's box holds the roof's height over the hood,
@@ -69,7 +69,7 @@ const TRIANGLES_PER_STEP = 2048;
 async function addToCells(cells: Map<number, Box3>, geometry: Mesh['geometry'], matrix: Matrix4, step: () => Promise<void>): Promise<void> {
   const position = geometry.getAttribute('position'), index = geometry.getIndex();
   if (!position) return;
-  const count = index ? index.count : position.count, points = [a, b, c];
+  const count = index ? index.count : position.count, points = [vertexA, vertexB, vertexC], [a, b, c] = points;
   // A cell's key: its two indices, a car spans a few dozen cells each way.
   const cellAt = (cellX: number, cellZ: number) => {
     const key = (cellX + CELL_KEY_OFFSET) * CELL_KEY_SPAN + cellZ + CELL_KEY_OFFSET;
@@ -164,7 +164,7 @@ export function insideHull(points: readonly Point[], x: number, y: number): bool
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), hull: Point[] = [];
   const turn = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   // The lower chain then the upper one (monotone chain): every turn of the hull one way round.
-  for (const pass of [sorted, [...sorted].reverse()]) {
+  for (const pass of [sorted, sorted.toReversed()]) {
     const start = hull.length;
     for (const point of pass) {
       while (hull.length >= start + 2 && turn(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) hull.pop();

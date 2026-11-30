@@ -52,8 +52,8 @@ export function useLiveTiming(store: LiveTimingStore): LiveTiming | null {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
-function parse<T>(event: Event): T | null {
-  try { return JSON.parse((event as MessageEvent<string>).data) as T; } catch { return null; }
+function parse(event: Event): unknown {
+  try { return JSON.parse((event as MessageEvent<string>).data); } catch { return null; }
 }
 
 /**
@@ -98,28 +98,28 @@ export function useLiveStream(options: LiveStreamOptions = {}): LiveStreamState 
       source = next;
       heard();
       next.addEventListener(LIVE_STREAM_EVENTS.snapshot, (event) => {
-        const snapshot = parse<LiveSnapshot>(event);
-        if (!snapshot) return;
+        const received = parse(event) as LiveSnapshot | null;
+        if (!received) return;
         heard();
         // Timing is only sent on track; whatever was left from before must not show on another screen.
-        if (snapshot.lifecycle !== 'driving') timing.set(null);
-        setSnapshot(snapshot);
+        if (received.lifecycle !== 'driving') timing.set(null);
+        setSnapshot(received);
         setConnection('live');
       });
       next.addEventListener(LIVE_STREAM_EVENTS.timing, (event) => {
-        const value = parse<LiveTiming>(event);
+        const value = parse(event) as LiveTiming | null;
         if (!value) return;
         heard();
         timing.set(value);
       });
       next.addEventListener(LIVE_STREAM_EVENTS.pedals, (event) => {
-        const batch = parse<LivePedalBatch>(event);
+        const batch = parse(event) as LivePedalBatch | null;
         if (!batch) return;
         heard();
         pedals(batch);
       });
       next.addEventListener(LIVE_STREAM_EVENTS.call, (event) => {
-        const call = parse<LiveRadioCallEvent>(event);
+        const call = parse(event) as LiveRadioCallEvent | null;
         if (!call) return;
         heard();
         radioCall(call);

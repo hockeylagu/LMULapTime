@@ -7,6 +7,11 @@ import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js'
 const race = { kind: 'race' as const, endSeconds: null, elapsedSeconds: 500, gamePhase: 5 };
 const timedRace = { ...race, endSeconds: 1200 };
 
+const ownPace = (patch: Partial<LiveOwnPace>): LiveOwnPace => ({ lapSeconds: null, stopSeconds: 0, stopCostSeconds: 0, stopsMade: 0, lapFraction: null, ...patch });
+
+const leaderAt = (lapStartEt: number, estimatedLapTime = 100, extra = {}) =>
+  vehicleReading({ id: 1, place: 1, totalLaps: 5, lapStartEt, estimatedLapTime, ...extra });
+
 describe('laps left', () => {
   it.each(VEHICLE_CLASS_OPTIONS.filter(option => option.id !== 'All'))('uses the current player canonical class: $id', ({ id }) => {
     const overallClass = id === 'Hyper' ? 'LMP2' : 'Hyper';
@@ -21,16 +26,15 @@ describe('laps left', () => {
     const overall = vehicleReading({ id: 1, vehicleClass: 'Hyper', lapStartEt: 2900, estimatedLapTime: 213 });
     const player = vehicleReading({ id: 7, vehicleClass: 'Hyper', lapStartEt: 2914, estimatedLapTime: 216 });
     const classLeader = vehicleReading({ id: 9, vehicleClass: 'Hyper', lapStartEt: 2800, estimatedLapTime: 210 });
-    const own = (patch: Partial<LiveOwnPace>): LiveOwnPace => ({ lapSeconds: null, stopSeconds: 0, stopCostSeconds: 0, stopsMade: 0, lapFraction: null, ...patch });
     // The class leader's pace read 6, one too many; the car's own 216 s reads the 5 it ran.
     expect(computeLapsLeft(session, player, overall, classLeader)).toEqual({ laps: 6, estimated: true });
-    expect(computeLapsLeft(session, player, overall, classLeader, own({ lapSeconds: 216 }))).toEqual({ laps: 5, estimated: true });
+    expect(computeLapsLeft(session, player, overall, classLeader, ownPace({ lapSeconds: 216 }))).toEqual({ laps: 5, estimated: true });
     // At the class leader's pace a planned 27 s stop takes the extra lap off: 1 + ceil((3965 - 3124 - 27) / 210).
-    expect(computeLapsLeft(session, player, overall, classLeader, own({ lapSeconds: 210, stopSeconds: 27 }))).toEqual({ laps: 5, estimated: true });
+    expect(computeLapsLeft(session, player, overall, classLeader, ownPace({ lapSeconds: 210, stopSeconds: 27 }))).toEqual({ laps: 5, estimated: true });
     // Stopped in the lane at 3100 s, 10% round: the next line is at 3289, not 3124.
-    expect(computeLapsLeft({ ...session, elapsedSeconds: 3100 }, player, overall, classLeader, own({ lapSeconds: 210, lapFraction: 0.1 })))
+    expect(computeLapsLeft({ ...session, elapsedSeconds: 3100 }, player, overall, classLeader, ownPace({ lapSeconds: 210, lapFraction: 0.1 })))
       .toEqual({ laps: 5, estimated: true });
-    expect(computeLapsLeft({ ...session, elapsedSeconds: 3100 }, player, overall, classLeader, own({ lapSeconds: 210 }))).toEqual({ laps: 6, estimated: true });
+    expect(computeLapsLeft({ ...session, elapsedSeconds: 3100 }, player, overall, classLeader, ownPace({ lapSeconds: 210 }))).toEqual({ laps: 6, estimated: true });
   });
   it('times the leader by its last lap when slower than its estimate', () => {
     // Barcelona race 2026-11-12 at 1930.4 s, the player's lap 19 from 1930.35 at 97.6 s; the LMP2 leader on its lap 21
@@ -134,51 +138,49 @@ describe('laps left', () => {
 
   describe('timed race', () => {
     const player = vehicleReading({ id: 7, place: 3, totalLaps: 4 });
-    const leader = (lapStartEt: number, estimatedLapTime = 100, extra = {}) =>
-      vehicleReading({ id: 1, place: 1, totalLaps: 5, lapStartEt, estimatedLapTime, ...extra });
 
     it('counts the laps the leader still starts before the clock ends plus the one it finishes, as an estimate', () => {
       // The leader's lap began at 1050 and ends at 1150 < 1200: another starts at 1150 and is the last (ends 1250).
-      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leader(1050))).toEqual({ laps: 2, estimated: true });
+      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leaderAt(1050))).toEqual({ laps: 2, estimated: true });
       // 1150 -> 1250 crosses the end: this is the last lap.
-      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leader(1150))).toEqual({ laps: 1, estimated: true });
+      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leaderAt(1150))).toEqual({ laps: 1, estimated: true });
       // The lap ending exactly when the clock ends is the last one.
-      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leader(1100))).toEqual({ laps: 1, estimated: true });
-      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leader(0, 100))).toEqual({ laps: 12, estimated: true });
+      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leaderAt(1100))).toEqual({ laps: 1, estimated: true });
+      expect(computeLapsLeft(timedRace, vehicleReading({ id: 1, place: 1 }), leaderAt(0, 100))).toEqual({ laps: 12, estimated: true });
     });
 
     it('counts the crossings a car still makes up to the leader flag, however many laps it is down', () => {
       // The leader started its lap at 10: 12 laps left, the flag at 10 + 12 * 100 = 1210.
       // A lapped car just behind it on the road, at the same pace, still runs 12 laps.
-      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 1, lapStartEt: 15 }, leader(10))).toEqual({ laps: 12, estimated: true });
+      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 1, lapStartEt: 15 }, leaderAt(10))).toEqual({ laps: 12, estimated: true });
       // A lapped car just ahead of it on the road crosses the line before the flag and runs one more.
-      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 1, lapStartEt: 5 }, leader(10))).toEqual({ laps: 13, estimated: true });
+      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 1, lapStartEt: 5 }, leaderAt(10))).toEqual({ laps: 13, estimated: true });
       // A slower car runs fewer: (1210 - 10) / 120 = 10.
-      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 2, lapStartEt: 10, estimatedLapTime: 120 }, leader(10))).toEqual({ laps: 10, estimated: true });
+      expect(computeLapsLeft(timedRace, { ...player, lapsBehindLeader: 2, lapStartEt: 10, estimatedLapTime: 120 }, leaderAt(10))).toEqual({ laps: 10, estimated: true });
       // Never under the lap in progress.
-      expect(computeLapsLeft(timedRace, { ...player, lapStartEt: 1250 }, leader(1150))).toEqual({ laps: 1, estimated: true });
+      expect(computeLapsLeft(timedRace, { ...player, lapStartEt: 1250 }, leaderAt(1150))).toEqual({ laps: 1, estimated: true });
     });
 
     it('is null for a car behind the leader without its own lap start or estimate', () => {
-      expect(computeLapsLeft(timedRace, { ...player, lapStartEt: -1 }, leader(0))).toBeNull();
-      expect(computeLapsLeft(timedRace, { ...player, estimatedLapTime: 0 }, leader(0))).toBeNull();
+      expect(computeLapsLeft(timedRace, { ...player, lapStartEt: -1 }, leaderAt(0))).toBeNull();
+      expect(computeLapsLeft(timedRace, { ...player, estimatedLapTime: 0 }, leaderAt(0))).toBeNull();
     });
 
     it('is exactly one lap for a car still running once the leader has the flag', () => {
-      expect(computeLapsLeft(timedRace, player, leader(1500, 100, { finishStatus: 1 }))).toEqual({ laps: 1, estimated: false });
+      expect(computeLapsLeft(timedRace, player, leaderAt(1500, 100, { finishStatus: 1 }))).toEqual({ laps: 1, estimated: false });
     });
 
     it('is null without a timed end, a leader, a lap start or a lap time estimate', () => {
-      expect(computeLapsLeft(race, player, leader(0))).toBeNull();
+      expect(computeLapsLeft(race, player, leaderAt(0))).toBeNull();
       expect(computeLapsLeft(timedRace, player, null)).toBeNull();
-      expect(computeLapsLeft(timedRace, player, leader(-1))).toBeNull();
-      expect(computeLapsLeft(timedRace, player, leader(0, -1))).toBeNull();
-      expect(computeLapsLeft(timedRace, player, leader(0, 0))).toBeNull();
-      expect(computeLapsLeft(timedRace, player, leader(Number.NaN))).toBeNull();
+      expect(computeLapsLeft(timedRace, player, leaderAt(-1))).toBeNull();
+      expect(computeLapsLeft(timedRace, player, leaderAt(0, -1))).toBeNull();
+      expect(computeLapsLeft(timedRace, player, leaderAt(0, 0))).toBeNull();
+      expect(computeLapsLeft(timedRace, player, leaderAt(Number.NaN))).toBeNull();
     });
 
     it('is null when the leader started its lap after the clock ended', () => {
-      expect(computeLapsLeft(timedRace, player, leader(1300))).toBeNull();
+      expect(computeLapsLeft(timedRace, player, leaderAt(1300))).toBeNull();
     });
   });
 });

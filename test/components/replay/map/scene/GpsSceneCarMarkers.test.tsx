@@ -11,6 +11,8 @@ const points: ReplayTrajectoryPoint[] = [
 ];
 const bounds = { minX: 100, maxX: 200, minZ: 200, maxZ: 240, spanX: 100, spanZ: 40 };
 
+const carTransform = () => screen.getByTestId('gps-car-markers').querySelector('g')?.getAttribute('transform');
+
 describe('GpsSceneCarMarkers', () => {
   it('draws the car and the ghost in their own layer over the scene, not among the racing lines', () => {
     const { container } = render(<GpsTrackMapScene points={points} bounds={bounds} currentIndex={1} baselinePoints={points} />);
@@ -27,18 +29,18 @@ describe('GpsSceneCarMarkers', () => {
 
   it('follows the scrub cursor', () => {
     const { rerender } = render(<GpsTrackMapScene points={points} bounds={bounds} currentIndex={0} />);
-    const carTransform = () => screen.getByTestId('gps-car-markers').querySelector('g')?.getAttribute('transform');
     const before = carTransform();
     rerender(<GpsTrackMapScene points={points} bounds={bounds} currentIndex={2} />);
     expect(carTransform()).not.toBe(before);
   });
 });
 
+const footprint = () => screen.getByTestId('gps-car-footprint');
+
 describe('class size preview', () => {
   it('preserves world dimensions across camera zoom and keeps dots at overview scale', () => {
     const props = { currentPos: {sx:100,sy:200}, unitsPerMeter:10, primaryHeadingDeg:0, primaryOpacity:1, baselineOpacity:1 };
     const {rerender} = render(<GpsSceneCarMarkers {...props} viewBox="0 0 800 800" markerScale={1} />);
-    const footprint = () => screen.getByTestId('gps-car-footprint');
     const width = footprint().getAttribute('width'), height = footprint().getAttribute('height');
     expect(Number(width)/10).toBeCloseTo(2);
     expect(Number(height)/10).toBeCloseTo(4.8);

@@ -95,14 +95,15 @@ function enqueueLink(message: Extract<LiveCaptureWriteMessage, { type: 'link' }>
   });
 }
 
+const failCatalog = (error: string): void => post({ type: 'failed', operation: 'catalog', error });
+
 function enqueueCatalog(): void {
-  const fail = (error: string): void => post({ type: 'failed', operation: 'catalog', error });
   if (closing) {
-    fail('Live capture recording worker is closing');
+    failCatalog('Live capture recording worker is closing');
     return;
   }
   if (pendingControls >= MAX_PENDING_CONTROLS) {
-    fail(`Live capture worker control queue is full (limit ${MAX_PENDING_CONTROLS})`);
+    failCatalog(`Live capture worker control queue is full (limit ${MAX_PENDING_CONTROLS})`);
     return;
   }
   pendingControls++;
@@ -111,7 +112,7 @@ function enqueueCatalog(): void {
       const result = await store.catalog();
       post({ type: 'catalogued', ...result });
     } catch (error: unknown) {
-      fail(errorText(error));
+      failCatalog(errorText(error));
     } finally {
       pendingControls--;
     }

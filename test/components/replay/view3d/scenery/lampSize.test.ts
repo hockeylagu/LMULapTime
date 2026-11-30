@@ -10,6 +10,8 @@ const POSITIONS = [
   9, 0, 0, 11, 0, 0, 10, 0, 3,
 ];
 
+const geometry = () => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(POSITIONS), 3));
+
 describe('lamp sizes', () => {
   it('gives every vertex its lamp centre and negated radius, joining faces at shared points', () => {
     const out = lampCentres(POSITIONS, null);
@@ -26,7 +28,6 @@ describe('lamp sizes', () => {
   it('prepares the glowing parts only, once', () => {
     const glow = new MeshStandardMaterial(), wall = new MeshStandardMaterial();
     glow.userData.lmuSurface = {kind: 'highLumTrackside'}; wall.userData.lmuSurface = {kind: 'standard'};
-    const geometry = () => new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(POSITIONS), 3));
     const lamp = new Mesh(geometry(), glow), other = new Mesh(geometry(), wall), root = new Group().add(lamp, other);
     prepareLampSizes(root);
     const attribute = lamp.geometry.getAttribute(LAMP_ATTRIBUTE);

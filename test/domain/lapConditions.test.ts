@@ -29,6 +29,9 @@ function race(dry: number[], wet: number[]): TestLap[] {
   });
 }
 
+// Light rain on lap 1, real rain from 250 s.
+const rainOverLap = (start: number, end: number) => (end > 250 ? 18 : start < 100 ? RAIN_WET_MIN - 1 : 0);
+
 describe('annotateLapConditions', () => {
   it('tags wet tyres and rain from the threshold, and leaves dry laps untagged', () => {
     const laps: TestLap[] = [
@@ -36,8 +39,6 @@ describe('annotateLapConditions', () => {
       { lapNumber: 2, lapTime: 100, elapsedSeconds: 100, fCompound: 'Medium', rCompound: 'Medium', isValid: true, isPitStop: false },
       { lapNumber: 3, lapTime: 100, elapsedSeconds: 200, fCompound: 'Wet', rCompound: 'Wet', isValid: true, isPitStop: false },
     ];
-    // Light rain on lap 1, real rain from 250 s.
-    const rainOverLap = (start: number, end: number) => (end > 250 ? 18 : start < 100 ? RAIN_WET_MIN - 1 : 0);
 
     annotateLapConditions(laps, rainOverLap);
 

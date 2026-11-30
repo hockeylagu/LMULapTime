@@ -4,6 +4,12 @@ import { renderHook } from '@testing-library/react';
 import { useGpsMapShortcuts } from '../../../../src/components/replay/map/useGpsMapShortcuts.js';
 import type { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 
+/** Presses a key on an element, bubbling like a real key press. */
+const keyDown = (el: Element, init: KeyboardEventInit) => el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+
+/** Presses a key with nothing focused. */
+const pageKey = (init: KeyboardEventInit) => keyDown(document.body, init);
+
 describe('useGpsMapShortcuts', () => {
   const points: ReplayTrajectoryPoint[] = [
     { x: 0, y: 0, z: 0, speedKmh: 100, throttle: 100, brake: 0, timeSec: 0.0 },
@@ -214,6 +220,8 @@ describe('useGpsMapShortcuts', () => {
   });
 });
 
+const press = (el: Element, name: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+
 describe('useGpsMapShortcuts target scoping', () => {
   const pts: ReplayTrajectoryPoint[] = [0, 1, 2].map(i => ({ x: i, y: 0, z: 0, speedKmh: 100, throttle: 0, brake: 0, timeSec: i * 0.1 }));
 
@@ -225,7 +233,6 @@ describe('useGpsMapShortcuts target scoping', () => {
     renderHook(() => useGpsMapShortcuts({ isExpanded, containerRef: { current: map }, points: pts, currentIndex: 1, ...handlers }));
     return { map, chart, handlers, cleanup: () => { map.remove(); chart.remove(); } };
   }
-  const press = (el: Element, key: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 
   it('ignores map keys pressed on the telemetry chart when the map is not expanded', () => {
     const { chart, handlers, cleanup } = setup(false);
@@ -264,14 +271,13 @@ describe('useGpsMapShortcuts target scoping', () => {
     const onToggleExpanded = vi.fn();
     renderHook(() => useGpsMapShortcuts({ isExpanded: false, containerRef: { current: map }, points: pts, currentIndex: 1,
       onZoomIn: vi.fn(), onZoomOut: vi.fn(), onResetZoom: vi.fn(), onToggleExpanded }));
-    const key = (el: Element, init: KeyboardEventInit) => el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
-    key(chart, { key: 'm', ctrlKey: true }); key(chart, { key: 'm', repeat: true }); key(select, { key: 'm' });
+    keyDown(chart, { key: 'm', ctrlKey: true }); keyDown(chart, { key: 'm', repeat: true }); keyDown(select, { key: 'm' });
     expect(onToggleExpanded).not.toHaveBeenCalled();
     // Nothing focused (after a view switch or a fresh load): the page's keys are the replay's.
-    key(chart, { key: 'm' }); key(map, { key: 'M' }); key(document.body, { key: 'm' });
+    keyDown(chart, { key: 'm' }); keyDown(map, { key: 'M' }); keyDown(document.body, { key: 'm' });
     expect(onToggleExpanded).toHaveBeenCalledTimes(3);
     map.setAttribute('inert', '');
-    key(chart, { key: 'm' });
+    keyDown(chart, { key: 'm' });
     expect(onToggleExpanded).toHaveBeenCalledTimes(3);
     map.remove(); chart.remove();
   });
@@ -293,12 +299,11 @@ describe('useGpsMapShortcuts target scoping', () => {
     const onZoomIn = vi.fn(); const onToggleGForce = vi.fn(); const onPan = vi.fn(); const onSelectIndex = vi.fn();
     renderHook(() => useGpsMapShortcuts({ isExpanded: false, containerRef: { current: map }, points: pts, currentIndex: 1,
       onZoomIn, onZoomOut: vi.fn(), onResetZoom: vi.fn(), onToggleGForce, onPan, onSelectIndex }));
-    const key = (init: KeyboardEventInit) => document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
-    key({ key: 'g' }); key({ key: 'w' });
+    pageKey({ key: 'g' }); pageKey({ key: 'w' });
     expect(onToggleGForce).toHaveBeenCalledOnce(); expect(onPan).toHaveBeenCalledWith(0, -1);
-    key({ key: '+' }); key({ key: 'ArrowLeft' });
+    pageKey({ key: '+' }); pageKey({ key: 'ArrowLeft' });
     expect(onZoomIn).not.toHaveBeenCalled(); expect(onSelectIndex).not.toHaveBeenCalled();
-    map.setAttribute('hidden', ''); key({ key: 'g' });
+    map.setAttribute('hidden', ''); pageKey({ key: 'g' });
     expect(onToggleGForce).toHaveBeenCalledOnce();
     map.remove();
   });
@@ -310,13 +315,12 @@ describe('useGpsMapShortcuts target scoping', () => {
     const onToggleView = vi.fn(); const onToggleMarker = vi.fn();
     renderHook(() => useGpsMapShortcuts({ isExpanded: false, containerRef: { current: map }, points: pts, currentIndex: 1,
       onZoomIn: vi.fn(), onZoomOut: vi.fn(), onResetZoom: vi.fn(), onToggleView, onToggleMarker }));
-    const key = (el: Element, init: KeyboardEventInit) => el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
-    key(chart, { key: 'r' }); key(map, { key: 'R' }); key(map, { key: 'r', repeat: true }); key(document.body, { key: 'r' });
-    key(map, { key: 'e' }); key(map, { key: 'b' });
+    keyDown(chart, { key: 'r' }); keyDown(map, { key: 'R' }); keyDown(map, { key: 'r', repeat: true }); keyDown(document.body, { key: 'r' });
+    keyDown(map, { key: 'e' }); keyDown(map, { key: 'b' });
     expect(onToggleView).toHaveBeenCalledTimes(3);
-    key(chart, { key: 'x' });
+    keyDown(chart, { key: 'x' });
     expect(onToggleMarker).not.toHaveBeenCalled();
-    key(map, { key: 'x' });
+    keyDown(map, { key: 'x' });
     expect(onToggleMarker).toHaveBeenCalledOnce();
     map.remove(); chart.remove();
   });

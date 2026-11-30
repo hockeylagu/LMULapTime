@@ -17,6 +17,9 @@ import {
   appendCornerPoint,
 } from './telemetryCornerChartPaths.js';
 
+const closed = (path: string): string => (path ? `${path} L 1000 95 L 0 95 Z` : '');
+const closedOnCentre = (path: string): string => (path ? `${path} L 1000 50 L 0 50 Z` : '');
+
 export function computeTelemetryChartPaths(
   points: ReplayTrajectoryPoint[],
   pointComparisons: PointComparison[],
@@ -84,8 +87,6 @@ export function computeTelemetryChartPaths(
     }
   }
 
-  const closed = (path: string): string => (path ? `${path} L 1000 95 L 0 95 Z` : '');
-  const closedOnCentre = (path: string): string => (path ? `${path} L 1000 50 L 0 50 Z` : '');
   const { bt, sp, ws, tp, tw, tt, wsl } = cornerBuilders;
   const { bt: bBt, sp: bSp, ws: bWs, tp: bTp, tw: bTw, tt: bTt, wsl: bWsl } = bCornerBuilders;
 

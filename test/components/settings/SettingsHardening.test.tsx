@@ -117,6 +117,9 @@ describe('Settings folder paths as people paste them', () => {
   });
 });
 
+/** Stands in for a callback until the test assigns the real one. */
+const noop = () => {};
+
 describe('Settings save concurrency', () => {
   beforeEach(() => {
     window.location.hash = '#/settings';
@@ -124,7 +127,7 @@ describe('Settings save concurrency', () => {
   });
 
   it('sends one scan for a double click and disables the button until the answer arrives', async () => {
-    let finish: (value: unknown) => void = () => {};
+    let finish: (value: unknown) => void = noop;
     const scans = mockServer(() => new Promise((resolve) => { finish = resolve; }));
     render(<Settings status={status} onUpdatePaths={vi.fn()} />);
     await settled();
@@ -228,16 +231,20 @@ describe('Settings driver name', () => {
   });
 });
 
+const cacheStatus = (telemetryFilesCount?: number, sessions = 3): AppStatus => ({
+  ...status,
+  sessionsCount: sessions,
+  sqliteCache: { sessionsCount: sessions, lastSyncedAt: null, dbSizeBytes: 1024, telemetryFilesCount },
+});
+
+const strip = () => screen.getByRole('group', { name: 'Settings status' });
+
+const trigger = () => screen.getByRole('button', { name: /clear parsed sessions/i });
+
 describe('Overview card', () => {
   const replay = { counts: { total: 1234, archived: 1 } } as unknown as ReplayCacheState;
-  const cacheStatus = (telemetryFilesCount?: number, sessions = 3): AppStatus => ({
-    ...status,
-    sessionsCount: sessions,
-    sqliteCache: { sessionsCount: sessions, lastSyncedAt: null, dbSizeBytes: 1024, telemetryFilesCount },
-  });
   const renderCard = (appStatus: AppStatus | null, extra: Partial<React.ComponentProps<typeof OverviewCard>> = {}) =>
     render(<OverviewCard status={appStatus} replay={replay} isClearingSessions={false} onClearSessions={vi.fn()} sessionsMessage={null} {...extra} />);
-  const strip = () => screen.getByRole('group', { name: 'Settings status' });
 
   it('shows the telemetry files total with thousands separators, in the same readout style as the others', () => {
     renderCard(cacheStatus(12345));
@@ -262,7 +269,6 @@ describe('Overview card', () => {
 
   it('returns focus to the clear button after Cancel and after Escape', () => {
     renderCard(cacheStatus(2));
-    const trigger = () => screen.getByRole('button', { name: /clear parsed sessions/i });
 
     fireEvent.click(trigger());
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

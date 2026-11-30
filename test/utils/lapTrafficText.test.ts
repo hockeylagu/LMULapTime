@@ -62,10 +62,11 @@ describe('describeNonRepresentative', () => {
   });
 });
 
+const spell = (kind: TrafficSpell['kind'], direction: TrafficSpell['direction'], carClass?: string): TrafficSpell => ({
+  driverName: 'Vinicius Ares', carClass, kind, direction, startSec: 0, endSec: 3, startStationM: 0, endStationM: 100, closestGapSec: 0.4,
+});
+
 describe('describeTrafficSpell', () => {
-  const spell = (kind: TrafficSpell['kind'], direction: TrafficSpell['direction'], carClass?: string): TrafficSpell => ({
-    driverName: 'Vinicius Ares', carClass, kind, direction, startSec: 0, endSec: 3, startStationM: 0, endStationM: 100, closestGapSec: 0.4,
-  });
 
   it('says what the other car was to the driver', () => {
     expect(describeTrafficSpell(spell('battle', 'ahead'))).toBe('Attacking Vinicius Ares');

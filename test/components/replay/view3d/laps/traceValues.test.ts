@@ -27,8 +27,9 @@ it('stands a centred channel by its size and fills balance by its sign', () => {
   expect(curtains.baseline).toBeNull();
 });
 
+const temps = (t: number): [number, number, number, number] => [t, t + 100, t + 200, t + 300];
+
 it('gives per-wheel channels four edges in the wheel colours, the baseline at half opacity', () => {
-  const temps = (t: number): [number, number, number, number] => [t, t + 100, t + 200, t + 300];
   const {curtains, scale} = lapCurtains('brake-temps', lapOf(() => ({brakeTemps: temps(100)})), lapOf(() => ({brakeTemps: temps(200)})))!;
   expect(scale).toEqual({from: 'bottom', min: 0, max: 600});
   expect(curtains.primary.edges.map(edge => edge[0])).toEqual([100, 200, 300, 400].map(t => t / 600));

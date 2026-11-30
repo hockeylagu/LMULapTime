@@ -53,7 +53,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={{ r: 2, fill: LMU_COLORS.accent, cursor: onSelectSession ? 'pointer' : 'default' }}
           activeDot={{ r: 4, cursor: onSelectSession ? 'pointer' : 'default' }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['bestLap'])}
+          hide={hiddenSeries['bestLap']}
         />
         <Line isAnimationActive={false}
           type="monotone"
@@ -64,7 +64,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={{ r: 2, fill: LMU_COLORS.blue, cursor: onSelectSession ? 'pointer' : 'default' }}
           activeDot={{ r: 4 }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['top3Avg'])}
+          hide={hiddenSeries['top3Avg']}
         />
         <Line isAnimationActive={false}
           type="monotone"
@@ -75,7 +75,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           strokeDasharray="6 4"
           dot={{ r: 2, fill: LMU_COLORS.gold }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['movingAvg'])}
+          hide={hiddenSeries['movingAvg']}
         />
         <Line isAnimationActive={false}
           type="monotone"
@@ -86,7 +86,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           strokeDasharray="3 3"
           dot={{ r: 2, fill: LMU_COLORS.cyan }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['avgLap'])}
+          hide={hiddenSeries['avgLap']}
         />
       </>
     );
@@ -118,7 +118,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={<PersonalBestDot />}
           activeDot={<PersonalBestActiveDot />}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['bestPr'])}
+          hide={hiddenSeries['bestPr']}
         />
       </>
     );
@@ -135,7 +135,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
         dot={{ r: 2, fill: LMU_COLORS.green, cursor: onSelectSession ? 'pointer' : 'default' }}
         activeDot={{ r: 4 }}
         connectNulls={true}
-        hide={Boolean(hiddenSeries['consistencyScore'])}
+        hide={hiddenSeries['consistencyScore']}
       />
     );
   }
@@ -152,7 +152,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={{ r: 2, fill: LMU_COLORS.gold }}
           activeDot={{ r: 4 }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['s1'])}
+          hide={hiddenSeries['s1']}
         />
         <Line isAnimationActive={false}
           type="monotone"
@@ -163,7 +163,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={{ r: 2, fill: LMU_COLORS.blue }}
           activeDot={{ r: 4 }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['s2'])}
+          hide={hiddenSeries['s2']}
         />
         <Line isAnimationActive={false}
           type="monotone"
@@ -174,7 +174,7 @@ export const ImprovementPaceSeries: React.FC<ImprovementPaceSeriesProps> = ({
           dot={{ r: 2, fill: LMU_COLORS.green }}
           activeDot={{ r: 4 }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['s3'])}
+          hide={hiddenSeries['s3']}
         />
       </>
     );

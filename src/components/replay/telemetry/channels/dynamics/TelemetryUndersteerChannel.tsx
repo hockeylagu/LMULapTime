@@ -18,6 +18,16 @@ export interface TelemetryUndersteerChannelProps {
   cursorPct: number;
 }
 
+const formatBalance = (deg: number | undefined): { text: string; colorClass: string } => {
+  if (deg === undefined || Math.abs(deg) < 0.2) {
+    return { text: '0.00° Neutral', colorClass: 'text-lmu-warn-soft' };
+  }
+  if (deg > 0) {
+    return { text: `+${deg.toFixed(2)}° Understeer (Push)`, colorClass: 'text-lmu-info' };
+  }
+  return { text: `${deg.toFixed(2)}° Oversteer (Loose)`, colorClass: 'text-lmu-warn' };
+};
+
 export const TelemetryUndersteerChannel: React.FC<TelemetryUndersteerChannelProps> = React.memo(({
   understeerPath,
   baselineUndersteerPath,
@@ -62,16 +72,6 @@ export const TelemetryUndersteerChannel: React.FC<TelemetryUndersteerChannelProp
   const balance = currentPoint?.understeerDeg;
   const hasBalance = balance !== undefined || Boolean(understeerPath);
   const baseBalance = currentComparison?.baseline.understeerDeg;
-
-  const formatBalance = (deg: number | undefined): { text: string; colorClass: string } => {
-    if (deg === undefined || Math.abs(deg) < 0.2) {
-      return { text: '0.00° Neutral', colorClass: 'text-lmu-warn-soft' };
-    }
-    if (deg > 0) {
-      return { text: `+${deg.toFixed(2)}° Understeer (Push)`, colorClass: 'text-lmu-info' };
-    }
-    return { text: `${deg.toFixed(2)}° Oversteer (Loose)`, colorClass: 'text-lmu-warn' };
-  };
 
   const currentFormatted = formatBalance(balance);
 

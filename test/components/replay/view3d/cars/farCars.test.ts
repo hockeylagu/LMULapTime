@@ -55,6 +55,7 @@ const paint = (maps: Record<string, [string, boolean]> = {}) => ({
 });
 /** A far material: composed on the lit template (farCars.ts). */
 const composed = (part: Mesh) => part.material as ShaderMaterial;
+const albedoMap = (material: ShaderMaterial) => material.uniforms.map?.value as Texture | undefined;
 let sha = 0;
 const reads: string[] = [];
 function body(file: ArrayBuffer, appearance: Record<string, unknown>, vehicleId = 'CAR_A', farSha = `sha${sha++}`): LoadedBody {
@@ -101,15 +102,15 @@ describe('createFarCarLoader', () => {
     const {carTextures, load} = textures();
     const file = await glb(['paint', 'appearance', 'appearance', 'vertexColour']);
     const model = await createFarCarLoader(carTextures).model(body(file, {materialTextures: {mat1: 'livery.ktx2'}}));
-    const parts = model.children as Mesh[], materials = parts.map(composed), map = (material: ShaderMaterial) => material.uniforms.map?.value as Texture | undefined;
+    const parts = model.children as Mesh[], materials = parts.map(composed);
     expect(parts).toHaveLength(4);
     expect(load.mock.calls.map(call => call[0]).sort()).toEqual(['livery.ktx2', 'paint.ktx2']);
-    expect(map(materials[0])).toBeInstanceOf(Texture);
-    expect([map(materials[0])?.wrapS, map(materials[0])?.wrapT, map(materials[0])?.channel]).toEqual([RepeatWrapping, RepeatWrapping, 0]);
-    expect(map(materials[1])).toBeInstanceOf(Texture);
-    expect(composedTextures(materials[1])).toEqual([map(materials[1])]);
-    expect(map(materials[2])).toBeUndefined();
-    expect(map(materials[3])).toBeUndefined();
+    expect(albedoMap(materials[0])).toBeInstanceOf(Texture);
+    expect([albedoMap(materials[0])?.wrapS, albedoMap(materials[0])?.wrapT, albedoMap(materials[0])?.channel]).toEqual([RepeatWrapping, RepeatWrapping, 0]);
+    expect(albedoMap(materials[1])).toBeInstanceOf(Texture);
+    expect(composedTextures(materials[1])).toEqual([albedoMap(materials[1])]);
+    expect(albedoMap(materials[2])).toBeUndefined();
+    expect(albedoMap(materials[3])).toBeUndefined();
     expect(materials[2].userData).toMatchObject({lmuFar: 'appearance', materialName: 'mat2'});
     expect(materials[3]).not.toBe(materials[0]);
     for (const part of parts) expect([part.castShadow, part.receiveShadow]).toEqual([true, true]);

@@ -125,8 +125,8 @@ export function extractComparableLaps(
 
     // Check all drivers in matching sessions to determine overall track record without driver restriction
     (s.drivers || []).forEach(d => {
-      const isPlayerDriver = Boolean(d.isPlayer ||
-        (typeof s.playerDriver?.driverOrdinal === 'number' && d.driverOrdinal === s.playerDriver.driverOrdinal));
+      const isPlayerDriver = d.isPlayer ||
+        (typeof s.playerDriver?.driverOrdinal === 'number' && d.driverOrdinal === s.playerDriver.driverOrdinal);
       // The personal best comes from the same laps as the best sectors, so the theoretical best never exceeds it.
       const leaderboardLaps = isPlayerDriver ? new Set(selectLeaderboardLaps(d.laps || [])) : null;
       if (filters.humansOnly && !isHumanDriver(s, d)) return;
@@ -182,7 +182,7 @@ export function extractComparableLaps(
 
       (d.laps || []).forEach(l => {
         const isSessionBest = l.lapTime !== null && sessionBestTime !== null && Math.abs(l.lapTime - sessionBestTime) < 0.0005;
-        const isPlayer = Boolean(d.isPlayer || s.playerDriver?.name === d.name);
+        const isPlayer = d.isPlayer || s.playerDriver?.name === d.name;
         const isAllTimePB = false;
 
         const lapItem = toComparableLap(s, d, l, {

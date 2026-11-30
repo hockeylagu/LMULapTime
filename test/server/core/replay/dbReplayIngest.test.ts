@@ -14,10 +14,11 @@ import * as replayWorker from '../../../../server/replay/worker/replayTrajectory
 
 const name = 'Ingest_P1.Vcr';
 
+const decodedLap = (currentLap: number) => ({ replayName: name, pointsCount: 1, currentLap, driverSlot: 2, points: [{ x: currentLap, y: 0, z: 0 }] } as ReplayTrajectoryData);
+
 // One decode of a driver: a trajectory whose allLapsData holds each lap.
 const decoded = (lapNumbers: number[]): ReplayTrajectoryData => {
-  const lap = (currentLap: number) => ({ replayName: name, pointsCount: 1, currentLap, driverSlot: 2, points: [{ x: currentLap, y: 0, z: 0 }] } as ReplayTrajectoryData);
-  return { ...lap(lapNumbers[0]), allLapsData: lapNumbers.map(lap) };
+  return { ...decodedLap(lapNumbers[0]), allLapsData: lapNumbers.map(decodedLap) };
 };
 
 describe('replay ingest', () => {
@@ -97,6 +98,7 @@ describe('replay ingest', () => {
         };
         return { ...lap, allLapsData: [lap] };
       };
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- reads the per-test `db`; the rule misses the reference inside the `as` cast
       const storedBlob = (slot: number) => decompressTrajectory((db.getDb()
         .prepare('SELECT trajectory_br FROM replay_trajectories WHERE driver_slot = ? AND lap_key = 1')
         .get(slot) as { trajectory_br: Buffer }).trajectory_br);

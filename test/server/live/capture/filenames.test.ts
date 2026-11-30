@@ -7,6 +7,13 @@ import { LiveCaptureRecordingStore } from '../../../../server/live/capture/recor
 import { makeBatch, makeManifest } from '../../../helpers/liveCaptureBatch.js';
 import type { LiveCaptureManifest } from '../../../../shared/types/liveCapture.js';
 
+const unresolved = (overrides: Partial<LiveCaptureManifest> = {}) => {
+  const manifest = makeManifest(overrides);
+  return { ...manifest, filename: `unresolved_practice_2026-10-19T01-13-37.265Z_${manifest.recordingId}.live.duckdb` };
+};
+
+const resolvedName = (manifest: LiveCaptureManifest) => manifest.filename.replace('unresolved_', 'bahrain_gp_');
+
 describe('completed capture filenames', () => {
   let directory: string;
   const stores: LiveCaptureRecordingStore[] = [];
@@ -15,11 +22,6 @@ describe('completed capture filenames', () => {
     stores.push(result);
     return result;
   };
-  const unresolved = (overrides: Partial<LiveCaptureManifest> = {}) => {
-    const manifest = makeManifest(overrides);
-    return { ...manifest, filename: `unresolved_practice_2026-10-19T01-13-37.265Z_${manifest.recordingId}.live.duckdb` };
-  };
-  const resolvedName = (manifest: LiveCaptureManifest) => manifest.filename.replace('unresolved_', 'bahrain_gp_');
   // Simulate a legacy completed file: layout becomes known in its manifest without renaming it.
   const legacy = async () => {
     const writer = store();

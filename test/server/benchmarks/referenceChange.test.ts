@@ -13,41 +13,42 @@ import { computeLapComparisons } from '../../../src/utils/replayComparison.js';
 import { compareOnDips } from '../../utils/cornerAnalysis/dipWindows.js';
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
 
-describe('Baseline Comparison & Reference Change Invariance', () => {
-  // Generate points exactly following Monza centerline geometry with normal lateral offset
-  function createSimulatedLap(lateralOffset: number, speedMultiplier: number): ReplayTrajectoryData {
-    const def = getTrackDefinition('monza_gp')!;
-    const points: ReplayTrajectoryPoint[] = [];
-    const n = 60;
-    for (let i = 0; i < n; i++) {
-      const pt = def.spatialIndex.points[i];
-      const norm = def.spatialIndex.normals[i];
-      const x = pt[0] + lateralOffset * norm.x;
-      const z = pt[1] + lateralOffset * norm.z;
-      const speedKmh = 220 * speedMultiplier;
-      const timeSec = (i * 0.1) / speedMultiplier;
+// Generate points exactly following Monza centerline geometry with normal lateral offset
+function createSimulatedLap(lateralOffset: number, speedMultiplier: number): ReplayTrajectoryData {
+  const def = getTrackDefinition('monza_gp')!;
+  const points: ReplayTrajectoryPoint[] = [];
+  const n = 60;
+  for (let i = 0; i < n; i++) {
+    const pt = def.spatialIndex.points[i];
+    const norm = def.spatialIndex.normals[i];
+    const x = pt[0] + lateralOffset * norm.x;
+    const z = pt[1] + lateralOffset * norm.z;
+    const speedKmh = 220 * speedMultiplier;
+    const timeSec = (i * 0.1) / speedMultiplier;
 
-      points.push({
-        x: Number(x.toFixed(3)),
-        y: 0,
-        z: Number(z.toFixed(3)),
-        speedKmh: Math.round(speedKmh),
-        timeSec: Number(timeSec.toFixed(3)),
-        throttle: speedMultiplier > 1 ? 100 : 85,
-        brake: 0,
-        steerYaw: 0,
-      });
-    }
-
-    const traj: ReplayTrajectoryData = {
-      replayName: 'Monza_Ref_Test.Vcr',
-      pointsCount: points.length,
-      points,
-      bounds: { minX: -500, maxX: 500, minZ: -1000, maxZ: 500, spanX: 1000, spanZ: 1500 },
-    };
-
-    return enrichTrajectoryWithTrackGeometry(traj, 'Autodromo Nazionale Monza', 'Monza GP');
+    points.push({
+      x: Number(x.toFixed(3)),
+      y: 0,
+      z: Number(z.toFixed(3)),
+      speedKmh: Math.round(speedKmh),
+      timeSec: Number(timeSec.toFixed(3)),
+      throttle: speedMultiplier > 1 ? 100 : 85,
+      brake: 0,
+      steerYaw: 0,
+    });
   }
+
+  const traj: ReplayTrajectoryData = {
+    replayName: 'Monza_Ref_Test.Vcr',
+    pointsCount: points.length,
+    points,
+    bounds: { minX: -500, maxX: 500, minZ: -1000, maxZ: 500, spanX: 1000, spanZ: 1500 },
+  };
+
+  return enrichTrajectoryWithTrackGeometry(traj, 'Autodromo Nazionale Monza', 'Monza GP');
+}
+
+describe('Baseline Comparison & Reference Change Invariance', () => {
 
   it('maintains line divergence invariance when primary and baseline take different paths', () => {
     // Primary drives 3m to the right (+3m lateral offset)

@@ -160,8 +160,8 @@ export function sceneSun(venue: Pick<SceneVenue, 'daylight' | 'sky' | 'shading' 
 }
 
 /** The same moment with the sun's visibility through the clouds seen from elsewhere. */
-export function sunSeenFrom(venue: Pick<SceneVenue, 'daylight'>, sun: SceneSun, sunVisibility: number): SceneSun {
-  return {...sun, clouds: {...sun.clouds, sunVisibility}, weather: skyConditions(venue.daylight, sun.clouds.cloudCover, sunVisibility)};
+export function sunSeenFrom(venue: Pick<SceneVenue, 'daylight'>, sun: SceneSun, visibility: number): SceneSun {
+  return {...sun, clouds: {...sun.clouds, sunVisibility: visibility}, weather: skyConditions(venue.daylight, sun.clouds.cloudCover, visibility)};
 }
 
 /** The night sky of a moment for the dome and the haze; none by day or without the night model. */
@@ -175,6 +175,9 @@ function nightFog(haze: ReturnType<typeof hazeColour>, night: NightMoment | null
   const fog = new Color(...night.light.fog).multiplyScalar(GAME_LIGHT_UNIT), weight = night.domeWeight;
   return (heading, target, skyTarget) => haze(heading, target, skyTarget).lerp(fog, weight);
 }
+
+/** The haze terms before the first light sets them: nothing to apply. */
+const noHaze = (): void => {};
 /**
  * Sky dome, horizon haze, a shadow-casting sun and an image-based light: first the sky over a sunlit ground, then the venue's own
  * capture. The scenery supplies its own terrain, filler ground and horizon; nothing here draws ground. `origin` is the scene
@@ -220,7 +223,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     startCascades(shadowSet, ownShadow), lit = false;
   scene.add(sky);
   /** The haze colour toward a view heading (and the sky's, just above the horizon), and the haze terms hazed materials read. */
-  let haze: ReturnType<typeof hazeColour> = () => fog.color, applyHaze: () => void = () => {}, cloudLayer: ReturnType<typeof createCloudLayer> | null = null;
+  let haze: ReturnType<typeof hazeColour> = () => fog.color, applyHaze: () => void = noHaze, cloudLayer: ReturnType<typeof createCloudLayer> | null = null;
   /** The sheets the cloud layer draws, and where the cloud field's origin is in the scene (the LMU local origin, at the scene origin's height). */
   let shownSheets: CloudSheet[] | undefined;
   const fieldOrigin = new Vector3(-origin.x, 0, origin.z);
@@ -325,7 +328,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     },
     applyHaze: () => applyHaze(),
     compileShadows: roots => cascades.pass.compile(roots),
-    drawShadowsFirst: (root, view) => cascades.pass.drawFirst(root, view),
+    drawShadowsFirst: (root, firstView) => cascades.pass.drawFirst(root, firstView),
     captureVenue,
     setSun(next) {
       light(next);

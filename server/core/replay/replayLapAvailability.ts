@@ -37,7 +37,7 @@ export function backfillReplayDriverRosters(db: Database): void {
     db.transaction(() => {
       for (const row of batch) {
         try {
-          writeReplayDriverRoster(db, row.filename, decompressJson<ReplayMetadata>(row.metadata_br));
+          writeReplayDriverRoster(db, row.filename, decompressJson(row.metadata_br) as ReplayMetadata);
         } catch (error) {
           console.warn(`[Replay] Unreadable metadata for ${row.filename}; its laps show no telemetry:`, error);
           db.prepare('DELETE FROM replay_driver_roster WHERE filename=?').run(row.filename);

@@ -186,6 +186,11 @@ const switchNight = (nightSwitch: NightSwitch, state: NightState) => { nightSwit
 /** Each car's body and pose marker, which `placeCar` switches by whether the pose has a heading. */
 const poseShapes = new WeakMap<Object3D, {body: Object3D; marker: Object3D}>();
 
+/** The frame hooks before the shell starts: nothing to draw or freeze yet. */
+const notStarted = (): void => {};
+/** Stops an object's matrix updates: nothing under the scenery moves (`start`). */
+const freeze = (object: Object3D) => { object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false; };
+
 export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, firstView}: SceneShellOptions): SceneShell {
   /** The view's element the canvas is in, and what it is told; none between views. */
   let host: HTMLDivElement | null = null, listener: SceneShellListener | null = null, broken = false, started = false;
@@ -212,7 +217,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   // Scenery chunks live in native coordinates under one group, shifted by the scene origin.
   const sceneryRoot = new Group(); sceneryRoot.position.copy(origin).negate();
   /** A chunk's box in the scene: native coordinates less the origin, z mirrored as the world group draws them. */
-  const worldBox = ({min, max}: SceneryBounds) => new Box3(new Vector3(min[0], min[1], -max[2]), new Vector3(max[0], max[1], -min[2]))
+  const worldBox = ({min: low, max: high}: SceneryBounds) => new Box3(new Vector3(low[0], low[1], -high[2]), new Vector3(high[0], high[1], -low[2]))
     .translate(new Vector3(-origin.x, -origin.y, origin.z));
   // Each scenery material draws once across the chunks, sized from the layout's totals; a chunk's instances show while the chunk does.
   const batches = createSceneryBatches(sceneryRoot, layout.materials, renderer.capabilities.maxTextures);
@@ -235,13 +240,13 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   // The scenery's own draws (out of the batches) that the car's reflection leaves out, chunk by chunk.
   const ownNotReflected: Object3D[] = [];
   let content: SceneContent | null = null;
-  let disposed = false, refreshTimer = 0, invalidate: () => void = () => {}, schedule: () => void = () => {};
+  let disposed = false, refreshTimer = 0, invalidate: () => void = notStarted, schedule: () => void = notStarted;
   /** Something besides the exposure asked for a frame since the last one drew (or a resize drew it). */
   let asked = true;
   /** Resolves once the scene has its environment and the car's reflection: programs compiled before that would compile again. */
   let lit: Promise<void> = Promise.resolve();
   // Content is draped on the road: when the resident chunks change, drape it again (coalesced).
-  let freezeScenery = () => {};
+  let freezeScenery = notStarted;
   const scheduleRefresh = () => {
     if (refreshTimer || !content) return;
     refreshTimer = window.setTimeout(() => { refreshTimer = 0; if (disposed) return; content?.refreshHeights(); invalidate(); }, 250);
@@ -510,7 +515,6 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       // Nothing under the scenery moves: a chunk's root or a batch freezes once, when it first joins (a batch that leaves and
       // returns keeps its matrices). The frame's matrix update leaves a frozen one out (`updateShownMatrices`); the root stays in it, so
       // a batch the distance culling adds between two changes takes its matrix until it freezes.
-      const freeze = (object: Object3D) => { object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false; };
       sceneryRoot.updateWorldMatrix(true, false); sceneryRoot.matrixAutoUpdate = false;
       freezeScenery = () => {
         for (const joined of sceneryRoot.children) {

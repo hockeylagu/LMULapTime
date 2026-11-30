@@ -64,7 +64,7 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
               dot={isPlayer ? { r: 2.5, fill: color, strokeWidth: 0 } : false}
               activeDot={isPlayer || isFocused ? { r: 4.5, fill: color, stroke: CHART_COLORS.white, strokeWidth: 1.5 } : false}
               connectNulls={true}
-              hide={Boolean(hiddenSeries[d.name])}
+              hide={hiddenSeries[d.name]}
             />
           );
         })}
@@ -84,7 +84,7 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
           dot={{ r: 2.5, fill: LMU_COLORS.accent, strokeWidth: 0 }}
           activeDot={{ r: 5, fill: LMU_COLORS.accent, stroke: CHART_COLORS.white, strokeWidth: 1.5 }}
           connectNulls={true}
-          hide={Boolean(hiddenSeries['lapTime'])}
+          hide={hiddenSeries['lapTime']}
         />
         {avgLapTime !== null && (
           <Line
@@ -96,7 +96,7 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
             strokeDasharray="4 4"
             dot={false}
             connectNulls={true}
-            hide={Boolean(hiddenSeries['avgLapTime'])}
+            hide={hiddenSeries['avgLapTime']}
           />
         )}
       </>
@@ -111,9 +111,9 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
           const average = { s1: avgS1, s2: avgS2, s3: avgS3 }[avgValue];
           return (
             <React.Fragment key={key}>
-              <Line type="monotone" dataKey={key} name={name} stroke={color} strokeWidth={1.75} dot={{ r: 2, fill: color, strokeWidth: 0 }} activeDot={{ r: 4, fill: color, stroke: CHART_COLORS.white, strokeWidth: 1.5 }} connectNulls={true} hide={Boolean(hiddenSeries[key])} />
+              <Line type="monotone" dataKey={key} name={name} stroke={color} strokeWidth={1.75} dot={{ r: 2, fill: color, strokeWidth: 0 }} activeDot={{ r: 4, fill: color, stroke: CHART_COLORS.white, strokeWidth: 1.5 }} connectNulls={true} hide={hiddenSeries[key]} />
               {average !== null && (
-                <Line type="monotone" dataKey={avg} name={`Avg ${key.toUpperCase()}`} stroke={color} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" dot={false} activeDot={false} connectNulls={true} hide={Boolean(hiddenSeries[avg])} />
+                <Line type="monotone" dataKey={avg} name={`Avg ${key.toUpperCase()}`} stroke={color} strokeOpacity={0.6} strokeWidth={1} strokeDasharray="4 4" dot={false} activeDot={false} connectNulls={true} hide={hiddenSeries[avg]} />
               )}
             </React.Fragment>
           );
@@ -124,7 +124,7 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
 
   if (activeChartMetric === 'topSpeed') {
     return (
-      <Line type="monotone" dataKey="topSpeed" name="Top Speed (km/h)" stroke={LMU_COLORS.accent} strokeWidth={2} dot={{ r: 2.5, fill: LMU_COLORS.accent, strokeWidth: 0 }} connectNulls={true} hide={Boolean(hiddenSeries['topSpeed'])} />
+      <Line type="monotone" dataKey="topSpeed" name="Top Speed (km/h)" stroke={LMU_COLORS.accent} strokeWidth={2} dot={{ r: 2.5, fill: LMU_COLORS.accent, strokeWidth: 0 }} connectNulls={true} hide={hiddenSeries['topSpeed']} />
     );
   }
 
@@ -132,9 +132,9 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
     return (
       <>
         {TIRES.map(({ key, name, corner }) => (
-          <Line key={key} type="monotone" dataKey={key} name={name} stroke={WHEEL_CORNER_COLORS[corner]} strokeWidth={1.75} dot={{ r: 2, fill: WHEEL_CORNER_COLORS[corner], strokeWidth: 0 }} connectNulls={true} hide={Boolean(hiddenSeries[key])} />
+          <Line key={key} type="monotone" dataKey={key} name={name} stroke={WHEEL_CORNER_COLORS[corner]} strokeWidth={1.75} dot={{ r: 2, fill: WHEEL_CORNER_COLORS[corner], strokeWidth: 0 }} connectNulls={true} hide={hiddenSeries[key]} />
         ))}
-        <Line type="monotone" dataKey="twAvg" name="Avg Tread" stroke={LMU_COLORS.muted} strokeWidth={1.5} strokeDasharray="4 4" dot={false} connectNulls={true} hide={Boolean(hiddenSeries['twAvg'])} />
+        <Line type="monotone" dataKey="twAvg" name="Avg Tread" stroke={LMU_COLORS.muted} strokeWidth={1.5} strokeDasharray="4 4" dot={false} connectNulls={true} hide={hiddenSeries['twAvg']} />
       </>
     );
   }
@@ -142,9 +142,9 @@ export const SessionTelemetrySeries: React.FC<SessionTelemetrySeriesProps> = ({
   if (activeChartMetric === 'fuelEnergy') {
     return (
       <>
-        <Line type="monotone" dataKey="fuel" name="Fuel Tank %" stroke={TELEMETRY_COLORS.fuel} strokeWidth={2} dot={{ r: 2, fill: TELEMETRY_COLORS.fuel, strokeWidth: 0 }} connectNulls={true} hide={Boolean(hiddenSeries['fuel'])} />
+        <Line type="monotone" dataKey="fuel" name="Fuel Tank %" stroke={TELEMETRY_COLORS.fuel} strokeWidth={2} dot={{ r: 2, fill: TELEMETRY_COLORS.fuel, strokeWidth: 0 }} connectNulls={true} hide={hiddenSeries['fuel']} />
         {hasVirtualEnergyData && (
-          <Line type="monotone" dataKey="virtualEnergy" name="Virtual Energy %" stroke={WHEEL_CORNER_COLORS.fl} strokeWidth={2} dot={{ r: 2, fill: WHEEL_CORNER_COLORS.fl, strokeWidth: 0 }} connectNulls={true} hide={Boolean(hiddenSeries['virtualEnergy'])} />
+          <Line type="monotone" dataKey="virtualEnergy" name="Virtual Energy %" stroke={WHEEL_CORNER_COLORS.fl} strokeWidth={2} dot={{ r: 2, fill: WHEEL_CORNER_COLORS.fl, strokeWidth: 0 }} connectNulls={true} hide={hiddenSeries['virtualEnergy']} />
         )}
       </>
     );

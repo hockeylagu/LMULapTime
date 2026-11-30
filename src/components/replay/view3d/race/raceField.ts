@@ -105,6 +105,15 @@ export interface RaceField {
   dispose(): void;
 }
 
+/** The tyres' contact height in a full model's frame (hubs less radius, at rest); null for a body without wheel rigs. */
+const tyreContact = (car: Group): number | null => {
+  const envelope = car.getObjectByName('body-envelope') as Group | undefined;
+  if (!envelope?.getObjectByName('wheel_fl')) return null;
+  const rigs = attachWheelRigs(envelope);
+  return envelope.position.y + rigs.reduce((sum, rig) => sum + rig.hub.y - rig.radiusM, 0) / rigs.length;
+};
+const hide = (shape: {car: Group; parts: CarParts} | null) => { if (shape?.car.visible) { shape.car.visible = false; shape.parts.hide(); } };
+
 /**
  * The race's other cars, by distance from the camera: near (the nearest `NEAR_MAX` inside their body's far distance) as full
  * models with wheels, lamps and their contact shadows; far as the body's far model, still, its contact shadow drawn with the others
@@ -168,14 +177,6 @@ export function createRaceField(
     fit.y = offsets[Math.floor(offsets.length / 2)];
     fit.envelope.position.y = fit.y;
   };
-  /** The tyres' contact height in a full model's frame (hubs less radius, at rest); null for a body without wheel rigs. */
-  const tyreContact = (car: Group): number | null => {
-    const envelope = car.getObjectByName('body-envelope') as Group | undefined;
-    if (!envelope?.getObjectByName('wheel_fl')) return null;
-    const rigs = attachWheelRigs(envelope);
-    return envelope.position.y + rigs.reduce((sum, rig) => sum + rig.hub.y - rig.radiusM, 0) / rigs.length;
-  };
-
   /** The scene's corner note counts the cars asked for and those settled (a model, or a stand-in for good), while any load. */
   let reported = '';
   const reportLoads = () => {
@@ -301,7 +302,6 @@ export function createRaceField(
     changed();
     return true;
   };
-  const hide = (shape: {car: Group; parts: CarParts} | null) => { if (shape?.car.visible) { shape.car.visible = false; shape.parts.hide(); } };
   /** The cars in view this frame, nearest first. */
   const inView: Array<{car: FieldCar; metres: number}> = [];
   /** The cars drawn this frame, and their places (`casters`), reused. */

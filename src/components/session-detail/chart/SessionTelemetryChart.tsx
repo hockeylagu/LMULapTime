@@ -49,7 +49,7 @@ const METRIC_VIEWS: { metric: ChartMetric; label: string; icon: LucideIcon }[] =
 
 /** Legend order: you first, then the measured series, then their averages; alphabetical within each group. */
 const legendOrder = (item: LegendPayload) => {
-  const name = String(item.value ?? '');
+  const name = item.value ?? '';
   return `${name.endsWith('(You)') ? 0 : name.startsWith('Avg') || name.includes(' Avg') ? 2 : 1}${name}`;
 };
 
@@ -203,9 +203,10 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
               onMouseLeave={() => setFocusedSeries(null)}
               itemSorter={legendOrder}
               wrapperStyle={{ paddingTop: 10, fontSize: 12, cursor: 'pointer', userSelect: 'none' }}
+              // oxlint-disable-next-line react/no-unstable-nested-components -- recharts calls the formatter as a function; the button it returns keeps its type
               formatter={(value, entry: LegendPayload) => {
                 const key = typeof entry.dataKey === 'function' ? '' : String(entry.dataKey || '');
-                const isHidden = Boolean(hiddenSeries[key]);
+                const isHidden = hiddenSeries[key];
                 return (
                   <button
                     type="button"

@@ -46,7 +46,7 @@ const lapsStmt = db.prepare(`SELECT l.driver_slot slot, l.lap_number lap, l.lap_
 
 const groups = new Map<string, Candidate[]>();
 for (const row of db.prepare('SELECT filename, metadata_br FROM replay_metadata').all() as Array<{ filename: string; metadata_br: Buffer }>) {
-  const meta = decompressJson<ReplayMetadata>(row.metadata_br);
+  const meta = decompressJson(row.metadata_br) as ReplayMetadata;
   const { layoutKey } = getCircuitSpecification(meta.trackVenue, meta.trackCourse, meta.sceneDesc, row.filename);
   if (layoutKey === 'unknown' || meta.hasRain || (onlyLayout && layoutKey !== onlyLayout)) continue;
   const bySlot = new Map(meta.drivers.filter(driver => driver.slot !== undefined).map(driver => [driver.slot!, driver]));
@@ -77,7 +77,7 @@ async function nativeLap(lap: Candidate): Promise<DuckDbLapTelemetry | null> {
     const cached = getTelemetryLapCache(db, file.filename, lap.lapNumber);
     if (cached && Math.abs(cached.lapTimeSec - lap.lapTimeSec) <= 0.5) return cached;
   }
-  for (const file of files.filter(file => links.isOnDisk(file.filename))) {
+  for (const file of files.filter(row => links.isOnDisk(row.filename))) {
     const reader = new DuckDbReader(file.filePath);
     try {
       await reader.open();

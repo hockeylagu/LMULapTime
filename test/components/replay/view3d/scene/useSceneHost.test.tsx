@@ -34,6 +34,8 @@ it('builds a scene in the host, then disposes it on a new key and on unmount', a
   expect(created[1].dispose).toHaveBeenCalledOnce();
 });
 
+const noop = () => {};
+
 it('reports a failed load for its key, but not an abort or a load that came too late', async () => {
   const view = render(<Probe sceneKey="a" create={async () => { throw Error('Nothing here'); }} />);
   await settle();
@@ -41,7 +43,7 @@ it('reports a failed load for its key, but not an abort or a load that came too 
   view.rerender(<Probe sceneKey="b" create={async () => { throw new DOMException('x', 'AbortError'); }} />);
   await settle();
   expect(latest?.state).toBeNull();
-  let finish: (value: Handle) => void = () => {};
+  let finish: (value: Handle) => void = noop;
   view.rerender(<Probe sceneKey="c" create={() => new Promise<Handle>(resolve => { finish = resolve; })} />);
   view.rerender(<Probe sceneKey="d" create={async () => handle()} />);
   const late = handle();

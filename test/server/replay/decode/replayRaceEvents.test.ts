@@ -15,6 +15,8 @@ function contactPayload(magnitude: number, otherParty: number): Buffer {
 // The header carries the session code (10 = race 1, 1 = practice): the opcode alone names the event.
 const sessionCode = (race: boolean): number => (race ? 10 : 1);
 
+const issued = (type: number, halfSeconds: number, text: string): Buffer => Buffer.concat([Buffer.from([type, halfSeconds]), Buffer.from(text, 'utf8')]);
+
 describe.each([
   { session: 'race', race: true },
   { session: 'practice', race: false },
@@ -99,7 +101,6 @@ describe.each([
   });
   it('decodes penalties issued (133) and served (135)', () => {
     const filePath = path.join(tempDir, 'penalty.vcr');
-    const issued = (type: number, halfSeconds: number, text: string): Buffer => Buffer.concat([Buffer.from([type, halfSeconds]), Buffer.from(text, 'utf8')]);
     fs.writeFileSync(filePath, createSliceVcrBuffer({
       slices: [
         {

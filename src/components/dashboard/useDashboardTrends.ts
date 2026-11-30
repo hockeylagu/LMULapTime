@@ -194,7 +194,7 @@ export function useDashboardTrends(sessions: (SessionCard | DetailedSession)[]):
     }
 
     // Reverse to chronological order (oldest -> newest) for display as a progression timeline
-    const chronologicalPace = [...recentWithPace].reverse();
+    const chronologicalPace = recentWithPace.toReversed();
 
     // Pace delta: positive means improving (e.g. 103.5% down to 102.4% is +1.1% gain)
     let paceDelta: number | null = null;

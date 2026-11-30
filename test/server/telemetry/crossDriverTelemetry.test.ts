@@ -16,6 +16,15 @@ import { LAP_PAIRS, loadLapPair } from '../../utils/lapAlignment/lapPairFixture.
 const runRealReplayTests = process.env.RUN_REAL_REPLAY_TESTS === '1';
 const steamReplaysDir = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Replays';
 
+function extractAndEnrichLap(
+  filePath: string,
+  options: { playerName?: string; driverSlot?: number; lapNumber: number }
+): ReplayTrajectoryData {
+  const traj = extractReplayTrajectory(filePath, options);
+  return enrichTrajectoryWithTrackGeometry(traj, null, null, path.basename(filePath));
+}
+
+
 describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
 
   describe('Synthetic Bullet-Proof Cross-Driver Scenarios', () => {
@@ -153,14 +162,6 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
     const daytonaR1_5 = path.join(steamReplaysDir, 'Daytona International Speedway Road Course R1 5.Vcr');
     const lagunaR1_4 = path.join(steamReplaysDir, 'WeatherTech Raceway Laguna Seca R1 4.Vcr');
     const lagunaR1_2 = path.join(steamReplaysDir, 'WeatherTech Raceway Laguna Seca R1 2.Vcr');
-
-    function extractAndEnrichLap(
-      filePath: string,
-      options: { playerName?: string; driverSlot?: number; lapNumber: number }
-    ): ReplayTrajectoryData {
-      const traj = extractReplayTrajectory(filePath, options);
-      return enrichTrajectoryWithTrackGeometry(traj, null, null, path.basename(filePath));
-    }
 
     it('Scenario 1 (Binary VCR): Same session, same driver (Samuel Lague Lap 2 vs Lap 3 from raw Daytona R1 4 .Vcr)', () => {
       if (!fs.existsSync(daytonaR1_4)) return;

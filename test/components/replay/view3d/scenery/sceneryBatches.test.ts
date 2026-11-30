@@ -121,8 +121,9 @@ it('goes by each mesh\'s own key when two package materials share one configured
   expect(batches.add(root).map(batch => [batch.material, batch.maxInstanceCount])).toEqual([[concrete, 1], [concrete, 1]]);
 });
 
+const make = () => createSceneryBatches(new Group(), [totals('a', 1, 1), totals('b', 2, 2)], 16);
+
 it('throws when a chunk does not match the package facts', () => {
-  const make = () => createSceneryBatches(new Group(), [totals('a', 1, 1), totals('b', 2, 2)], 16);
   expect(() => make().add(chunk([new BoxGeometry(), material()]))).toThrow('without its package key');
   expect(() => make().add(chunk([new BoxGeometry(), material('z')]))).toThrow('not in the layout');
   expect(() => make().add(chunk([new BoxGeometry(), material('a')], [new BoxGeometry(), material('a')]))).toThrow('two materials');
@@ -155,9 +156,10 @@ it("drops a batch's CPU arrays after the upload that follows its material's last
 const MAP: SurfaceMap = {texture: 't', uv: 'uv0', scale: [1, 1], srgb: true};
 const TERRAIN_KEYS = ['layerA', 'layerB', 'layerC', 'layerD', 'normalA', 'normalB', 'mix', 'pattern', 'splatter', 'splatterOverlay'];
 
+const terrain = (count: number) => surfaceTextureUnits(surface('terrain', {maps: Object.fromEntries(TERRAIN_KEYS.slice(0, count).map(key => [key, MAP])), flags: {layers: '4'}}));
+
 it("keeps a material whose program needs more texture units than three allows (with the batch's two vertex textures) as its own draw", () => {
   const heavy = material('t'), light = material('s'), batches = createSceneryBatches(new Group(), [totals('t', 1, 1), totals('s', 1, 1)], 16);
-  const terrain = (count: number) => surfaceTextureUnits(surface('terrain', {maps: Object.fromEntries(TERRAIN_KEYS.slice(0, count).map(key => [key, MAP])), flags: {layers: '4'}}));
   heavy.userData.surfaceTextureUnits = terrain(10); light.userData.surfaceTextureUnits = terrain(9);
   const root = chunk([new BoxGeometry(), heavy], [new BoxGeometry(), light]);
   const created = batches.add(root);

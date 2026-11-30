@@ -16,6 +16,17 @@ function vertexColourAlbedo(mode: unknown): string {
   return '';
 }
 
+const functionBlend = (x: string, y: string, mode: string | undefined, kind: Blend = 'scalar') => {
+  if (!mode) return x;
+  if (mode === 'switch') return y;
+  if (mode === 'multiply') return `(${x} * ${y})`;
+  if (mode === 'multiplySquare' && kind === 'albedo') return `(${x} * ${y} * ${y})`;
+  if (mode === 'overlay') return `surfaceOverlay(${x},${y})`;
+  if (mode === 'add') return `(${x}+${y})`;
+  if (mode === 'subtract') return `(${x}-${y})`;
+  throw Error(`Unsupported StandardBlend ${kind} function: ${mode}`);
+};
+
 /** Standard and StandardBlend materials, from the package's material flags, maps and parameters. */
 export function standardShaderParts(config: SurfaceConfig, { sample, uv, number, vec, uniforms, core }: ShaderContext): SurfaceParts {
   const { maps, parameters: p, flags: f } = config;
@@ -24,16 +35,6 @@ export function standardShaderParts(config: SurfaceConfig, { sample, uv, number,
   const num = (v: number, name: string) => uniforms ? name : number(v);
   const n = (group: ParameterGroup | undefined, key: string) => number(value(group, key));
   const colourSquared = (rgb: readonly number[]) => `vec4(${vec(rgb.slice(0, 3).map(x => x * x))},1.0)`;
-  const functionBlend = (x: string, y: string, mode: string | undefined, kind: Blend = 'scalar') => {
-    if (!mode) return x;
-    if (mode === 'switch') return y;
-    if (mode === 'multiply') return `(${x} * ${y})`;
-    if (mode === 'multiplySquare' && kind === 'albedo') return `(${x} * ${y} * ${y})`;
-    if (mode === 'overlay') return `surfaceOverlay(${x},${y})`;
-    if (mode === 'add') return `(${x}+${y})`;
-    if (mode === 'subtract') return `(${x}-${y})`;
-    throw Error(`Unsupported StandardBlend ${kind} function: ${mode}`);
-  };
   const scalarBlend = (x: string, y: string, mode: string | undefined) => {
     if (mode === 'overlay') return `surfaceOverlay1(${x},${y})`;
     if (mode === 'subtract') return `(${y}-${x})`;

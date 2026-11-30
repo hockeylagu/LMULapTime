@@ -40,6 +40,8 @@ const CAR_STATUS_PIT_CODE = 49;
 
 const isPose = (opcode: number, size: number) => size === 65 && opcode >= 7 && opcode <= 17;
 
+const celsius = (n: number) => Math.round(n * 1500 / 1023 - 273.15);
+
 /** Opcode 143 (§4.11): per-wheel load (N) and tyre sliding speed (m/s), and the four brake temperatures (°C). */
 function carVisualState(payload: Buffer, offset: number): Pick<RawTrajectoryPoint, 'brakeTemps' | 'wheelLoads' | 'tireSlideSpeeds'> {
   const wheelLoads: [number, number, number, number] = [0, 0, 0, 0];
@@ -51,7 +53,6 @@ function carVisualState(payload: Buffer, offset: number): Pick<RawTrajectoryPoin
     tireSlideSpeeds[wheel] = Number((slide * slide * 0.0252).toFixed(4));
   }
   const low = payload.readUInt32LE(offset + 16), high = payload.readUInt32LE(offset + 20);
-  const celsius = (n: number) => Math.round(n * 1500 / 1023 - 273.15);
   const brakeTemps: [number, number, number, number] = [
     celsius((high >>> 22) & 0x3ff),
     celsius((high >>> 12) & 0x3ff),
@@ -457,19 +458,18 @@ export function* extractReplayDriverTrajectories(
     if (samples) tracker.report('lap_analysis', 85, { temporaryBytes: samples.allocatedBytes });
     for (const driverSlot of targets) {
       try {
-        const targetSlot = driverSlot;
-        if (targetSlot !== undefined && !meta.drivers.some(driver => driver.slot === targetSlot)) {
-          throw new Error(`Replay driver slot ${targetSlot} is unavailable`);
+        if (driverSlot !== undefined && !meta.drivers.some(driver => driver.slot === driverSlot)) {
+          throw new Error(`Replay driver slot ${driverSlot} is unavailable`);
         }
-        const driverName = meta.drivers.find(driver => driver.slot === targetSlot)?.name
-          || (targetSlot !== undefined ? `Driver ${targetSlot}` : undefined);
+        const slotDriverName = meta.drivers.find(driver => driver.slot === driverSlot)?.name
+          || (driverSlot !== undefined ? `Driver ${driverSlot}` : undefined);
         const context = {
-          filename, driverSlot: targetSlot, driverName, timings: vcrTimingEvents,
+          filename, driverSlot, driverName: slotDriverName, timings: vcrTimingEvents,
           events: { penalties: replayPenalties, contacts: replayContacts, pitEvents: replayPitEvents,
             standingsHistory, weatherEvents: replayWeatherEvents },
-          maxSessionRain, currentAmbientTemp, tireCompounds: targetSlot !== undefined ? driverTireCompounds.get(targetSlot) : undefined,
+          maxSessionRain, currentAmbientTemp, tireCompounds: driverSlot !== undefined ? driverTireCompounds.get(driverSlot) : undefined,
         };
-        const result = finalizeReplayDriver(samples ? samples.read(targetSlot) : rawPts, context, options, options.onLapResult);
+        const result = finalizeReplayDriver(samples ? samples.read(driverSlot) : rawPts, context, options, options.onLapResult);
         if (!result) throw new Error('Replay decoder produced no driver result');
         yield result;
       } catch (error) {

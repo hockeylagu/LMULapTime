@@ -33,9 +33,11 @@ function app(scanRunning = false, summariesReady = true) {
 
 const regeneratingOf = (response: { body: unknown }) => (response.body as { regenerating: string | null }).regenerating;
 
+const noop = () => {};
+
 describe('corner sequence routes', () => {
   it('lists the maps and regenerates one in the background, one at a time', async () => {
-    let finish = () => {};
+    let finish = noop;
     service.refreshSequenceMaps.mockReturnValue(new Promise<string[]>(resolve => { finish = () => resolve(['GT3']); }));
     service.refreshLayoutSequencePasses.mockResolvedValue(undefined);
     const server = app();

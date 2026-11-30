@@ -18,7 +18,7 @@ function renderedBox(shape: Element): MarkerObstacle {
   let x = circle ? number('cx') : number('x') + hw;
   let y = circle ? number('cy') : number('y') + hh;
   for (let parent = shape.parentElement; parent && parent.tagName.toLowerCase() !== 'svg'; parent = parent.parentElement) {
-    const transforms = [...(parent.getAttribute('transform') ?? '').matchAll(/(translate|scale)\(([^)]+)\)/g)].reverse();
+    const transforms = [...(parent.getAttribute('transform') ?? '').matchAll(/(translate|scale)\(([^)]+)\)/g)].toReversed();
     for (const transform of transforms) {
       const values = transform[2].trim().split(/[ ,]+/).map(Number);
       if (transform[1] === 'translate') { x += values[0]; y += values[1] ?? 0; }

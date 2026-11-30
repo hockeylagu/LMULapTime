@@ -1,6 +1,6 @@
 import {
   AlwaysDepth, BackSide, BatchedMesh, DoubleSide, FrontSide, GLSL3, InstancedMesh, Line, Mesh, MeshDepthMaterial, Object3D, OrthographicCamera, PlaneGeometry, Points, Scene,
-  ShaderMaterial, Sprite, type BufferGeometry, type Material, type PerspectiveCamera, type Side, type Texture, type Vector4,
+  ShaderMaterial, Sprite, type Material, type PerspectiveCamera, type Side, type Texture, type Vector4,
   type WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 import { trackShadowEye } from '../scenery/materials/billboardCard.js';
@@ -131,7 +131,7 @@ export function createShadowCasterPass(renderer: WebGLRenderer, scene: Scene): S
     for (const object of hide) if (object.visible) { object.visible = false; hidden.push(object); }
     for (const root of roots) root.traverseVisible(object => {
       if (object instanceof Mesh) {
-        const mesh = object as Mesh<BufferGeometry, Material | Material[]>, geometry = mesh.geometry;
+        const mesh = object as Mesh, geometry = mesh.geometry;
         // A batch's own bounds cover its instances; its geometry is the whole reserved buffer, unused space included. Without a
         // floor every caster draws: no size to measure.
         const bounds = mesh instanceof BatchedMesh ? mesh : geometry, sized = minCasterM > 0;

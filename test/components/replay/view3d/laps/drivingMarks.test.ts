@@ -20,17 +20,19 @@ describe('cornerDrivingMarks', () => {
   });
 });
 
+// Two laps heading +x, one metre apart across the road (z), a sample every metre on a road 5 m high.
+const lap = (z: number) => {
+  const points: ReplayTrajectoryPoint[] = Array.from({length: 300}, (_, i) => ({x: i, y: 5, z, timeSec: i / 50, speedKmh: 100}));
+  return {points, distances: points.map(p => p.x)};
+};
+
+const vertices = (geometry: ReturnType<typeof drivingMarksGeometry>['geometry']) => {
+  const position = geometry.getAttribute('position');
+  return Array.from({length: position.count}, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]);
+};
+
 describe('drivingMarksGeometry', () => {
-  // Two laps heading +x, one metre apart across the road (z), a sample every metre on a road 5 m high.
-  const lap = (z: number) => {
-    const points: ReplayTrajectoryPoint[] = Array.from({length: 300}, (_, i) => ({x: i, y: 5, z, timeSec: i / 50, speedKmh: 100}));
-    return {points, distances: points.map(p => p.x)};
-  };
   const origin = new Vector3(100, 0, 0);
-  const vertices = (geometry: ReturnType<typeof drivingMarksGeometry>['geometry']) => {
-    const position = geometry.getAttribute('position');
-    return Array.from({length: position.count}, (_, i) => [position.getX(i), position.getY(i), position.getZ(i)]);
-  };
 
   it('lays a stripe across each lap where it was at the mark, the comparison lap narrower and on top', () => {
     const {geometry, colors, missing} = drivingMarksGeometry([{lap: 'primary', kind: 'braking', distM: 120}, {lap: 'baseline', kind: 'braking', distM: 130}],

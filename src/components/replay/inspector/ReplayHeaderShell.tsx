@@ -20,6 +20,8 @@ export interface ReplayHeaderShellProps {
   children?: React.ReactNode;
 }
 
+const label = (driver: ReplayDriverEntry) => `${driver.carNumber ? `#${driver.carNumber} ` : ''}${driver.name}${driver.isPlayer ? ' (You)' : ''}`;
+
 /**
  * The replay header shared by the lap view and the race replay: back, track and Info; the driver. Playback sits with the timeline
  * it moves (the lap view's telemetry toolbar or fullscreen trace, the race's playback bar), never here.
@@ -28,7 +30,6 @@ export const ReplayHeaderShell: React.FC<ReplayHeaderShellProps> = ({
   onClose, metadata, trajectory, titleActions, drivers, selectedDriverSlot, onSelectDriver, busy, loadingDrivers = false, children,
 }) => {
   const selectedDriver = drivers.find(driver => driver.slot === selectedDriverSlot);
-  const label = (driver: ReplayDriverEntry) => `${driver.carNumber ? `#${driver.carNumber} ` : ''}${driver.name}${driver.isPlayer ? ' (You)' : ''}`;
   const driverLabel = selectedDriver ? label(selectedDriver) : '';
   return (
     <header data-replay-header className="relative min-h-14 py-1.5 px-4 bg-lmu-strip border-b border-lmu-border grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] gap-4 items-center shrink-0 z-[80]">

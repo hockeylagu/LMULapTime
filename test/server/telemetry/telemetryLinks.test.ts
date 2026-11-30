@@ -55,9 +55,10 @@ const stored = (filename: string, matchedSessionId: string | null, matchedReplay
   lapsCount: 3,
 });
 
+const endsAt = (ends: Record<string, string>) => (s: TelemetrySessionCandidate) => (ends[s.id] ? at(ends[s.id]) : undefined);
+
 describe('decideTelemetryLinks', () => {
   const none = { stored: [], replays: [], loadReplayMetadata: () => null };
-  const endsAt = (ends: Record<string, string>) => (s: TelemetrySessionCandidate) => (ends[s.id] ? at(ends[s.id]) : undefined);
 
   it('attaches both venue-only Bahrain recordings to the Paddock session in their time span', () => {
     const files = ['00:08:31', '00:12:57'].map(time => ({
@@ -147,7 +148,7 @@ describe('decideTelemetryLinks', () => {
         duck('after-restart.duckdb', '2026-10-08T18:03:41Z', 'R', 22),
         duck('second-stint.duckdb', '2026-10-08T18:20:00Z', 'R', 8),
       ],
-      sessions: reverse ? attempts.reverse() : attempts,
+      sessions: reverse ? attempts.toReversed() : attempts,
       sessionEndMs: endsAt({ empty: '2026-10-08T18:03:31.718Z', completed: '2026-10-08T18:36:45.170Z' }),
     });
 

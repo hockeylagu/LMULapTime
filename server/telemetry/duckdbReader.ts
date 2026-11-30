@@ -269,7 +269,7 @@ export class DuckDbReader {
     if (!tableName) return 1;
     const largest = columns.map(column => `MAX(ABS("${column}"))`).join(', ');
     const rows = await this.queryAll<Record<string, number | null>>(`SELECT ${largest} FROM "${tableName}"`);
-    const max = Math.max(0, ...Object.values(rows[0] ?? {}).map(value => Number(value ?? 0)));
+    const max = Math.max(0, ...Object.values(rows[0] ?? {}).map(value => value ?? 0));
     return max > 1.01 ? 1 : 100;
   }
 
@@ -307,7 +307,7 @@ export class DuckDbReader {
     };
     const wearColumns = ['value1', 'value2', 'value3', 'value4'];
     const [fuel, ve, wear] = await Promise.all([read(fuelTable, ['value']), read(veTable, ['value']), read(wearTable, wearColumns)]);
-    const times = gps.map(row => Number(row.value));
+    const times = gps.map(row => row.value);
     const indexAt = (ts: number) => {
       let low = 0;
       let high = times.length - 1;
@@ -327,10 +327,11 @@ export class DuckDbReader {
       const veRow = ve ? rowAt(ve, index) : undefined;
       const wearRow = wear ? rowAt(wear, index) : undefined;
       states.push({
+        // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- An event table's value column may be BIGINT, which DuckDB hands over as a bigint; queryAll's row type is a cast.
         lap: Number(event.value),
-        fuel: fuelRow?.value == null ? null : Number(fuelRow.value),
-        ve: veRow?.value == null || !ve ? null : Number(veRow.value) * ve.scale,
-        tread: wearRow && wear ? wearColumns.map(column => (Number(wearRow[column] ?? 0) * wear.scale) / 100) as StrategyLapState['tread'] : null,
+        fuel: fuelRow?.value == null ? null : fuelRow.value,
+        ve: veRow?.value == null || !ve ? null : veRow.value * ve.scale,
+        tread: wearRow && wear ? wearColumns.map(column => ((wearRow[column] ?? 0) * wear.scale) / 100) as StrategyLapState['tread'] : null,
       });
     }
     return states;
@@ -528,6 +529,7 @@ export class DuckDbReader {
     const hasGear = await this.hasTable('Gear');
     const gearHasTs = hasGear ? await this.hasColumn('Gear', 'ts') : false;
 
+    // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- Each call names its channel's row shape (one value or four wheels); queryAll casts the rows to it.
     const fetchContinuousChannel = async <T>(
       tableName: string | null,
       columns: string,
@@ -576,6 +578,7 @@ export class DuckDbReader {
     const settingAt = (key: keyof typeof settingTables, ts: number): number | undefined => {
       const events = settingEvents[key];
       let value: number | undefined;
+      // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- An event table's value column may be BIGINT, which DuckDB hands over as a bigint; queryAll's row type is a cast.
       for (const event of events) { if (event.ts <= ts) value = Number(event.value); else break; }
       return value;
     };
@@ -724,6 +727,7 @@ export class DuckDbReader {
         }
       } else if (hasGear) {
         const gRow = getChannelRow(gearData, i);
+        // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- An event table's value column may be BIGINT, which DuckDB hands over as a bigint; queryAll's row type is a cast.
         if (gRow) currentGear = Number(gRow.value);
       }
 

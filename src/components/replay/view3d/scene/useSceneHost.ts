@@ -7,7 +7,7 @@ import type { SceneShellListener } from './sceneShell.js';
  * What the host reports for a scene key; a view adds its own fields (the lap view's car and wheel sources). `shown`: the other view's
  * scene already shows in the host while this one builds (`showEarly`), so no loading card covers it.
  */
-export type SceneHostState<Extra extends object = Record<never, never>> = {key: string; error?: string; ready?: boolean; shown?: boolean; progress?: SceneLoadProgress} & Extra;
+export type SceneHostState<Extra extends object = object> = {key: string; error?: string; ready?: boolean; shown?: boolean; progress?: SceneLoadProgress} & Extra;
 
 /** The parts of a scene handle the host needs. */
 interface Disposable { dispose(): void }
@@ -50,7 +50,7 @@ interface Options<Handle extends Disposable> {
  * state, and disposal on a new key or unmount. What the scene shows (lap or race) is the caller's `create` and its own effects.
  * `ready` holds the scene being built for the current key, for effects that wait on it.
  */
-export function useSceneHost<Handle extends Disposable, Extra extends object = Record<never, never>>(
+export function useSceneHost<Handle extends Disposable, Extra extends object = object>(
   {host, key, enabled = true, errorMessage, create, onCreated, showEarly}: Options<Handle>,
 ) {
   const scene = useRef<Handle | null>(null);

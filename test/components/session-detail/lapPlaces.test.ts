@@ -31,16 +31,16 @@ describe('lapPitStop', () => {
     { lapNumber: 14, isOutLap: true },
     { lapNumber: 15 },
   ] as LapData[];
-  const driver = { laps, incidents: [{ type: 'damage' as const, description: 'New suspension damage reported', lapNumber: 11 }] };
+  const entry = { laps, incidents: [{ type: 'damage' as const, description: 'New suspension damage reported', lapNumber: 11 }] };
 
   it('ties the in-lap and its out-lap to the same stop', () => {
     const stop = { inLap: laps[2], outLap: laps[3], damageBefore: { lapNumber: 11, description: 'New suspension damage reported' } };
-    expect(lapPitStop(driver, laps[2], laps[1])).toEqual({ ...stop, onOutLap: false });
-    expect(lapPitStop(driver, laps[3], laps[2])).toEqual({ ...stop, onOutLap: true });
+    expect(lapPitStop(entry, laps[2], laps[1])).toEqual({ ...stop, onOutLap: false });
+    expect(lapPitStop(entry, laps[3], laps[2])).toEqual({ ...stop, onOutLap: true });
   });
 
   it('has no stop on other laps', () => {
-    expect(lapPitStop(driver, laps[4], laps[3])).toBeUndefined();
-    expect(lapPitStop(driver, laps[1], laps[0])).toBeUndefined();
+    expect(lapPitStop(entry, laps[4], laps[3])).toBeUndefined();
+    expect(lapPitStop(entry, laps[1], laps[0])).toBeUndefined();
   });
 });

@@ -9,8 +9,8 @@ const REGIONS = ['black', 'red', 'green', 'blue', 'white'] as const;
 export const PAINT_MAPS = ['region', 'aoSpec', 'carbon'] as const;
 
 // The exporter fills every paint value the app reads (package v6); a missing one is a package error, not a default.
-const number = (group: Record<string, unknown>, key: string): number => {
-  const v = group[key];
+const number = (values: Record<string, unknown>, key: string): number => {
+  const v = values[key];
   if (typeof v !== 'number' || !Number.isFinite(v)) throw Error(`Car paint has no ${key}`);
   return v;
 };

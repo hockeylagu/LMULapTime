@@ -1,4 +1,4 @@
-import { Group, Mesh, SphereGeometry, type BufferGeometry, type Material } from 'three';
+import { Group, Mesh, SphereGeometry } from 'three';
 import { composedGhost, composedParts } from '../shaders/composer.js';
 import { plainSurfaceMaterial } from '../shaders/plainSurface.js';
 
@@ -23,7 +23,7 @@ export function makeCar(color: string, ghost: boolean, model: Group): Group {
   envelope.traverse(object => {
     if (!(object instanceof Mesh)) return;
     if (ghost) object.renderOrder = order++;
-    const mesh = object as Mesh<BufferGeometry, Material | Material[]>;
+    const mesh = object as Mesh;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       if (!ghost) continue;
       material.transparent = true; material.opacity = 0.45; material.depthWrite = false;

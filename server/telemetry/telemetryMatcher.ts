@@ -169,7 +169,7 @@ export function sessionEpochMs(session: Pick<TelemetrySessionCandidate, 'timesta
   if (!session.timestamp) return 0;
   const d = new Date(session.timestamp);
   if (!isNaN(d.getTime())) return d.getTime();
-  const asNum = Number(session.timestamp);
+  const asNum = session.timestamp;
   if (!isNaN(asNum) && asNum > 1000000000) return asNum > 1000000000000 ? asNum : asNum * 1000;
   return 0;
 }

@@ -21,8 +21,9 @@ vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
+const formatLapTime = (sec?: number | null) => (sec ? `${sec.toFixed(3)}s` : '--');
+
 describe('ConsistencyPanel', () => {
-  const formatLapTime = (sec?: number | null) => (sec ? `${sec.toFixed(3)}s` : '--');
 
   const baseStats: LapConsistencyStats = {
     lapCount: 3,

@@ -39,6 +39,11 @@ function sample(elapsedSeconds: number): LiveCaptureSampleBatch {
   return { rows, sparse: [] };
 }
 
+const makeGarageReading = (sessionCode: number, currentEt: number) => scoringReading({
+  trackName: 'Circuit de la Sarthe', sessionCode, currentEt, inRealtime: false,
+  player: vehicleReading({ id: 4, driverName: 'Driver', vehicleName: 'Ferrari 296 GT3', totalLaps: 7, lapStartEt: 100 }),
+});
+
 describe('LiveService capture integration', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -141,10 +146,6 @@ describe('LiveService capture integration', () => {
     const capture = new LiveCaptureController({ directory: 'unused-test-directory', onPersist: vi.fn(),
       createWorker: () => writer as unknown as CaptureWorker });
     const service = new LiveService({ capture, createWorker: () => reader as unknown as LiveWorker, pit: { get } });
-    const makeGarageReading = (sessionCode: number, currentEt: number) => scoringReading({
-      trackName: 'Circuit de la Sarthe', sessionCode, currentEt, inRealtime: false,
-      player: vehicleReading({ id: 4, driverName: 'Driver', vehicleName: 'Ferrari 296 GT3', totalLaps: 7, lapStartEt: 100 }),
-    });
 
     service.start();
     reader.emit('message', { type: 'frame', scoring: makeGarageReading(10, 120), capture: null });

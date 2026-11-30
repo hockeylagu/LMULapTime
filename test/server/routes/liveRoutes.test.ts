@@ -28,6 +28,9 @@ function setup(stored: string | null = null, capture?: Parameters<typeof createL
   return { app, context, events, live, metadata };
 }
 
+const gameStarts = (chunks: string[]) => chunks.join('').match(/event: game-started/g)?.length ?? 0;
+
+
 describe('live routes', () => {
   const servers: http.Server[] = [];
   afterEach(() => {
@@ -169,8 +172,6 @@ describe('live routes', () => {
     events.emit('scan-finished');
     await vi.waitFor(() => expect(chunks.join('')).toMatch(/event: scan-started\ndata: \{"at":\d+\}\n\nevent: scan-finished/));
   });
-
-  const gameStarts = (chunks: string[]) => chunks.join('').match(/event: game-started/g)?.length ?? 0;
 
   it.each([null, 'false'] as const)('sends the initial auto-open decision when LMU is already running (setting %s)', async stored => {
     const { app, live } = setup(stored);

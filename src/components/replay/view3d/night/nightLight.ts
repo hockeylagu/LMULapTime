@@ -79,8 +79,9 @@ export function nightLight(model: ScenerySkyNight, xyzToRgb: Rows, bodies: SkyBo
   };
 }
 
+const cross = (u: Rgb, v: Rgb): Rgb => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+
 function inverseRows([a, b, c]: Rows): Rows {
-  const cross = (u: Rgb, v: Rgb): Rgb => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const bc = cross(b, c), ca = cross(c, a), ab = cross(a, b), det = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2];
   // The inverse's columns are the cofactor rows over the determinant.
   return [0, 1, 2].map(i => [bc[i] / det, ca[i] / det, ab[i] / det]) as unknown as Rows;

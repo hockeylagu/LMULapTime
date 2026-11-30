@@ -13,6 +13,10 @@ import {
 } from '../../src/utils/lapAlignment.js';
 import { ReplayTrajectoryPoint } from '../../shared/types/index.js';
 
+function withStation(points: ReplayTrajectoryPoint[], stations: number[]): ReplayTrajectoryPoint[] {
+  return points.map((p, i) => ({ ...p, distM: p.x, stationM: stations[i] }));
+}
+
 describe('replayComparison utility', () => {
   const mockPoints: ReplayTrajectoryPoint[] = [
     { x: 0, y: 0, z: 0, speedKmh: 100, throttle: 50, brake: 0, steerYaw: 0, timeSec: 0 },
@@ -239,9 +243,6 @@ describe('replayComparison utility', () => {
   });
 
   describe('computeStartFinishOffset / getTrajectoryDistances alignment', () => {
-    function withStation(points: ReplayTrajectoryPoint[], stations: number[]): ReplayTrajectoryPoint[] {
-      return points.map((p, i) => ({ ...p, distM: p.x, stationM: stations[i] }));
-    }
 
     it('returns null when canonical stationM is not available', () => {
       const points: ReplayTrajectoryPoint[] = [

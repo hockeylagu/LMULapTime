@@ -15,11 +15,20 @@ const runRealReplayTests = process.env.RUN_REAL_REPLAY_TESTS === '1';
 const lapSummaries = (file: string, driver: { driverSlot?: number; playerName?: string }) =>
   extractReplayTrajectory(file, { ...driver, maxPoints: 10 }).laps ?? [];
 
+const pascal = (value: string) => {
+  const text = Buffer.from(value, 'utf8');
+  return Buffer.concat([Buffer.from([text.length]), text]);
+};
+
+/** A string behind its 4-byte little-endian length. */
+function makeStr4(str: string): Buffer {
+  const sBuf = Buffer.from(str, 'utf8');
+  const lBuf = Buffer.alloc(4);
+  lBuf.writeUInt32LE(sBuf.length, 0);
+  return Buffer.concat([lBuf, sBuf]);
+}
+
 function structuredDriverRoster(slot = 1): Buffer[] {
-  const pascal = (value: string) => {
-    const text = Buffer.from(value, 'utf8');
-    return Buffer.concat([Buffer.from([text.length]), text]);
-  };
   const count = Buffer.alloc(4);
   count.writeInt32LE(1, 0);
   return [
@@ -27,6 +36,12 @@ function structuredDriverRoster(slot = 1): Buffer[] {
     pascal('21_26_AFCO95641716'), pascal(''), pascal('Ferrari Team'), pascal('21'), Buffer.alloc(24),
   ];
 }
+
+function makePStr(str: string): Buffer {
+  const b = Buffer.from(str, 'utf8');
+  return Buffer.concat([Buffer.from([b.length]), b]);
+}
+
 
 describe('replayParser - extended format & pit info', () => {
   // A fresh folder per run, outside the repository, removed once at the end (see
@@ -54,13 +69,6 @@ describe('replayParser - extended format & pit info', () => {
         const verBuf = Buffer.alloc(4);
         verBuf.writeUInt32LE(0x80000008, 0);
         const offsetBuf = Buffer.alloc(4);
-
-        function makeStr4(str: string): Buffer {
-          const sBuf = Buffer.from(str, 'utf8');
-          const lBuf = Buffer.alloc(4);
-          lBuf.writeUInt32LE(sBuf.length, 0);
-          return Buffer.concat([lBuf, sBuf]);
-        }
 
         const metaParts = [
           makeStr4(JSON.stringify({ eventTitle: 'Q1 Session' })),
@@ -103,18 +111,6 @@ describe('replayParser - extended format & pit info', () => {
         const verBuf = Buffer.alloc(4);
         verBuf.writeUInt32LE(0x80000008, 0);
         const offsetBuf = Buffer.alloc(4);
-
-        function makeStr4(str: string): Buffer {
-          const sBuf = Buffer.from(str, 'utf8');
-          const lBuf = Buffer.alloc(4);
-          lBuf.writeUInt32LE(sBuf.length, 0);
-          return Buffer.concat([lBuf, sBuf]);
-        }
-
-        function makePStr(str: string): Buffer {
-          const b = Buffer.from(str, 'utf8');
-          return Buffer.concat([Buffer.from([b.length]), b]);
-        }
 
         const metaParts = [
           makeStr4(JSON.stringify({ eventTitle: 'Multi Driver Test' })),
@@ -220,13 +216,6 @@ describe('replayParser - extended format & pit info', () => {
 
         const framesBuf = Buffer.concat([streamPrefix, ...sliceBufs]);
 
-        function makeStr4(str: string): Buffer {
-          const sBuf = Buffer.from(str, 'utf8');
-          const lBuf = Buffer.alloc(4);
-          lBuf.writeUInt32LE(sBuf.length, 0);
-          return Buffer.concat([lBuf, sBuf]);
-        }
-
         const metaParts = [
           makeStr4(JSON.stringify({ eventTitle: 'Telemetry Test' })),
           makeStr4('T.SCN'),
@@ -313,13 +302,6 @@ describe('replayParser - extended format & pit info', () => {
 
         const framesBuf = Buffer.concat([streamPrefix, ...sliceBufs]);
 
-        function makeStr4(str: string): Buffer {
-          const sBuf = Buffer.from(str, 'utf8');
-          const lBuf = Buffer.alloc(4);
-          lBuf.writeUInt32LE(sBuf.length, 0);
-          return Buffer.concat([lBuf, sBuf]);
-        }
-
         const metaParts = [
           makeStr4(JSON.stringify({ eventTitle: 'Penalty/Pit Test' })),
           makeStr4('T.SCN'),
@@ -375,13 +357,6 @@ describe('replayParser - extended format & pit info', () => {
         evData.writeFloatLE(62.5, 2);
 
         const framesBuf = Buffer.concat([streamPrefix, sBuf, evHdr, Buffer.from([0]), evData]);
-
-        function makeStr4(str: string): Buffer {
-          const sBuf2 = Buffer.from(str, 'utf8');
-          const lBuf = Buffer.alloc(4);
-          lBuf.writeUInt32LE(sBuf2.length, 0);
-          return Buffer.concat([lBuf, sBuf2]);
-        }
 
         const metaParts = [
           makeStr4(JSON.stringify({ eventTitle: 'Fuel Test' })),

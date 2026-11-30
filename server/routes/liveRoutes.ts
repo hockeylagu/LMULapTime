@@ -16,13 +16,14 @@ function openStream(res: Response): void {
   res.flushHeaders();
 }
 
+const deferredReadiness = (): LiveLearningReadiness => ({ state: 'deferred', historicalCorrectionsEnabled: false,
+  message: 'Evidence checks resume after you leave the game session and its recording closes.' });
+
 export function createLiveRouter(context: ServerContext, live: LiveService,
   capture?: Partial<Pick<LiveCaptureController, 'hasOpenRecordingHandle' | 'diagnostics'>>,
   readReadiness?: ReadLearningReadiness): Router {
   const router = Router();
   const readinessReader = new LearningReadinessReader();
-  const deferredReadiness = (): LiveLearningReadiness => ({ state: 'deferred', historicalCorrectionsEnabled: false,
-    message: 'Evidence checks resume after you leave the game session and its recording closes.' });
   router.get('/live/learning/readiness', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (Object.keys(req.query).length) return res.status(400).json({ error: 'Learning readiness does not accept query parameters.' });

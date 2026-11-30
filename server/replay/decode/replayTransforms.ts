@@ -49,7 +49,7 @@ export function applyPureOfficialLapValidation(
           return {
             ...lap,
             isValid: match.isValid,
-            isPitStop: Boolean(match.isPitStop),
+            isPitStop: match.isPitStop,
             isOutLap: Boolean(match.isOutLap),
             isBest: match.isPitStop || match.isOutLap || !match.isValid ? false : lap.isBest,
             nonRepresentativeReason: match.nonRepresentativeReason,

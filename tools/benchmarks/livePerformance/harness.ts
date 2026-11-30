@@ -52,14 +52,15 @@ const delay = monitorEventLoopDelay({ resolution: 10 });
 delay.enable();
 let cpu = process.cpuUsage();
 let at = performance.now();
+const quantiles = (values: number[]) => {
+  values.sort((a, b) => a - b);
+  return { count: values.length, p50: values[Math.floor(values.length * .5)] ?? null,
+    p95: values[Math.floor(values.length * .95)] ?? null, max: values[values.length - 1] ?? null };
+};
+
 app.get('/metrics', (_req, res) => {
   const elapsedMs = performance.now() - at;
   const used = process.cpuUsage(cpu);
-  const quantiles = (values: number[]) => {
-    values.sort((a, b) => a - b);
-    return { count: values.length, p50: values[Math.floor(values.length * .5)] ?? null,
-      p95: values[Math.floor(values.length * .95)] ?? null, max: values[values.length - 1] ?? null };
-  };
   res.json({ elapsedMs, cpuOneCorePercent: (used.user + used.system) / (elapsedMs * 10),
     frames, restCalls, captureBatches, captureStatus: capture.status(),
     workerTransitMs: quantiles(workerTransitMs), sampleToMainMs: quantiles(sampleToMainMs),

@@ -35,6 +35,7 @@ export function LoadedPresets({ busy }: { busy: boolean }) {
     void load();
     const timer = setInterval(() => { if (!document.hidden) void load(); }, 15_000);
     return () => { controller.abort(); clearInterval(timer); };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the Refresh button bumps refresh to read the presets again
   }, [busy, refresh]);
 
   return <div className="space-y-3 border-t border-lmu-border pt-3">

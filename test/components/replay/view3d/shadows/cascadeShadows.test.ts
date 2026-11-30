@@ -53,6 +53,13 @@ function setUp() {
   return {cascades: createCascadeShadows(renderer, scene, shadows, layout, light), draws, view, car, scene};
 }
 
+// Test layout: live cascades of 22 m (texel 0.6875, holds 0.83 m of drift) and 88 m (holds 11 m), a cached one of 242 m (holds 30.25 m).
+const sceneRenders = (draws: ReturnType<typeof setUp>['draws'], scene: unknown) => draws.renders.filter(event => event.root === scene);
+
+const across = (view: PerspectiveCamera, metres: number) => view.position.set(0, 1, 0).addScaledVector(sunSquareAxes(light).u, metres);
+
+const sun = (degrees: number) => new Vector3(Math.cos(degrees * Math.PI / 180), -Math.sin(degrees * Math.PI / 180), 0);
+
 describe('cascade shadows', () => {
   it('puts a cascade camera on the sun axes: the square centre at the middle of its tile, its edge at the tile edge', () => {
     const axes = sunSquareAxes(light), camera = new OrthographicCamera();
@@ -65,9 +72,6 @@ describe('cascade shadows', () => {
     expect(middle.z).toBeGreaterThan(0); expect(middle.z).toBeLessThan(1);
   });
 
-  // Test layout: live cascades of 22 m (texel 0.6875, holds 0.83 m of drift) and 88 m (holds 11 m), a cached one of 242 m (holds 30.25 m).
-  const sceneRenders = (draws: ReturnType<typeof setUp>['draws'], scene: unknown) => draws.renders.filter(event => event.root === scene);
-  const across = (view: PerspectiveCamera, metres: number) => view.position.set(0, 1, 0).addScaledVector(sunSquareAxes(light).u, metres);
   // A car 150 m down the view line, in the cached cascade's 80 to 300 m slice.
   const far = new Vector3(0, 1, -150);
 
@@ -173,7 +177,6 @@ describe('cascade shadows', () => {
   });
 
   it('deepens a cascade under a low sun by 1 / sin(height), to a floor near sunset', () => {
-    const sun = (degrees: number) => new Vector3(Math.cos(degrees * Math.PI / 180), -Math.sin(degrees * Math.PI / 180), 0);
     expect(cascadeDepthRangeM(40, sun(90))).toBeCloseTo(800, 6); // 400 m each way at least.
     expect(cascadeDepthRangeM(1000, sun(90))).toBeCloseTo(2000, 6);
     expect(cascadeDepthRangeM(1000, sun(30))).toBeCloseTo(4000, 6);

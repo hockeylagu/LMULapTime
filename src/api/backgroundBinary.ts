@@ -12,12 +12,12 @@ const waiting = new Map<number, Waiting>();
 function start(): Worker[] {
   return Array.from({ length: WORKERS }, () => {
     const worker = new Worker(new URL('./backgroundBinaryWorker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+    worker.addEventListener('message', ({ data }: MessageEvent<Reply>) => {
       const request = waiting.get(data.id);
       waiting.delete(data.id);
       if (data.bytes) request?.resolve(data.bytes);
       else request?.reject(Error(data.error ?? 'Background request failed'));
-    };
+    });
     return worker;
   });
 }

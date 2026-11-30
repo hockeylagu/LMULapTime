@@ -53,6 +53,28 @@ function glyphGeometry(): BufferGeometry {
   return geometry;
 }
 
+const write = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, glyphs: ReadoutQuad[]) => {
+  const position = mesh.geometry.attributes.position as BufferAttribute, uv = mesh.geometry.attributes.uv as BufferAttribute;
+  const count = Math.min(glyphs.length, MAX_GLYPHS);
+  for (let i = 0; i < count; i++) {
+    const quad = glyphs[i], at = i * 4;
+    position.setXYZ(at, quad.x0, quad.y0, 0); position.setXYZ(at + 1, quad.x1, quad.y0, 0); position.setXYZ(at + 2, quad.x1, quad.y1, 0); position.setXYZ(at + 3, quad.x0, quad.y1, 0);
+    uv.setXY(at, quad.u0, quad.v0); uv.setXY(at + 1, quad.u1, quad.v0); uv.setXY(at + 2, quad.u1, quad.v1); uv.setXY(at + 3, quad.u0, quad.v1);
+  }
+  position.needsUpdate = true; uv.needsUpdate = true;
+  mesh.geometry.setDrawRange(0, count * 6);
+  mesh.visible = count > 0;
+};
+const place = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, quad: ReadoutQuad) => {
+  const position = mesh.geometry.attributes.position as BufferAttribute, uv = mesh.geometry.attributes.uv as BufferAttribute;
+  position.setXYZ(0, quad.x0, quad.y0, 0); position.setXYZ(1, quad.x1, quad.y0, 0); position.setXYZ(2, quad.x1, quad.y1, 0); position.setXYZ(3, quad.x0, quad.y1, 0);
+  uv.setXY(0, quad.u0, quad.v0); uv.setXY(1, quad.u1, quad.v0); uv.setXY(2, quad.u1, quad.v1); uv.setXY(3, quad.u0, quad.v1);
+  position.needsUpdate = true; uv.needsUpdate = true;
+  // The game's colour multiplies the texel as stored (a raw factor, not a colour to convert).
+  const [a, r, g, b] = quad.argb;
+  mesh.material.color.setRGB(r / 255, g / 255, b / 255); mesh.material.opacity = a / 255;
+};
+
 /**
  * The canvas of `readout`: one quad per element over a transparent canvas, each its atlas (`atlas` returns the car's own copy of a body
  * texture; a null texture is the game's plain white) times its colour, and each text field's glyphs in its font. Drawn in the game's
@@ -94,28 +116,7 @@ export function createReadoutCanvas(readout: CarReadout, atlas: (path: string) =
     scene.add(mesh);
     return mesh;
   });
-  const write = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, glyphs: ReadoutQuad[]) => {
-    const position = mesh.geometry.attributes.position as BufferAttribute, uv = mesh.geometry.attributes.uv as BufferAttribute;
-    const count = Math.min(glyphs.length, MAX_GLYPHS);
-    for (let i = 0; i < count; i++) {
-      const quad = glyphs[i], at = i * 4;
-      position.setXYZ(at, quad.x0, quad.y0, 0); position.setXYZ(at + 1, quad.x1, quad.y0, 0); position.setXYZ(at + 2, quad.x1, quad.y1, 0); position.setXYZ(at + 3, quad.x0, quad.y1, 0);
-      uv.setXY(at, quad.u0, quad.v0); uv.setXY(at + 1, quad.u1, quad.v0); uv.setXY(at + 2, quad.u1, quad.v1); uv.setXY(at + 3, quad.u0, quad.v1);
-    }
-    position.needsUpdate = true; uv.needsUpdate = true;
-    mesh.geometry.setDrawRange(0, count * 6);
-    mesh.visible = count > 0;
-  };
   let shown = '';
-  const place = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, quad: ReadoutQuad) => {
-    const position = mesh.geometry.attributes.position as BufferAttribute, uv = mesh.geometry.attributes.uv as BufferAttribute;
-    position.setXYZ(0, quad.x0, quad.y0, 0); position.setXYZ(1, quad.x1, quad.y0, 0); position.setXYZ(2, quad.x1, quad.y1, 0); position.setXYZ(3, quad.x0, quad.y1, 0);
-    uv.setXY(0, quad.u0, quad.v0); uv.setXY(1, quad.u1, quad.v0); uv.setXY(2, quad.u1, quad.v1); uv.setXY(3, quad.u0, quad.v1);
-    position.needsUpdate = true; uv.needsUpdate = true;
-    // The game's colour multiplies the texel as stored (a raw factor, not a colour to convert).
-    const [a, r, g, b] = quad.argb;
-    mesh.material.color.setRGB(r / 255, g / 255, b / 255); mesh.material.opacity = a / 255;
-  };
   const canvas: PaintedCanvas = {
     texture: target.texture,
     draw(point, timeSec, lap, index = -1) {
@@ -123,12 +124,12 @@ export function createReadoutCanvas(readout: CarReadout, atlas: (path: string) =
       const next = readoutQuads(readout, point, timeSec, delta), glyphs = readoutTextQuads(readout, point, timeSec, lap, index), key = JSON.stringify([next, glyphs]);
       if (key === shown) return;
       shown = key;
-      next.forEach((quad, index) => {
-        const mesh = quads[index];
+      next.forEach((quad, element) => {
+        const mesh = quads[element];
         mesh.visible = quad !== null;
         if (quad) place(mesh, quad);
       });
-      glyphs.forEach((quadsOfText, index) => write(texts[index], quadsOfText));
+      glyphs.forEach((quadsOfText, field) => write(texts[field], quadsOfText));
       due.add(canvas);
     },
     paint(renderer) {

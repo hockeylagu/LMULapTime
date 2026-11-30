@@ -30,13 +30,14 @@ it('makes ghosts translucent, rougher, metal-free and depth-ordered without touc
   expect([primaryBody.material.uniforms.roughness.value, primaryBody.material.uniforms.metalness.value]).toEqual([0.5, 0.5]);
 });
 
+const values = (car: Group): unknown[] => {
+  const material = (car.getObjectByName('pose-marker') as Mesh<SphereGeometry, ShaderMaterial>).material, u = material.uniforms;
+  expect(composedParts(material)).toEqual([plainSurfacePart, hazePart]);
+  return [(u.plain_colour.value as Color).getHexString(), u.plain_roughness.value, u.plain_metalness.value, u.plain_environment.value,
+    material.transparent, material.opacity, material.depthWrite, material.polygonOffset];
+};
+
 it('draws the pose marker as a hazed plain surface in the car colour, the ghost one translucent and rougher', () => {
-  const values = (car: Group): unknown[] => {
-    const material = (car.getObjectByName('pose-marker') as Mesh<SphereGeometry, ShaderMaterial>).material, u = material.uniforms;
-    expect(composedParts(material)).toEqual([plainSurfacePart, hazePart]);
-    return [(u.plain_colour.value as Color).getHexString(), u.plain_roughness.value, u.plain_metalness.value, u.plain_environment.value,
-      material.transparent, material.opacity, material.depthWrite, material.polygonOffset];
-  };
   expect(values(makeCar('#38bdf8', false, rigModel()))).toEqual(['38bdf8', 0.35, 0, 1, false, 1, true, false]);
   expect(values(makeCar('#ffb703', true, rigModel()))).toEqual(['ffb703', 0.7, 0, 1, true, 0.5, false, true]);
 });

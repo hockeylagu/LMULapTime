@@ -35,7 +35,7 @@ function lightsWithRain(lamp: CarLamp, lamps: readonly CarLamp[]): boolean {
  * slots draw nothing. False when no slot is drawn. A mesh of a lamp the player's own car leaves out in the cockpit is marked for the
  * outside view only. `rainFlashes`: see `rainLampsFlash`.
  */
-function lightGlowMesh(mesh: Mesh<BufferGeometry, Material | Material[]>, drawn: CarLamp[], rainFlashes: boolean, material: (lamp: CarLamp, current: Material) => Material): boolean {
+function lightGlowMesh(mesh: Mesh, drawn: CarLamp[], rainFlashes: boolean, material: (lamp: CarLamp, current: Material) => Material): boolean {
   const unseen = new MeshBasicMaterial({ visible: false }), names = new Set<string>();
   for (let at: Object3D | null = mesh; at; at = at.parent) names.add(at.name);
   const covering = drawn.filter(lamp => lamp.nodes.some(name => names.has(PropertyBinding.sanitizeNodeName(name))));
@@ -56,6 +56,9 @@ function lightGlowMesh(mesh: Mesh<BufferGeometry, Material | Material[]>, drawn:
 
 /** A model of the body's exterior, or of its cabin (`CarTemplates.cabin`). */
 type ModelKind = 'body' | 'cabin';
+
+/** Whether an object carries the package's interior mark, its own or a parent's. */
+const isInterior = (object: Object3D) => { for (let at: Object3D | null = object; at; at = at.parent) if (at.userData.interior === true) return true; return false; };
 
 /**
  * Each livery's car models from the scene's parsed bodies: one material per native material and content, the livery's textures
@@ -99,8 +102,7 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       const list: Material[] = Array.isArray(object.material) ? object.material as Material[] : [object.material as Material];
       return list.every(material => glow.has(recipeOf(material).id));
     };
-    // A texture is the interior's when every mesh that uses it carries the package's interior mark (its own or a parent's).
-    const isInterior = (object: Object3D) => { for (let at: Object3D | null = object; at; at = at.parent) if (at.userData.interior === true) return true; return false; };
+    // A texture is the interior's when every mesh that uses it carries the package's interior mark (isInterior).
     const paths = new Map<string, boolean>();
     template.traverse(object => {
       if (!(object instanceof Mesh) || isHidden(object) || isGlow(object)) return;
@@ -210,7 +212,7 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       }
       return created;
     };
-    for (const mesh of glowMeshes) if (!lightGlowMesh(mesh as Mesh<BufferGeometry, Material | Material[]>, [...drawn, ...surfaces], rainFlashes, (lamp, current) => {
+    for (const mesh of glowMeshes) if (!lightGlowMesh(mesh as Mesh, [...drawn, ...surfaces], rainFlashes, (lamp, current) => {
       if (surfaces.includes(lamp)) return replace(current);
       let created = lampMaterials.get(lamp);
       if (created) return created;

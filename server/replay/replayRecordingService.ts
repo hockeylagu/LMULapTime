@@ -148,7 +148,7 @@ export class ReplayRecordingService {
         allLaps: true,
       }, { filename: replayName, mtimeMs, fileSizeBytes, driverSlotKey, isPrimary: false });
       // Only completion matters here: the progress events are drained unread.
-      for await (const _progress of extraction) { /* drained */ }
+      for await (const _ of extraction) { /* drained */ }
     })();
     this.pendingDecodes.set(key, decode);
     return decode

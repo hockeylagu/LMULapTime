@@ -77,7 +77,7 @@ export function DemoRadioSampler({ volume, output = null }: { volume: number; ou
     const sayFrom = (position: number): void => {
       if (position >= indexes.length || run.current !== current) return;
       kokoro.say(ALL[indexes[position]].text, voice as KokoroVoiceId, Number(speed), volume, pause === 'natural' ? null : Number(pause))
-        .then((ms) => { setMs(ms); return kokoro.ended(); })
+        .then((synthesisMs) => { setMs(synthesisMs); return kokoro.ended(); })
         .then(() => sayFrom(position + 1), () => { /* The status line shows the failure. */ });
     };
     sayFrom(0);

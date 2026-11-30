@@ -84,6 +84,10 @@ function insertScaleFixture(db: Database.Database): number {
   return sourceBytes;
 }
 
+const measure = <T,>(run: () => T): { value: T; elapsedMs: number } => {
+  const started = performance.now(); const value = run(); return { value, elapsedMs: performance.now() - started };
+};
+
 describe('session query scale fixture', () => {
   it('keeps returned pages and DTOs bounded while querying realistic per-session lap facts', () => {
     const db = new Database(':memory:');
@@ -93,9 +97,6 @@ describe('session query scale fixture', () => {
       targets: { alienSec: 100, competitiveSec: 101, goodSec: 102, goodMidpackSec: 103, midpackSec: 104,
         midpackTailSec: 105, tailEnderSec: 106, offlineSec: 107 } } as ReferenceLaptimeEntry;
 
-    const measure = <T,>(run: () => T): { value: T; elapsedMs: number } => {
-      const started = performance.now(); const value = run(); return { value, elapsedMs: performance.now() - started };
-    };
     const page = measure(() => querySessionPage(db, { page: 1, pageSize: 25 }));
     const dashboard = measure(() => queryCompactDashboard(db, { page: 1, pageSize: 25, referenceEntries: { [benchmark.key]: benchmark } }));
     const board = measure(() => queryCompactLeaderboard(db, { layoutKey: 'monza_gp', carClass: 'Hyper' }));

@@ -12,6 +12,8 @@ const pedals = (buffer: PedalBuffer, end: number, seconds: number, throttle: num
 });
 const speak = vi.fn<(utterance: SpeechSynthesisUtterance) => void>();
 const cancel = vi.fn();
+/** The voice's error listener on each utterance it spoke. */
+const errorListeners = new WeakMap<object, (event: Event) => void>();
 const snapshot = () => liveSnapshot({ strategy: liveStrategy() });
 const warningSnapshot = () => {
   const value = snapshot();
@@ -24,6 +26,7 @@ describe('strategy voice POC', () => {
     vi.stubGlobal('speechSynthesis', { speak, cancel });
     vi.stubGlobal('SpeechSynthesisUtterance', class {
       constructor(public text: string) {}
+      addEventListener(type: string, listener: (event: Event) => void) { if (type === 'error') errorListeners.set(this, listener); }
     });
     speak.mockClear(); cancel.mockClear();
   });
@@ -41,7 +44,8 @@ describe('strategy voice POC', () => {
     render(<LiveStrategySpeech snapshot={warningSnapshot()} connection="live" buffer={empty} />);
     fireEvent.click(screen.getByRole('button', { name: 'Enable strategy voice' }));
     const first = speak.mock.calls[0][0];
-    act(() => { first.onerror?.(new Event("error") as SpeechSynthesisErrorEvent); });
+    expect(errorListeners.has(first)).toBe(true);
+    act(() => { errorListeners.get(first)?.(new Event('error')); });
     expect(screen.getByText('Voice failed. Try Read strategy.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Read strategy' }));
     act(() => { speak.mock.calls[1][0].onend?.(new Event("end") as SpeechSynthesisEvent); });

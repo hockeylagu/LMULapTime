@@ -177,12 +177,12 @@ export async function createReplayScene(
   let shownTrace: TraceValues | null = null;
   const traceOf = (lap: LapLayer) => shownTrace?.(lap.trajectory, lap.baseline) ?? null;
   const target = new Vector3();
+  const compatible = (lap: ReplayTrajectoryData) => lap.layoutKey === layout.layoutKey && lap.geometryRevision === layout.sourceGeometryRevision
+    && lap.dataPluginRevision === layout.packageRevision;
   return {
     get wheelMotion() { return layer.primaryMotion.wheels?.description ?? ''; },
     async updateLaps(next, comparison, assets, signal) {
       if (disposed || signal?.aborted) return false;
-      const compatible = (lap: ReplayTrajectoryData) => lap.layoutKey === layout.layoutKey && lap.geometryRevision === layout.sourceGeometryRevision
-        && lap.dataPluginRevision === layout.packageRevision;
       if (!compatible(next) || (comparison && !compatible(comparison))) throw Error('Lap and 3D scene must use the same layout, geometry and package revision.');
       const request = ++lapRequest, models = comparison ? 2 : 1;
       shell.report({carModels: {loaded: 0, total: models}});
@@ -203,20 +203,20 @@ export async function createReplayScene(
     },
     beforeFrame: hook => shell.beforeFrame(hook),
     cursor(index, fraction) {
-      const {trajectory, baseline, primary, ghost, primaryMotion, ghostMotion, primaryDistances, baselineDistances, ghostClock} = layer;
-      const pose = sampleRenderPose(trajectory.points, index, fraction);
+      const {trajectory: primaryLap, baseline: baselineLap, primary, ghost, primaryMotion, ghostMotion, primaryDistances, baselineDistances, ghostClock} = layer;
+      const pose = sampleRenderPose(primaryLap.points, index, fraction);
       primary.visible = pose !== null;
       if (!pose) { shell.invalidate(); return; }
       shell.placeCar(primary, pose, primaryMotion);
       primaryIndex = primaryAt.index = pose.index; primaryAt.fraction = pose.fraction;
-      const sample = trajectory.points[pose.index], nextSample = trajectory.points[pose.index + 1];
+      const sample = primaryLap.points[pose.index], nextSample = primaryLap.points[pose.index + 1];
       const timeSec = (sample.timeSec ?? pose.index / 40) + ((nextSample?.timeSec ?? sample.timeSec ?? 0) - (sample.timeSec ?? 0)) * pose.fraction;
 
-      const lapStation = stationAt(trajectory.points, pose.index, pose.fraction, route);
+      const lapStation = stationAt(primaryLap.points, pose.index, pose.fraction, route);
       if (lapStation !== undefined) shell.station = lapStation;
       const station = (primaryDistances[index] ?? 0) + ((primaryDistances[index + 1] ?? primaryDistances[index] ?? 0) - (primaryDistances[index] ?? 0)) * fraction;
       const ghostStation = ghostClock ? ghostDistanceAt(ghostClock, syncMode, station, anchorDistM) : station;
-      const other = baseline ? sampleStationPose(baseline.points, baselineDistances, ghostStation) : null;
+      const other = baselineLap ? sampleStationPose(baselineLap.points, baselineDistances, ghostStation) : null;
       ghost.visible = other !== null;
       if (other) { ghostAt.index = other.index; ghostAt.fraction = other.fraction; }
       if (other) shell.placeCar(ghost, other, ghostMotion);
@@ -265,9 +265,9 @@ export async function createReplayScene(
       }
       if (!best) return null;
       const {lap, index} = best, {primaryDistances, baselineDistances} = layer;
-      const primaryIndex = lap === 'primary' ? index : findIndexAtDistance(primaryDistances, baselineDistances[index] ?? 0);
+      const pickedPrimaryIndex = lap === 'primary' ? index : findIndexAtDistance(primaryDistances, baselineDistances[index] ?? 0);
       // Shown only where the frame drew no opaque surface between the eye and the hit.
-      return shell.surfaceWithin(x, y, [clearSpan(ray, best.point)]).then(hidden => (hidden === -1 ? {lap, index, primaryIndex} : null));
+      return shell.surfaceWithin(x, y, [clearSpan(ray, best.point)]).then(hidden => (hidden === -1 ? {lap, index, primaryIndex: pickedPrimaryIndex} : null));
     }),
     hoverTrace(pick) {
       layer.hoverTrace(pick && {lap: pick.lap, index: pick.index});

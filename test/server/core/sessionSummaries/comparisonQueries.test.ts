@@ -49,6 +49,36 @@ const lap = (lapNumber: number, lapTime: number, conditions?: LapData['condition
   isValid: true, isInferred: false, isOutLap: false, isPitStop: false, conditions,
 } as LapData);
 
+const pbIds = (laps: Array<{ id: string; isAllTimePB?: boolean }>) => laps.filter(item => item.isAllTimePB).map(item => item.id);
+
+function build() {
+  const db = new Database(':memory:');
+  initDbSchema(db);
+  // Four sessions, newest last; times are chosen so every sort gives a different order.
+  const specs = [
+    { id: 's1', ts: 100, type: 'Practice', weather: 'Dry' as const, drivers: [
+      { name: 'Zed', car: 'BMW M4 LMGT3', laps: [lap(1, 90), lap(2, 91)] },
+      { name: 'amy', car: 'Lexus RCF LMGT3', laps: [lap(1, 85)] }] },
+    { id: 's2', ts: 200, type: 'Qualifying', weather: 'Wet' as const, drivers: [
+      { name: 'Zed', car: 'BMW M4 LMGT3', laps: [lap(1, 88)] }] },
+    { id: 's3', ts: 300, type: 'Race', weather: 'Dynamic Weather' as const, drivers: [
+      { name: 'Bob', car: 'Ferrari 296 LMGT3', laps: [lap(1, 86), lap(2, 87)] }] },
+    { id: 's4', ts: 400, type: 'Warmup', weather: undefined, drivers: [
+      { name: 'Bob', car: 'Ferrari 296 LMGT3', laps: [lap(1, 89)] }] },
+  ];
+  for (const spec of specs) {
+    const session = fixture(spec.id, spec.ts, 'Spa', spec.drivers.map(d => ({ name: d.name, player: true, laps: d.laps })));
+    session.drivers.forEach((driver, index) => { driver.carType = spec.drivers[index].car; });
+    session.matchingReplayFile = { name: `${spec.id}.Vcr`, path: 'x', fileSizeBytes: 1,
+      hasRain: spec.weather === 'Wet' || spec.weather === 'Dynamic Weather', weatherCondition: spec.weather };
+    addSession(db, session);
+    db.prepare('UPDATE sessions SET session_type=? WHERE id=?').run(spec.type, spec.id);
+  }
+  return db;
+}
+
+const times = (laps: Array<{ lapTime?: number | null }>) => laps.map(item => item.lapTime);
+
 describe('SQL comparison query', () => {
   it('hides missing driver laps before pagination and disables their telemetry without replacing the official best', () => {
     const db = new Database(':memory:');
@@ -104,7 +134,6 @@ describe('SQL comparison query', () => {
         addSession(db, session);
       }
       const filters = { trackName: 'Spa', carClass: 'Hyper' };
-      const pbIds = (laps: Array<{ id: string; isAllTimePB?: boolean }>) => laps.filter(item => item.isAllTimePB).map(item => item.id);
       expect(pbIds(queryCompactComparableLaps(db, filters).laps)).toEqual([
         'z-first_driver_0_lap_0', 'z-first_driver_2_lap_0', 'a-second_driver_1_lap_0',
       ]);
@@ -258,33 +287,7 @@ describe('SQL comparison query', () => {
   });
 
   describe('telemetry picker ordering and filters', () => {
-    function build() {
-      const db = new Database(':memory:');
-      initDbSchema(db);
-      // Four sessions, newest last; times are chosen so every sort gives a different order.
-      const specs = [
-        { id: 's1', ts: 100, type: 'Practice', weather: 'Dry' as const, drivers: [
-          { name: 'Zed', car: 'BMW M4 LMGT3', laps: [lap(1, 90), lap(2, 91)] },
-          { name: 'amy', car: 'Lexus RCF LMGT3', laps: [lap(1, 85)] }] },
-        { id: 's2', ts: 200, type: 'Qualifying', weather: 'Wet' as const, drivers: [
-          { name: 'Zed', car: 'BMW M4 LMGT3', laps: [lap(1, 88)] }] },
-        { id: 's3', ts: 300, type: 'Race', weather: 'Dynamic Weather' as const, drivers: [
-          { name: 'Bob', car: 'Ferrari 296 LMGT3', laps: [lap(1, 86), lap(2, 87)] }] },
-        { id: 's4', ts: 400, type: 'Warmup', weather: undefined, drivers: [
-          { name: 'Bob', car: 'Ferrari 296 LMGT3', laps: [lap(1, 89)] }] },
-      ];
-      for (const spec of specs) {
-        const session = fixture(spec.id, spec.ts, 'Spa', spec.drivers.map(d => ({ name: d.name, player: true, laps: d.laps })));
-        session.drivers.forEach((driver, index) => { driver.carType = spec.drivers[index].car; });
-        session.matchingReplayFile = { name: `${spec.id}.Vcr`, path: 'x', fileSizeBytes: 1,
-          hasRain: spec.weather === 'Wet' || spec.weather === 'Dynamic Weather', weatherCondition: spec.weather };
-        addSession(db, session);
-        db.prepare('UPDATE sessions SET session_type=? WHERE id=?').run(spec.type, spec.id);
-      }
-      return db;
-    }
     const base = { trackName: 'Spa', carClass: 'Hyper', playerOnly: false, telemetryOnly: true };
-    const times = (laps: Array<{ lapTime?: number | null }>) => laps.map(item => item.lapTime);
 
     it('orders by fastest lap by default, newest session, or driver name', () => {
       const db = build();

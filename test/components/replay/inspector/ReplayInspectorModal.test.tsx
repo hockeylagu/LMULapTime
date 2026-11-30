@@ -21,6 +21,14 @@ vi.mock('recharts', () => {
   };
 });
 
+// Marker A is shared through the page's provider, as in the app.
+function Shared({ children }: { children: ReactNode }) {
+  const [mode, setMode] = useState<GhostSyncMode>('distance');
+  const [markerDistM, setMarkerDistM] = useState<number | null>(null);
+  const value = useMemo(() => ({ mode, setMode, markerDistM, setMarkerDistM }), [mode, markerDistM]);
+  return <GhostSyncContext.Provider value={value}>{children}</GhostSyncContext.Provider>;
+}
+
 describe('ReplayInspectorContent', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -98,13 +106,6 @@ describe('ReplayInspectorContent', () => {
     global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
       json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry?') ? mockTraj : { laps: [] }),
     }));
-    // Marker A is shared through the page's provider, as in the app.
-    function Shared({ children }: { children: ReactNode }) {
-      const [mode, setMode] = useState<GhostSyncMode>('distance');
-      const [markerDistM, setMarkerDistM] = useState<number | null>(null);
-      const value = useMemo(() => ({ mode, setMode, markerDistM, setMarkerDistM }), [mode, markerDistM]);
-      return <GhostSyncContext.Provider value={value}>{children}</GhostSyncContext.Provider>;
-    }
     render(<Shared><ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" /></Shared>);
     const chart = await screen.findByLabelText('Telemetry charts');
     fireEvent.keyDown(chart, { key: 'Backspace' });

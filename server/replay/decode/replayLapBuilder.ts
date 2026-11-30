@@ -112,6 +112,8 @@ export function buildPitIntervals(targetPitEvents: ReplayPitEvent[]): Array<{ st
   return pitIntervals;
 }
 
+const isValidSplit = (v?: number) => typeof v === 'number' && isFinite(v) && v > 0 && v < 1800;
+
 /**
  * Detects laps and 3 sectors per lap from simulation timing loops and telemetry points.
  */
@@ -158,8 +160,6 @@ export function detectLapsFromTelemetry(
       let s3Sec: number;
       let s1Idx = startIdx;
       let s2Idx = startIdx;
-
-      const isValidSplit = (v?: number) => typeof v === 'number' && isFinite(v) && v > 0 && v < 1800;
 
       if (s1Ev && isValidSplit(s1Ev.splitSec)) {
         s1Sec = Number(s1Ev.splitSec.toFixed(3));
@@ -345,7 +345,7 @@ export function detectLapsFromTelemetry(
 }
 
 /** Selects the clean flying pool, falling back to valid laps when none are flying. */
-function markBestReplayLap<T extends Pick<DetectedLapInternal, 'isValid' | 'isPitStop' | 'isOutLap' | 'lapTimeSec' | 'lapNumber' | 'isBest'>>(laps: T[]): void {
+function markBestReplayLap(laps: Array<Pick<DetectedLapInternal, 'isValid' | 'isPitStop' | 'isOutLap' | 'lapTimeSec' | 'lapNumber' | 'isBest'>>): void {
   const validLaps = laps.filter(l => l.isValid && !l.isPitStop && l.lapTimeSec > 30);
   const validFlying = validLaps.filter(l => !l.isOutLap);
   const pool = validFlying.length > 0 ? validFlying : validLaps;

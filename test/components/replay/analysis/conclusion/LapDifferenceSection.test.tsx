@@ -19,11 +19,13 @@ const lap = (sessionId: string, driverOrdinal: number, currentLap: number, carCl
   bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 },
 });
 
+const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+
+const answer = (passes: SessionCornerPasses | string) => json(typeof passes === 'string' ? { available: false, reason: passes } : passes);
+
 /** Serves each session's passes (a string says why it has none) and the layout's corners. */
 function mockServer(mine: SessionCornerPasses | string, theirs: SessionCornerPasses | string) {
   clearLayoutCornersCache();
-  const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
-  const answer = (passes: SessionCornerPasses | string) => json(typeof passes === 'string' ? { available: false, reason: passes } : passes);
   const fetchMock = vi.fn((input: string) => {
     if (input.startsWith('/api/session/A/corner-passes?driverOrdinal=2')) return answer(mine);
     if (input.startsWith('/api/session/B/corner-passes?driverOrdinal=4')) return answer(theirs);

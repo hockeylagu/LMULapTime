@@ -34,6 +34,11 @@ type Option = LiveRaceStrategy & { lowest: number | null };
 
 const settable = (value: number): number => Math.ceil(value - 1e-9);
 
+/** Unknown wear passes: the tread shows unknown and the driver judges it. */
+const holds = (option: Option) => option.lowest === null || option.lowest >= LIVE_TYRE_CHANGE_TREAD;
+
+const strategy = ({ lowest: _lowest, ...option }: Option, gapSeconds: number | null): LiveRaceStrategy => ({ ...option, gapSeconds });
+
 /**
  * The race plan the garage shows before the race, deterministic. The VE (or fuel) sets the stops: the fewest a full
  * tank allows, full at the start when there is a stop and the finish's need at the last one, or only the race's need
@@ -101,11 +106,9 @@ export function planRaceStrategies(input: RaceStrategyInput): LiveRaceStrategies
     };
   };
   const options = stops > 0 && setsAtStops >= stops ? [plan(false), plan(true)] : [plan(false)];
-  // Unknown wear passes: the tread shows unknown and the driver judges it. When none holds, the most tread left wins.
-  const holds = (option: Option) => option.lowest === null || option.lowest >= LIVE_TYRE_CHANGE_TREAD;
+  // When none holds, the most tread left wins.
   const [chosen, next] = [...options].sort((a, b) => Number(holds(b)) - Number(holds(a))
     || (holds(a) ? (a.gapSeconds ?? 0) - (b.gapSeconds ?? 0) : (b.lowest ?? 0) - (a.lowest ?? 0)));
-  const strategy = ({ lowest: _lowest, ...option }: Option, gapSeconds: number | null): LiveRaceStrategy => ({ ...option, gapSeconds });
   const nextGap = next && next.gapSeconds !== null && chosen.gapSeconds !== null ? Math.round((next.gapSeconds - chosen.gapSeconds) * 10) / 10 : null;
   return { kind, unit: garage.unit, raceMinutes, laps, chosen: strategy(chosen, 0), nextBest: next ? strategy(next, nextGap) : null };
 }

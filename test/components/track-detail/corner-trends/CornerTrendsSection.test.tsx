@@ -42,7 +42,7 @@ describe('cornerTrendRow', () => {
     expect(row.recentChangeSec).toBeCloseTo(-0.4);
     expect(row.vsTargetSec).toBeCloseTo(0.3);
     // One odd session neither makes a trend (a slow last one) nor hides one (a slow one in the middle).
-    const change = (usuals: number[]) => cornerTrendRow(corner(1, usuals.map((usual, i) => point(`s${i + 1}`, usual)))).recentChangeSec;
+    const change = (values: number[]) => cornerTrendRow(corner(1, values.map((usual, i) => point(`s${i + 1}`, usual)))).recentChangeSec;
     expect(change([10.0, 10.0, 10.0, 10.0, 10.3])).toBeCloseTo(0);
     expect(change([10.4, 10.3, 11.5, 10.1, 10.0])).toBeCloseTo(-0.4);
     // Two sessions are no direction.
@@ -85,6 +85,32 @@ describe('cornerTrendRow', () => {
     expect(missingSessionsText(response([]))).toBeNull();
   });
 });
+
+const labels = async () => (await screen.findAllByTestId('corner-trend-row')).map(row => row.querySelector('span')?.textContent);
+
+const sessionOf = (id: string, day: number) => ({ sessionId: id, timestamp: Date.UTC(2026, 10, day, 12), sessionType: 'Race' });
+
+const habitOf = (extra: Partial<CornerHabit> = {}): CornerHabit => ({
+  cornerId: 2, turnId: 5, turnLabel: 'T5', half: 'in', lossSec: 0.12, sameCarLossSec: null, rule: 'overSlowing', gap: 4,
+  speeds: { minKmh: 96, targetMinKmh: 100, exitKmh: 150, targetExitKmh: 150 }, kind: 'tighterArc', arc: null,
+  action: { type: 'reachInside', gap: 1.2, line: 'Get closer to the inside at the apex' }, otherActions: [], causes: [],
+  repeatability: 1, confidence: 1, priority: 0.12, line: 'Carry 4 km/h more through T5',
+  detail: 'Apex 96 km/h, Ref Driver 100 km/h · tighter arc (80 m radius against 87 m)', ...extra,
+});
+
+/** T5's over-slowing over 3 sessions, the second without the gap measured. */
+const trendOf = (extra: Partial<CornerHabitTrend> = {}): CornerHabitTrend => ({
+  session: sessionOf('s3', 3), habit: habitOf(), costSec: 0.22, focus: null, pinTurnId: 5, slipping: false,
+  gap: { rule: 'overSlowing', turnLabel: 'T5', unit: 'km/h' },
+  series: [{ session: sessionOf('s1', 1), costSec: 0.31, gap: 7 }, { session: sessionOf('s2', 2), costSec: 0.28, gap: null }, { session: sessionOf('s3', 3), costSec: 0.22, gap: 4.4 }],
+  view: { lap: { sessionId: 's3', driverOrdinal: 2, lapOrdinal: 7 }, reference: { sessionId: 'r1', driverOrdinal: 4, lapOrdinal: 5, name: 'Ref Driver' } },
+  ...extra,
+});
+
+const rowsOf =(focus: Array<CornerHabitTrend['focus']>) => response([
+  corner(1, [point('s1', 10.6)], 10.0, trendOf({ focus: focus[0], habit: null, gap: null, costSec: 0.6, slipping: true, series: [{ session: sessionOf('s3', 3), costSec: 0.6, gap: null }], view: null, pinTurnId: 3 })),
+  corner(2, [point('s1', 10.2)], 10.0, trendOf({ focus: focus[1] })),
+]);
 
 describe('CornerTrendsSection', () => {
   beforeEach(() => { api.fetchCornerTrends.mockReset(); api.pinHabitFocus.mockReset(); api.unpinHabitFocus.mockReset(); });
@@ -145,7 +171,6 @@ describe('CornerTrendsSection', () => {
       corner(1, [point('s1', 10.2)], 10.0), corner(2, [point('s1', 10.6)], 10.0), corner(3, [point('s1', 10.4)], 10.0),
     ]));
     renderInRouter(<CornerTrendsSection layoutKey="spa_gp" carClass="GT3" carModel="All" />);
-    const labels = async () => (await screen.findAllByTestId('corner-trend-row')).map(row => row.querySelector('span')?.textContent);
     expect(await labels()).toEqual(['SQ1', 'SQ2', 'SQ3']);
     // One session each: too few for a trend.
     expect(screen.getAllByText('Need 3 sessions')).toHaveLength(3);
@@ -155,23 +180,6 @@ describe('CornerTrendsSection', () => {
     expect(await labels()).toEqual(['SQ1', 'SQ3', 'SQ2']);
     fireEvent.click(screen.getByRole('button', { name: 'Corner: sort ascending' }));
     expect(await labels()).toEqual(['SQ1', 'SQ2', 'SQ3']);
-  });
-
-  const sessionOf = (id: string, day: number) => ({ sessionId: id, timestamp: Date.UTC(2026, 10, day, 12), sessionType: 'Race' });
-  const habitOf = (extra: Partial<CornerHabit> = {}): CornerHabit => ({
-    cornerId: 2, turnId: 5, turnLabel: 'T5', half: 'in', lossSec: 0.12, sameCarLossSec: null, rule: 'overSlowing', gap: 4,
-    speeds: { minKmh: 96, targetMinKmh: 100, exitKmh: 150, targetExitKmh: 150 }, kind: 'tighterArc', arc: null,
-    action: { type: 'reachInside', gap: 1.2, line: 'Get closer to the inside at the apex' }, otherActions: [], causes: [],
-    repeatability: 1, confidence: 1, priority: 0.12, line: 'Carry 4 km/h more through T5',
-    detail: 'Apex 96 km/h, Ref Driver 100 km/h · tighter arc (80 m radius against 87 m)', ...extra,
-  });
-  /** T5's over-slowing over 3 sessions, the second without the gap measured. */
-  const trendOf = (extra: Partial<CornerHabitTrend> = {}): CornerHabitTrend => ({
-    session: sessionOf('s3', 3), habit: habitOf(), costSec: 0.22, focus: null, pinTurnId: 5, slipping: false,
-    gap: { rule: 'overSlowing', turnLabel: 'T5', unit: 'km/h' },
-    series: [{ session: sessionOf('s1', 1), costSec: 0.31, gap: 7 }, { session: sessionOf('s2', 2), costSec: 0.28, gap: null }, { session: sessionOf('s3', 3), costSec: 0.22, gap: 4.4 }],
-    view: { lap: { sessionId: 's3', driverOrdinal: 2, lapOrdinal: 7 }, reference: { sessionId: 'r1', driverOrdinal: 4, lapOrdinal: 5, name: 'Ref Driver' } },
-    ...extra,
   });
 
   it("opens the corner's habit under its row: its cost to the target, the thing to try, and the cost and gap over the last sessions", async () => {
@@ -223,10 +231,6 @@ describe('CornerTrendsSection', () => {
   });
 
   it('marks the focus corners and lets the driver make a corner a focus or unpin it', async () => {
-    const rowsOf = (focus: Array<CornerHabitTrend['focus']>) => response([
-      corner(1, [point('s1', 10.6)], 10.0, trendOf({ focus: focus[0], habit: null, gap: null, costSec: 0.6, slipping: true, series: [{ session: sessionOf('s3', 3), costSec: 0.6, gap: null }], view: null, pinTurnId: 3 })),
-      corner(2, [point('s1', 10.2)], 10.0, trendOf({ focus: focus[1] })),
-    ]);
     api.fetchCornerTrends.mockResolvedValueOnce(rowsOf(['focus', null])).mockResolvedValue(rowsOf(['focus', 'pinned']));
     api.pinHabitFocus.mockResolvedValue({ pinned: true });
     api.unpinHabitFocus.mockRejectedValue(new Error('Unpin one first'));

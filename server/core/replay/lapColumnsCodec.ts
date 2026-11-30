@@ -261,7 +261,7 @@ function decodeColumn(descriptor: Descriptor, length: number, take: () => Buffer
   }
 }
 
-export function encodeLapColumns<T extends StoredLapColumns>(lap: T): Buffer {
+export function encodeLapColumns(lap: StoredLapColumns): Buffer {
   const { columns, ...rest } = lap;
   const header: Header = { lap: rest, columns: [] };
   const parts: Buffer[] = [];
@@ -282,6 +282,7 @@ export function encodeLapColumns<T extends StoredLapColumns>(lap: T): Buffer {
 }
 
 /** The lap with its columns; with `keys`, only those columns are decoded (the others are skipped, not parsed). */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- Readers and tests name the stored lap shape they decode; the blob carries no type.
 export function decodeLapColumns<T extends StoredLapColumns>(buffer: Uint8Array, keys?: readonly string[]): T {
   const raw = zlib.brotliDecompressSync(buffer);
   if (raw.length < PREFIX_BYTES || !raw.subarray(0, MAGIC.length).equals(MAGIC)) {

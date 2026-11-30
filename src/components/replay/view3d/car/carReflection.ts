@@ -147,6 +147,7 @@ function setSurfaceReflection(material: Material, cubes: ReflectionCubes | null,
  * plain surfaces (a rear-view mirror's dark glass, the pose marker) and the paint, which reads the probe's cubes by its own rule.
  */
 const takesEnvironment = (material: Material) => composedTemplate(material) === litTemplate && !isPlainSurface(material) && !isCarPaint(material);
+const cube = () => new WebGLCubeRenderTarget(CAR_REFLECTION_PX, {type: HalfFloatType, generateMipmaps: false, minFilter: LinearMipmapLinearFilter});
 /**
  * Reflects the scenery in the cars, in place of the sky environment the scenery uses: a cube camera at the car, rendering the
  * scenery the game reflects (all but `faces.notReflected`) without the cars. When the sixth face completes, the cube is prefiltered by three (PMREM) for the
@@ -159,7 +160,6 @@ const takesEnvironment = (material: Material) => composedTemplate(material) === 
  * cubes swap once a probe is converted.
  */
 export function createCarReflection(renderer: WebGLRenderer, scene: Scene, shading: SceneryShading, faces: ReflectionFaces): CarReflection {
-  const cube = () => new WebGLCubeRenderTarget(CAR_REFLECTION_PX, {type: HalfFloatType, generateMipmaps: false, minFilter: LinearMipmapLinearFilter});
   const targets = [cube(), cube()];
   /** The cube the faces draw into; the other one is shown. */
   let target = targets[0];

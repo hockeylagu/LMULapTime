@@ -14,6 +14,13 @@ export interface GpsCircuitMinimapProps {
   className?: string;
 }
 
+const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+  e.stopPropagation();
+  if ((e.currentTarget as Element).hasPointerCapture?.(e.pointerId)) {
+    (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+  }
+};
+
 export const GpsCircuitMinimap: React.FC<GpsCircuitMinimapProps> = ({
   layoutPathD,
   trackBoundaryPathD,
@@ -56,13 +63,6 @@ export const GpsCircuitMinimap: React.FC<GpsCircuitMinimapProps> = ({
     if (!onPanTo || (e.buttons & 1) !== 1) return;
     e.stopPropagation();
     handlePointer(e);
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    e.stopPropagation();
-    if ((e.currentTarget as Element).hasPointerCapture?.(e.pointerId)) {
-      (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
-    }
   };
 
   if (!activePathD) return null;

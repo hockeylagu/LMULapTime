@@ -21,8 +21,9 @@ it('rolls backward in reverse and stays still during vertical heave', () => {
   expect(createWheelTravel([a, {...b, z: 0, y: 1.05}])(1, 0, 0)).toBe(0);
 });
 
+const slip = (ratios: [number | null, number | null, number | null, number | null]) => ({ratios, lockup: [], wheelspin: []});
+
 it('rolls each tyre at road speed times one plus its measured slip ratio: locked tyres stop, spinning ones overrun', () => {
-  const slip = (ratios: [number | null, number | null, number | null, number | null]) => ({ratios, lockup: [], wheelspin: []});
   const speeds: [number, number, number, number] = [36, 36, 36, 36];
   const travel = createWheelTravel([{...a, wheelSpeeds: speeds, wheelSlip: slip([-1, -0.2, 0.5, null])}, {...b, wheelSpeeds: speeds, wheelSlip: slip([-1, -0.2, 0.5, null])}]);
   expect(travel(1, 0, 0)).toBe(0); expect(travel(1, 0, 1)).toBeCloseTo(8); expect(travel(1, 0, 2)).toBeCloseTo(15); expect(travel(1, 0, 3)).toBeCloseTo(10);
@@ -34,9 +35,10 @@ it('rolls each tyre at road speed times one plus its measured slip ratio: locked
   expect(gap(1, 0, 0)).toBe(0); expect(gap(1, 0, 1)).toBe(0); expect(gap(1, 0, 2)).toBeCloseTo(10);
 });
 
+// Stored negative rolling forward: 20 rad/s rolling, a front wheel locking (0), a rear one spinning up, one turning backwards.
+const spin = (speeds: [number, number, number, number]): ReplayTrajectoryPoint['wheelAngularSpeeds'] => speeds.map(speed => -speed) as [number, number, number, number];
+
 it('turns each wheel by its recorded angular speed where the samples hold it, whatever the car travels', () => {
-  // Stored negative rolling forward: 20 rad/s rolling, a front wheel locking (0), a rear one spinning up, one turning backwards.
-  const spin = (speeds: [number, number, number, number]): ReplayTrajectoryPoint['wheelAngularSpeeds'] => speeds.map(speed => -speed) as [number, number, number, number];
   const roll = createWheelRoll([{...a, wheelAngularSpeeds: spin([20, 20, 20, -4])}, {...b, timeSec: 0.5, wheelAngularSpeeds: spin([20, 0, 60, -4])}], [0.3, 0.3, 0.3, 0.3]);
   expect(roll(1, 0, 0)).toBeCloseTo(10); // 20 rad/s for 0.5 s, not the 10 m over the radius
   expect(roll(1, 0, 1)).toBeCloseTo(5); // locking: the mean of 20 and 0

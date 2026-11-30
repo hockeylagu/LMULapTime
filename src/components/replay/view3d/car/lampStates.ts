@@ -99,9 +99,9 @@ export function createLampStates(car: Object3D, points: ReplayTrajectoryPoint[])
       const headlights = point?.headlights === true, braking = isBraking(point?.brake);
       const timeSec = (point?.timeSec ?? 0) + ((next?.timeSec ?? 0) - (point?.timeSec ?? 0)) * pose.fraction;
       const limiter = point?.pitLimiter === true, rainLit = point?.rainLight === true, flash = pitFlashLit(limiter, timeSec);
-      const frameOf = ({flashes, rain, states}: LampSwitch) => {
-        if (flashes && limiter) return flash ? states.on : states.off;
-        if (flashes || rain) return rain && rainLit ? states.on : states.off;
+      const frameOf = ({flashes: pitFlashes, rain, states}: LampSwitch) => {
+        if (pitFlashes && limiter) return flash ? states.on : states.off;
+        if (pitFlashes || rain) return rain && rainLit ? states.on : states.off;
         return lampStateFrame(states, headlights, braking);
       };
       for (const {material, lamp} of lamps) {

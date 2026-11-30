@@ -4,6 +4,13 @@ import { ReferenceLaptimesCard } from '../../../src/components/settings/Referenc
 import type { AppStatus, ReferenceBenchmarkDiff, BenchmarkDiffSummary } from '../../../shared/types/index.js';
 import { chooseValue } from '../../helpers/selectControl.js';
 
+const openHistory = async () => {
+  const toggle = await screen.findByRole('button', { name: /update history/i });
+  fireEvent.click(toggle);
+  return screen.findByRole('combobox', { name: /show update/i });
+};
+
+
 describe('ReferenceLaptimesCard component', () => {
   const mockStatus: AppStatus = {
     resultsDir: 'C:\\LMU\\Results',
@@ -142,12 +149,6 @@ describe('ReferenceLaptimesCard component', () => {
         updateDiff={updateDiff}
       />
     );
-
-  const openHistory = async () => {
-    const toggle = await screen.findByRole('button', { name: /update history/i });
-    fireEvent.click(toggle);
-    return screen.findByRole('combobox', { name: /show update/i });
-  };
 
   it('explains the purpose, the pace categories and the status in one line', async () => {
     await act(async () => { renderCard(); });

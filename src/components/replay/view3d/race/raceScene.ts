@@ -114,6 +114,9 @@ function renderPose(pose: Float32Array, index: number, fraction: number, orienta
   return {x, y, z, yaw: rotY, orientation, index, fraction};
 }
 
+/** A followed car without a model of its own: a grey stand-in, or the field's model of it while its cabin builds. */
+const bare = (slot: number): FollowedCar => ({slot, car: null, motion: null, parts: null, cabin: null, pickShape: null, cameras: [], chaseLodMultiplier: 1, ready() {}, lent: false, dispose() {}});
+
 /**
  * The race replay's 3D scene: the scene shell with every car of the session on one clock, each its body model. The cameras ride on
  * the followed car: the field's full model of it (`RaceField.lend`), drawn at its full level with its cabin; the others draw the
@@ -161,8 +164,6 @@ export async function createRaceScene(
   let drawing = false;
   hooks.changed = () => { if (drawing) draw(); };
   hooks.bodyOf = bodyOf;
-  /** A followed car without a model of its own: a grey stand-in, or the field's model of it while its cabin builds. */
-  const bare = (slot: number): FollowedCar => ({slot, car: null, motion: null, parts: null, cabin: null, pickShape: null, cameras: [], chaseLodMultiplier: 1, ready() {}, lent: false, dispose() {}});
   /** A followed car of its own (`DrivenCar`): the lap view's car, or the first followed one; it stays with the shell when let go. */
   const ownFollowed = (slot: number, own: DrivenCar): FollowedCar => {
     root.add(own.drawn.car);
@@ -232,9 +233,9 @@ export async function createRaceScene(
     if (lap?.slot !== slot) return;
     if (readouts?.lap !== lap || readouts.car !== car) readouts = {lap, car, states: createReadoutStates(car, lap.trajectory.points, lap.trajectory)};
     if (!readouts.states) return;
-    const {points, timeReference} = lap.trajectory, lapClock = timeReference === 'lap' ? at - lap.startSec : at;
-    const index = playbackIndexAt(points, lapClock);
-    readouts.states.update({...placed, index, fraction: playbackSampleFraction(points, {timeSec: lapClock, index})});
+    const {points: lapPoints, timeReference} = lap.trajectory, lapClock = timeReference === 'lap' ? at - lap.startSec : at;
+    const index = playbackIndexAt(lapPoints, lapClock);
+    readouts.states.update({...placed, index, fraction: playbackSampleFraction(lapPoints, {timeSec: lapClock, index})});
   };
   const setFollowed = (next: FollowedCar | null) => {
     followed?.dispose(); followed = next; readouts = null;
@@ -310,9 +311,11 @@ export async function createRaceScene(
     const at = (car: number, index: number) => (car * current.count + index) * RACE_POSE_CHANNEL_COUNT;
     const found = (car: number, index: number) => index >= 0 && index < current.count && Number.isFinite(current.data[at(car, index)]);
     let place: number | null = null;
-    for (let step = 0; own >= 0 && step < current.count && place === null; step++) {
-      if (found(own, sample + step)) place = at(own, sample + step);
-      else if (found(own, sample - step)) place = at(own, sample - step);
+    if (own >= 0) {
+      for (let step = 0; step < current.count && place === null; step++) {
+        if (found(own, sample + step)) place = at(own, sample + step);
+        else if (found(own, sample - step)) place = at(own, sample - step);
+      }
     }
     for (let car = 0; car < current.slots.length && place === null; car++) if (found(car, Math.max(0, Math.min(current.count - 1, sample)))) place = at(car, Math.max(0, Math.min(current.count - 1, sample)));
     if (place === null) return;

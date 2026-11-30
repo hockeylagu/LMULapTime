@@ -7,18 +7,19 @@ import path from 'node:path';
 const [leftPrefix, rightPrefix] = process.argv.slice(2);
 if (!leftPrefix || !rightPrefix) throw new Error('Usage: node tools/benchmarks/replayIngestion/compare.mjs <before prefix> <after prefix>');
 const databases = [leftPrefix, rightPrefix].map(prefix => new Database(path.resolve(`${prefix}.db`), { readonly: true, fileMustExist: true }));
+/** @param {import('better-sqlite3').Database} database */
+const blobs = database => {
+  /** @type {import('better-sqlite3').Statement<[], {driver_slot: number, lap_key: number, points_count: number, trajectory_br: Buffer}>} */
+  const statement = database.prepare(`SELECT driver_slot, lap_key, points_count, trajectory_br
+    FROM replay_trajectories ORDER BY driver_slot, lap_key`);
+  return [...statement.iterate()].map(row => ({
+    slot: row.driver_slot, lap: row.lap_key, points: row.points_count,
+    jsonSha256: createHash('sha256').update(brotliDecompressSync(row.trajectory_br)).digest('hex'),
+  }));
+};
+
 let result;
 try {
-  /** @param {import('better-sqlite3').Database} database */
-  const blobs = database => {
-    /** @type {import('better-sqlite3').Statement<[], {driver_slot: number, lap_key: number, points_count: number, trajectory_br: Buffer}>} */
-    const statement = database.prepare(`SELECT driver_slot, lap_key, points_count, trajectory_br
-      FROM replay_trajectories ORDER BY driver_slot, lap_key`);
-    return [...statement.iterate()].map(row => ({
-      slot: row.driver_slot, lap: row.lap_key, points: row.points_count,
-      jsonSha256: createHash('sha256').update(brotliDecompressSync(row.trajectory_br)).digest('hex'),
-    }));
-  };
   const [left, right] = databases.map(blobs);
   /** @type {Record<string, {beforeRows: number, afterRows: number, equal: boolean}>} */
   const normalized = {};

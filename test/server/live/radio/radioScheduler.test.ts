@@ -26,7 +26,7 @@ function setup({ clients = true, enabled = true, hears = true } = {}) {
   const drive = (seconds: number, flat: boolean) => {
     for (let index = 0; index < Math.round(seconds * 10); index += 1) {
       t += 0.1;
-      while (hears && reported < sent.length) { scheduler.observeOutcome(sent[reported].id, 'spoken'); reported += 1; }
+      if (hears) while (reported < sent.length) { scheduler.observeOutcome(sent[reported].id, 'spoken'); reported += 1; }
       scheduler.observePedal({ t, throttle: flat ? 1 : 0.3, brake: flat ? 0 : 0.8 });
     }
   };

@@ -7,6 +7,10 @@ import { createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
 const runRealReplayTests = process.env.RUN_REAL_REPLAY_TESTS === '1';
 
+const slow = (radPerSec: number) => (radPerSec * 16) << 13;
+
+const fast = (radPerSec: number) => (255 << 13) | (radPerSec * 16);
+
 describe('replayParser - pit info', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-replays-temp-pit-'));
 
@@ -121,8 +125,6 @@ describe('replayParser - pit info', () => {
     it('decodes the pose wheels (angular speed, suspension) and the opcode 143 brake temperatures, loads and slide speeds', () => {
       fs.mkdirSync(tempDir, { recursive: true });
       const vcrPath = path.join(tempDir, 'synthetic_wheels.vcr');
-      const slow = (radPerSec: number) => (radPerSec * 16) << 13;
-      const fast = (radPerSec: number) => (255 << 13) | (radPerSec * 16);
       fs.writeFileSync(vcrPath, createSliceVcrBuffer({
         slices: [
           {

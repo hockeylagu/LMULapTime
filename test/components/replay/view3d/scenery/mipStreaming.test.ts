@@ -127,12 +127,13 @@ it('starts a texture read from its start file on those levels alone, and fetches
   expect([gpu.uploads[1].widths.slice(0, 3), gpu.uploads[1].sourceWidth, isStreaming(texture)]).toEqual([[2048, 1024, 512], 2048, false]);
 });
 
+const unreadable = async (): Promise<MipLevel[]> => Promise.reject(Error('Request failed (404)'));
+
 it('keeps a texture on its reduced levels and reports the error when the levels above cannot be read or do not fit', async () => {
   const reported = vi.fn();
   vi.stubGlobal('reportError', reported);
   try {
     const gpu = fakeRenderer();
-    const unreadable = async (): Promise<MipLevel[]> => Promise.reject(Error('Request failed (404)'));
     const wrongSize = async () => (bc7(1024).mipmaps as MipLevel[]).slice(0, 2);
     const kept = await Promise.all([unreadable, wrongSize].map(async detail => {
       const texture = bc7(512);

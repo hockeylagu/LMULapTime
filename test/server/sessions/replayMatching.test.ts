@@ -116,14 +116,15 @@ describe('layout matching', () => {
   });
 });
 
+const stored = (metadata: Record<string, unknown>) => ({
+  filename: 'Sebring School Circuit P1 1.Vcr',
+  file_path: 'C:\\replays\\Sebring School Circuit P1 1.Vcr',
+  file_size_bytes: 1,
+  file_mtime_ms: 2,
+  metadata: metadata as never,
+});
+
 describe('replayIndexEntryFromStored', () => {
-  const stored = (metadata: Record<string, unknown>) => ({
-    filename: 'Sebring School Circuit P1 1.Vcr',
-    file_path: 'C:\\replays\\Sebring School Circuit P1 1.Vcr',
-    file_size_bytes: 1,
-    file_mtime_ms: 2,
-    metadata: metadata as never,
-  });
 
   it('reads the track and session code from the filename', () => {
     expect(replayIndexEntryFromStored(stored({}))).toMatchObject({ trackName: 'Sebring School Circuit', sessionCode: 'P1' });
@@ -135,15 +136,16 @@ describe('replayIndexEntryFromStored', () => {
   });
 });
 
+const spaReplay = (sessionCode: string, mtimeMs: number, overrides: Partial<ReplayFileEntry> = {}): ReplayFileEntry => ({
+  name: `Circuit de Spa-Francorchamps ${sessionCode} ${mtimeMs}.Vcr`, path: '', fileSizeBytes: 1,
+  trackName: 'Circuit de Spa-Francorchamps', sessionCode, mtimeMs, durationSec: 1200, ...overrides,
+});
+
 describe('candidate rules', () => {
   const saved = Date.parse('2026-07-04T20:00:00.000Z');
   const target = (overrides: Partial<ReplayMatchTarget> = {}): ReplayMatchTarget => ({
     trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: 'Circuit de Spa-Francorchamps', sessionCode: 'P1',
     sessionTimestampMs: saved - 1_200_000, xmlFileMtimeMs: saved, ...overrides,
-  });
-  const spaReplay = (sessionCode: string, mtimeMs: number, overrides: Partial<ReplayFileEntry> = {}): ReplayFileEntry => ({
-    name: `Circuit de Spa-Francorchamps ${sessionCode} ${mtimeMs}.Vcr`, path: '', fileSizeBytes: 1,
-    trackName: 'Circuit de Spa-Francorchamps', sessionCode, mtimeMs, durationSec: 1200, ...overrides,
   });
 
   it('matches a word session type from the XML to the replay code letter', () => {

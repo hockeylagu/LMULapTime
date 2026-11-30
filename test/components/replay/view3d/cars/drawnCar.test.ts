@@ -15,19 +15,20 @@ vi.mock('../../../../../src/components/replay/view3d/cars/carModels.js', async (
   const three = await import('three'), {rigMaterial: lit, rigModel: rig} = await import('../../../../helpers/scenes/rigModel.js');
   const {makeCar: make} = await import('../../../../../src/components/replay/view3d/cars/carObject.js');
   const withParts = () => {
-    const model = rig(), cabin = new three.Mesh(new three.BoxGeometry(1, 1, 1), lit());
+    const rigged = rig(), cabin = new three.Mesh(new three.BoxGeometry(1, 1, 1), lit());
     cabin.name = 'cabin'; cabin.userData.interior = true;
     // A level drawn from 30 m: the field's cars switch to it, the own car never does.
     const far = new three.Group(), farHull = new three.Mesh(new three.BoxGeometry(1, 1, 1), lit());
-    far.name = 'far'; far.userData.lod = {inM: 30, outM: null}; far.add(farHull); model.add(far);
+    far.name = 'far'; far.userData.lod = {inM: 30, outM: null}; far.add(farHull); rigged.add(far);
     const tint = Object.assign(lit(), {transparent: true, opacity: 0.4}), pane = new three.BoxGeometry(1, 1, 1);
-    model.add(cabin, new three.Mesh(pane, tint), new three.Mesh(pane, tint));
-    return model;
+    rigged.add(cabin, new three.Mesh(pane, tint), new three.Mesh(pane, tint));
+    return rigged;
   };
   return {
     createCarModels: (_templates: unknown, _textures: unknown, _shading: unknown, {shareMaterials = false} = {}) => {
       loaders.push(shareMaterials);
       // A cabin of two dash panels under the body and a part under a node the car leaves out.
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- builds from the factory's own `three` and `lit` imports (vi.mock factories cannot reach module scope)
       const cabin = async () => {
         const parts = new three.Group(), material = lit(), geometry = new three.BoxGeometry(1, 1, 1);
         for (const name of ['dash', 'dash 2']) { const dash = new three.Mesh(geometry, material); dash.name = name; dash.userData.cabinParent = 'body'; parts.add(dash); }
@@ -88,10 +89,12 @@ describe('createDrawnCars', () => {
   });
 });
 
+const sets = () => createCarSets({} as CarTemplates, {} as CarTextures, {} as SceneryShading, () => 0);
+
+const sortedBatches = (car: Group) => batchesIn(car).filter(batch => batch.sortObjects);
+
 describe('createCarSets', () => {
-  const sets = () => createCarSets({} as CarTemplates, {} as CarTextures, {} as SceneryShading, () => 0);
   const body = {vehicleId: 'oreca'} as unknown as LoadedBody;
-  const sortedBatches = (car: Group) => batchesIn(car).filter(batch => batch.sortObjects);
 
   it('builds every car on one path, with shared materials: glass sorted in its batch, every level and the interior parts kept', async () => {
     const set = await sets().build([body]), [drawn] = set.cars;

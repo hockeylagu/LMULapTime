@@ -7,10 +7,10 @@ export const REPLAY_MATCHING_PROJECTION_VERSION = 2;
 
 /** Compact persistent matching facts avoid hydrating every compressed replay roster at startup. */
 export function writeReplayMatchingFacts(db: Database, filename: string, filePath: string, mtimeMs: number, fileSizeBytes: number, metadata: ReplayMetadata): void {
-  const entry = replayIndexEntryFromStored({ filename, file_path: filePath, file_mtime_ms: mtimeMs, file_size_bytes: fileSizeBytes, metadata });
-  const start = mtimeMs - Math.round((entry.durationSec || 0) * 1000);
+  const facts = replayIndexEntryFromStored({ filename, file_path: filePath, file_mtime_ms: mtimeMs, file_size_bytes: fileSizeBytes, metadata });
+  const start = mtimeMs - Math.round((facts.durationSec || 0) * 1000);
   db.prepare('UPDATE replay_metadata SET matching_json=?,recording_start_ms=?,matching_version=? WHERE filename=?')
-    .run(JSON.stringify(entry), start, REPLAY_MATCHING_PROJECTION_VERSION, filename);
+    .run(JSON.stringify(facts), start, REPLAY_MATCHING_PROJECTION_VERSION, filename);
 }
 
 interface MatchingRow { filename: string; file_path: string; file_mtime_ms: number; file_size_bytes: number; matching_json: string; }

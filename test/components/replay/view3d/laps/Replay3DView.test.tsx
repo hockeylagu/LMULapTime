@@ -36,20 +36,23 @@ function View(props: Omit<ComponentProps<typeof Replay3DView>, PageState> & Part
   return <Replay3DView isExpanded={isExpanded} onToggleExpanded={setExpanded} fadedLine={fadedLine} onToggleFadedLine={line => setFadedLine(f => (f === line ? 'none' : line))}
     showFrictionCircle={showFrictionCircle} onToggleFrictionCircle={() => setShowFrictionCircle(value => !value)} {...props} />;
 }
+
+/** The view of a lap and its comparison at sample `currentIndex`. */
+const lapsView = (primary: ReplayTrajectoryData, baseline: ReplayTrajectoryData | null, currentIndex = 0) => <View trajectory={primary} baseline={baseline}
+  currentIndex={currentIndex} onSelectIndex={vi.fn()} onReturnTo2D={vi.fn()} />;
+
 it('keeps the track and camera when changing either lap, removing comparison, or reusing a vehicle', async () => {
   const lap = {...trajectory, vehicleData: {id: 'car', model: 'test', carClass: 'LMP2', vehicleIds: []}};
   const comparison = {...lap, replayName: 'comparison'};
   const otherComparison = {...comparison, currentLap: 4};
   const next = {...lap, currentLap: 3, points: lap.points.map(point => ({...point, x: point.x + 1}))};
-  const view = (primary: ReplayTrajectoryData, baseline: ReplayTrajectoryData | null) => <View trajectory={primary} baseline={baseline}
-    currentIndex={2} onSelectIndex={vi.fn()} onReturnTo2D={vi.fn()} />;
-  const {rerender, unmount} = render(view(lap, null));
+  const {rerender, unmount} = render(lapsView(lap, null, 2));
   await waitFor(() => expect(screen.getByTestId('replay-3d-toolbar').title).toContain('Textured car'));
   scene.mode.mockClear();
-  await act(async () => rerender(view(lap, comparison)));
-  await act(async () => rerender(view(lap, otherComparison)));
-  await act(async () => rerender(view(next, otherComparison)));
-  await act(async () => rerender(view(next, null)));
+  await act(async () => rerender(lapsView(lap, comparison, 2)));
+  await act(async () => rerender(lapsView(lap, otherComparison, 2)));
+  await act(async () => rerender(lapsView(next, otherComparison, 2)));
+  await act(async () => rerender(lapsView(next, null, 2)));
   expect(scene.updateLaps.mock.calls.map(call => call.slice(0, 2))).toEqual([[lap, comparison], [lap, otherComparison], [next, otherComparison], [next, null]]);
   expect(createReplayScene).toHaveBeenCalledOnce(); expect(fetchSceneryLayout).toHaveBeenCalledOnce(); expect(fetchBody).toHaveBeenCalledOnce();
   expect(scene.mode).not.toHaveBeenCalled(); expect(scene.reset).not.toHaveBeenCalled(); expect(scene.dispose).not.toHaveBeenCalled();
@@ -59,12 +62,10 @@ it('keeps the track and camera when changing either lap, removing comparison, or
 it('applies the latest laps if selection changes while the initial scene is still loading', async () => {
   let release!: (value: Awaited<ReturnType<typeof createReplayScene>>) => void;
   vi.mocked(createReplayScene).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
-  const view = (lap: ReplayTrajectoryData, baseline: ReplayTrajectoryData | null) => <View trajectory={lap} baseline={baseline}
-    currentIndex={0} onSelectIndex={vi.fn()} onReturnTo2D={vi.fn()} />;
-  const {rerender} = render(view(trajectory, null));
+  const {rerender} = render(lapsView(trajectory, null));
   await waitFor(() => expect(createReplayScene).toHaveBeenCalledOnce());
   const next = {...trajectory, currentLap: 3}, comparison = {...trajectory, currentLap: 4};
-  rerender(view(next, comparison));
+  rerender(lapsView(next, comparison));
   await act(async () => release(scene));
   await waitFor(() => expect(screen.getByTestId('replay-3d-toolbar').title).toContain('Ghost: Textured car'));
   expect(createReplayScene).toHaveBeenCalledOnce(); expect(fetchSceneryLayout).toHaveBeenCalledOnce();
@@ -75,15 +76,13 @@ it('applies the latest laps if selection changes while the initial scene is stil
 });
 
 it('rebuilds for another layout and rejects a comparison from a different geometry', async () => {
-  const view = (lap: ReplayTrajectoryData, baseline: ReplayTrajectoryData | null) => <View trajectory={lap} baseline={baseline}
-    currentIndex={0} onSelectIndex={vi.fn()} onReturnTo2D={vi.fn()} />;
-  const {rerender} = render(view(trajectory, null));
+  const {rerender} = render(lapsView(trajectory, null));
   await waitFor(() => expect(screen.getByTestId('replay-3d-toolbar').title).toContain('Textured car'));
-  await act(async () => rerender(view(trajectory, {...trajectory, geometryRevision: 'wrong'})));
+  await act(async () => rerender(lapsView(trajectory, {...trajectory, geometryRevision: 'wrong'})));
   expect(screen.getByText(/Comparison lap and 3D scene must use the same layout/)).toBeInTheDocument();
   expect(scene.updateLaps).not.toHaveBeenCalled(); expect(createReplayScene).toHaveBeenCalledOnce();
   const other = {...trajectory, layoutKey: 'spa_wec'};
-  await act(async () => rerender(view(other, null)));
+  await act(async () => rerender(lapsView(other, null)));
   await waitFor(() => expect(createReplayScene).toHaveBeenCalledTimes(2));
   expect(fetchSceneryLayout).toHaveBeenCalledTimes(2); expect(scene.dispose).toHaveBeenCalledOnce();
 });

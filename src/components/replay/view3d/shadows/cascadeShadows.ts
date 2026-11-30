@@ -95,23 +95,24 @@ export function placeCascadeCamera(camera: OrthographicCamera, axes: SunSquareAx
   camera.updateMatrixWorld(true);
 }
 
+/** A depth target of the atlas' kind: a program drawn into one serves them all. */
+const atlasTarget = (widthPx: number, rowsPx: number, depthTexture: DepthTexture) => new WebGLRenderTarget(widthPx, rowsPx, {format: RedFormat, depthTexture, generateMipmaps: false});
+const lightCamera = () => {
+  // It also sees the shadow-only layer: the near cars' depth-only batches draw there and nowhere else.
+  const camera = new OrthographicCamera();
+  camera.layers.enable(SHADOW_ONLY_LAYER);
+  return camera;
+};
+
 export function createCascadeShadows(renderer: WebGLRenderer, scene: Scene, shadows: SceneryShadows, layout: ShadowCascadeLayout,
   lightTravel: Vector3): CascadeShadows {
   const {sizePx, tilePx, count} = shadows.atlas, heightPx = count * sizePx;
   if (heightPx > renderer.capabilities.maxTextureSize) throw Error(`The shadow atlases need a ${sizePx} x ${heightPx} depth texture; the GPU allows ${renderer.capabilities.maxTextureSize}`);
-  /** A depth target of the atlas' kind: a program drawn into one serves them all. */
-  const atlasTarget = (widthPx: number, rowsPx: number, depthTexture: DepthTexture) => new WebGLRenderTarget(widthPx, rowsPx, {format: RedFormat, depthTexture, generateMipmaps: false});
   const depth = new DepthTexture(sizePx, heightPx, UnsignedIntType);
   depth.compareFunction = LessEqualCompare; depth.minFilter = LinearFilter; depth.magFilter = LinearFilter;
   const target = atlasTarget(sizePx, heightPx, depth);
   // A sampler needs its depth texture to exist before the first draw.
   renderer.initRenderTarget(target);
-  const lightCamera = () => {
-    // It also sees the shadow-only layer: the near cars' depth-only batches draw there and nowhere else.
-    const camera = new OrthographicCamera();
-    camera.layers.enable(SHADOW_ONLY_LAYER);
-    return camera;
-  };
   const sliceStartM = (i: number) => i === 0 ? layout.nearM : layout.cascades[i - 1].splitM;
   const cascades = layout.cascades.map((cascade, i) => {
     const live = cascade.splitM <= LIVE_CASCADE_SPLIT_M, redrawM = CACHED_REDRAW_SIDE_FRACTION * cascade.sideM;
@@ -166,8 +167,8 @@ export function createCascadeShadows(renderer: WebGLRenderer, scene: Scene, shad
   return {
     state,
     get redrewStatic() { return redrewStatic; },
-    setLight(lightTravel) {
-      light.copy(lightTravel); axes = sunSquareAxes(light);
+    setLight(travel) {
+      light.copy(travel); axes = sunSquareAxes(light);
       for (const row of cascades) row.drawnCentre = null;
     },
     update(view, dynamic, castersAt) {

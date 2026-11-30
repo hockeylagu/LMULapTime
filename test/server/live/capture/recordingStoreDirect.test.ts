@@ -8,6 +8,10 @@ import { LIVE_CAPTURE_SAMPLE_WIDTH } from '../../../../shared/types/liveCapture.
 import type { LiveCaptureManifest } from '../../../../shared/types/liveCapture.js';
 import { makeBatch, makeManifest, sampleRows } from '../../../helpers/liveCaptureBatch.js';
 
+const terrain = (elapsedSeconds: number, receivedAt: number, corners: string[], rawNames: string[]) => rawNames.map((rawName, index) => ({
+  source: 'shared-memory' as const, kind: 'terrain-change', elapsedSeconds, receivedAt, data: { corner: corners[index], rawName },
+}));
+
 // These calls deliberately stay in Vitest's process so V8 measures the store itself.
 // Queue limits are covered by recordingWorkerDirect.test.ts, the real worker by recordingStore.test.ts.
 describe('LiveCaptureRecordingStore in process', () => {
@@ -101,9 +105,6 @@ describe('LiveCaptureRecordingStore in process', () => {
   });
 
   it('interns material names once and preserves dictionary references after reopening the recording', async () => {
-    const terrain = (elapsedSeconds: number, receivedAt: number, corners: string[], rawNames: string[]) => rawNames.map((rawName, index) => ({
-      source: 'shared-memory' as const, kind: 'terrain-change', elapsedSeconds, receivedAt, data: { corner: corners[index], rawName },
-    }));
     const first = makeBatch(0, { observations: terrain(1.01, 100, ['FL', 'FR', 'RL', 'RR'], ['RDRACEOLD,ROAD,', 'RDRACEOLD,ROAD,', 'RMBLFLAT', '']) });
     const store = createStore();
     await store.write(first);

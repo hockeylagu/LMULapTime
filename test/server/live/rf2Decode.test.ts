@@ -200,6 +200,17 @@ describe('rF2 scoring decode', () => {
   });
 });
 
+const decoded = (tyreKelvin?: number): number | null => {
+  const buffer = telemetryBuffer(4, [{ id: 12, et: 1, throttle: 0, brake: 0, tyreKelvin }]);
+  return decodePedalSlot(buffer.subarray(TELEMETRY.vehicles, TELEMETRY.vehicles + TELEMETRY.vehicleStride)).tyreSurfaceAvgC;
+};
+
+const car = (write: (buffer: Buffer, base: number, at: typeof VEHICLE_TELEMETRY.offsets) => void) => {
+  const buffer = telemetryBuffer(4, [{ id: 12, et: 1, throttle: 0, brake: 0 }]);
+  write(buffer, TELEMETRY.vehicles, VEHICLE_TELEMETRY.offsets);
+  return decodePedalSlot(buffer.subarray(TELEMETRY.vehicles, TELEMETRY.vehicles + TELEMETRY.vehicleStride)).car;
+};
+
 describe('rF2 pedal decode', () => {
   const slots = [
     { id: 7, et: 100, throttle: 0.2, brake: 0 },
@@ -211,15 +222,11 @@ describe('rF2 pedal decode', () => {
     const slot = buffer.subarray(TELEMETRY.vehicles + TELEMETRY.vehicleStride, TELEMETRY.vehicles + 2 * TELEMETRY.vehicleStride);
     expect(decodePedalSlot(slot)).toEqual({
       id: 12, sample: { t: 321.25, throttle: 0.75, brake: 1 }, tyreSurfaceAvgC: null,
-      car: { fuelLiters: 0, fuelCapacityLiters: 0, dentSeverity: [0, 0, 0, 0, 0, 0, 0, 0], detached: false, wheels: Array(4).fill({ flat: false, detached: false }), lastImpactEt: 0, tread: [0, 0, 0, 0], compound: '', virtualEnergy: 0, },
+      car: { fuelLiters: 0, fuelCapacityLiters: 0, dentSeverity: [0, 0, 0, 0, 0, 0, 0, 0], detached: false, wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), lastImpactEt: 0, tread: [0, 0, 0, 0], compound: '', virtualEnergy: 0, },
     });
   });
 
   it('averages the 12 tyre surface temperatures and converts Kelvin to Celsius, null when the game reports none', () => {
-    const decoded = (tyreKelvin?: number): number | null => {
-      const buffer = telemetryBuffer(4, [{ id: 12, et: 1, throttle: 0, brake: 0, tyreKelvin }]);
-      return decodePedalSlot(buffer.subarray(TELEMETRY.vehicles, TELEMETRY.vehicles + TELEMETRY.vehicleStride)).tyreSurfaceAvgC;
-    };
     expect(decoded(353.65)).toBe(80.5);
     expect(decoded(undefined)).toBeNull();
   });
@@ -246,11 +253,6 @@ describe('rF2 pedal decode', () => {
   });
 
   it('reads the raw hybrid fields only for a car with a motor map range or a motor state', () => {
-    const car = (write: (buffer: Buffer, base: number, at: typeof VEHICLE_TELEMETRY.offsets) => void) => {
-      const buffer = telemetryBuffer(4, [{ id: 12, et: 1, throttle: 0, brake: 0 }]);
-      write(buffer, TELEMETRY.vehicles, VEHICLE_TELEMETRY.offsets);
-      return decodePedalSlot(buffer.subarray(TELEMETRY.vehicles, TELEMETRY.vehicles + TELEMETRY.vehicleStride)).car;
-    };
     expect(car(() => {})?.hybrid).toBeUndefined();
     expect(car((buffer, base, at) => {
       buffer.writeDoubleLE(0.625, base + at.batteryChargeFraction); buffer.writeFloatLE(0.5, base + at.soc);

@@ -25,6 +25,8 @@ function setup(answers: NavigationRead[]) {
   return { resolver, reads, onChange, personalBest };
 }
 
+const noop = () => undefined;
+
 describe('LiveIdentityResolver', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -115,7 +117,7 @@ describe('LiveIdentityResolver', () => {
   });
 
   it('asks again for a new session, one request at a time, and drops an answer that belongs to the old one', async () => {
-    let release: (read: NavigationRead) => void = () => undefined;
+    let release: (read: NavigationRead) => void = noop;
     const reads = vi.fn<() => Promise<NavigationRead>>();
     reads.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
     reads.mockResolvedValue(MULSANNE);

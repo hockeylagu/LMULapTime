@@ -49,7 +49,7 @@ function CurrentLapRow({ store, estimate }: { store: LiveTimingStore; estimate: 
 export function LivePracticeHistory({ laps, best, store, completedRows = HISTORY_ROWS, estimate = false }: {
   laps: LiveLapRecord[]; best: LiveSessionBest | null; store: LiveTimingStore; completedRows?: 1 | 2; estimate?: boolean;
 }) {
-  const rows = laps.slice(-completedRows).reverse();
+  const rows = laps.slice(-completedRows).toReversed();
   const blanks = completedRows - rows.length;
   return (
     <section aria-label="Lap in progress and the last completed laps" className={`${HEIGHT[completedRows]} shrink-0 px-9`}>
@@ -102,7 +102,7 @@ export function LivePracticeHistory({ laps, best, store, completedRows = HISTORY
           </Fragment>)}
           {Array.from({ length: blanks }, (_, index) => (
             <tr key={`blank-${index}`} aria-hidden="true" data-testid="live-history-blank" className="invisible border-b border-lmu-border">
-              {Array.from({ length: 6 }, (_, cell) => <td key={cell} className={CELL}>{UNKNOWN}</td>)}
+              {Array.from({ length: 6 }, (_slot, cell) => <td key={cell} className={CELL}>{UNKNOWN}</td>)}
             </tr>
           ))}
           {rows.length === 0 && <tr aria-hidden="true" className="invisible"><td colSpan={6} className="h-[76px]" /></tr>}

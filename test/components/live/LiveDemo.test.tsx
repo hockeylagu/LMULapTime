@@ -17,6 +17,10 @@ function pick(name: RegExp | string, value: string): void {
   fireEvent.click(option);
 }
 
+const strategyPanel = () => screen.getByTestId('live-race-strategy');
+
+const cells = () => screen.getByTestId('live-race-plan');
+
 describe('offline live dashboard demo', () => {
   beforeEach(() => {
     FakeEventSource.install();
@@ -190,18 +194,17 @@ describe('offline live dashboard demo', () => {
   it('plans the race before qualifying (stops, VE, race tyres), qualifying on soft only for a car that has it', () => {
     window.location.hash = '#/live?demo=1&scenario=tyre-strategy-quali&carClass=Hyper';
     render(<LiveDemoPage />);
-    const strategy = () => screen.getByTestId('live-race-strategy');
-    expect(strategy()).toHaveTextContent('RACE STRATEGY · NO TYRE CHANGE60 MIN · ~38 LAPS');
-    expect(strategy()).toHaveTextContent('STOPS1· LAP 24VE START100%VE TO FINISH58%');
-    expect(strategy()).toHaveTextContent('TYRES STARTNEW MEDTYRES AT STOPNO CHANGETREAD AT FLAG~70%');
-    expect(strategy()).toHaveTextContent('NEXT BEST · NEW TYRES AT THE STOP · +12.0 s · AT STOP NEW MED');
+    expect(strategyPanel()).toHaveTextContent('RACE STRATEGY · NO TYRE CHANGE60 MIN · ~38 LAPS');
+    expect(strategyPanel()).toHaveTextContent('STOPS1· LAP 24VE START100%VE TO FINISH58%');
+    expect(strategyPanel()).toHaveTextContent('TYRES STARTNEW MEDTYRES AT STOPNO CHANGETREAD AT FLAG~70%');
+    expect(strategyPanel()).toHaveTextContent('NEXT BEST · NEW TYRES AT THE STOP · +12.0 s · AT STOP NEW MED');
     expect(screen.getByText('FIT SOFT')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QUALIFYING · 10 MIN · ~7 LAPS');
     cleanup();
     window.location.hash = '#/live?demo=1&scenario=tyre-strategy-quali';
     render(<LiveDemoPage />);
     expect(screen.queryByText('FIT SOFT')).toBeNull();
-    expect(strategy()).toHaveTextContent('TYRES STARTNEW MED');
+    expect(strategyPanel()).toHaveTextContent('TYRES STARTNEW MED');
   });
 
   it('plans a sprint with no stop: only the VE to load, no next best', () => {
@@ -226,7 +229,6 @@ describe('offline live dashboard demo', () => {
   it('carries the call for the next stop on the tyre cell, and says when the plan changed and why', () => {
     window.location.hash = '#/live?demo=1&scenario=strategy-changed&carClass=Hyper';
     render(<LiveDemoPage />);
-    const cells = () => screen.getByTestId('live-race-plan');
     expect(cells()).toHaveTextContent('MFD · NEW MEDIUMPLAN CHANGED');
     // The demo stops on the straight after the line: the strip has the pedal trace's place.
     expect(screen.getByTestId('demo-tyre-plan')).toHaveTextContent('PLAN CHANGEDTYRES WEARING FASTLAP 19 · VE 72% · NEW MED');

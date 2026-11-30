@@ -37,10 +37,13 @@ export function timingDelta(current: Measurement, previous?: Measurement) {
   return { ms, percent, regression: ms > 5 && percent > 20 };
 }
 
+const localTime = (value: string) => new Intl.DateTimeFormat('en-CA', {
+  dateStyle: 'medium', timeStyle: 'long', timeZone: 'America/Toronto',
+}).format(new Date(value));
+
+const number = (value?: number) => value === undefined ? '—' : value.toFixed(2);
+
 export function renderReport(run: BenchmarkRun, previous?: BenchmarkRun): string {
-  const localTime = (value: string) => new Intl.DateTimeFormat('en-CA', {
-    dateStyle: 'medium', timeStyle: 'long', timeZone: 'America/Toronto',
-  }).format(new Date(value));
   const reasons = previous ? comparisonReasons(run, previous) : [];
   const comparable = Boolean(previous && reasons.length === 0);
   const lines = [ '# Endpoint response times', '', `Run: ${localTime(run.timestamp)} (America/Toronto). Code: ${run.code.commit}${run.code.dirty ? ' (working tree changes)' : ''}.`, '',
@@ -53,7 +56,6 @@ export function renderReport(run: BenchmarkRun, previous?: BenchmarkRun): string
     '| Endpoint / scenario | First ms | Median ms | p95 ms | KB | Change |', '|---|---:|---:|---:|---:|---|',
   ];
   const ranked = [...run.measurements].sort((a, b) => (b.medianMs ?? -1) - (a.medianMs ?? -1));
-  const number = (value?: number) => value === undefined ? '—' : value.toFixed(2);
   for (const item of ranked) {
     const delta = comparable ? timingDelta(item, previous?.measurements.find(old => old.id === item.id)) : null;
     const change = item.error ? `ERROR: ${item.error}` : item.skip ? `Skipped: ${item.skip}` : delta

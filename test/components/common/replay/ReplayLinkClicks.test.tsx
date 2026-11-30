@@ -48,12 +48,13 @@ describe('ReplayLaunchButton link clicks', () => {
   });
 });
 
+const renderLink = (onClick: () => void, onParentClick: () => void) => render(
+  <div onClick={onParentClick}>
+    <ReplayIndicator sessionId="session-1" hasReplay to="/telemetry?sessionId=example&driverOrdinal=0&lapOrdinal=0" onClick={onClick} />
+  </div>
+);
+
 describe('ReplayIndicator link clicks', () => {
-  const renderLink = (onClick: () => void, onParentClick: () => void) => render(
-    <div onClick={onParentClick}>
-      <ReplayIndicator sessionId="session-1" hasReplay to="/telemetry?sessionId=example&driverOrdinal=0&lapOrdinal=0" onClick={onClick} />
-    </div>
-  );
 
   it('runs onClick once on a plain click without bubbling to the parent', () => {
     const onClick = vi.fn();

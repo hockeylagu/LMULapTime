@@ -53,6 +53,23 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
 
 const steady = (speed: number) => () => speed;
 
+// Spa race 2026-11-26: "Turn 19. Car off right." 28 m past the fork, on the pit road; the Bus Stop is just before it.
+const heardAt = (others: (entryM: number) => Driven[]) => {
+  const player: Driven = { car: car(1, 100, { isPlayer: true }), speed: steady(50) };
+  const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: steady(50) }))];
+  const radio = race(cars);
+  radio.setPitLane({ entry: 2800 / LENGTH, exit: 200 / LENGTH, side: 'right' });
+  radio.step(100);
+  // 9-13 s ahead of the player.
+  player.car = { ...player.car, lapDist: 2250 };
+  cars.push(...others(2800));
+  radio.step(4);
+  return radio.texts();
+};
+
+// A GT3 driver: flat out on the first half of the lap, 25 m/s through the second.
+const pace = (target: LiveFieldCar) => (target.lapDist < 1500 ? 50 : 25);
+
 describe('field calls', () => {
   it('calls the field in a public qualifying only, and in practice unless it is private', () => {
     const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
@@ -254,19 +271,6 @@ describe('field calls', () => {
   });
 
   it("leaves cars on the pit road alone, from the track package's lane, and still calls the track by it", () => {
-    // Spa race 2026-11-26: "Turn 19. Car off right." 28 m past the fork, on the pit road; the Bus Stop is just before it.
-    const heardAt = (others: (entryM: number) => Driven[]) => {
-      const player: Driven = { car: car(1, 100, { isPlayer: true }), speed: steady(50) };
-      const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: steady(50) }))];
-      const radio = race(cars);
-      radio.setPitLane({ entry: 2800 / LENGTH, exit: 200 / LENGTH, side: 'right' });
-      radio.step(100);
-      // 9-13 s ahead of the player.
-      player.car = { ...player.car, lapDist: 2250 };
-      cars.push(...others(2800));
-      radio.step(4);
-      return radio.texts();
-    };
     // Off on the pit side, stopped 100 m past the fork: pit traffic.
     expect(heardAt(entry => [{ car: car(31, entry + 100, { pathLateral: 10, trackEdge: 6 }), speed: steady(0) }])).toEqual([]);
     // Stopped on the track 100 m before the fork, or off the other side past it: incidents.
@@ -275,8 +279,6 @@ describe('field calls', () => {
   });
 
   it('says a faster car catching into a corner, and a group of them as one call', () => {
-    // A GT3 driver: flat out on the first half of the lap, 25 m/s through the second.
-    const pace = (target: LiveFieldCar) => (target.lapDist < 1500 ? 50 : 25);
     const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: pace };
     const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: pace }))];
     const radio = race(cars);
@@ -307,7 +309,6 @@ describe('field calls', () => {
   it('says nothing behind while the player crawls, as the faster cars lap them', () => {
     // Sebring race 2026-11-25: a puncture on the way to the pits, and 20 calls in 23 s as the P2s came by.
     let crawl = false;
-    const pace = (target: LiveFieldCar) => (target.lapDist < 1500 ? 50 : 25);
     const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: target => (crawl ? 10 : pace(target)) };
     const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: pace }))];
     const radio = race(cars);

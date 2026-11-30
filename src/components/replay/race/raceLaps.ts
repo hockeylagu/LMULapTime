@@ -18,7 +18,7 @@ export function lapAt(overview: RaceReplayOverview, slot: number | null, timeSec
   if (!car || car.sessionDriverOrdinal === undefined || !car.sessionLapOrdinals) return null;
   const laps = overview.laps.filter(lap => lap.slot === slot);
   const lap = laps.find(entry => entry.startSec <= timeSec && timeSec < entry.endSec)
-    ?? [...laps].reverse().find(entry => entry.endSec <= timeSec) ?? laps[0];
+    ?? laps.toReversed().find(entry => entry.endSec <= timeSec) ?? laps[0];
   const lapOrdinal = lap ? car.sessionLapOrdinals[String(lap.lapNumber)] : undefined;
   return lap && lapOrdinal !== undefined ? { driverOrdinal: car.sessionDriverOrdinal, lapOrdinal, lapNumber: lap.lapNumber, startSec: lap.startSec } : null;
 }

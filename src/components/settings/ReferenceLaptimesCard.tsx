@@ -82,6 +82,7 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
         setHistoryError(apiErrorMessage(err, 'Unable to load the update history.'));
       });
     return () => controller.abort();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new update diff or a retry reads the history again
   }, [updateDiff, historyReload]);
 
   // An update the reader just asked for shows what it changed.

@@ -11,12 +11,13 @@ const display = {toneCurve: {a: 2.5, b: 0.6}, outputGamma: 1};
 const lap: ReplayTrajectoryData = {replayName: 'test', pointsCount: 31, bounds: {minX: 0, maxX: 300, minZ: 0, maxZ: 0, spanX: 300, spanZ: 0},
   points: Array.from({length: 31}, (_, i) => ({x: i * 10, y: 0, z: 5, timeSec: i}))};
 
+const down = (x: number, z: number) => new Ray(new Vector3(x, 500, z), new Vector3(0, -1, 0));
+
 it('picks the sample whose foot is nearest a ray from straight above, where the sheet stands edge-on', () => {
   const world = new Group(); world.scale.z = -1;
   const curtain = makeTraceCurtain(lap, new Vector3(), {edges: [lap.points.map(() => 1)], edgeColours: ['#ff0000'], fillColours: [], edgeOpacity: 1},
     () => 0, () => display, CURTAIN_ORDER.primary);
   world.add(curtain);
-  const down = (x: number, z: number) => new Ray(new Vector3(x, 500, z), new Vector3(0, -1, 0));
   // Native z 5 sits at scene z -5; straight down at x 123, a metre off the line: never on the sheet, but by its foot.
   expect(pickStrip(curtain, curtainFillIndexCount(curtain), down(123, -4))).toBeNull();
   const hit = pickStripFoot(curtain, curtainFillIndexCount(curtain), down(123, -4), {fixedM: 5, perMetreM: 0})!;

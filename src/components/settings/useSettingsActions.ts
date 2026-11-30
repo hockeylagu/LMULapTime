@@ -48,6 +48,10 @@ export interface UseSettingsActionsProps {
   isScanRunning?: boolean;
 }
 
+const follow = (previous: string, next: string, set: React.Dispatch<React.SetStateAction<string>>) => {
+  if (next !== previous) set((current) => (current === previous ? next : current));
+};
+
 export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggered, isScanRunning = false }: UseSettingsActionsProps) {
   // Start from what the server uses; with no value the field stays empty and shows the Steam path as a placeholder.
   const [resultsDirInput, setResultsDirInputState] = useState<string>(status?.resultsDir ?? '');
@@ -74,9 +78,6 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
   const [followedStatus, setFollowedStatus] = useState(status);
   if (status && status !== followedStatus) {
     setFollowedStatus(status);
-    const follow = (previous: string, next: string, set: React.Dispatch<React.SetStateAction<string>>) => {
-      if (next !== previous) set((current) => (current === previous ? next : current));
-    };
     follow(followedStatus?.resultsDir ?? '', status.resultsDir ?? '', setResultsDirInputState);
     follow(followedStatus?.replaysDir ?? '', status.replaysDir ?? '', setReplaysDirInputState);
     follow(followedStatus?.telemetryDir ?? '', status.telemetryDir ?? '', setTelemetryDirInputState);

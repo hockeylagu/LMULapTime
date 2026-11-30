@@ -22,6 +22,10 @@ const source: SessionStrategySource = {
   getTelemetryMetadata: id => getTelemetryMetadata(db, id),
   getTelemetryLapCacheFilenames: id => getTelemetryLapCacheFilenames(db, id),
 };
+
+const metrics = (errors: number[]) => `bias ${(errors.reduce((sum, value) => sum + value, 0) / errors.length).toFixed(5)}`
+  + ` MAE ${(errors.reduce((sum, value) => sum + Math.abs(value), 0) / errors.length).toFixed(5)}`;
+
 try {
   const sessions = db.prepare(`SELECT s.id, s.layout_key, s.player_car_type, n.name FROM sessions s
     JOIN session_drivers d ON d.session_id=s.id AND d.is_player=1 JOIN drivers n ON n.driver_id=d.driver_id
@@ -66,8 +70,6 @@ try {
     console.log(`Old rule (preceding session's worst-tread stint): ${old === null ? 'unknown' : old.toFixed(5)} (source ${training[0]?.id ?? 'none'})`);
     const kept = held.laps.filter(lap => lap.exclusions.length === 0);
     if (!profile || !kept.length) { console.log('Insufficient training or held-out laps.'); continue; }
-    const metrics = (errors: number[]) => `bias ${(errors.reduce((sum, value) => sum + value, 0) / errors.length).toFixed(5)}`
-      + ` MAE ${(errors.reduce((sum, value) => sum + Math.abs(value), 0) / errors.length).toFixed(5)}`;
     profile.wheels.forEach((wheel, index) => {
       // Forecast: the plan's wear against each kept lap (negative bias = less wear planned than run, the unsafe side).
       const forecast = kept.map(lap => wheel.wearPerLap - lap.loss[index]);

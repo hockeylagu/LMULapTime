@@ -75,6 +75,17 @@ function byOptions(geometry: BufferGeometry, optionNodes: readonly string[]): Ar
   });
 }
 
+/** Frees glows: their geometries (the vertices go with the last of a mesh's parts), lamp materials and the materials' texture copies. */
+const free = (glows: Object3D) => {
+  const materials = new Set<Material>();
+  glows.traverse(object => {
+    if (!(object instanceof InstancedMesh)) return;
+    (object.geometry as BufferGeometry).dispose(); object.dispose();
+    materials.add(object.material as Material);
+  });
+  for (const material of materials) material.dispose();
+};
+
 /**
  * The headlights and brake lights of the field's far cars: each body's lamp glow meshes from its far model (`farCars` `lamps`: one
  * mesh per lamp, in the far model's frame), one instanced draw per lamp, set of option parts and lit frame, in the lamp's own glow
@@ -86,16 +97,6 @@ export function createFarGlows(parent: Group, carTextures: CarTextures, warm: (o
   const group = new Group(); group.name = 'far-glows'; parent.add(group);
   const bodies = new Map<string, GlowFrame[] | 'loading' | 'failed'>(), farLamps = new Map<string, FarLamps>();
   let loading = false, disposed = false;
-  /** Frees glows: their geometries (the vertices go with the last of a mesh's parts), lamp materials and the materials' texture copies. */
-  const free = (glows: Object3D) => {
-    const materials = new Set<Material>();
-    glows.traverse(object => {
-      if (!(object instanceof InstancedMesh)) return;
-      (object.geometry as BufferGeometry).dispose(); object.dispose();
-      materials.add(object.material as Material);
-    });
-    for (const material of materials) material.dispose();
-  };
 
   const load = async (body: LoadedBody) => {
     const folder = body.resource.folder;

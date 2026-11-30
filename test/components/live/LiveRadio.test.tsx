@@ -6,8 +6,10 @@ import { RadioPlayer } from '../../../src/components/live/display/radioPlayer.js
 
 class Utterance {
   volume = 1; lang = ''; rate = 1;
-  onstart: (() => void) | null = null; onend: (() => void) | null = null; onerror: (() => void) | null = null;
+  onstart: (() => void) | null = null; onend: (() => void) | null = null;
+  readonly listeners = new Map<string, (event: Event) => void>();
   constructor(public text: string) {}
+  addEventListener(type: string, listener: (event: Event) => void) { this.listeners.set(type, listener); }
 }
 const speak = vi.fn<(utterance: Utterance) => void>();
 const cancel = vi.fn();
@@ -46,7 +48,9 @@ describe('dashboard radio', () => {
     const player = new RadioPlayer(report, () => 0);
     player.play(call(1, 2));
     player.play(call(2, 3));
-    speak.mock.calls[0][0].onerror?.();
+    const failed = speak.mock.calls[0][0].listeners.get('error');
+    expect(failed).toBeTypeOf('function');
+    failed?.(new Event('error'));
     expect(report).toHaveBeenCalledWith(1, 'failed');
     expect(spoken()).toEqual(['call 1', 'call 2']);
   });

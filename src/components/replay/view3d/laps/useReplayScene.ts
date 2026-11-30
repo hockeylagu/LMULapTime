@@ -47,6 +47,8 @@ function lineOpacities(fadedLine: Options['fadedLine'], showLines: boolean): [nu
   return [fadedLine === 'primary' ? 0.12 : 1, fadedLine === 'baseline' ? 0.12 : 1];
 }
 
+const label = (car: LoadedBody) => `Textured car ${car.vehicleId}`;
+
 /** Track resources live for a layout/revision; lap objects live for the selected laps. */
 export function useReplayScene({host, trajectory, baseline, currentIndex, mode, colorBy, fadedLine, showLines = true, retry, trace = null, syncMode = 'distance', anchorDistM = null}: Options) {
   const cursor = useContext(ReplayPlaybackCursorContext);
@@ -114,7 +116,6 @@ export function useReplayScene({host, trajectory, baseline, currentIndex, mode, 
         handle.fadeLines(...lineOpacities(settings.fadedLine, settings.showLines));
         handle.syncGhost(settings.syncMode, settings.anchorDistM);
         drawCursor();
-        const label = (car: LoadedBody) => `Textured car ${car.vehicleId}`;
         const cars = `${label(primary!)}${comparison ? ` · Ghost: ${label(comparison)}` : ''}`;
         setState(previous => ({key, ready: true, cars, wheelMotion: handle.wheelMotion, progress: previous?.key === key ? previous.progress : undefined}));
       } catch (error) {
@@ -126,6 +127,7 @@ export function useReplayScene({host, trajectory, baseline, currentIndex, mode, 
   }, [key, trajectory, baseline, ready, setState]);
   // A cleared cursor (a jump: a click on the charts, Backspace to marker A) waits for the page's new index: drawn now, from
   // the index the page still shows, the cars stepped back to where the clock last left them for a frame.
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new index or lap draws the cursor again through the effect event
   useEffect(() => { drawCursor(); return cursor?.subscribe(() => { if (cursor.getSnapshot()) drawCursor(); }); }, [cursor, currentIndex, trajectory]);
   useEffect(() => { scene.current?.mode(mode); drawCursor(); }, [mode, scene]);
   useEffect(() => { scene.current?.colorLines(colorBy); }, [colorBy, scene]);

@@ -83,23 +83,30 @@ describe('SessionDetail loading', () => {
   });
 });
 
+async function loaded(session: DetailedSession, sessionId: string, initialProgression?: SessionProgressionPoint[], personalBest?: unknown) {
+  const replies: Record<string, Reply> = {};
+  if (personalBest !== undefined) replies[`/api/session/${session.id}/personal-best/0`] = { status: 200, body: personalBest };
+  replies['/api/session/'] = { status: 200, body: session };
+  const fetchMock = serve(replies);
+  const initialSessions = [session];
+  const hook = renderHook(() => useSessionDetailData({ sessionId, initialProgression, initialSessions }));
+  await waitFor(() => expect(hook.result.current.loading).toBe(false));
+  return { ...hook, fetchMock };
+}
+
+
+const point = (bestLapTime: number, overrides: Partial<SessionProgressionPoint> = {}): SessionProgressionPoint => ({
+  sessionId: 'old', timestamp: 0, timeString: '', sessionType: 'Practice', trackVenue: 'Spa', trackCourse: 'GP',
+  carType: 'Ferrari 499P', carClass: 'Hyper', driverName: 'Sim Driver', bestLapTime, bestS1: null, bestS2: null, bestS3: null,
+  ...overrides,
+} as SessionProgressionPoint);
+
 describe('useSessionDetailData', () => {
   const simDriver = mockDetailedSession.drivers[0] as unknown as DriverData;
   const withSimDriver = (overrides: Partial<DriverData>): DetailedSession => ({
     ...mockDetailedSession,
     drivers: [{ ...simDriver, ...overrides }, ...mockDetailedSession.drivers.slice(1)],
   }) as unknown as DetailedSession;
-
-  async function loaded(session: DetailedSession, sessionId: string, initialProgression?: SessionProgressionPoint[], personalBest?: unknown) {
-    const replies: Record<string, Reply> = {};
-    if (personalBest !== undefined) replies[`/api/session/${session.id}/personal-best/0`] = { status: 200, body: personalBest };
-    replies['/api/session/'] = { status: 200, body: session };
-    const fetchMock = serve(replies);
-    const initialSessions = [session];
-    const hook = renderHook(() => useSessionDetailData({ sessionId, initialProgression, initialSessions }));
-    await waitFor(() => expect(hook.result.current.loading).toBe(false));
-    return { ...hook, fetchMock };
-  }
 
   beforeEach(() => invalidateReferenceLaptimes());
   afterEach(() => vi.unstubAllGlobals());
@@ -129,11 +136,6 @@ describe('useSessionDetailData', () => {
   });
 
   it('loads the selected driver PB from the server endpoint instead of filtering preloaded progression', async () => {
-    const point = (bestLapTime: number, overrides: Partial<SessionProgressionPoint> = {}): SessionProgressionPoint => ({
-      sessionId: 'old', timestamp: 0, timeString: '', sessionType: 'Practice', trackVenue: 'Spa', trackCourse: 'GP',
-      carType: 'Ferrari 499P', carClass: 'Hyper', driverName: 'Sim Driver', bestLapTime, bestS1: null, bestS2: null, bestS3: null,
-      ...overrides,
-    } as SessionProgressionPoint);
 
     const { result, fetchMock } = await loaded(mockDetailedSession as unknown as DetailedSession, 'pb', [
       point(121.5),
@@ -142,10 +144,10 @@ describe('useSessionDetailData', () => {
     ], { ready: true, bestLapTime: 121.5 });
 
     expect(result.current.selectedDriver?.driverOrdinal).toBe(0);
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(expect.arrayContaining(['/api/session/sess123/personal-best/0']));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/session/sess123/personal-best/0']));
     await waitFor(() => expect(result.current.allTimeCategoryTrackPB).toBe(121.5));
     expect(result.current.isCurrentSessionAllTimePB).toBe(false);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/personal-best/0'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/personal-best/0'))).toBe(true);
   });
 
   it('fetches again after unmounting and remounting the same session', async () => {
@@ -170,7 +172,7 @@ describe('useSessionDetailData', () => {
     await act(async () => resolveRemount?.({ ok: true, status: 200, json: () => Promise.resolve(second) }));
 
     await waitFor(() => expect(secondMount.result.current.selectedDriver?.bestLapTime).toBe(121));
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/session/revisited'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/session/revisited'))).toHaveLength(2);
   });
 
   it('keeps the mounted session and selected driver during a revision refresh, then uses the updated response', async () => {
@@ -334,7 +336,7 @@ describe('useSessionDetailData props', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(renders).toBeLessThan(20);
-    expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/session/inline-props')).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/session/inline-props')).toHaveLength(1);
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/progression' || url === '/api/sessions')).toBe(false);
   });
 });

@@ -608,11 +608,10 @@ export class ServerContext {
     const allComplete = !this.pendingSessionRefresh && !this.replayScanStatus.running && !this.sessionScanStatus.running &&
       !telemetryScan.running && !this.sessionProjectionBackfill.running && !this.sessionReplayReconciliationRunning &&
       !this.telemetryOwnershipReconciliationRunning;
-    const allCached = Boolean(
+    const allCached =
       allComplete && ![...this.replayJobs.values()].some(job => job.status === 'failed') && !this.replayScanStatus.error && !this.sessionScanStatus.error && !telemetryScan.error &&
       (this.replayScanStatus.result?.added === 0 && this.replayScanStatus.result?.updated === 0) &&
-      (this.sessionScanStatus.result?.added === 0 && this.sessionScanStatus.result?.updated === 0)
-    );
+      (this.sessionScanStatus.result?.added === 0 && this.sessionScanStatus.result?.updated === 0);
 
     const jobs = new Map(this.replayJobs);
     const activeFile = this.replayScanStatus.running ? this.replayScanStatus.currentFile : null;

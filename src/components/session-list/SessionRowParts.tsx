@@ -23,7 +23,7 @@ export const SessionTypeChip: React.FC<{ session: { sessionType: string; session
   );
 };
 
-const isQualifying = (s: Pick<SessionCard, 'sessionType' | 'sessionName'>) => s.sessionType === 'Qualifying' || Boolean(s.sessionName?.toLowerCase().includes('quali'));
+const isQualifying = (s: Pick<SessionCard, 'sessionType' | 'sessionName'>) => s.sessionType === 'Qualifying' || s.sessionName?.toLowerCase().includes('quali');
 
 /** Race finish (with places gained or lost) or qualifying position, in the driver's class; P1 in gold, the one best there is. */
 export const FinishPosition: React.FC<{ session: SessionCard | DetailedSession; label?: boolean }> = ({ session: s, label = false }) => {

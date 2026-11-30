@@ -11,13 +11,14 @@ import type { LiveCaptureSparseRow } from '../../../shared/types/liveCapture.js'
 
 const PLAYER = { id: 12, isPlayer: true, place: 4, totalLaps: 8, name: 'Ferrari 296 GT3', className: 'GT3' };
 
+const mappingOf = (buffer: () => Buffer, close: () => void): MappedBuffer => ({ ...source(buffer), size: buffer().length, close });
+
 function setup(probe: () => Promise<GameProbe> = () => Promise.resolve('session'), process?: GameProcessProbe, capture = false) {
   let scoring = scoringBuffer(2, [PLAYER]);
   let telemetry = telemetryBuffer(4, [{ id: 12, et: 100, throttle: 0.5, brake: 0 }]);
   const closes = { scoring: vi.fn(), telemetry: vi.fn() };
   const available = { value: false };
   const posted: LiveReaderMessage[] = [];
-  const mappingOf = (buffer: () => Buffer, close: () => void): MappedBuffer => ({ ...source(buffer), size: buffer().length, close });
   const openMapping = vi.fn((name: string): MappedBuffer | null => {
     if (!available.value) return null;
     return name === SCORING_MAPPING_NAME ? mappingOf(() => scoring, closes.scoring) : mappingOf(() => telemetry, closes.telemetry);
@@ -49,6 +50,8 @@ function capturedRows(posted: LiveReaderMessage[]): Array<Omit<LiveCaptureSparse
 
 const lastNavigation = (posted: LiveReaderMessage[]): LiveReaderMessage | undefined =>
   posted.findLast(message => message.type === 'navigation');
+
+const noop = () => {};
 
 describe('LiveReader', () => {
   beforeEach(() => { vi.useFakeTimers(); });
@@ -236,7 +239,7 @@ describe('LiveReader', () => {
 
   it('ignores a pending navigation response from a process that already exited', async () => {
     let running = true;
-    let resolve: (answer: GameProbe) => void = () => {};
+    let resolve: (answer: GameProbe) => void = noop;
     const t = setup(() => new Promise<GameProbe>(done => { resolve = done; }), { read: () => running, close: vi.fn() });
     t.available.value = true;
     t.reader.start();

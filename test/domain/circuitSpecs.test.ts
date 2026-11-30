@@ -113,6 +113,8 @@ describe('CircuitSpecification resolution & LMU ground truth mapping', () => {
   });
 });
 
+const getBenchmark = (v: string, c: string = '') => getCircuitSpecification(v, c).benchmarkName;
+
 describe('CIRCUIT_SPECIFICATIONS integrity', () => {
   it('contains valid ground truth specs for all defined circuits', () => {
     const keys = Object.keys(CIRCUIT_SPECIFICATIONS);
@@ -169,7 +171,6 @@ describe('CIRCUIT_SPECIFICATIONS integrity', () => {
   });
 
   describe('benchmarkName resolution across all layout variants', () => {
-    const getBenchmark = (v: string, c: string = '') => getCircuitSpecification(v, c).benchmarkName;
 
     it('resolves Silverstone layout variants (GP vs International vs National)', () => {
       expect(getBenchmark('Silverstone', 'GP')).toBe('Silverstone (GP)');

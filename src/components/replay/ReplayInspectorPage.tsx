@@ -42,6 +42,7 @@ export const ReplayInspectorPage: React.FC = () => {
   const isRace = searchParams.get('mode') === 'race';
   // Where Back leaves to, kept across a remount (hot reload, page reload).
   const [visit] = useState(() => new TelemetryVisit(isRace));
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each navigation (a new location key) notes an entry
   useEffect(() => { visit.noteEntry(); }, [visit, locationKey]);
   // Leaving the race replay, the lap view comes back on the lap it showed instead of loading it again.
   const [fromRace, setFromRace] = useState(false);

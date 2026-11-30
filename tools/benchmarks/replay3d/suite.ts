@@ -45,6 +45,11 @@ const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=n
 await build({logLevel: 'warn', build: {outDir, emptyOutDir: true}});
 const server = await preview({logLevel: 'warn', build: {outDir}, preview: {port, strictPort: true, open: false}});
 const base = `http://localhost:${port}`;
+const median = (values: (number | null | undefined)[]) => {
+  const sorted = values.filter((value): value is number => typeof value === 'number').sort((a, b) => a - b);
+  return sorted.length ? round(sorted.length % 2 ? sorted[sorted.length >> 1] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2, 1) : null;
+};
+
 try {
   for (const name of laps) {
     const response = await fetch(`${base}/api/data-plugin/scenery/${REFERENCE_LAPS[name].layoutKey}`);
@@ -60,10 +65,6 @@ try {
       console.log(`${name} run ${run}/${runs}: first frame ${(result.load.readyMs / 1000).toFixed(1)} s, p50 ${result.frames.ms.p50} ms, p99 ${result.frames.ms.p99} ms`);
     }
   }
-  const median = (values: (number | null | undefined)[]) => {
-    const sorted = values.filter((value): value is number => typeof value === 'number').sort((a, b) => a - b);
-    return sorted.length ? round(sorted.length % 2 ? sorted[sorted.length >> 1] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2, 1) : null;
-  };
   const summary = Object.fromEntries(Object.entries(results).map(([name, rows]) => [name, {
     firstFrameMs: median(rows.map(row => row.load.readyMs)),
     filesDoneMs: median(rows.map(row => row.load.packageFiles.lastEndMs)),

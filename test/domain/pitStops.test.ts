@@ -69,8 +69,9 @@ describe('summarisePitService', () => {
   });
 });
 
+const lap = (lapNumber: number, lapTime: number, pitStopDuration?: number) => ({ lapNumber, lapTime, pitStopDuration } as LapData);
+
 describe('pitLossPerLap', () => {
-  const lap = (lapNumber: number, lapTime: number, pitStopDuration?: number) => ({ lapNumber, lapTime, pitStopDuration } as LapData);
 
   it('splits the stop between the in-lap and the out-lap around an average lap', () => {
     const losses = pitLossPerLap(lap(1, 122.366, 113.1), lap(2, 210.933));

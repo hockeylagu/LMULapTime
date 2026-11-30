@@ -20,6 +20,8 @@ export interface BlobShadows {
   dispose(): void;
 }
 
+const scale = (half: number, nominal: number) => (half + CONTACT_SHADOW_SPREAD_M) / (nominal + CONTACT_SHADOW_SPREAD_M);
+
 /** `capacity` shadows at most; `warm` compiles them before they join `root`, once a first car needs one (the shell is started by then). */
 export function createBlobShadows(root: Object3D, capacity: number, warm: (object: Object3D) => Promise<void>): BlobShadows {
   const {geometry, material} = contactShadowQuad(HALF_X, HALF_Z);
@@ -29,7 +31,6 @@ export function createBlobShadows(root: Object3D, capacity: number, warm: (objec
   mesh.renderOrder = CONTACT_SHADOW_ORDER;
   let ready = false, warming = false, disposed = false;
   const local = new Matrix4(), placed = new Matrix4();
-  const scale = (half: number, nominal: number) => (half + CONTACT_SHADOW_SPREAD_M) / (nominal + CONTACT_SHADOW_SPREAD_M);
   return {
     begin() { mesh.count = 0; },
     place(carMatrix, roadY, {min, max}) {

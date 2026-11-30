@@ -34,7 +34,7 @@ export function computeBenchmarkItemImpact(
       sessionHasClassMatch = true;
 
       for (const lap of driver.laps || []) {
-        if (!lap.lapTime || lap.lapTime <= 0 || lap.isValid === false) {
+        if (!lap.lapTime || lap.lapTime <= 0 || !lap.isValid) {
           continue;
         }
 

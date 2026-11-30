@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { Dashboard } from '../src/routePages.js';
 
 const chunk = vi.hoisted(() => {
-  let resolve: () => void = () => {};
+  let resolve!: () => void;
   const ready = new Promise<void>(done => { resolve = done; });
   return { ready, resolve };
 });

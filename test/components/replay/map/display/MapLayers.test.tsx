@@ -46,6 +46,8 @@ function openLayers() {
   return screen.getByRole('group', { name: 'Map layers' });
 }
 
+const sectorPosition = () => screen.getByTestId('map-sector-s1').querySelector('g[transform]')?.getAttribute('transform');
+
 describe('GPS map display layers', () => {
   beforeEach(() => localStorage.removeItem(MAP_LAYERS_STORAGE_KEY));
   afterEach(() => {
@@ -172,7 +174,6 @@ describe('GPS map display layers', () => {
     const { container } = render(<GpsTrackMapScene points={mockPoints} bounds={mockBounds} currentIndex={0}
       initialZoom={8} trackGeometry={{ ...geometry, ...mapDisplay(), timingGates: { startFinish: gate, sector1: gate },
         brakeMarkers: [{ id: 'sector-board', center: [120, 205], label: '150', stationM: 40, side: 'right', normal: [1, 0] }] }} />);
-    const sectorPosition = () => screen.getByTestId('map-sector-s1').querySelector('g[transform]')?.getAttribute('transform');
     const before = sectorPosition();
     openLayers();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Braking markers' }));

@@ -7,6 +7,19 @@ import {
 /** Shapes as LMU build 14200 answered them (2026-10-16), trimmed to the fields read. */
 const menuLine = (name: string, currentSetting: number, texts: string[]) => ({ name, currentSetting, default: 0, settings: texts.map(text => ({ text })) });
 
+const wheel = (isUsed: boolean, wearValue: number) => ({ compoundIndex: 0, index: isUsed ? 0 : 1, isUsed, type: isUsed ? 2 : 0, wearValue });
+
+const body = (selectedTires: unknown[]) => ({
+  expectedUsage: { virtualEnergyFractionPerLap: 0.025 },
+  optimalCompoundConditions: { compounds: [{ type: 'Medium', optimalTemperature: 92 }, { type: 'Wet', optimalTemperature: 50 }] },
+  tireInvGarageOptions: { newTiresRemaining: 55, selectedTires },
+});
+
+const node = (chance: number) => ({ WNV_RAIN_CHANCE: { currentValue: chance, stringValue: `${chance}%` }, WNV_SKY: { currentValue: 0 } });
+
+// As read in every garage of a weekend, 2026-10-17.
+const session = (name: string, lengthTime: number) => ({ airTemp: 28, lengthTime, name, rainChance: 0 });
+
 describe('LMU pit REST parsers', () => {
   it('reads the stop estimate and the random delays of the pit rules', () => {
     expect(parseEstimate({ brakeDucts: 0, brakes: 0, damage: 129.9, driverSwap: 0, fuel: 5.17, penalties: 0, tires: 4.5, total: 139.6, ve: 5.04 }))
@@ -42,12 +55,6 @@ describe('LMU pit REST parsers', () => {
   });
 
   it('reads the selected set as used when any wheel was driven, with the most worn tread and the compound name', () => {
-    const wheel = (isUsed: boolean, wearValue: number) => ({ compoundIndex: 0, index: isUsed ? 0 : 1, isUsed, type: isUsed ? 2 : 0, wearValue });
-    const body = (selectedTires: unknown[]) => ({
-      expectedUsage: { virtualEnergyFractionPerLap: 0.025 },
-      optimalCompoundConditions: { compounds: [{ type: 'Medium', optimalTemperature: 92 }, { type: 'Wet', optimalTemperature: 50 }] },
-      tireInvGarageOptions: { newTiresRemaining: 55, selectedTires },
-    });
     expect(parseTireManagement(body([wheel(true, 98), wheel(true, 99), wheel(true, 99), wheel(true, 99)]))?.selected)
       .toEqual({ compound: 'Medium', used: true, wear: 0.98, tread: [0.98, 0.99, 0.99, 0.99] });
     expect(parseTireManagement(body(Array.from({ length: 4 }, () => wheel(false, 100))))?.selected)
@@ -65,7 +72,6 @@ describe('LMU pit REST parsers', () => {
   });
 
   it('reads the rain chance of each forecast node by session, in session order', () => {
-    const node = (chance: number) => ({ WNV_RAIN_CHANCE: { currentValue: chance, stringValue: `${chance}%` }, WNV_SKY: { currentValue: 0 } });
     expect(parseForecast({
       PRACTICE: { FINISH: node(0), NODE_25: node(100), NODE_50: node(0), NODE_75: node(0), START: node(0) },
       RACE: { START: node(20) },
@@ -83,8 +89,6 @@ describe('LMU pit REST parsers', () => {
   });
 
   it('reads the race length from the event schedule, unknown without a single race', () => {
-    // As read in every garage of a weekend, 2026-10-17.
-    const session = (name: string, lengthTime: number) => ({ airTemp: 28, lengthTime, name, rainChance: 0 });
     const weekend = [session('PRACTICE', 5), session('QUALIFYING', 10)];
     expect(parseSchedule({ scheduledSessions: [...weekend, session('RACE', 5)] })).toEqual({ type: 'schedule', raceMinutes: 5, hasQualifying: true, qualifyingMinutes: 10 });
     expect(parseSchedule({ scheduledSessions: weekend })).toEqual({ type: 'schedule', raceMinutes: null, hasQualifying: true, qualifyingMinutes: 10 });

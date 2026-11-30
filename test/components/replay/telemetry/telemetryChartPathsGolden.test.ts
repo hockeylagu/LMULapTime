@@ -51,6 +51,9 @@ const LATER_FIELDS = new Set(['understeerArea', 'oversteerArea', 'steerForcePath
 const digest = (value: Record<string, unknown>): string => createHash('sha256')
   .update(JSON.stringify(Object.fromEntries(Object.entries(value).filter(([key]) => !LATER_FIELDS.has(key))))).digest('hex').slice(0, 16);
 
+// Understeer stays at or above the centre line (y <= 50), oversteer at or below it.
+const ys = (path: string) => [...path.matchAll(/[ML] [\d.]+ ([\d.]+)/g)].map(match => Number(match[1]));
+
 // The digests were taken from computeTelemetryChartPaths before it was split into its builders
 // (main, 2026-09-29): the whole-lap output must stay byte-identical. Update them only for an
 // intended change to how the strip is drawn.
@@ -82,8 +85,6 @@ describe('computeTelemetryChartPaths - whole lap golden output', () => {
   it('fills the balance by sign along the centre line', () => {
     const result = computeTelemetryChartPaths(points, comparisons, 0, 80, distances);
     expect(result.understeerArea.endsWith('L 1000 50 L 0 50 Z')).toBe(true);
-    // Understeer stays at or above the centre line (y <= 50), oversteer at or below it.
-    const ys = (path: string) => [...path.matchAll(/[ML] [\d.]+ ([\d.]+)/g)].map(match => Number(match[1]));
     expect(Math.max(...ys(result.understeerArea))).toBeLessThanOrEqual(50);
     expect(Math.min(...ys(result.oversteerArea))).toBeGreaterThanOrEqual(50);
     expect(result.hasSteerForce).toBe(false);

@@ -28,8 +28,8 @@ export const ReplayIndicator: React.FC<ReplayIndicatorProps> = ({
   const { scan } = useSessionDataContext();
   const job = scan?.sessionReplayJobs?.find(candidate => candidate.sessionId === sessionId);
   const processing = job?.status === 'processing';
-  const isDuckDb = Boolean(hasDuckDbTelemetry);
-  const usableDespiteFailure = Boolean(job?.playable || isDuckDb);
+  const isDuckDb = hasDuckDbTelemetry;
+  const usableDespiteFailure = job?.playable || isDuckDb;
   const partialFailure = job?.status === 'failed' && usableDespiteFailure;
   // A queued replay waits for its turn even with 100Hz telemetry; one left queued for a retry
   // (an interrupted driver) still opens if its own laps are stored.

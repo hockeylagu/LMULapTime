@@ -10,6 +10,10 @@ const TYPE = testCamera().types.external;
 /** A direct sun whose strongest channel is `strength`, at an elevation. */
 const sun = (strength: number, elevationDeg: number) => ({rgb: new Color(strength, strength / 2, strength / 4), elevationDeg});
 
+const grey = (kelvin: number) => new Vector3(0.5, 0.5, 0.5).applyMatrix3(whiteBalance(kelvin));
+
+const shown = () => exposureUniforms.exposure_state.value;
+
 describe('autoExposure', () => {
   it("tone-maps with the profile's curve: dark toe, compressed shoulder, invertible", () => {
     const curve = {a: 2.5, b: 0.6}, z = Math.exp(-2.5 * 0.5);
@@ -46,8 +50,8 @@ describe('autoExposure', () => {
   it('exposes by the law U · (B · T)^(1 - s) · (G / (U · L))^s inside the look limits: brighter scenes get less exposure, by the adaptation scale', () => {
     const unit = meterUnit(2.2), look = {...profileAt(TYPE, sun(30, 0)), targetExposure: 0.3, lightDarkBorder: 1.5, minExposure: 0.05, maxExposure: 2};
     // G is the target on the meter's scale: −ln(1 − 0.3).
-    const grey = -Math.log(0.7), at = (light: number) => unit * (1.5 * 0.3) ** 0.6 * (grey / light) ** 0.4;
-    expect(meterGrey(0.3)).toBeCloseTo(grey, 12);
+    const meteredGrey = -Math.log(0.7), at = (light: number) => unit * (1.5 * 0.3) ** 0.6 * (meteredGrey / light) ** 0.4;
+    expect(meterGrey(0.3)).toBeCloseTo(meteredGrey, 12);
     expect(lawExposure(look, 0.4, Math.log(1 / unit), unit)).toBeCloseTo(at(1), 9);
     expect(lawExposure(look, 0.4, Math.log(4 / unit), unit)).toBeCloseTo(at(4), 9);
     expect(lawExposure(look, 0.6, Math.log(4), unit)).toBeLessThan(lawExposure(look, 0.4, Math.log(4), unit));
@@ -58,7 +62,6 @@ describe('autoExposure', () => {
   });
 
   it('leaves colours alone at 6500 K and cools them toward a bluer profile white, keeping green', () => {
-    const grey = (kelvin: number) => new Vector3(0.5, 0.5, 0.5).applyMatrix3(whiteBalance(kelvin));
     expect(grey(6500).toArray().map(c => Number(c.toFixed(6)))).toEqual([0.5, 0.5, 0.5]);
     const cool = grey(7500); // White shows as the profile's bluer white.
     expect(cool.y).toBeCloseTo(0.5, 6); expect(cool.z).toBeGreaterThan(cool.y); expect(cool.y).toBeGreaterThan(cool.x);
@@ -111,7 +114,6 @@ describe('autoExposure', () => {
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     try {
-      const shown = () => exposureUniforms.exposure_state.value;
       exposure.render(new Scene(), {} as never);
       // The replay into the HDR target, the canvas pass, the metering and the adaptation into a 1 × 1 state: nothing read back.
       expect(passes).toEqual(['replay>8x8', BLOOM_PASS, `${EXPOSURE_PASS}>canvas`, `${EXPOSURE_PASS}>32x18`, `${EXPOSURE_PASS}>1x1`]);

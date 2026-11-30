@@ -33,14 +33,14 @@ function setup() {
 }
 
 // Every nonempty subset, in game order: optional practice, qualifying, warmup, race.
-const weekends = Array.from({ length: 15 }, (_, index) => [1, 5, 9, 10].filter((_, bit) => (index + 1) & (1 << bit)));
+const weekends = Array.from({ length: 15 }, (_, index) => [1, 5, 9, 10].filter((_code, bit) => (index + 1) & (1 << bit)));
 
 describe('live event transitions through the service', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => { for (const service of services.splice(0)) void service.stop(); vi.useRealTimers(); });
 
-  it.each(weekends.map(codes => [codes.map(liveSessionKind).join(' → '), codes] as const))
-  ('supports the single-player weekend %s', (_name, codes) => {
+  it.each(weekends.map(codes => [codes.map(liveSessionKind).join(' → '), codes] as const))(
+  'supports the single-player weekend %s', (_name, codes) => {
     const { service, navigation, frame } = setup();
     navigation('menu');
     expect(service.getSnapshot()).toMatchObject({ lifecycle: 'menu', session: null, strategy: null });

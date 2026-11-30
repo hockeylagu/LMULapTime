@@ -139,7 +139,7 @@ describe('ImprovementChart component', () => {
   });
 
   it('orders out-of-sequence progression points chronologically', () => {
-    const reversedData = [...mockProgressionData].reverse();
+    const reversedData = mockProgressionData.toReversed();
     render(
       <ImprovementChart
         progression={reversedData}

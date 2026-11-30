@@ -35,6 +35,8 @@ function stationOf(point: readonly [number, number], centerline: ReadonlyArray<r
   return { station, left };
 }
 
+const step = (from: number, to: number) => { const delta = to - from; return delta > 0.5 ? delta - 1 : delta < -0.5 ? delta + 1 : delta; };
+
 /**
  * The layout's pit lane ends from the track package: its centre line's two ends projected onto the track's, the entry
  * the end the lane is driven from (the lane runs forward along the lap from it), and the side of the track it runs on
@@ -55,7 +57,6 @@ export function layoutPitLane(layoutKey: string, load: PitLaneLoader = getTrackD
   const projected = lane.map(point => stationOf(point, track.centerline));
   const share = (station: number) => ((((station - start) % lengthM) + lengthM) % lengthM) / lengthM;
   // The lane's points in order: forward along the lap means its first point is the entry.
-  const step = (from: number, to: number) => { const delta = to - from; return delta > 0.5 ? delta - 1 : delta < -0.5 ? delta + 1 : delta; };
   const shares = projected.map(point => share(point.station));
   const side = projected.filter(point => point.left > 0).length * 2 > projected.length ? 'left' : 'right';
   const forward = shares.slice(1).reduce((sum, value, index) => sum + step(shares[index], value), 0) > 0;

@@ -51,8 +51,8 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
     if (firstPosition !== secondPosition) {
       return firstPosition - secondPosition;
     }
-    const firstFinishTime = [...firstDriver.laps].reverse().find((lap) => typeof lap.elapsedSeconds === 'number')?.elapsedSeconds ?? undefined;
-    const secondFinishTime = [...secondDriver.laps].reverse().find((lap) => typeof lap.elapsedSeconds === 'number')?.elapsedSeconds ?? undefined;
+    const firstFinishTime = firstDriver.laps.toReversed().find((lap) => typeof lap.elapsedSeconds === 'number')?.elapsedSeconds ?? undefined;
+    const secondFinishTime = secondDriver.laps.toReversed().find((lap) => typeof lap.elapsedSeconds === 'number')?.elapsedSeconds ?? undefined;
     const firstStatus = (firstDriver.finishStatus || '').toLowerCase();
     const secondStatus = (secondDriver.finishStatus || '').toLowerCase();
     const firstIsNonFinisher = /dnf|dns|dq|retired|disqual/.test(firstStatus);

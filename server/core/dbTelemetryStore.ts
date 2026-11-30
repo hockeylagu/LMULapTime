@@ -107,7 +107,7 @@ export function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumb
     'SELECT telemetry_br, cache_version FROM telemetry_lap_cache WHERE filename = ? AND lap_number = ?'
   ).get(filename, lapNumber) as { telemetry_br: Buffer; cache_version: string } | undefined;
   if (!row || (!anyVersion && row.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION)) return null;
-  return decompressJson<DuckDbLapTelemetry>(row.telemetry_br);
+  return decompressJson(row.telemetry_br) as DuckDbLapTelemetry;
 }
 
 export function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): void {

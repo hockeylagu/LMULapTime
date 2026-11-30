@@ -25,6 +25,12 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+const body = (file: string, name: string): string => {
+  const text = readFileSync(join(process.cwd(), 'shared', 'types', file), 'utf8');
+  const start = text.indexOf(`interface ${name} {`);
+  return text.slice(start, text.indexOf('}', start));
+};
+
 describe('retired property names', () => {
   it('stay out of the shared type contracts', () => {
     const dir = join(process.cwd(), 'shared', 'types');
@@ -38,11 +44,6 @@ describe('retired property names', () => {
   });
 
   it('keep each fact in one place in the shared types', () => {
-    const body = (file: string, name: string): string => {
-      const text = readFileSync(join(process.cwd(), 'shared', 'types', file), 'utf8');
-      const start = text.indexOf(`interface ${name} {`);
-      return text.slice(start, text.indexOf('}', start));
-    };
     expect(body('leaderboard.ts', 'Leaderboard')).not.toMatch(/\bplayer\??\s*:/);
     expect(body('sessionSummaries.ts', 'SessionAggregateProjection')).not.toMatch(/\b(player|timeString|trackLengthMeters)\??\s*:/);
     expect(body('reference.ts', 'ReferenceLaptimeEntry')).not.toMatch(/\btarget100Sec\??\s*:/);

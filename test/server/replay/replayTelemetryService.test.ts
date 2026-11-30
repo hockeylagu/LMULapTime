@@ -12,6 +12,8 @@ import type {
 } from '../../../shared/types/index.js';
 import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 
+const pathOf = (reader: DuckDbReader) => (reader as unknown as { filePath: string }).filePath;
+
 describe('ReplayTelemetryService', () => {
   let db: SessionDatabase;
   let tempDir: string;
@@ -177,7 +179,6 @@ describe('ReplayTelemetryService', () => {
       [first.filePath]: [{ lapNumber: 0, lapTimeSec: 125 }, { lapNumber: 1, lapTimeSec: 96.2 }, { lapNumber: 2, lapTimeSec: 96.1 }],
       [second.filePath]: [{ lapNumber: 4, lapTimeSec: 120 }, { lapNumber: 5, lapTimeSec: 96.0 }],
     };
-    const pathOf = (reader: DuckDbReader) => (reader as unknown as { filePath: string }).filePath;
     vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
     vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
     vi.spyOn(DuckDbReader.prototype, 'getLapList').mockImplementation(async function (this: DuckDbReader) {
@@ -270,6 +271,7 @@ describe('ReplayTelemetryService', () => {
   });
 
   describe('a lap cached by an older reader', () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- reads the per-test `db`; the rule misses the reference inside the `as` cast
     const ageCachedLaps = () => (db as unknown as { db: { exec(sql: string): void } }).db.exec("UPDATE telemetry_lap_cache SET cache_version = 'v9'");
 
     it('is read again from the file while it is on disk', async () => {

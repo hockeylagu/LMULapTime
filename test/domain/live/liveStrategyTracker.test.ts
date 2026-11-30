@@ -54,6 +54,42 @@ const pastRace = (vePerLap: number, wearPerLap: number, compound: string): Sessi
   pace: { clean: 75, first: 75, last: 75, laps: 10 },
 });
 
+const lap = (lapNumber: number, valid: boolean) => ({ lapNumber, lapSeconds: LAP, sectors: [null, null, null] as [null, null, null], valid });
+
+const menu = (target: number) => ({ type: 'pitMenu' as const, menu: { resourceValue: target, resourceText: `${target}%`, tyres: 'No Change', repair: 'N/A' } });
+
+const steadyCar = (et: number) => ({ fuelLiters: 80 - et * 0.024, fuelCapacityLiters: 117,
+  dentSeverity: [0,0,0,0,0,0,0,0], detached: false, lastImpactEt: 0,
+  wheels: Array.from({length:4}, () => ({flat:false,detached:false})), compound: 'Medium' });
+
+const treadCar = (et: number) => ({ fuelLiters: 80, fuelCapacityLiters: 117, dentSeverity: [0,0,0,0,0,0,0,0], detached: false, lastImpactEt: 0,
+  wheels: Array.from({length:4}, () => ({flat:false,detached:false})), compound: 'Medium',
+  tread: [0.003, 0.002, 0.006, 0.003].map(wear => 1 - wear * (et / LAP)) });
+
+const gridPlayer = (totalLaps: number) => vehicleReading({ totalLaps, estimatedLapTime: 241.208, vehicleClass: 'GT3' });
+
+const poleGarageLaps = (withQualifying: boolean) => {
+  const tracker = new LiveStrategyTracker();
+  tracker.applyRest({ type: 'schedule', raceMinutes: 20, hasQualifying: true });
+  // Pole 238.29 s; the grid gives every car the class estimate, about 241 s.
+  if (withQualifying) context(tracker, at(700, { sessionCode: 5, endEt: 900, player: gridPlayer(3),
+    leader: vehicleReading({ id: 3, bestLapTime: 238.29, estimatedLapTime: 241.2 }) }), { lapsLeft: null });
+  return context(tracker, at(30, { sessionCode: 10, inRealtime: false, gamePhase: 0, player: gridPlayer(0), classLeader: null,
+    leader: vehicleReading({ id: 3, bestLapTime: 0, estimatedLapTime: 241.2 }) }), { lapsLeft: null })?.garage?.laps;
+};
+
+const wetCars = (totalLaps: number) => ({ player: vehicleReading({ totalLaps, estimatedLapTime: 218.7, vehicleClass: 'GT3' }),
+  classLeader: vehicleReading({ id: 4, estimatedLapTime: 218.7, vehicleClass: 'GT3' }), leader: vehicleReading({ id: 3, estimatedLapTime: 217.3 }) });
+
+const wetGarageLaps = (track: Partial<LiveScoringReading>) => {
+  const tracker = new LiveStrategyTracker();
+  tracker.applyRest({ type: 'schedule', raceMinutes: 60, hasQualifying: true });
+  // The wet qualifying lap of 236.5 s, then the race garage on the same track.
+  const latestLap = { lapNumber: 3, lapSeconds: 236.5, sectors: [null, null, null] as [null, null, null], valid: true };
+  context(tracker, at(700, { ...track, sessionCode: 5, endEt: 900, ...wetCars(3) }), { latestLap, lapsLeft: null });
+  return context(tracker, at(35, { ...track, sessionCode: 10, inRealtime: false, gamePhase: 0, ...wetCars(0) }), { lapsLeft: null })?.garage;
+};
+
 describe('LiveStrategyTracker', () => {
   it('prefers learned per-wheel wear in both garage plans and falls back when withdrawn', () => {
     const tracker = new LiveStrategyTracker();
@@ -106,16 +142,13 @@ describe('LiveStrategyTracker', () => {
   });
   it('pairs fuel and VE on the same clean crossings, carries ratios into the garage, and keeps them on a wet track', () => {
     const tracker = new LiveStrategyTracker();
-    const car = (et: number) => ({ fuelLiters: 80 - et * 0.024, fuelCapacityLiters: 117,
-      dentSeverity: [0,0,0,0,0,0,0,0], detached: false, lastImpactEt: 0,
-      wheels: Array.from({length:4}, () => ({flat:false,detached:false})), compound: 'Medium' });
-    tracker.applyCar(car(0));
+    tracker.applyCar(steadyCar(0));
     tracker.applyRest({ type: 'tireManagement', vePerLap: 3, fuelPerLap: 2.1, newSets: 2, selected: { compound: 'Medium', used: true, wear: 0.9 } });
     tracker.applyRest({ type: 'pitMenu', menu: { resourceValue: 50, resourceText: '50%', tyres: 'No Change', repair: 'N/A', fuelRatio: 0.9, fuelRatioOptions: [0.79,0.8,0.81,0.9] } });
     for (let et = 0; et <= 450; et++) {
       context(tracker, at(et));
-      tracker.applyCar(car(et));
-      if (et % 3 === 0) tracker.applyCar({ ...car(et), virtualEnergy: (90 - et * 0.03) / 100 });
+      tracker.applyCar(steadyCar(et));
+      if (et % 3 === 0) tracker.applyCar({ ...steadyCar(et), virtualEnergy: (90 - et * 0.03) / 100 });
       context(tracker, at(et));
     }
     // Asynchronous VE samples can raise the thirstiest crossing slightly; round conservatively up.
@@ -123,19 +156,16 @@ describe('LiveStrategyTracker', () => {
     const garage = at(0, { sessionCode: 1, inRealtime: false, player: vehicleReading({ totalLaps: 0 }) });
     expect(context(tracker, garage)?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
     // Another compound keeps the measured use (only the tyre wear starts again), and so does a wet or damp track.
-    tracker.applyCar({ ...car(450), compound: 'Soft' });
+    tracker.applyCar({ ...steadyCar(450), compound: 'Soft' });
     expect(context(tracker, garage)?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
     expect(context(tracker, at(460, { avgPathWetness: 0.05 }))?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
   });
   it('measures each wheel from the shared-memory tread at the crossings and projects the limiting corner', () => {
     const tracker = new LiveStrategyTracker();
     // RL wears 0.6% a lap, the others 0.2-0.3%: no condition reply needed.
-    const car = (et: number) => ({ fuelLiters: 80, fuelCapacityLiters: 117, dentSeverity: [0,0,0,0,0,0,0,0], detached: false, lastImpactEt: 0,
-      wheels: Array.from({length:4}, () => ({flat:false,detached:false})), compound: 'Medium',
-      tread: [0.003, 0.002, 0.006, 0.003].map(wear => 1 - wear * (et / LAP)) });
     let strategy = null;
     for (let et = 0; et <= 450; et++) {
-      tracker.applyCar(car(et));
+      tracker.applyCar(treadCar(et));
       strategy = context(tracker, at(et));
     }
     expect(strategy?.tyres?.wheels?.map(wheel => wheel.wearPerLap)).toEqual([0.003, 0.002, 0.006, 0.003]);
@@ -144,7 +174,6 @@ describe('LiveStrategyTracker', () => {
   });
   it('measures a lap the game counts through a countLapFlag blip, and leaves out a lap it invalidates', () => {
     const tracker = new LiveStrategyTracker();
-    const lap = (lapNumber: number, valid: boolean) => ({ lapNumber, lapSeconds: LAP, sectors: [null, null, null] as [null, null, null], valid });
     for (let et = 0; et <= 350; et += 1) {
       const laps = Math.floor(et / LAP);
       // COTA race 2026-10-20: the flag drops to 1 for a second or two on laps the game still counts.
@@ -194,7 +223,6 @@ describe('LiveStrategyTracker', () => {
     tracker.applyRest({ type: 'pitStopTimes', fixRandom: 5, fuelRandom: 2, tireRandom: 1, veRandom: 0, fuelFillRate: 4, veFillRate: 2.5, fuelInsert: 1, veInsert: 0 });
     tracker.applyRest({ type: 'tireManagement', vePerLap: 8, fuelPerLap: null, newSets: 0, selected: null });
     tracker.applyCar(veCar(0.29));
-    const menu = (target: number) => ({ type: 'pitMenu' as const, menu: { resourceValue: target, resourceText: `${target}%`, tyres: 'No Change', repair: 'N/A' } });
     context(tracker, at(0));
     // Filling to 100% from 29%: 71% at 0.4 s and a fixed 1.3 s, learned from the game's own estimate.
     tracker.applyRest(menu(100));
@@ -312,37 +340,17 @@ describe('LiveStrategyTracker', () => {
   });
 
   it('plans the race leader at the qualifying pole lap when faster than its estimate (Le Mans 2026-11-24: 5 planned, 6 run)', () => {
-    const garageLaps = (withQualifying: boolean) => {
-      const tracker = new LiveStrategyTracker();
-      tracker.applyRest({ type: 'schedule', raceMinutes: 20, hasQualifying: true });
-      const player = (totalLaps: number) => vehicleReading({ totalLaps, estimatedLapTime: 241.208, vehicleClass: 'GT3' });
-      // Pole 238.29 s; the grid gives every car the class estimate, about 241 s.
-      if (withQualifying) context(tracker, at(700, { sessionCode: 5, endEt: 900, player: player(3),
-        leader: vehicleReading({ id: 3, bestLapTime: 238.29, estimatedLapTime: 241.2 }) }), { lapsLeft: null });
-      return context(tracker, at(30, { sessionCode: 10, inRealtime: false, gamePhase: 0, player: player(0), classLeader: null,
-        leader: vehicleReading({ id: 3, bestLapTime: 0, estimatedLapTime: 241.2 }) }), { lapsLeft: null })?.garage?.laps;
-    };
     // The leader at 238.29 s starts a sixth lap before the clock ends: 6 racing laps and the formation lap.
-    expect(garageLaps(true)).toBe(7);
+    expect(poleGarageLaps(true)).toBe(7);
     // Without qualifying the estimate stays: 5 racing laps.
-    expect(garageLaps(false)).toBe(6);
+    expect(poleGarageLaps(false)).toBe(6);
   });
 
   it('plans a wet race garage from the event wet laps, not the dry estimates (Le Mans 2026-11-11: 18 planned, 16 run)', () => {
-    const garageLaps = (track: Partial<LiveScoringReading>) => {
-      const tracker = new LiveStrategyTracker();
-      tracker.applyRest({ type: 'schedule', raceMinutes: 60, hasQualifying: true });
-      const cars = (totalLaps: number) => ({ player: vehicleReading({ totalLaps, estimatedLapTime: 218.7, vehicleClass: 'GT3' }),
-        classLeader: vehicleReading({ id: 4, estimatedLapTime: 218.7, vehicleClass: 'GT3' }), leader: vehicleReading({ id: 3, estimatedLapTime: 217.3 }) });
-      // The wet qualifying lap of 236.5 s, then the race garage on the same track.
-      const latestLap = { lapNumber: 3, lapSeconds: 236.5, sectors: [null, null, null] as [null, null, null], valid: true };
-      context(tracker, at(700, { ...track, sessionCode: 5, endEt: 900, ...cars(3) }), { latestLap, lapsLeft: null });
-      return context(tracker, at(35, { ...track, sessionCode: 10, inRealtime: false, gamePhase: 0, ...cars(0) }), { lapsLeft: null })?.garage;
-    };
     // Dry: the class leader's estimate, 17 racing laps and the formation lap.
-    expect(garageLaps({})).toMatchObject({ lapSeconds: 218.7, laps: 18 });
+    expect(wetGarageLaps({})).toMatchObject({ lapSeconds: 218.7, laps: 18 });
     // Wet: the event's own lap, the leader slowed by the same factor: 16 racing laps.
-    expect(garageLaps({ raining: 0.15, avgPathWetness: 0.4 })).toMatchObject({ lapSeconds: 236.5, laps: 17 });
+    expect(wetGarageLaps({ raining: 0.15, avgPathWetness: 0.4 })).toMatchObject({ lapSeconds: 236.5, laps: 17 });
   });
 
   it('plans the race from the qualifying garage, with the schedule and the game tyre change time, until the race runs', () => {
@@ -446,8 +454,8 @@ describe('LiveStrategyTracker', () => {
   it('gives nothing in the menu, keeps the event through it, and forgets it when the track or car changes', () => {
     const tracker = new LiveStrategyTracker();
     drive(tracker, 0, 450);
-    const menu = at(460);
-    expect(tracker.update(menu, deriveLiveState(menu, 'driving', 'menu'), { carClass: 'GT3', layoutKey: null, lapsLeft: null, latestLap: null, reserveSeconds: LAP / 2 })).toBeNull();
+    const inMenu = at(460);
+    expect(tracker.update(inMenu, deriveLiveState(inMenu, 'driving', 'menu'), { carClass: 'GT3', layoutKey: null, lapsLeft: null, latestLap: null, reserveSeconds: LAP / 2 })).toBeNull();
     // Back from the menu with the same car on the same track: the event's measured use is kept.
     expect(context(tracker, at(10))?.resource).toMatchObject({ perLap: 3.02, lapsMeasured: 3 });
     const other = at(10, { trackName: 'Bahrain International Circuit' });

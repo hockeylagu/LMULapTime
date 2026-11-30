@@ -62,7 +62,7 @@ const SeriesLegend: React.FC<SeriesLegendProps> = ({ payload, hiddenSeries, onTo
   <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 pt-3 text-[11px]">
     {payload?.map(entry => {
       const key = typeof entry.dataKey === 'function' ? '' : String(entry.dataKey ?? '');
-      const hidden = Boolean(hiddenSeries[key]);
+      const hidden = hiddenSeries[key];
       return (
         <button key={key} type="button" aria-pressed={!hidden}
           title={`Click to toggle ${entry.value} visibility`}
@@ -170,7 +170,7 @@ export const ImprovementPaceChart: React.FC<ImprovementPaceChartProps> = ({
               metric === 'bestPr' ? (
                 <PersonalBestLegend
                   gradient={personalBestLegendGradient}
-                  hidden={Boolean(hiddenSeries['bestPr'])}
+                  hidden={hiddenSeries['bestPr']}
                   onToggle={() => handleLegendClick({ dataKey: 'bestPr' } as LegendPayload)}
                 />
               ) : <SeriesLegend hiddenSeries={hiddenSeries} onToggle={handleLegendClick} />

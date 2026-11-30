@@ -11,6 +11,30 @@ vi.mock('../../../../src/components/replay/analysis/CornerApexChart.js', async i
   return { ...actual, CornerApexChart: vi.fn(actual.CornerApexChart) };
 });
 
+const trajectory: ReplayTrajectoryData = {
+  replayName: 'test_replay',
+  trackLengthM: 1000,
+  currentLap: 1,
+  pointsCount: 3,
+  bounds: { minX: 0, maxX: 100, minZ: 0, maxZ: 100, spanX: 100, spanZ: 100 },
+  points: [
+    { x: 0, y: 0, z: 0, rotY: 0, speedKmh: 100, throttle: 100, brake: 0, timeSec: 0 },
+    { x: 10, y: 0, z: 10, rotY: 0, speedKmh: 80, throttle: 0, brake: 100, timeSec: 0.5 },
+    { x: 20, y: 0, z: 20, rotY: 0, speedKmh: 120, throttle: 100, brake: 0, timeSec: 1.0 },
+  ],
+};
+
+// Straight road where station == x. The baseline is trimmed 11 m after the S/F line and
+// drives a 5% longer line, so its own driven distance drifts away from the primary's.
+const lap = (firstStation: number, lineFactor: number): ReplayTrajectoryData => ({
+  ...trajectory,
+  pointsCount: 0,
+  points: Array.from({ length: 21 }, (_, i) => {
+    const station = firstStation + i * 2;
+    return { x: station, y: 0, z: 0, stationM: station, distM: (station - firstStation) * lineFactor, speedKmh: 150, throttle: 100, brake: 0, timeSec: i * 0.05 };
+  }),
+});
+
 describe('ReplayInspectorSidebar', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -25,18 +49,6 @@ describe('ReplayInspectorSidebar', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-  const trajectory: ReplayTrajectoryData = {
-    replayName: 'test_replay',
-    trackLengthM: 1000,
-    currentLap: 1,
-    pointsCount: 3,
-    bounds: { minX: 0, maxX: 100, minZ: 0, maxZ: 100, spanX: 100, spanZ: 100 },
-    points: [
-      { x: 0, y: 0, z: 0, rotY: 0, speedKmh: 100, throttle: 100, brake: 0, timeSec: 0 },
-      { x: 10, y: 0, z: 10, rotY: 0, speedKmh: 80, throttle: 0, brake: 100, timeSec: 0.5 },
-      { x: 20, y: 0, z: 20, rotY: 0, speedKmh: 120, throttle: 100, brake: 0, timeSec: 1.0 },
-    ],
-  };
 
   const corner: CornerSegmentComparison = {
     type: 'corner',
@@ -186,16 +198,6 @@ describe('ReplayInspectorSidebar', () => {
   });
 
   it('gives the corner chart baseline distances in the primary lap frame (matched by track station)', () => {
-    // Straight road where station == x. The baseline is trimmed 11 m after the S/F line and
-    // drives a 5% longer line, so its own driven distance drifts away from the primary's.
-    const lap = (firstStation: number, lineFactor: number): ReplayTrajectoryData => ({
-      ...trajectory,
-      pointsCount: 0,
-      points: Array.from({ length: 21 }, (_, i) => {
-        const station = firstStation + i * 2;
-        return { x: station, y: 0, z: 0, stationM: station, distM: (station - firstStation) * lineFactor, speedKmh: 150, throttle: 100, brake: 0, timeSec: i * 0.05 };
-      }),
-    });
     const primary = lap(0, 1);
     const baseline = lap(11, 1.05);
     vi.mocked(CornerApexChart).mockClear();

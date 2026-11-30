@@ -3,6 +3,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { TelemetryStripCharts } from '../../../../src/components/replay/telemetry/TelemetryStripCharts.js';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 
+const marker = (label: string): HTMLElement => {
+  const text = screen.getByText(label);
+  return text.parentElement as HTMLElement;
+};
+
+
 describe('TelemetryStripCharts', () => {
   const mockPoints: ReplayTrajectoryPoint[] = [
     { x: 100, y: 10, z: 200, rotY: 0, speedKmh: 150, throttle: 80, brake: 0, steerYaw: -45, timeSec: 0.0 },
@@ -370,11 +376,6 @@ describe('TelemetryStripCharts', () => {
         selectedCornerMarkers={{ cornerNumber: 4, entryFrame: 1, minFrame: 2, exitFrame: 3 }}
       />
     );
-
-    const marker = (label: string): HTMLElement => {
-      const text = screen.getByText(label);
-      return text.parentElement as HTMLElement;
-    };
 
     expect(marker('S1').style.left).toBe('10%');
     expect(marker('S2').style.left).toBe('60%');

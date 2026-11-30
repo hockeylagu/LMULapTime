@@ -536,9 +536,7 @@ describe('TelemetryChannelRenderer & Preset Rows', () => {
     tireTemps: [88, 89, 94, 95],
   };
 
-  it('renders all 6 wheel/tire/suspension channels via TelemetryChannelRenderer', async () => {
-    const { TelemetryChannelRenderer } = await import('../../../../src/components/replay/telemetry/TelemetryChannelRenderer.js');
-    const { computeTelemetryChartPaths } = await import('../../../../src/components/replay/telemetry/telemetryChartPaths.js');
+  it('renders all 6 wheel/tire/suspension channels via TelemetryChannelRenderer', () => {
     const mockPaths = computeTelemetryChartPaths([mockPoint], [], 0, 0, [0]);
 
     const { rerender } = render(

@@ -16,6 +16,13 @@ export interface TelemetryAccelLatChannelProps {
   source?: 'vcr' | 'duckdb';
 }
 
+const formatG = (g: number | undefined): string => {
+  if (g === undefined) return '0.00 G';
+  const sign = g > 0 ? '+' : '';
+  const dir = Math.abs(g) < 0.1 ? '' : g > 0 ? ' L' : ' R';
+  return `${sign}${g.toFixed(2)} G${dir}`;
+};
+
 export const TelemetryAccelLatChannel: React.FC<TelemetryAccelLatChannelProps> = React.memo(({
   accelLatPath,
   baselineAccelLatPath,
@@ -57,13 +64,6 @@ export const TelemetryAccelLatChannel: React.FC<TelemetryAccelLatChannelProps> =
   const latG = currentPoint?.accelLatG;
   const hasLatG = latG !== undefined || Boolean(accelLatPath);
   const baseLatG = currentComparison?.baseline.accelLatG;
-
-  const formatG = (g: number | undefined): string => {
-    if (g === undefined) return '0.00 G';
-    const sign = g > 0 ? '+' : '';
-    const dir = Math.abs(g) < 0.1 ? '' : g > 0 ? ' L' : ' R';
-    return `${sign}${g.toFixed(2)} G${dir}`;
-  };
 
   return (
     <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-info-deep/20">

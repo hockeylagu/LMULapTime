@@ -55,7 +55,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Total Sessions</p>
           <p className="text-xl font-semibold text-lmu-text font-mono mt-0.5">{trackDataCount}</p>
           <p className="text-[11px] text-lmu-muted mt-0.5">
-            {selectedCarModel !== 'All' ? `${selectedCarModel}` : `${selectedCarClass === 'All' ? 'All Classes' : selectedCarClass}`}
+            {selectedCarModel !== 'All' ? selectedCarModel : (selectedCarClass === 'All' ? 'All Classes' : selectedCarClass)}
           </p>
         </div>
       </div>

@@ -37,12 +37,12 @@ export function session(drivers: DriverData[], overrides: Partial<DetailedSessio
 }
 
 /** Inserts the `sessions` row a session's rows hang from, with no JSON; ingestion creates it in upsertSession. */
-function insertSessionRow(db: DatabaseType, session: DetailedSession): void {
+function insertSessionRow(db: DatabaseType, detailed: DetailedSession): void {
   db.prepare(`INSERT OR REPLACE INTO sessions (id, filename, file_path, file_mtime_ms, file_size_bytes, timestamp, track_venue, track_course,
     session_type, session_name, drivers_count, updated_at)
     VALUES (@id, @filename, @filePath, 0, 0, @timestamp, @trackVenue, @trackCourse, @sessionType, @sessionName, @driversCount, 0)`)
-    .run({ id: session.id, filename: session.filename, filePath: session.filePath, timestamp: session.timestamp, trackVenue: session.trackVenue,
-      trackCourse: session.trackCourse, sessionType: session.sessionType, sessionName: session.sessionName, driversCount: session.driversCount });
+    .run({ id: detailed.id, filename: detailed.filename, filePath: detailed.filePath, timestamp: detailed.timestamp, trackVenue: detailed.trackVenue,
+      trackCourse: detailed.trackCourse, sessionType: detailed.sessionType, sessionName: detailed.sessionName, driversCount: detailed.driversCount });
 }
 
 /** Writes a session into a fresh database and returns what was read back with its canonical form. */

@@ -15,6 +15,13 @@ export interface TelemetryYawRateChannelProps {
   cursorPct: number;
 }
 
+const formatYawRate = (yr: number | undefined): string => {
+  if (yr === undefined) return '0.0°/s';
+  const sign = yr > 0 ? '+' : '';
+  const dir = Math.abs(yr) < 0.5 ? '' : yr > 0 ? ' L' : ' R';
+  return `${sign}${yr.toFixed(1)}°/s${dir}`;
+};
+
 export const TelemetryYawRateChannel: React.FC<TelemetryYawRateChannelProps> = React.memo(({
   yawRatePath,
   baselineYawRatePath,
@@ -55,13 +62,6 @@ export const TelemetryYawRateChannel: React.FC<TelemetryYawRateChannelProps> = R
   const yawRate = currentPoint?.yawRateDeg;
   const hasYawRate = yawRate !== undefined || Boolean(yawRatePath);
   const baseYawRate = currentComparison?.baseline.yawRateDeg;
-
-  const formatYawRate = (yr: number | undefined): string => {
-    if (yr === undefined) return '0.0°/s';
-    const sign = yr > 0 ? '+' : '';
-    const dir = Math.abs(yr) < 0.5 ? '' : yr > 0 ? ' L' : ' R';
-    return `${sign}${yr.toFixed(1)}°/s${dir}`;
-  };
 
   return (
     <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-aqua-deep/20">

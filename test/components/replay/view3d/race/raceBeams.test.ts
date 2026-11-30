@@ -23,6 +23,8 @@ const window = (() => {
   return {data, count: 4, slots: [7]} as unknown as RacePoseWindow;
 })();
 
+const pose = (index: number) => ({x: 110, y: 1, z: 60, yaw: 0, orientation: new Quaternion(), index, fraction: 0});
+
 it("hands over the placed cars whose headlights are on or that brake, once their body's lights are read, at their pose", async () => {
   const bounds = new Box3(new Vector3(-1, 0, -2), new Vector3(1, 1, 2));
   // The model drawn sits 0.2 m up on its envelope (a road fit): the beams and the own-car box sit with it.
@@ -30,7 +32,6 @@ it("hands over the placed cars whose headlights are on or that brake, once their
   const lit = vi.fn(), origin = new Vector3(100, 0, 50), root = new Group();
   const beams = createRaceBeams(origin, async () => body, slot => slot === 7 ? bounds : null, slot => slot === 7 ? envelope : null, lit);
   root.scale.z = -1;
-  const pose = (index: number) => ({x: 110, y: 1, z: 60, yaw: 0, orientation: new Quaternion(), index, fraction: 0});
   const drawn = (index: number) => {
     const out: SpotCar[] = [];
     beams.begin(); beams.place(7, pose(index), window, 0); beams.headlights(root, out);

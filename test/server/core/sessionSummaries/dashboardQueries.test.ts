@@ -16,6 +16,13 @@ const makeSession = (id: string, timestamp: number, lapTime: number): DetailedSe
     playerDriver: driver, drivers: [driver] };
 };
 
+const benchmark = (trackName: string, carClass: string, target100Sec: number): ReferenceLaptimeEntry => ({
+  key: `${trackName}_${carClass}`, trackName, carClass, patch: 'test',
+  targets: { alienSec: target100Sec, competitiveSec: target100Sec, goodSec: target100Sec,
+    goodMidpackSec: target100Sec, midpackSec: target100Sec, midpackTailSec: target100Sec,
+    tailEnderSec: target100Sec, offlineSec: target100Sec },
+});
+
 describe('compact dashboard queries', () => {
   it('averages one best pace per layout/class only after three dry rated sessions, using current targets', () => {
     const db = new Database(':memory:');
@@ -68,12 +75,6 @@ describe('compact dashboard queries', () => {
     const db = new Database(':memory:');
     try {
       initDbSchema(db);
-      const benchmark = (trackName: string, carClass: string, target100Sec: number): ReferenceLaptimeEntry => ({
-        key: `${trackName}_${carClass}`, trackName, carClass, patch: 'test',
-        targets: { alienSec: target100Sec, competitiveSec: target100Sec, goodSec: target100Sec,
-          goodMidpackSec: target100Sec, midpackSec: target100Sec, midpackTailSec: target100Sec,
-          tailEnderSec: target100Sec, offlineSec: target100Sec },
-      });
       const hyper = benchmark('Monza', 'Hyper', 90);
       const gt3 = benchmark('Monza', 'GT3', 100);
       const short = benchmark('Monza Curva Grande Circuit', 'Hyper', 60);
@@ -152,12 +153,12 @@ describe('compact dashboard queries', () => {
     initDbSchema(db);
     upsertSession(db, makeSession('slower', 1, 95), 'slower.xml', 1, 10);
     upsertSession(db, makeSession('faster', 2, 90), 'faster.xml', 2, 10);
-    const benchmark = { key: 'Monza_HY', trackName: 'Monza', carClass: 'Hyper', patch: 'test',
+    const monza = { key: 'Monza_HY', trackName: 'Monza', carClass: 'Hyper', patch: 'test',
       targets: { alienSec: 90, competitiveSec: 90, goodSec: 90, goodMidpackSec: 90, midpackSec: 90, midpackTailSec: 90, tailEnderSec: 90, offlineSec: 90 } };
     db.prepare(`INSERT INTO reference_laptimes (key,track_name,car_class,data_json,updated_at) VALUES (?,?,?,?,?)`)
-      .run(benchmark.key, benchmark.trackName, benchmark.carClass, JSON.stringify(benchmark), 1);
+      .run(monza.key, monza.trackName, monza.carClass, JSON.stringify(monza), 1);
 
-    const result = queryCompactDashboard(db, { sort: 'pace-asc', page: 1, pageSize: 1, referenceEntries: { [benchmark.key]: benchmark } });
+    const result = queryCompactDashboard(db, { sort: 'pace-asc', page: 1, pageSize: 1, referenceEntries: { [monza.key]: monza } });
     expect(result.sessions).toHaveLength(1);
     expect(result.sessions[0].id).toBe('faster');
     expect(result.sessions[0].playerDriver).not.toHaveProperty('laps');

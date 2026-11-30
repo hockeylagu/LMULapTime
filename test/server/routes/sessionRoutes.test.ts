@@ -30,6 +30,11 @@ function filterSessions(sessions: DetailedSession[], options: SessionQuery) {
   try { return querySessionPage(db.getDb(), { ...options, pageSize: 100 }).sessions; }
   finally { db.close(); }
 }
+const benchmark = (trackName: string, carClass: string): ReferenceLaptimeEntry => ({
+  key: `${trackName}_${carClass}`, trackName, carClass, patch: '1.4+',
+  targets: { alienSec: 100, competitiveSec: 101, goodSec: 102, goodMidpackSec: 103, midpackSec: 104, midpackTailSec: 105, tailEnderSec: 106, offlineSec: 107 },
+});
+
 describe('sessionRoutes and filterSessions', () => {
   const mockSessions: DetailedSession[] = [
     {
@@ -314,10 +319,6 @@ describe('sessionRoutes and filterSessions', () => {
     });
   });
   describe('track and comparison routes', () => {
-    const benchmark = (trackName: string, carClass: string): ReferenceLaptimeEntry => ({
-      key: `${trackName}_${carClass}`, trackName, carClass, patch: '1.4+',
-      targets: { alienSec: 100, competitiveSec: 101, goodSec: 102, goodMidpackSec: 103, midpackSec: 104, midpackTailSec: 105, tailEnderSec: 106, offlineSec: 107 },
-    });
     let app: express.Express;
     let sessionDb:SessionDatabase;
     afterEach(()=>sessionDb.close());

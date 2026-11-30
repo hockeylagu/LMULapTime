@@ -23,7 +23,9 @@ export function getCornerPassBuild(db: DatabaseType, filename: string, kind: Pas
 }
 
 const tenths = (value: number | null): number | null => value === null ? null : Math.round(value * 10);
-const ms = (sec: number | null): number | null => sec === null ? null : Math.round(sec * 1000);
+const ms = (value: number | null): number | null => value === null ? null : Math.round(value * 1000);
+const hundredths = (value: number | null): number | null => value === null ? null : Math.round(value * 100);
+const perMille = (value: number | null): number | null => value === null ? null : Math.round(value * 1000);
 
 /** Replaces a replay's corner passes and records the build they come from, in one transaction. */
 export function replaceCornerPasses(
@@ -38,8 +40,6 @@ export function replaceCornerPasses(
       arc_radius_dm, apex_lateral_cm)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  const hundredths = (value: number | null): number | null => value === null ? null : Math.round(value * 100);
-  const perMille = (value: number | null): number | null => value === null ? null : Math.round(value * 1000);
   db.transaction(() => {
     db.prepare(`DELETE FROM ${table} WHERE filename = ?`).run(filename);
     for (const pass of passes) {
@@ -64,12 +64,13 @@ export function replaceCornerPasses(
 /** A stored pass row's columns (`SELECT p.*` of a pass table). */
 export type CornerPassRow = Record<string, number | null>;
 
+const fromTenths = (value: number | null): number | null => value === null ? null : value / 10;
+const sec = (value: number | null): number | null => value === null ? null : value / 1000;
+const fromPerMille = (value: number | null): number | null => value === null ? null : value / 1000;
+const fromHundredths = (value: number | null): number | null => value === null ? null : value / 100;
+
 /** A stored pass row back in the builder's units. */
 export function passFromRow(row: CornerPassRow): CornerPass {
-  const fromTenths = (value: number | null): number | null => value === null ? null : value / 10;
-  const sec = (value: number | null): number | null => value === null ? null : value / 1000;
-  const fromPerMille = (value: number | null): number | null => value === null ? null : value / 1000;
-  const fromHundredths = (value: number | null): number | null => value === null ? null : value / 100;
   const entryMs = row.entry_ms as number;
   return {
     slot: row.driver_slot as number, lapNumber: row.lap_number as number, segment: row.segment as number,

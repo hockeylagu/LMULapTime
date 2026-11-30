@@ -56,6 +56,11 @@ interface TelSample {
   [key: string]: unknown;
 }
 
+const readSigned16 = (low: number, high: number): number => {
+  const value = low | (high << 8);
+  return value & 0x8000 ? value - 0x10000 : value;
+};
+
 function decodePacketSpeedKmh(payload: Buffer, offset: number): number | undefined {
   const b0 = payload[offset];
   const b1 = payload[offset + 1];
@@ -63,11 +68,6 @@ function decodePacketSpeedKmh(payload: Buffer, offset: number): number | undefin
   const b3 = payload[offset + 3];
   const b4 = payload[offset + 4];
   if ((b0 | b1 | b2 | b3 | b4) === 0) return undefined;
-
-  const readSigned16 = (low: number, high: number): number => {
-    const value = low | (high << 8);
-    return value & 0x8000 ? value - 0x10000 : value;
-  };
 
   const high1 = b1 & 0x20 ? (b1 & 0x3f) + 192 : b1 & 0x3f;
   const velocity1 = (3.6 * readSigned16(b0, high1)) / 32;
@@ -351,14 +351,15 @@ interface Target {
   known?: string;
 }
 
-function buildTargets(): Target[] {
-  const wheel = (i: number, key: string) => (s: TelSample) => {
-    const w = (s.wheels as Record<string, unknown>[] | undefined)?.[i];
-    const v = w?.[key];
-    return typeof v === 'number' ? v : undefined;
-  };
-  const num = (key: string) => (s: TelSample) => (typeof s[key] === 'number' ? (s[key]) : undefined);
+const wheel = (i: number, key: string) => (s: TelSample) => {
+  const w = (s.wheels as Record<string, unknown>[] | undefined)?.[i];
+  const v = w?.[key];
+  return typeof v === 'number' ? v : undefined;
+};
 
+const num = (key: string) => (s: TelSample) => (typeof s[key] === 'number' ? (s[key]) : undefined);
+
+function buildTargets(): Target[] {
   return [
     { name: 'speedKmh', get: num('speedKmh'), known: 'offset 8 (5-byte velocity)' },
     { name: 'throttle', get: num('thr'), known: 'byte 5' },

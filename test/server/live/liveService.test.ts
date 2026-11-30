@@ -56,6 +56,42 @@ function setup(options: LiveServiceOptions = {}) {
   return { worker, service, lifecycles, loaded, frame };
 }
 
+const player = (totalLaps: number, inPits = false) => vehicleReading({ id: 1, place: 2, totalLaps, inPits, vehicleName: 'Car', vehicleClass: 'GT3' });
+
+const lap = (laps: number, extra: Partial<LiveVehicleReading> = {}, header: Partial<LiveScoringReading> = {}) =>
+  reading({ player: vehicleReading({ id: 1, place: 2, totalLaps: laps, ...extra }), ...header });
+
+// The race clock ends at 1800 s; the leader's 300 s laps convert it to laps.
+const leader = (lapStartEt: number) => vehicleReading({ id: 2, place: 1, lapStartEt, estimatedLapTime: 300 });
+
+const hybridCar = (charge: number): LiveCarReading => ({ fuelLiters: 0, fuelCapacityLiters: 0, dentSeverity: [0, 0, 0, 0, 0, 0, 0, 0],
+  detached: false, lastImpactEt: 0, wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), compound: 'Medium',
+  hybrid: { batteryChargeFraction: charge, soc: 0, motorMap: 3, motorMapMax: 6, motorState: 2, regen: 0 } });
+
+const drive = (frame: (scoring: LiveScoringReading) => void, dist: number, time: number) =>
+  frame(reading({ currentEt: time, player: vehicleReading({ id: 1, totalLaps: 3, lapDist: dist, timeIntoLap: time }) }));
+
+const timings = (sink: FakeSink): number[] => sink.events().flatMap((name, i) => (name === 'timing' ? [i] : []));
+
+/** One flush tick after the rate limit has passed. */
+const settle = (): void => { vi.advanceTimersByTime(TIMING_MIN_INTERVAL_MS + PEDAL_FLUSH_MS); };
+
+const answers = (replay: boolean) => (path: string): Promise<RestAnswer> => {
+  if (path === '/navigation/state') return Promise.resolve({ ok: true, body: { state: { settingMode: replay ? 'SETTING_REPLAY_PLAYBACK' : 'SETTING_GRANDPRIX' } } });
+  if (path === '/rest/strategy/pitstop-estimate') return Promise.resolve({ ok: true, body: { total: 33.7, damage: 30, penalties: 0, fuel: 3.7, ve: 1.7, tires: 0 } });
+  return Promise.resolve({ ok: false, reason: 'status' });
+};
+
+const carOnLine = (id: number, lapDist: number, sector: number) => ({
+  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed: 50,
+  pathLateral: 0, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
+});
+
+const fieldCar = (id: number, lapDist: number, sector: number, speed = 50) => ({
+  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed,
+  pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
+});
+
 describe('LiveService', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -121,10 +157,9 @@ describe('LiveService', () => {
     const count = (path: string) => paths.filter(item => item === path).length;
     const CONDITION = '/rest/garage/getVehicleCondition';
     const TYRES = '/rest/garage/UIScreen/TireManagement';
-    const player = (totalLaps: number, inPits = false) => vehicleReading({ id: 1, place: 2, totalLaps, inPits, vehicleName: 'Car', vehicleClass: 'GT3' });
     const car = (lastImpactEt: number) => worker.emit('message', { type: 'frame', car: {
       fuelLiters: 40, fuelCapacityLiters: 117, dentSeverity: [0, 0, 0, 0, 0, 0, 0, 0], detached: false,
-      wheels: Array(4).fill({ flat: false, detached: false }), lastImpactEt, compound: 'Medium' } });
+      wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), lastImpactEt, compound: 'Medium' } });
     service.addClient(new FakeSink());
     frame(reading({ player: player(3) }));
     car(0);
@@ -231,7 +266,7 @@ describe('LiveService', () => {
     const observe = vi.spyOn(capture, 'observe');
     const car = (fuelLiters: number, dents: number) => worker.emit('message', { type: 'frame', car: {
       fuelLiters, fuelCapacityLiters: 117, dentSeverity: [dents, 0, 0, 0, 0, 0, 0, 0], detached: false,
-      wheels: Array(4).fill({ flat: false, detached: false }), lastImpactEt: 0, compound: 'Medium' } });
+      wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), lastImpactEt: 0, compound: 'Medium' } });
     car(40, 0); car(39.9, 0); car(39.8, 1);
     const stored = observe.mock.calls.filter(([item]) => item.kind === 'car-condition').map(([item]) => JSON.stringify(item.data));
     expect(stored).toHaveLength(3);
@@ -248,8 +283,8 @@ describe('LiveService', () => {
       return strategy && { ...strategy, damage: { ...strategy.damage!, wheel: { problem: 'flat', corner: 'FL' } } };
     });
     const log = vi.fn((_entry: RadioLogEntry) => 41);
-    const settle = vi.fn(() => true);
-    const { service, frame } = setup({ radio: { enabled: true, log, settle } });
+    const settleCall = vi.fn(() => true);
+    const { service, frame } = setup({ radio: { enabled: true, log, settle: settleCall } });
     const sink = new FakeSink();
     service.addClient(sink);
     frame(reading({ currentEt: 30 }), { t: 30, throttle: 1, brake: 0 });
@@ -258,18 +293,18 @@ describe('LiveService', () => {
     expect(sink.data(call)).toMatchObject({ id: 41, priority: 1, text: 'Front left puncture. Box this lap.' });
     expect(log.mock.lastCall?.[0]).toMatchObject({ outcome: 'queued', text: 'Front left puncture. Box this lap.' });
     expect(log.mock.lastCall?.[0].key).toContain('wheel-FL-flat');
-    expect(settle).toHaveBeenCalledWith(41, 'sent');
+    expect(settleCall).toHaveBeenCalledWith(41, 'sent');
     // A call the page could not say is sent once more.
     expect(service.reportCall(41, 'failed')).toBe(true);
     expect(sink.events().filter(event => event === 'call')).toHaveLength(2);
     expect(service.reportCall(41, 'spoken')).toBe(true);
-    expect(settle).toHaveBeenLastCalledWith(41, 'spoken');
+    expect(settleCall).toHaveBeenLastCalledWith(41, 'spoken');
     // With no page connected the call is logged as such, and comes again for the page that connects; that page,
     // still locked after its reload, gets it once more when it says its radio can speak.
-    const late = setup({ radio: { enabled: true, log, settle } });
+    const late = setup({ radio: { enabled: true, log, settle: settleCall } });
     late.frame(reading({ currentEt: 30 }), { t: 30, throttle: 1, brake: 0 });
     late.frame(reading({ currentEt: 31 }), { t: 31, throttle: 1, brake: 0 });
-    expect(settle).toHaveBeenLastCalledWith(41, 'no-client');
+    expect(settleCall).toHaveBeenLastCalledWith(41, 'no-client');
     const reloaded = new FakeSink();
     late.service.addClient(reloaded);
     const calls = () => reloaded.events().filter(event => event === 'call').length;
@@ -290,12 +325,8 @@ describe('LiveService', () => {
     const { service, frame } = setup({ radio: { enabled: true, log, settle: vi.fn(() => true) } });
     const sink = new FakeSink();
     service.addClient(sink);
-    const car = (id: number, lapDist: number, sector: number) => ({
-      id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed: 50,
-      pathLateral: 0, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
-    });
     for (let t = 30; t <= 33; t += 0.2) {
-      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [car(1, 900 + 50 * (t - 30), 1), car(2, 1500 + 50 * (t - 30), 2), car(3, 2500 + 50 * (t - 30), 0)] } }),
+      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [carOnLine(1, 900 + 50 * (t - 30), 1), carOnLine(2, 1500 + 50 * (t - 30), 2), carOnLine(3, 2500 + 50 * (t - 30), 0)] } }),
         { t, throttle: 0.5, brake: 0.2 });
     }
     const call = sink.events().indexOf('call');
@@ -309,16 +340,12 @@ describe('LiveService', () => {
     const get = (path: string) => Promise.resolve<RestAnswer>(path === '/navigation/state'
       ? { ok: true, body: { state: { navigationState: 'NAV_EVENT', settingMode: 'SETTING_GRANDPRIX' } } }
       : path === '/rest/sessions' ? { ok: true, body: { SESSSET_private_qual: { currentValue: privateQualifying } } } : { ok: false, reason: 'error' });
-    const drive = async (from: number) => {
+    const qualifyingCalls = async (from: number) => {
       const { service, frame } = setup({ pit: { get }, radio: { enabled: true, log: vi.fn(() => 7), settle: vi.fn(() => true) } });
       const sink = new FakeSink();
       service.addClient(sink);
-      const car = (id: number, lapDist: number, sector: number, speed = 50) => ({
-        id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed,
-        pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
-      });
       const at = (t: number) => frame(reading({ sessionCode: 5, currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11],
-        cars: [car(1, 900 + 50 * (t - from), 1), car(2, 1500, 2, 0), car(3, 1900 + 50 * (t - from), 2), car(4, 2500 + 50 * (t - from), 0)] } }),
+        cars: [fieldCar(1, 900 + 50 * (t - from), 1), fieldCar(2, 1500, 2, 0), fieldCar(3, 1900 + 50 * (t - from), 2), fieldCar(4, 2500 + 50 * (t - from), 0)] } }),
       { t, throttle: 0.5, brake: 0.2 });
       at(from);
       await vi.advanceTimersByTimeAsync(20_000);
@@ -327,21 +354,17 @@ describe('LiveService', () => {
       await service.stop();
       return calls;
     };
-    expect(await drive(30)).toBe(0);
+    expect(await qualifyingCalls(30)).toBe(0);
     privateQualifying = 0;
-    expect(await drive(30)).toBeGreaterThan(0);
+    expect(await qualifyingCalls(30)).toBeGreaterThan(0);
   });
 
   it('says a car stopped ahead under the yellow, placed on the layout', () => {
     const { service, frame } = setup({ radio: { enabled: true, log: vi.fn(() => 7), settle: vi.fn(() => true) } });
     const sink = new FakeSink();
     service.addClient(sink);
-    const car = (id: number, lapDist: number, sector: number, speed = 50) => ({
-      id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed,
-      pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
-    });
     for (let t = 30; t <= 33; t += 0.2) {
-      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [car(1, 900 + 50 * (t - 30), 1), car(2, 1500, 2, 0), car(3, 1900 + 50 * (t - 30), 2), car(4, 2500 + 50 * (t - 30), 0)] } }),
+      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [fieldCar(1, 900 + 50 * (t - 30), 1), fieldCar(2, 1500, 2, 0), fieldCar(3, 1900 + 50 * (t - 30), 2), fieldCar(4, 2500 + 50 * (t - 30), 0)] } }),
         { t, throttle: 0.5, brake: 0.2 });
     }
     expect(sink.data(sink.events().indexOf('call'))).toMatchObject({ priority: 1 });
@@ -577,8 +600,6 @@ describe('LiveService', () => {
   });
 
   describe('session details', () => {
-    const lap = (laps: number, extra: Partial<LiveVehicleReading> = {}, header: Partial<LiveScoringReading> = {}) =>
-      reading({ player: vehicleReading({ id: 1, place: 2, totalLaps: laps, ...extra }), ...header });
 
     it('fills weather and laps left into the snapshot and resends only for a real change', () => {
       const { service, frame } = setup();
@@ -587,8 +608,6 @@ describe('LiveService', () => {
       frame(lap(3, {}, { sessionCode: 1 }));
       expect(service.getSnapshot()).toMatchObject({ lapsLeft: null, weather: { trackTempC: 31, trackTempTrend: 'steady' }, recentLaps: [], sessionBest: null });
 
-      // The race clock ends at 1800 s; the leader's 300 s laps convert it to laps.
-      const leader = (lapStartEt: number) => vehicleReading({ id: 2, place: 1, lapStartEt, estimatedLapTime: 300 });
       // The player runs the leader's pace a few seconds behind it on the road.
       const chase = { lapStartEt: 5, estimatedLapTime: 300 };
       frame(lap(3, chase, { sessionCode: 10, leader: leader(0) }));
@@ -748,9 +767,6 @@ describe('LiveService', () => {
     it('passes the plugin kW list of the loaded car to the deployment advice, looked up once per car', async () => {
       const deploymentKw = vi.fn(() => [0, 20, 40, 60, 80, 100, 120]);
       const { worker, service, frame } = setup({ deploymentKw });
-      const hybridCar = (charge: number): LiveCarReading => ({ fuelLiters: 0, fuelCapacityLiters: 0, dentSeverity: [0, 0, 0, 0, 0, 0, 0, 0],
-        detached: false, lastImpactEt: 0, wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), compound: 'Medium',
-        hybrid: { batteryChargeFraction: charge, soc: 0, motorMap: 3, motorMapMax: 6, motorState: 2, regen: 0 } });
       for (const [index, charge] of [0.188, 0.134, 0.08].entries()) {
         const scoring = lap(index + 1, { driverName: 'Player', vehicleName: 'Ferrari 499P', vehicleClass: 'Hyper', lapStartEt: index * 100 },
           { sessionCode: 10, trackName: 'Circuit de la Sarthe', currentEt: (index + 1) * 100 });
@@ -774,11 +790,6 @@ describe('LiveService', () => {
   });
 
   describe('timing events', () => {
-    const drive = (frame: (scoring: LiveScoringReading) => void, dist: number, time: number) =>
-      frame(reading({ currentEt: time, player: vehicleReading({ id: 1, totalLaps: 3, lapDist: dist, timeIntoLap: time }) }));
-    const timings = (sink: FakeSink): number[] => sink.events().flatMap((name, i) => (name === 'timing' ? [i] : []));
-    /** One flush tick after the rate limit has passed. */
-    const settle = (): void => { vi.advanceTimersByTime(TIMING_MIN_INTERVAL_MS + PEDAL_FLUSH_MS); };
 
     it('sends the newest lap progress about 5 times a second, only while on track', () => {
       const { service, frame } = setup();
@@ -837,11 +848,6 @@ describe('LiveService', () => {
     });
   });
   describe('pit data', () => {
-    const answers = (replay: boolean) => (path: string): Promise<RestAnswer> => {
-      if (path === '/navigation/state') return Promise.resolve({ ok: true, body: { state: { settingMode: replay ? 'SETTING_REPLAY_PLAYBACK' : 'SETTING_GRANDPRIX' } } });
-      if (path === '/rest/strategy/pitstop-estimate') return Promise.resolve({ ok: true, body: { total: 33.7, damage: 30, penalties: 0, fuel: 3.7, ve: 1.7, tires: 0 } });
-      return Promise.resolve({ ok: false, reason: 'status' });
-    };
 
     it('reads the pit data only while a dashboard is open and a session is loaded, into the snapshot strategy', async () => {
       const get = vi.fn(answers(false));
@@ -853,7 +859,7 @@ describe('LiveService', () => {
       const remove = service.addClient(sink);
       // The VE comes from shared memory, the stop estimate from LMU.
       worker.emit('message', { type: 'frame', car: { fuelLiters: 0, fuelCapacityLiters: 0, dentSeverity: Array(8).fill(0), detached: false,
-        wheels: Array(4).fill({ flat: false, detached: false }), lastImpactEt: 0, compound: 'Medium', virtualEnergy: 0.62 } });
+        wheels: Array.from({ length: 4 }, () => ({ flat: false, detached: false })), lastImpactEt: 0, compound: 'Medium', virtualEnergy: 0.62 } });
       await vi.advanceTimersByTimeAsync(5000);
       expect(get).toHaveBeenCalledWith('/rest/strategy/pitstop-estimate');
       expect(service.getSnapshot().strategy).toMatchObject({

@@ -46,6 +46,14 @@ const input = (own: AnalysisDriver, others: AnalysisDriver[]): CornerAnalysisInp
 const atT1 = (own: Drive, bob: Drive = {}, bobCar = 'Car A') => analyzeCorners(input(
   driver('Ann', 4, turn => (turn === 0 ? own : {})), [{ ...driver('Bob', 4, turn => (turn === 0 ? bob : {})), car: bobCar }]));
 
+/** T1 braked m metres before the target. */
+const earlyBy = (m: number) => atT1({ brakeM: 700 - m, toApex: 2.2 });
+
+const earlyPass = (id: number, lapNumber: number, toApex: number) => pass(id, lapNumber, { brakeM: 690 + id * 1000, toApex });
+
+const slowTo = (mins: number[]) => analyzeCorners(input(
+  driver('Ann', mins.length, (turn, lap) => (turn === 0 ? { min: mins[lap], toApex: 2.1 } : {})), [driver('Bob', 4)]));
+
 describe('analyzeCorners', () => {
   it('names an early brake point into the slowest point as the habit, against the target', () => {
     // Braking 10 m earlier into T1 and 0.1 s slower to its slowest point, on every lap.
@@ -93,10 +101,9 @@ describe('analyzeCorners', () => {
   });
 
   it('reads a brake point up to 60 m before the target as early braking, and none further apart', () => {
-    const early = (m: number) => atT1({ brakeM: 700 - m, toApex: 2.2 });
-    expect(early(55).habits[0]).toMatchObject({ rule: 'brakeEarly', gap: 55, line: 'Brake 55 m later into T1' });
-    expect(early(65).habits).toEqual([]);
-    expect(early(65).unexplained[0]).toMatchObject({ turnLabel: 'T1', half: 'in' });
+    expect(earlyBy(55).habits[0]).toMatchObject({ rule: 'brakeEarly', gap: 55, line: 'Brake 55 m later into T1' });
+    expect(earlyBy(65).habits).toEqual([]);
+    expect(earlyBy(65).unexplained[0]).toMatchObject({ turnLabel: 'T1', half: 'in' });
     // Usual inside 60 m (54 m) with individual laps past 60 m still counts those laps toward repeatability.
     const mixed = analyzeCorners(input(
       driver('Ann', 5, (turn, lap) => (turn === 0 ? { brakeM: 700 - [0, 50, 54, 63, 66][lap], toApex: 2.2 } : {})),
@@ -141,8 +148,6 @@ describe('analyzeCorners', () => {
   });
 
   it('says the usual gap in the headline: the number its detail and the series over sessions show', () => {
-    const slowTo = (mins: number[]) => analyzeCorners(input(
-      driver('Ann', mins.length, (turn, lap) => (turn === 0 ? { min: mins[lap], toApex: 2.1 } : {})), [driver('Bob', 4)]));
     // Under Bob's 90 km/h on 4 laps of 5 (by 6, 6, 2 and 2); the usual is 88.
     const usual = slowTo([84, 84, 88, 88, 90]);
     expect(usual.habits[0]).toMatchObject({
@@ -271,8 +276,7 @@ describe('analyzeCorners', () => {
       corners: [0, 1, 2, 3, 4, 5].map(id => ({ id, label: `SQ${id + 1}`, name: `T${id + 1}`, turnIds: [id] })),
       turns: [0, 1, 2, 3, 4, 5].map(id => ({ id, label: `T${id + 1}` })),
     };
-    const early = (id: number, lapNumber: number, toApex: number) => pass(id, lapNumber, { brakeM: 690 + id * 1000, toApex });
-    many.driver.laps = [2, 3, 4, 5].map((lapNumber, k) => ({ lapOrdinal: k + 1, passes: [0, 1, 2, 3, 4, 5].map(id => early(id, lapNumber, 2 + 0.05 * (id + 1))) }));
+    many.driver.laps = [2, 3, 4, 5].map((lapNumber, k) => ({ lapOrdinal: k + 1, passes: [0, 1, 2, 3, 4, 5].map(id => earlyPass(id, lapNumber, 2 + 0.05 * (id + 1))) }));
     many.others = [driver('Bob', 4)];
     many.others[0].laps = [2, 3, 4].map((lapNumber, k) => ({ lapOrdinal: k + 1, passes: [0, 1, 2, 3, 4, 5].map(id => pass(id, lapNumber)) }));
     const top = analyzeCorners(many).habits.slice(0, MAX_HABITS);

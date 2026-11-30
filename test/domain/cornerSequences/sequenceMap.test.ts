@@ -11,6 +11,12 @@ function lap(points: Array<['max' | 'min', number, number]>): SequenceLap {
 const startsOf = (laps: SequenceLap[], turns: Array<{ id: number; apexM: number }>) =>
   buildSequenceMap(turns, laps, LENGTH).sequences.map(sequence => ({ turnIds: sequence.turnIds, startM: sequence.startM, minM: sequence.minM }));
 
+// Into turn 1 from 250 km/h to 100; 110 between the two apexes is 7% back: one braking zone.
+const chicane = (between: number) => lap([['max', 20, 250], ['min', 100, 100], ['max', 130, between], ['min', 160, 95],
+  ['max', 400, 240], ['min', 600, 90]]);
+
+const at = (start: number) => lap([['max', start, 250], ['min', 300, 100], ['max', 500, 230], ['min', 700, 80]]);
+
 describe('buildSequenceMap', () => {
   it('joins two turns with no speed peak between them and starts each sequence where the speed drops for it', () => {
     const turns = [{ id: 1, apexM: 100 }, { id: 2, apexM: 150 }, { id: 3, apexM: 500 }];
@@ -23,9 +29,6 @@ describe('buildSequenceMap', () => {
 
   it('joins a chicane that gets back little of the speed lost into it, by a majority of the laps', () => {
     const turns = [{ id: 1, apexM: 100 }, { id: 2, apexM: 160 }, { id: 3, apexM: 600 }];
-    // Into turn 1 from 250 km/h to 100; 110 between the two apexes is 7% back: one braking zone.
-    const chicane = (between: number) => lap([['max', 20, 250], ['min', 100, 100], ['max', 130, between], ['min', 160, 95],
-      ['max', 400, 240], ['min', 600, 90]]);
     const map = buildSequenceMap(turns, [chicane(110), chicane(112), chicane(220)], LENGTH);
     expect(map.joinVotes[0]).toBe(2);
     expect(map.recovered[0]).toBeCloseTo(0.08, 2);
@@ -72,7 +75,6 @@ describe('buildSequenceMap', () => {
 
   it('takes the median start over the laps and how far they spread', () => {
     const turns = [{ id: 1, apexM: 300 }, { id: 2, apexM: 700 }];
-    const at = (start: number) => lap([['max', start, 250], ['min', 300, 100], ['max', 500, 230], ['min', 700, 80]]);
     const first = buildSequenceMap(turns, [at(180), at(200), at(230)], LENGTH).sequences.find(sequence => sequence.turnIds[0] === 1)!;
     expect(first.startM).toBe(200);
     expect(first.startSpreadM).toEqual({ median: 20, max: 30 });

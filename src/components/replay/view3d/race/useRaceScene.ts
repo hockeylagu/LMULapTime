@@ -122,14 +122,14 @@ export function useRaceScene({host, overview, clock, poses, followSlot, progress
     handle.daylight(raceDaylightClock(overview, timeSec));
   });
   const followDaylight = useEffectEvent(() => {
-    const state = daylight.current, wait = state.at + DAYLIGHT_MS - performance.now();
-    if (state.timer) return;
-    if (wait > 0) state.timer = globalThis.setTimeout(() => { state.timer = undefined; applyDaylight(); }, wait);
+    const catchUp = daylight.current, wait = catchUp.at + DAYLIGHT_MS - performance.now();
+    if (catchUp.timer) return;
+    if (wait > 0) catchUp.timer = globalThis.setTimeout(() => { catchUp.timer = undefined; applyDaylight(); }, wait);
     else applyDaylight();
   });
   useEffect(() => {
-    const state = daylight.current;
-    return () => globalThis.clearTimeout(state.timer);
+    const catchUp = daylight.current;
+    return () => globalThis.clearTimeout(catchUp.timer);
   }, []);
   const drawAt = useEffectEvent(() => {
     if (!scene.current) return;
@@ -145,10 +145,13 @@ export function useRaceScene({host, overview, clock, poses, followSlot, progress
       if (!abort.signal.aborted && !isAbortError(error)) setState({key, error: apiErrorMessage(error, 'Unable to load the followed car')});
     });
     return () => abort.abort();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- state?.ready loads the followed car once the scene (a ref) is ready
   }, [followSlot, key, state?.ready, scene, setState, bodyOf]);
   useEffect(() => clock.subscribe(() => drawAt()), [clock]);
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the effect event draws again on a new pose window, the scene ready, or progress
   useEffect(() => { drawAt(); }, [window, state?.ready, progress]);
   useEffect(() => { scene.current?.mode(mode); drawAt(); }, [mode, scene]);
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- state?.ready hands the lap to the scene (a ref) once it is ready
   useEffect(() => { scene.current?.cockpitLap(cockpitLap); }, [cockpitLap, scene, state?.ready]);
   return {scene, state};
 }

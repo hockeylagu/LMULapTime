@@ -194,8 +194,8 @@ export function fuseDuckDbWithVcrTrajectory(
     leadOutPoints: onDuckClock(vcrTrajectory.leadOutPoints, t => t > lastDuckTime),
     pointsCount: fusedPoints.length,
     isFullResolution: true,
-    wheelTelemetryAvailable: Boolean(vcrTrajectory.wheelTelemetryAvailable || hasWheelData),
-    energyTelemetryAvailable: Boolean(vcrTrajectory.energyTelemetryAvailable || hasEnergyData),
+    wheelTelemetryAvailable: vcrTrajectory.wheelTelemetryAvailable || hasWheelData,
+    energyTelemetryAvailable: vcrTrajectory.energyTelemetryAvailable || hasEnergyData,
     sectors: vcrTrajectory.sectors
       ? {
           s1Frame: mapVcrFrameToDuckIndex(vcrTrajectory.sectors.s1Frame),

@@ -64,6 +64,9 @@ const windowOf = (count: number): RacePoseWindow => ({
   fromSec: 0, hz: 5, count: 2, slots: Array.from({length: count}, (_, slot) => slot), data: new Float32Array(count * 2 * RACE_POSE_CHANNEL_COUNT),
 });
 
+/** The slot's near car, once loaded. */
+const nearCar = (slot: number) => models.near.get(slot) as Group | undefined;
+
 function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | null> = async slot => body(slot), warm: (object: Object3D) => Promise<void> = async () => {}) {
   const root = new Group(), changed = vi.fn(), report = vi.fn(), shareReflection = vi.fn(), cars = makeCars(count), window = windowOf(count);
   const shell = {
@@ -79,13 +82,16 @@ function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | nul
   const place = (slot: number, z: number | null) => field.pose(slot, z === null ? null : poseAt(z), window, slot);
   /** The slot's far car: the root child holding the far model made for it. */
   const farCar = (slot: number) => root.children.find(child => child.getObjectByName('body-envelope') === models.far.get(slot))!;
-  const nearCar = (slot: number) => models.near.get(slot) as Group | undefined;
   const ready = async (slots: number[]) => {
     field.load(slots.map(slot => ({slot, metres: slot})));
     await vi.waitFor(() => expect(slots.every(slot => field.has(slot))).toBe(true));
   };
-  return {field, root, changed, camera, place, farCar, nearCar, ready, bodyOfSpy, report, farModel, shareReflection, templates: shell.carTemplates as unknown as {hold: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn>}};
+  return {field, root, changed, camera, place, farCar, ready, bodyOfSpy, report, farModel, shareReflection, templates: shell.carTemplates as unknown as {hold: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn>}};
 }
+
+/** The far cars' own materials (the mocked far models'), each spied for its dispose. */
+const farMaterialSpies = () => [...models.far.values()].flatMap(model => (model as Group).children.map(mesh => vi.spyOn((mesh as Mesh).material as Material, 'dispose')));
+
 
 describe('createRaceField', () => {
   beforeEach(() => { models.far.clear(); models.near.clear(); models.nearCalls = 0; models.nearActive = 0; models.nearPeak = 0; models.nearFails = false; });
@@ -158,7 +164,7 @@ describe('createRaceField', () => {
   });
 
   it('builds every full model of a body when its first car turns near, and draws the six nearest in view with theirs', async () => {
-    const {field, camera, place, farCar, nearCar, ready, shareReflection} = setup(8);
+    const {field, camera, place, farCar, ready, shareReflection} = setup(8);
     await ready([...Array(8).keys()]);
     for (let slot = 0; slot < 8; slot++) place(slot, -10 - slot * 2);
     field.beforeDraw(camera);
@@ -203,7 +209,7 @@ describe('createRaceField', () => {
   });
 
   it('keeps a near car near and a far car far between the entering and the leaving distance', async () => {
-    const {field, camera, place, farCar, nearCar, ready} = setup(2);
+    const {field, camera, place, farCar, ready} = setup(2);
     await ready([0, 1]);
     place(0, -20); place(1, -0.9 * FROM_M);
     field.beforeDraw(camera);
@@ -227,7 +233,7 @@ describe('createRaceField', () => {
   });
 
   it('hides both models of a car behind the camera or without a pose', async () => {
-    const {field, camera, place, farCar, nearCar, ready} = setup(2);
+    const {field, camera, place, farCar, ready} = setup(2);
     await ready([0, 1]);
     place(0, -15); place(1, -20);
     field.beforeDraw(camera);
@@ -244,7 +250,7 @@ describe('createRaceField', () => {
   });
 
   it('keeps the full models: a car near again draws its model at once, loading nothing', async () => {
-    const {field, camera, place, nearCar, ready} = setup(2);
+    const {field, camera, place, ready} = setup(2);
     await ready([0, 1]);
     place(0, -15); place(1, -500);
     await vi.waitFor(() => { field.beforeDraw(camera); expect(nearCar(0)?.visible).toBe(true); });
@@ -263,7 +269,7 @@ describe('createRaceField', () => {
   it('keeps the cars of a body whose full models fail far, and says so in the console', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     models.nearFails = true;
-    const {field, camera, place, farCar, nearCar, ready} = setup(1);
+    const {field, camera, place, farCar, ready} = setup(1);
     await ready([0]);
     place(0, -15);
     field.beforeDraw(camera);
@@ -273,7 +279,7 @@ describe('createRaceField', () => {
   });
 
   it("loads a car's full model on request ahead of its body's far models, and leaves it to the followed car until given back", async () => {
-    const {field, camera, place, farCar, nearCar} = setup(2);
+    const {field, camera, place, farCar} = setup(2);
     const drawn = await field.near(1);
     expect(drawn?.car).toBe(nearCar(1));
     // Every full model of the body first, its far models after, and no other load meanwhile.
@@ -311,7 +317,7 @@ describe('createRaceField', () => {
   });
 
   it('holds the parse of a body from its near build while any of its cars is near', async () => {
-    const {field, camera, place, nearCar, ready, templates} = setup(2);
+    const {field, camera, place, ready, templates} = setup(2);
     await ready([0, 1]);
     place(0, -15); place(1, -500);
     await vi.waitFor(() => { field.beforeDraw(camera); expect(nearCar(0)?.visible).toBe(true); });
@@ -325,7 +331,7 @@ describe('createRaceField', () => {
   });
 
   it('removes its cars and batches from the root on dispose', async () => {
-    const {field, root, camera, place, nearCar, ready} = setup(2);
+    const {field, root, camera, place, ready} = setup(2);
     await ready([0, 1]);
     place(0, -15); place(1, -20);
     field.beforeDraw(camera);
@@ -334,9 +340,6 @@ describe('createRaceField', () => {
     field.dispose();
     expect(root.children).toHaveLength(0);
   });
-
-  /** The far cars' own materials (the mocked far models'), each spied for its dispose. */
-  const farMaterialSpies = () => [...models.far.values()].flatMap(model => (model as Group).children.map(mesh => vi.spyOn((mesh as Mesh).material as Material, 'dispose')));
 
   it('frees the far cars a body built when the field goes while they compile', async () => {
     let compiled!: () => void, compiling!: () => void;

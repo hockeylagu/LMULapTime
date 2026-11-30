@@ -16,7 +16,7 @@ export const ENVIRONMENT_DEFINES = {USE_ENVMAP: '', ENVMAP_TYPE_PMREM: ''} as co
 /** The last level of a PMREM environment, as three takes it for its defines (its levels less one); throws for any other texture. */
 export function environmentMaxLod(texture: Texture): number {
   const {isPMREMTexture, mipmaps} = texture as Texture & {isPMREMTexture?: boolean; mipmaps?: unknown[]};
-  if (isPMREMTexture !== true || !mipmaps?.length) throw Error(`Environment ${texture.name || texture.uuid} is not a PMREM`);
+  if (!isPMREMTexture || !mipmaps?.length) throw Error(`Environment ${texture.name || texture.uuid} is not a PMREM`);
   return mipmaps.length - 1;
 }
 

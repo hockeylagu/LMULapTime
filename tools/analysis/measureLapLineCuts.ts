@@ -70,7 +70,7 @@ function measureShard(shard: number, shardCount: number): ShardResult {
 
   for (const group of groups) {
     const metaRow = selectMetadata.get(group.filename) as { metadata_br: Buffer } | undefined;
-    const meta = metaRow ? decompressJson<ReplayMetadata>(metaRow.metadata_br) : undefined;
+    const meta = metaRow ? decompressJson(metaRow.metadata_br) as ReplayMetadata : undefined;
     const spec = getCircuitSpecification(meta?.trackVenue, meta?.trackCourse, meta?.sceneDesc, group.filename, null, null);
     const rows = selectGroup.all(group.filename, group.driver_slot) as Row[];
     if (spec.layoutKey === 'unknown') { result.lapsUnknownLayout += rows.length; continue; }

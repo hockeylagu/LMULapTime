@@ -22,15 +22,16 @@ function pageNumber(value: unknown, fallback: number, max = 500): number {
   return Number.isFinite(parsed) && parsed >= 1 ? Math.min(max, Math.floor(parsed)) : fallback;
 }
 
+const options = (query: Record<string, unknown>): SessionQuery => ({
+  track: queryString(query.track), car: queryString(query.car), carClass: queryString(query.carClass),
+  hideEmpty: query.hideEmpty === 'true', search: queryString(query.q), hasReplay: query.hasReplay === 'true',
+  sessionType: queryString(query.type), sort: queryString(query.sort),
+  page: pageNumber(query.page, 1, 1000000), pageSize: pageNumber(query.pageSize, 25, 100),
+});
+
 export function createSessionRouter(context: ServerContext): Router {
   const router = Router();
   const db = context.sessionDb.getDb();
-  const options = (query: Record<string, unknown>): SessionQuery => ({
-    track: queryString(query.track), car: queryString(query.car), carClass: queryString(query.carClass),
-    hideEmpty: query.hideEmpty === 'true', search: queryString(query.q), hasReplay: query.hasReplay === 'true',
-    sessionType: queryString(query.type), sort: queryString(query.sort),
-    page: pageNumber(query.page, 1, 1000000), pageSize: pageNumber(query.pageSize, 25, 100),
-  });
   const revision = () => context.getScanStatus().dataRevision;
   router.use(['/dashboard', '/tracks', '/track', '/compare'], requireSessionSummaries(context));
   router.get('/dashboard',(req,res)=>res.json(queryCompactDashboard(db,{...options(req.query),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));

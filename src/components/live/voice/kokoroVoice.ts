@@ -35,7 +35,7 @@ export class KokoroVoice {
     if (typeof Worker === 'undefined') { this.onStatus({ state: 'error', message: 'No web workers in this browser' }); return; }
     this.onStatus({ state: 'loading', percent: 0 });
     this.worker = this.createWorker();
-    this.worker.onmessage = (event: MessageEvent<KokoroResponse>) => this.receive(event.data);
+    this.worker.addEventListener('message', (event: MessageEvent<KokoroResponse>) => this.receive(event.data));
     this.send({ type: 'load' });
   }
 
@@ -112,7 +112,7 @@ export class KokoroVoice {
     source.buffer = buffer;
     source.connect(gain).connect(context.destination);
     this.done = new Promise(resolve => {
-      source.onended = () => { if (this.source === source) this.source = null; resolve(); };
+      source.addEventListener('ended', () => { if (this.source === source) this.source = null; resolve(); });
     });
     source.start();
     this.source = source;

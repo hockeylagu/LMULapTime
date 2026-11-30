@@ -102,6 +102,7 @@ interface ProbeWindow { replay3dProbe: ProbeState }
  * cost per uniform call: compare its runs with each other only. */
 export function installProbe(skipOffscreenDraws: boolean, stepMs: number, uniformNames = false): void {
   const PASS_NAMES = ['script', 'main', 'probe', 'depth', 'other'] as const;
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
   const empty = () => ({calls: 0, draws: 0, kIndices: 0, uniforms: 0, textureBinds: 0, cpuMs: 0, gpuMs: 0});
   const fresh = () => ({uploadBytes: 0, bufferUploadBytes: 0, programLinks: 0, cubeFaces: 0, callbackMs: 0,
     passes: Object.fromEntries(PASS_NAMES.map(name => [name, empty()])) as Record<typeof PASS_NAMES[number], ReturnType<typeof empty>>});
@@ -117,6 +118,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
 
   let current = fresh();
   const proto = WebGL2RenderingContext.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
   const wrap = (target: Record<string, (...args: unknown[]) => unknown>, name: string, before: (args: unknown[], context: unknown) => void) => {
     const original = target[name];
     target[name] = function (this: unknown, ...args: unknown[]) { before(args, this); return original.apply(this, args); };
@@ -206,6 +208,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     enter(drawPass);
   });
   /** A program's `SHADER_NAME` and, for a composed one, the parts its source names in comments (`// part`): an unnamed material is told apart by them. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
   const programName = (context: unknown, linked: unknown) => {
     const gl = context as {getAttachedShaders(p: unknown): unknown[] | null; getShaderSource(s: unknown): string | null};
     const source = (gl.getAttachedShaders(linked) ?? []).map(shader => gl.getShaderSource(shader) ?? '').join('\n');
@@ -268,6 +271,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     const extension = getExtension.apply(this, args) as Record<string, (...a: unknown[]) => unknown> | null;
     if (extension && args[0] === 'WEBGL_multi_draw' && !wrappedExtensions.has(extension)) {
       wrappedExtensions.add(extension);
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
       const sum = (list: unknown, offset: unknown, n: number) => { let total = 0; const values = list as ArrayLike<number>; for (let i = 0; i < n; i++) total += values[Number(offset) + i] ?? 0; return total; };
       for (const [name, countsAt, drawCountAt] of [['multiDrawElementsWEBGL', 1, 6], ['multiDrawArraysWEBGL', 3, 5], ['multiDrawElementsInstancedWEBGL', 1, 8], ['multiDrawArraysInstancedWEBGL', 3, 7]] as const) {
         const original = extension[name];
@@ -281,7 +285,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     }
     return extension;
   };
-  for (const name of Object.getOwnPropertyNames(proto).filter(name => name.startsWith('uniform') && name !== 'uniformBlockBinding')) {
+  for (const name of Object.getOwnPropertyNames(proto).filter(key => key.startsWith('uniform') && key !== 'uniformBlockBinding')) {
     wrap(proto, name, args => {
       current.passes[pass].uniforms++;
       if (uniformNames && state.recording) {
@@ -293,6 +297,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
   }
   wrap(proto, 'bindTexture', () => { current.passes[pass].textureBinds++; });
   /** The bytes a call uploads: a `bufferSubData` with a source offset (and length, in elements) sends only that part of its array. */
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
   const bytesOf = (args: unknown[], name: string) => {
     for (const [i, arg] of args.entries()) {
       if (!ArrayBuffer.isView(arg)) continue;

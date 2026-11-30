@@ -57,10 +57,12 @@ it("fades the sun's direct light to zero at 1° below the horizon", () => {
   expect([sunDirectShare(model, 3), sunDirectShare(model, 0), sunDirectShare(model, -0.5), sunDirectShare(model, -1), sunDirectShare(model, -5)]).toEqual([1, 1, 0.25, 0, 0]);
 });
 
+const sun = (second: number) => second / 3600 - 19;
+
+// 19:00 sun 0° (level 0.4), 19:30 sun 0.5° (0.4 + 0.8 sin 0.5°); 19:15 halfway between them.
+const at = (deg: number) => 0.4 + 0.8 * Math.sin(deg * Math.PI / 180);
+
 it('reads the light level between the half-hour samples, linearly', () => {
-  const sun = (second: number) => second / 3600 - 19;
-  // 19:00 sun 0° (level 0.4), 19:30 sun 0.5° (0.4 + 0.8 sin 0.5°); 19:15 halfway between them.
-  const at = (deg: number) => 0.4 + 0.8 * Math.sin(deg * Math.PI / 180);
   expect(lightLevel(model, 19 * 3600, sun)).toBeCloseTo(at(0), 12);
   expect(lightLevel(model, 19.25 * 3600, sun)).toBeCloseTo((at(0) + at(0.5)) / 2, 12);
   expect(lightLevel(model, 0, () => -90)).toBe(0);

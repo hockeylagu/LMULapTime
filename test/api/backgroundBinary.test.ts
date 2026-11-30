@@ -7,9 +7,15 @@ function stubWorkers(reply: (url: string) => {bytes?: ArrayBuffer; error?: strin
   const created: string[] = [];
   vi.stubGlobal('location', {href: 'http://localhost:5173/'});
   vi.stubGlobal('Worker', class {
-    onmessage: ((event: {data: unknown}) => void) | null = null;
+    listeners: Array<(event: {data: unknown}) => void> = [];
     constructor(url: URL) { created.push(String(url)); }
-    postMessage({id, url, end}: {id: number; url: string; end?: number}) { queueMicrotask(() => this.onmessage?.({data: {id, ...reply(end === undefined ? url : `${url}#${end}`)}})); }
+    addEventListener(type: string, listener: (event: {data: unknown}) => void) { if (type === 'message') this.listeners.push(listener); }
+    postMessage({id, url, end}: {id: number; url: string; end?: number}) {
+      queueMicrotask(() => {
+        const data = {id, ...reply(end === undefined ? url : `${url}#${end}`)};
+        for (const listener of this.listeners) listener({data});
+      });
+    }
   });
   return created;
 }

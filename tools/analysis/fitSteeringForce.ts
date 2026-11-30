@@ -121,6 +121,8 @@ function score(laps: LapData[], c: SteeringForceFit): { r2: number; rms: number 
   return { r2: 1 - sse / sst, rms: Math.sqrt(sse / all.length) };
 }
 
+const pct = (part: number, whole: number) => `${((100 * part) / Math.max(1, whole)).toFixed(0)} %`;
+
 /** Passive counter-steer from the estimate against the measured one, by samples. */
 function counterSteerAgreement(laps: LapData[], c: SteeringForceFit): string {
   let both = 0, measuredOnly = 0, estimatedOnly = 0;
@@ -131,7 +133,6 @@ function counterSteerAgreement(laps: LapData[], c: SteeringForceFit): string {
       if (measured && estimated[i]) both++; else if (measured) measuredOnly++; else if (estimated[i]) estimatedOnly++;
     });
   }
-  const pct = (part: number, whole: number) => `${((100 * part) / Math.max(1, whole)).toFixed(0)} %`;
   return `counter-steer found ${pct(both, both + measuredOnly)}, right ${pct(both, both + estimatedOnly)}`;
 }
 

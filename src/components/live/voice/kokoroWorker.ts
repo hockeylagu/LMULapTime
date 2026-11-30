@@ -26,7 +26,7 @@ function load(): Promise<KokoroTTS> {
   return model;
 }
 
-self.onmessage = (event: MessageEvent<KokoroRequest>) => {
+self.addEventListener('message', (event: MessageEvent<KokoroRequest>) => {
   const request = event.data;
   void (async () => {
     try {
@@ -49,4 +49,4 @@ self.onmessage = (event: MessageEvent<KokoroRequest>) => {
       reply({ type: 'error', id: request.type === 'say' ? request.id : null, message: error instanceof Error ? error.message : String(error) });
     }
   })();
-};
+});

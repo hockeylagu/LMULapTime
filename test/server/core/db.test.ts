@@ -146,40 +146,42 @@ describe('SessionDatabase (SQLite Cache)', () => {
   });
 });
 
+const buildMetadata = (overrides: Partial<ReplayMetadata> = {}): ReplayMetadata => ({
+  filename: 'Test_Replay_P1.Vcr',
+  filePath: 'C:\\replays\\Test_Replay_P1.Vcr',
+  fileSizeBytes: 12345,
+  mtimeMs: 1700000000000,
+  timeSliceCount: 10,
+  totalEvents: 20,
+  durationSec: 90,
+  displayTrack: 'Bahrain (wec)',
+  drivers: [
+    { slot: 1, name: 'Samuel Lague', isPlayer: true },
+    { slot: 2, name: 'Test Rival' },
+  ],
+  ...overrides,
+});
+
+
+const buildTrajectory = (overrides: Partial<ReplayTrajectoryData> = {}): ReplayTrajectoryData => ({
+  replayName: 'Test_Replay_P1.Vcr',
+  pointsCount: 3,
+  currentLap: 1,
+  laps: [{ lapNumber: 1, lapTimeSec: 90, s1Sec: 30, s2Sec: 30, s3Sec: 30 }],
+  sectors: { s1Frame: 1, s2Frame: 2 },
+  bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10, spanX: 10, spanZ: 10 },
+  points: [
+    { x: 0, y: 0, z: 0 },
+    { x: 5, y: 0, z: 5 },
+    { x: 10, y: 0, z: 10 },
+  ],
+  ...overrides,
+});
+
+
 describe('SessionDatabase replay cache', () => {
   let db: SessionDatabase;
   const tempDir = path.join(process.cwd(), 'test', 'fixtures', 'replays_db_temp');
-
-  const buildMetadata = (overrides: Partial<ReplayMetadata> = {}): ReplayMetadata => ({
-    filename: 'Test_Replay_P1.Vcr',
-    filePath: 'C:\\replays\\Test_Replay_P1.Vcr',
-    fileSizeBytes: 12345,
-    mtimeMs: 1700000000000,
-    timeSliceCount: 10,
-    totalEvents: 20,
-    durationSec: 90,
-    displayTrack: 'Bahrain (wec)',
-    drivers: [
-      { slot: 1, name: 'Samuel Lague', isPlayer: true },
-      { slot: 2, name: 'Test Rival' },
-    ],
-    ...overrides,
-  });
-
-  const buildTrajectory = (overrides: Partial<ReplayTrajectoryData> = {}): ReplayTrajectoryData => ({
-    replayName: 'Test_Replay_P1.Vcr',
-    pointsCount: 3,
-    currentLap: 1,
-    laps: [{ lapNumber: 1, lapTimeSec: 90, s1Sec: 30, s2Sec: 30, s3Sec: 30 }],
-    sectors: { s1Frame: 1, s2Frame: 2 },
-    bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10, spanX: 10, spanZ: 10 },
-    points: [
-      { x: 0, y: 0, z: 0 },
-      { x: 5, y: 0, z: 5 },
-      { x: 10, y: 0, z: 10 },
-    ],
-    ...overrides,
-  });
 
   beforeEach(() => {
     db = new SessionDatabase(':memory:');

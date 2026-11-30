@@ -2,6 +2,12 @@ import path from 'node:path';
 import { Router, static as serveStatic, type Response } from 'express';
 import { DataPlugin, dataPlugin } from '../plugins/dataPlugin.js';
 
+// A texture is a KTX2 compressed as one zstd file: the browser undoes the encoding while downloading, off the main thread.
+const setHeaders = (res: Response, file: string) => {
+  if (file.endsWith('.ktx2.zst')) { res.setHeader('Content-Type', 'image/ktx2'); res.setHeader('Content-Encoding', 'zstd'); }
+  else if (file.endsWith('.bin')) res.setHeader('Content-Type', 'application/octet-stream');
+};
+
 export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
   const router=Router();
   router.use((_req,res,next)=>{
@@ -20,12 +26,7 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
     res.json(layout);
   });
   // Scenery, vehicle body and cloud map files are served as is from the package folder (see `DataPlugin.filesRoot`), uncached like every response here.
-  // A texture is a KTX2 compressed as one zstd file: the browser undoes the encoding while downloading, off the main thread.
   const root = provider.filesRoot();
-  const setHeaders = (res: Response, file: string) => {
-    if (file.endsWith('.ktx2.zst')) { res.setHeader('Content-Type', 'image/ktx2'); res.setHeader('Content-Encoding', 'zstd'); }
-    else if (file.endsWith('.bin')) res.setHeader('Content-Type', 'application/octet-stream');
-  };
   const files = (route: string, folder: string, label: string) => {
     if (root) router.use(route, serveStatic(path.join(root, folder), {index: false, etag: false, lastModified: false, cacheControl: false, acceptRanges: false, setHeaders}));
     router.use(route, (_req, res) => { res.status(404).json({error: `${label} unavailable`}); });

@@ -3,6 +3,29 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { LmuParser } from '../../../server/sessions/parser.js';
 import fs from 'fs';
 
+// Le Mans 2026-11-05 race 1: pit lane start, wall hit on lap 1 and a repair stop that ended it.
+const pitLaneStart = (pitstops: number) => `<?xml version="1.0" encoding="utf-8"?>
+<rFactorXML version="1.0">
+<RaceResults>
+<Setting>Race</Setting>
+<TrackVenue>Circuit de la Sarthe</TrackVenue>
+<TrackLength>13626.0</TrackLength>
+<TimeString>2026/11/05 15:24</TimeString>
+<Driver>
+  <Name>Pit Lane Starter</Name>
+  <CarType>Oreca 07</CarType>
+  <CarClass>LMP2_ELMS</CarClass>
+  <isPlayer>1</isPlayer>
+  <Position>22</Position>
+  <Pitstops>${pitstops}</Pitstops>
+  <Lap num="1" p="47" et="263.000" pit="1">--.----</Lap>
+  <Lap num="2" p="40" et="591.878" s1="33.512" s2="128.020" s3="105.350">266.882</Lap>
+  <Lap num="3" p="38" et="858.760" s1="32.990" s2="82.410" s3="97.546">212.946</Lap>
+</Driver>
+</RaceResults>
+</rFactorXML>`;
+
+
 describe('parser server module - stream events and timing timestamps', () => {
   let parser: LmuParser;
 
@@ -333,28 +356,6 @@ describe('parser server module - stream events and timing timestamps', () => {
       expect(laps[3].isOutLap).toBe(true);
       expect(laps[1].isOutLap).toBeUndefined();
     });
-
-    // Le Mans 2026-11-05 race 1: pit lane start, wall hit on lap 1 and a repair stop that ended it.
-    const pitLaneStart = (pitstops: number) => `<?xml version="1.0" encoding="utf-8"?>
-<rFactorXML version="1.0">
-  <RaceResults>
-    <Setting>Race</Setting>
-    <TrackVenue>Circuit de la Sarthe</TrackVenue>
-    <TrackLength>13626.0</TrackLength>
-    <TimeString>2026/11/05 15:24</TimeString>
-    <Driver>
-      <Name>Pit Lane Starter</Name>
-      <CarType>Oreca 07</CarType>
-      <CarClass>LMP2_ELMS</CarClass>
-      <isPlayer>1</isPlayer>
-      <Position>22</Position>
-      <Pitstops>${pitstops}</Pitstops>
-      <Lap num="1" p="47" et="263.000" pit="1">--.----</Lap>
-      <Lap num="2" p="40" et="591.878" s1="33.512" s2="128.020" s3="105.350">266.882</Lap>
-      <Lap num="3" p="38" et="858.760" s1="32.990" s2="82.410" s3="97.546">212.946</Lap>
-    </Driver>
-  </RaceResults>
-</rFactorXML>`;
 
     it('counts a timeless lap 1 pit as a stop when the declared stops need it', () => {
       vi.spyOn(fs, 'readFileSync').mockReturnValue(pitLaneStart(1));

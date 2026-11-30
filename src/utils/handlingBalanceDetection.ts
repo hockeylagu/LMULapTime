@@ -389,7 +389,7 @@ export function computeVisibleHandlingBands(
       width: Number(width.toFixed(1)),
       peakDeg: ev.peakDeg,
       avgDeg: ev.avgDeg,
-      isCountersteer: Boolean(ev.isCountersteer),
+      isCountersteer: ev.isCountersteer,
       isTireScrub: ev.isTireScrub,
       scrubSeverityPct: ev.scrubSeverityPct,
       timeLossSec: ev.timeLossSec,

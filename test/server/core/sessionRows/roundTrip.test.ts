@@ -17,6 +17,14 @@ function expectRoundTrip(input: DetailedSession): ReturnType<typeof roundTrip> {
   return result;
 }
 
+const parse = (player?: string) => {
+  const parser = new LmuParser(undefined, undefined, { detectPlayer: false });
+  if (player) parser.configuredPlayerName = player;
+  return parser.parseSessionXml(fixture);
+};
+
+const twin = (position: number, bestLap: number) => driver('Same Name', [lap(1, { lapTime: bestLap })], { position, bestLapTime: bestLap, carClass: 'GT3', isPlayer: position === 2 });
+
 describe('normalized session rows: round trip', () => {
   it('ignores a duplicate driver-name property and stores no duplicate column', () => {
     const input = session([driver('P', [lap(1)])]);
@@ -41,11 +49,6 @@ describe('normalized session rows: round trip', () => {
     expect(playerDriverOrdinal(input)).toBe(1);
   });
   it('reads a parsed results XML back as its canonical form, with and without a player', () => {
-    const parse = (player?: string) => {
-      const parser = new LmuParser(undefined, undefined, { detectPlayer: false });
-      if (player) parser.configuredPlayerName = player;
-      return parser.parseSessionXml(fixture);
-    };
     const anonymous = parse();
     expect(anonymous?.drivers.length).toBeGreaterThan(0);
     expectRoundTrip(anonymous as DetailedSession);
@@ -56,7 +59,6 @@ describe('normalized session rows: round trip', () => {
   });
 
   it('keeps multiclass drivers and duplicate driver names apart by ordinal', () => {
-    const twin = (position: number, bestLap: number) => driver('Same Name', [lap(1, { lapTime: bestLap })], { position, bestLapTime: bestLap, carClass: 'GT3', isPlayer: position === 2 });
     const input = session([driver('Leader', [lap(1), lap(2)]), twin(2, 105), twin(3, 109)]);
     const { stored } = expectRoundTrip(input);
     expect(stored?.drivers.map(candidate => candidate.carClass)).toEqual(['Hyper', 'GT3', 'GT3']);

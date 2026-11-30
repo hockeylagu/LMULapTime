@@ -49,10 +49,12 @@ const cursorColours = new WeakMap<Mesh, string>();
 function cursorLine(colour: string, display: () => DisplayTransform, ring = false): Mesh<BufferGeometry, ShaderMaterial> {
   const h = CURSOR_HALF_PX, geometry = new BufferGeometry();
   const positions = [-h, 0, 0, h, 0, 0, -h, 1, 0, h, 1, 0, 0, 0, -h, 0, 0, h, 0, 1, -h, 0, 1, h], indices = [0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6];
-  for (let i = 0; ring && i <= RING_SEGMENTS; i++) {
-    const angle = (i / RING_SEGMENTS) * Math.PI * 2, x = Math.cos(angle), z = Math.sin(angle), at = positions.length / 3;
-    positions.push(x * RING_INNER_PX, 0, z * RING_INNER_PX, x * RING_OUTER_PX, 0, z * RING_OUTER_PX);
-    if (i > 0) indices.push(at - 2, at - 1, at, at - 1, at + 1, at);
+  if (ring) {
+    for (let i = 0; i <= RING_SEGMENTS; i++) {
+      const angle = (i / RING_SEGMENTS) * Math.PI * 2, x = Math.cos(angle), z = Math.sin(angle), at = positions.length / 3;
+      positions.push(x * RING_INNER_PX, 0, z * RING_INNER_PX, x * RING_OUTER_PX, 0, z * RING_OUTER_PX);
+      if (i > 0) indices.push(at - 2, at - 1, at, at - 1, at + 1, at);
+    }
   }
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(positions.length), 3));

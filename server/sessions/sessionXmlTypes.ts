@@ -3,12 +3,12 @@ import type { WeatherCondition } from '../../shared/types/session.js';
 export interface RawLapXmlNode {
   '@_num'?: string | number;
   '@_p'?: string | number;
-  '@_s1'?: string;
-  '@_s2'?: string;
-  '@_s3'?: string;
+  '@_s1'?: string | number;
+  '@_s2'?: string | number;
+  '@_s3'?: string | number;
   '@_topspeed'?: string | number;
-  '@_fcompound'?: string;
-  '@_rcompound'?: string;
+  '@_fcompound'?: string | number;
+  '@_rcompound'?: string | number;
   '@_FL'?: string;
   '@_fl'?: string;
   '@_FR'?: string;
@@ -18,7 +18,7 @@ export interface RawLapXmlNode {
   '@_RR'?: string;
   '@_rr'?: string;
   '@_pit'?: string | number;
-  '@_et'?: string;
+  '@_et'?: string | number;
   '@_twfl'?: string | number;
   '@_twfr'?: string | number;
   '@_twrl'?: string | number;
@@ -32,18 +32,18 @@ export interface RawLapXmlNode {
   '@_veused'?: string | number;
   '@_nrg'?: string | number;
   '@_nrgused'?: string | number;
-  '#text'?: string;
+  '#text'?: string | number;
   [key: string]: unknown;
 }
 
 export interface RawDriverXmlNode {
-  Name?: string;
-  CarType?: string;
-  VehFile?: string;
-  VehName?: string;
-  CarClass?: string;
+  Name?: string | number;
+  CarType?: string | number;
+  VehFile?: string | number;
+  VehName?: string | number;
+  CarClass?: string | number;
   CarNumber?: string | number;
-  TeamName?: string;
+  TeamName?: string | number;
   isPlayer?: string | number | boolean;
   Position?: string | number;
   ClassPosition?: string | number;
@@ -55,9 +55,9 @@ export interface RawDriverXmlNode {
   ClassGridPos?: string | number;
   ClassGridPosition?: string | number;
   ClassGrid?: string | number;
-  FinishStatus?: string;
+  FinishStatus?: string | number;
   FinishTime?: string | number;
-  Reason?: string;
+  Reason?: string | number;
   Pitstops?: string | number;
   PitStops?: string | number;
   NumPitstops?: string | number;
@@ -66,38 +66,38 @@ export interface RawDriverXmlNode {
 
 export interface RawStreamIncidentNode {
   '@_et'?: string | number;
-  '#text'?: string;
+  '#text'?: string | number;
   [key: string]: unknown;
 }
 
 export interface RawStreamSectorNode {
   '@_et'?: string | number;
-  '#text'?: string;
+  '#text'?: string | number;
   [key: string]: unknown;
 }
 
 export interface RawStreamTrackLimitNode {
-  '@_Driver'?: string;
-  '@_driver'?: string;
+  '@_Driver'?: string | number;
+  '@_driver'?: string | number;
   '@_et'?: string | number;
   '@_Lap'?: string | number;
   '@_WarningPoints'?: string | number;
   '@_warningpoints'?: string | number;
   '@_CurrentPoints'?: string | number;
   '@_currentpoints'?: string | number;
-  '#text'?: string;
+  '#text'?: string | number;
   [key: string]: unknown;
 }
 
 export interface RawStreamPenaltyNode {
-  '@_Driver'?: string;
-  '@_driver'?: string;
+  '@_Driver'?: string | number;
+  '@_driver'?: string | number;
   '@_et'?: string | number;
-  '@_Penalty'?: string;
-  '@_penalty'?: string;
-  '@_Reason'?: string;
-  '@_reason'?: string;
-  '#text'?: string;
+  '@_Penalty'?: string | number;
+  '@_penalty'?: string | number;
+  '@_Reason'?: string | number;
+  '@_reason'?: string | number;
+  '#text'?: string | number;
   [key: string]: unknown;
 }
 

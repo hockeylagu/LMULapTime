@@ -180,11 +180,11 @@ describe('radio calls', () => {
     expect(midLap(20, 70)).toEqual(['Last lap, push.']);
     // A pit request (a misclick, Portimão 2026-11-25) keeps the call; the pit lane ends it.
     const pitting = (state: 'request' | 'entering') => {
-      const value = snapshot();
-      value.session = liveSession({ kind: 'qualifying', elapsedSeconds: 920, endSeconds: 1000, playerLapsCompleted: 3 });
-      value.sessionBest = { lapSeconds: 100, lapSectors: [null, null, null], bestSectors: [null, null, null], bestPossibleSeconds: null };
-      value.strategy!.pit!.state = state;
-      return texts(value);
+      const pitSnapshot = snapshot();
+      pitSnapshot.session = liveSession({ kind: 'qualifying', elapsedSeconds: 920, endSeconds: 1000, playerLapsCompleted: 3 });
+      pitSnapshot.sessionBest = { lapSeconds: 100, lapSectors: [null, null, null], bestSectors: [null, null, null], bestPossibleSeconds: null };
+      pitSnapshot.strategy!.pit!.state = state;
+      return texts(pitSnapshot);
     };
     expect(pitting('request')).toEqual(['Last lap, push.']);
     expect(pitting('entering')).toEqual([]);

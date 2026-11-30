@@ -8,7 +8,7 @@ export function speakRadio(text: string, volume: number, onError?: () => void): 
   utterance.lang = 'en-GB';
   utterance.rate = 1;
   utterance.volume = Math.min(1, Math.max(0, volume / 100));
-  if (onError) utterance.onerror = onError;
+  if (onError) utterance.addEventListener('error', onError);
   try { window.speechSynthesis.speak(utterance); }
   catch { return null; }
   return utterance;

@@ -680,6 +680,7 @@ async function runProbe(): Promise<number> {
     let stop = false;
     process.on('SIGINT', () => { stop = true; });
 
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- The SIGINT handler sets stop while the loop awaits.
     while (!stop) {
       const telVersion = telemetry.readU32(TELEMETRY.versionEnd);
       const scoVersion = scoring.readU32(SCORING.versionEnd);
@@ -779,6 +780,7 @@ async function runRecord(args: string[]): Promise<number> {
   let stop = false;
   process.on('SIGINT', () => { stop = true; });
 
+  // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- The SIGINT handler sets stop while the loop awaits.
   while (!stop && (!telemetry || !scoring)) {
     telemetry?.close();
     scoring?.close();
@@ -799,6 +801,7 @@ async function runRecord(args: string[]): Promise<number> {
     let scoCal: Calibration | null = null;
     let telCal: Calibration | null = null;
 
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- The SIGINT handler sets stop while the loop awaits.
     while (!stop && !scoCal) {
       const scoBuf = scoring.read(0, scoring.size);
       scoCal = detectScoringCalibration(scoBuf);
@@ -833,6 +836,7 @@ async function runRecord(args: string[]): Promise<number> {
     const activeScoCal = scoCal;
     const activeTelCal = telCal;
 
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- seconds is the fixed run length (the clock ends the loop); the SIGINT handler sets stop while it awaits.
     while (!stop && (seconds <= 0 || (Date.now() - startTime) / 1000 < seconds)) {
       const scoRead = tryReadCoherent(
         scoring,

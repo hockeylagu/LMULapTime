@@ -2,14 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LapSelectorDropdown, LapConsistencyOption } from '../../../src/components/replay/analysis/LapSelectorDropdown.js';
 
+const formatLapTime = (sec?: number | null) => (sec ? `${sec.toFixed(1)}s` : '--');
+
+
 describe('LapSelectorDropdown component', () => {
   const availableLaps: LapConsistencyOption[] = [
     { lapNumber: 1, lapTimeSec: 100.5, isValid: true },
     { lapNumber: 2, lapTimeSec: 99.8, isValid: true },
     { lapNumber: 3, lapTimeSec: 102.1, isValid: false },
   ];
-
-  const formatLapTime = (sec?: number | null) => (sec ? `${sec.toFixed(1)}s` : '--');
 
   it('renders closed dropdown button with included count', () => {
     render(

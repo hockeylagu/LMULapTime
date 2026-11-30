@@ -4,11 +4,12 @@ import { KokoroVoice, type KokoroStatus } from '../../../../src/components/live/
 
 class FakeWorker {
   public sent: KokoroRequest[] = [];
-  public onmessage: ((event: MessageEvent<KokoroResponse>) => void) | null = null;
+  public listeners: Array<(event: MessageEvent<KokoroResponse>) => void> = [];
   public terminated = false;
+  public addEventListener(type: string, listener: (event: MessageEvent<KokoroResponse>) => void) { if (type === 'message') this.listeners.push(listener); }
   public postMessage(request: KokoroRequest) { this.sent.push(request); }
   public terminate() { this.terminated = true; }
-  public reply(message: KokoroResponse) { this.onmessage?.({ data: message } as MessageEvent<KokoroResponse>); }
+  public reply(message: KokoroResponse) { for (const listener of this.listeners) listener({ data: message } as MessageEvent<KokoroResponse>); }
 }
 
 const sinks: string[] = [];
@@ -21,9 +22,12 @@ class FakeContext {
   public createBuffer = (_channels: number, length: number, rate: number) => ({ length, rate, copyToChannel: vi.fn() });
   public createGain() { return { gain: { value: 1 }, connect: (target: unknown) => target }; }
   public createBufferSource() {
+    const ended: Array<() => void> = [];
+    const end = () => { for (const listener of ended) listener(); };
     const source = {
-      buffer: null as unknown, onended: null as (() => void) | null, stop: vi.fn(() => source.onended?.()),
-      connect: (gain: { gain: { value: number } }) => { started.push({ gain: gain.gain.value, ended: () => source.onended?.() }); return gain; },
+      buffer: null as unknown, stop: vi.fn(end),
+      addEventListener: (type: string, listener: () => void) => { if (type === 'ended') ended.push(listener); },
+      connect: (gain: { gain: { value: number } }) => { started.push({ gain: gain.gain.value, ended: end }); return gain; },
       start: vi.fn(),
     };
     return source;

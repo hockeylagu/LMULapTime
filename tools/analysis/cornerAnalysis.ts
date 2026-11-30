@@ -35,6 +35,12 @@ const MEASURES: Array<{ name: string; limit: number; value: (pass: CornerPass) =
   { name: 'apex place on the road (m)', limit: 0.4, value: pass => pass.apexLateralM },
 ];
 
+const show = (usual: TurnUsual | null) => (usual === null ? '–' : [usual.sec, usual.toApexSec, usual.fromApexSec].map(v => v?.toFixed(2) ?? '–').join('/')
+  + ` ${[usual.entryKmh, usual.minKmh, usual.exitKmh].map(v => v?.toFixed(0) ?? '–').join('/')} km/h min@${usual.minSpeedM?.toFixed(0) ?? '–'}`
+  + ` brk@${usual.brakeM?.toFixed(0) ?? '–'}(${usual.brakeShare.toFixed(1)}) pk${usual.peakBrake?.toFixed(2) ?? '–'}`
+  + ` part${usual.partThrottleSec?.toFixed(2) ?? '–'} g${usual.gear ?? '–'} abs${usual.absSec.toFixed(2)}`
+  + ` arc${usual.arcRadiusM?.toFixed(0) ?? '–'}m ${usual.latG?.toFixed(2) ?? '–'}g`);
+
 for (const sessionId of sessionIds) {
   const started = Date.now();
   const analysis = readSessionCornerAnalysis(db, sessionId, (layoutKey, carClass) => benchmarkTargetSec(layoutKey, carClass, benchmarks));
@@ -71,11 +77,6 @@ for (const sessionId of sessionIds) {
   }
   if (values.detail) {
     // Each turn: the driver's usual against each corner's reference (time, split, speeds, points, cues).
-    const show = (usual: TurnUsual | null) => (usual === null ? '–' : [usual.sec, usual.toApexSec, usual.fromApexSec].map(v => v?.toFixed(2) ?? '–').join('/')
-      + ` ${[usual.entryKmh, usual.minKmh, usual.exitKmh].map(v => v?.toFixed(0) ?? '–').join('/')} km/h min@${usual.minSpeedM?.toFixed(0) ?? '–'}`
-      + ` brk@${usual.brakeM?.toFixed(0) ?? '–'}(${usual.brakeShare.toFixed(1)}) pk${usual.peakBrake?.toFixed(2) ?? '–'}`
-      + ` part${usual.partThrottleSec?.toFixed(2) ?? '–'} g${usual.gear ?? '–'} abs${usual.absSec.toFixed(2)}`
-      + ` arc${usual.arcRadiusM?.toFixed(0) ?? '–'}m ${usual.latG?.toFixed(2) ?? '–'}g`);
     for (const { label, reference, turnIds } of analysis.corners) {
       if (!reference) continue;
       for (const turnId of turnIds) {

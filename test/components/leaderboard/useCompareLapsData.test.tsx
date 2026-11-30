@@ -43,6 +43,8 @@ const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </MemoryRouter>
 );
 
+const reply = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
+
 describe('useCompareLapsData selection fallbacks', () => {
   it('derives and adds personal, theoretical, and overall-best comparison laps', async () => {
     global.fetch = vi.fn().mockResolvedValue({
@@ -176,7 +178,6 @@ describe('useCompareLapsData selection fallbacks', () => {
 
   it('never keeps the previous track’s laps in the comparison when the track changes in the URL', async () => {
     const monzaLap = { ...laps[1], id: 'monza-player', sessionId: 'session-3', lapTime: 107 };
-    const reply = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
     vi.stubGlobal('fetch', vi.fn((url: string) => url.includes('track=Monza')
       ? new Promise(resolve => setTimeout(() => resolve(reply({ laps: [monzaLap], playerBestLap: monzaLap, benchmarks: [] })), 20))
       : reply({ laps, playerBestLap: laps[1], benchmarks: [] })));
@@ -195,9 +196,11 @@ describe('useCompareLapsData selection fallbacks', () => {
   });
 });
 
+const lap = (id: string, isPlayer = false) => ({ id, isPlayer, driverName: id } as ComparableLap);
+
+const ids = (list: ComparableLap[]) => list.map((l) => l.id);
+
 describe('the laps compared', () => {
-  const lap = (id: string, isPlayer = false) => ({ id, isPlayer, driverName: id } as ComparableLap);
-  const ids = (list: ComparableLap[]) => list.map((l) => l.id);
 
   it('keeps the two newest picks, and takes a lap out when it is picked again', () => {
     const one = toggleComparedLap([], lap('P1'));

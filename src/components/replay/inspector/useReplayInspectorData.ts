@@ -288,6 +288,7 @@ export function useReplayInspectorData({
   }, [activeSessionId, selectedDriverOrdinal, selectedLapOrdinal, metadata, trajectory, selectedDriverSlot, telemetryResolution, selectedSource]);
   // Lap/driver changes already load through fetchTrajectory. Their successful locator updates
   // must not clear the session again or remount an expanded map.
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the effect event loads again when the inspector opens, the session changes or a reload is asked
   useEffect(() => loadSession(), [isOpen, activeSessionId, replayLoadVersion]);
 
   // 'Same condition' follows the inspected lap's own weather; unknown, it filters nothing.
@@ -565,7 +566,7 @@ export function useReplayInspectorData({
     setBaselineDriverName(lap.driverName || null);
     setIsComparePickerOpen(false);
     updateSearchParams(searchParams, setSearchParams, {
-      baselineSessionId: String(lap.sessionId),
+      baselineSessionId: lap.sessionId,
       baselineDriverOrdinal: String(lap.driverOrdinal),
       baselineLapOrdinal: String(lap.lapOrdinal),
       compareDriver: lap.driverName || null,

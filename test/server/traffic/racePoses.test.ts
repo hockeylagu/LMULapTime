@@ -21,6 +21,8 @@ function storedLap(startSec: number, durationSec: number, edit?: (point: ReplayT
 
 const value = (lap: LapPoses, sample: number, channel: number) => lap.data[sample * RACE_POSE_CHANNEL_COUNT + channel];
 
+const channel = (name: typeof RACE_POSE_CHANNELS[number]) => RACE_POSE_CHANNELS.indexOf(name);
+
 describe('resampleLapPoses', () => {
   it('puts a lap on the replay clock at 10 Hz', () => {
     const lap = resampleLapPoses(compressTrajectory(storedLap(100.03, 2)));
@@ -38,7 +40,6 @@ describe('resampleLapPoses', () => {
       point.suspensionDeflections = [0.01, 0.02, 0.03, 0.04];
       point.wheelAngularSpeeds = [-150, -150 * (1 - time / 2), -160, -160];
     })));
-    const channel = (name: typeof RACE_POSE_CHANNELS[number]) => RACE_POSE_CHANNELS.indexOf(name);
     expect(value(lap, 10, channel('deflRR'))).toBeCloseTo(0.04);
     expect(value(lap, 10, channel('spinFL'))).toBeCloseTo(-150);
     expect(value(lap, 10, channel('spinFR'))).toBeCloseTo(-75, 1); // a front wheel locking over the lap
@@ -50,7 +51,6 @@ describe('resampleLapPoses', () => {
       point.throttle = 50 * time; point.gear = time < 1.02 ? 3 : 4; point.accelLatG = -1.2; point.accelLonG = 0.4;
       point.tcActive = time >= 1; point.absActive = false;
     })));
-    const channel = (name: typeof RACE_POSE_CHANNELS[number]) => RACE_POSE_CHANNELS.indexOf(name);
     expect(value(lap, 5, channel('throttle'))).toBeCloseTo(25);
     expect(value(lap, 10, channel('gear'))).toBe(3);
     expect(value(lap, 11, channel('gear'))).toBe(4);

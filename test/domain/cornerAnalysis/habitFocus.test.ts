@@ -117,6 +117,8 @@ describe('walkFocus', () => {
   });
 });
 
+const costs = (...values: number[]) => habitFocus(history(...values.map(cost => ({ 0: at(cost) }))), CORNERS, []);
+
 describe('habitFocus', () => {
   const sessions = history(
     { 0: at(0.3), 1: at(0.2), 2: at(0.1), 3: at(0.05, 0) },
@@ -227,7 +229,6 @@ describe('habitFocus', () => {
   });
 
   it('tags a corner slipping when its cost sits 0.10 s above its recent level in 2 sessions running', () => {
-    const costs = (...values: number[]) => habitFocus(history(...values.map(cost => ({ 0: at(cost) }))), CORNERS, []);
     expect(costs(0.2, 0.2, 0.2, 0.35).corners[0].slipping).toBe(false);
     const slipping = costs(0.2, 0.2, 0.2, 0.35, 0.35);
     expect(slipping.corners[0].slipping).toBe(true);

@@ -30,6 +30,16 @@ function lap(lapNumber: number, offsetSec = 0, startM = 0): PassLapSamples {
   return samples;
 }
 
+const braking = (brakeAt: (m: number) => number) => {
+  const samples = lap(1);
+  samples.brake = samples.stations.map(brakeAt);
+  return buildCornerPasses([{ slot: 1, laps: [samples] }], SEGMENTS, LENGTH)[0];
+};
+
+const unshiftStray = (values: unknown[], value: unknown) => values.unshift(value);
+
+const sliceOf = <T,>(values: T[], from: number, to: number) => values.slice(from, to);
+
 describe('buildCornerPasses', () => {
   it('times each segment of a lap and finds its cues', () => {
     const passes = buildCornerPasses([{ slot: 1, laps: [lap(1)] }], SEGMENTS, LENGTH);
@@ -55,11 +65,6 @@ describe('buildCornerPasses', () => {
   });
 
   it('takes the main stop as the braking, not a touch of the brake after it, however long the car rolls on', () => {
-    const braking = (brakeAt: (m: number) => number) => {
-      const samples = lap(1);
-      samples.brake = samples.stations.map(brakeAt);
-      return buildCornerPasses([{ slot: 1, laps: [samples] }], SEGMENTS, LENGTH)[0];
-    };
     // The stop from 200 m to 260 m, then a light touch from 290 m to the slowest point at 300 m.
     const touched = braking(m => (m >= 200 && m < 260 ? 0.8 : m >= 290 && m < 300 ? 0.15 : 0));
     expect(touched.brakeM).toBeCloseTo(200, -1);
@@ -182,11 +187,10 @@ describe('buildCornerPasses', () => {
   it('times every turn of a lap that starts with a stray sample before a trip to the garage', () => {
     // The stray sample sits at 300 m; 10 s later the car leaves the garage just short of the line.
     const samples = lap(1, 10, -5);
-    const stray = (values: unknown[], value: unknown) => values.unshift(value);
-    stray(samples.times, 0);
-    stray(samples.stations, 300);
-    for (const values of [samples.speedKmh, samples.throttle, samples.brake, samples.steer]) stray(values, 0);
-    stray(samples.usable, true);
+    unshiftStray(samples.times, 0);
+    unshiftStray(samples.stations, 300);
+    for (const values of [samples.speedKmh, samples.throttle, samples.brake, samples.steer]) unshiftStray(values, 0);
+    unshiftStray(samples.usable, true);
     const passes = buildCornerPasses([{ slot: 1, laps: [samples] }], SEGMENTS, LENGTH);
     expect(passes.map(p => p.segment)).toEqual([0, 1]);
   });
@@ -248,14 +252,13 @@ describe('buildCornerPasses', () => {
     // lap 2 carries on from there, so its T1 starts in lap 1.
     const drive = lap(2, 20, -70);
     const cut = drive.stations.findIndex((s, i) => i > 0 && s >= 60 && s < 500);
-    const pick = <T,>(values: T[], from: number, to: number) => values.slice(from, to);
     const parked = { times: [0, 0.1, 0.2], stations: [300, 300, 300] };
-    const lap1: PassLapSamples = { lapNumber: 1, times: [...parked.times, ...pick(drive.times, 0, cut)], stations: [...parked.stations, ...pick(drive.stations, 0, cut)],
-      speedKmh: [0, 0, 0, ...pick(drive.speedKmh, 0, cut)], throttle: [0, 0, 0, ...pick(drive.throttle, 0, cut)], brake: [0, 0, 0, ...pick(drive.brake, 0, cut)],
-      steer: [0, 0, 0, ...pick(drive.steer, 0, cut)], usable: [true, true, true, ...pick(drive.usable, 0, cut)] };
+    const lap1: PassLapSamples = { lapNumber: 1, times: [...parked.times, ...sliceOf(drive.times, 0, cut)], stations: [...parked.stations, ...sliceOf(drive.stations, 0, cut)],
+      speedKmh: [0, 0, 0, ...sliceOf(drive.speedKmh, 0, cut)], throttle: [0, 0, 0, ...sliceOf(drive.throttle, 0, cut)], brake: [0, 0, 0, ...sliceOf(drive.brake, 0, cut)],
+      steer: [0, 0, 0, ...sliceOf(drive.steer, 0, cut)], usable: [true, true, true, ...sliceOf(drive.usable, 0, cut)] };
     const end = drive.times.length;
-    const lap2: PassLapSamples = { lapNumber: 2, times: pick(drive.times, cut, end), stations: pick(drive.stations, cut, end), speedKmh: pick(drive.speedKmh, cut, end),
-      throttle: pick(drive.throttle, cut, end), brake: pick(drive.brake, cut, end), steer: pick(drive.steer, cut, end), usable: pick(drive.usable, cut, end) };
+    const lap2: PassLapSamples = { lapNumber: 2, times: sliceOf(drive.times, cut, end), stations: sliceOf(drive.stations, cut, end), speedKmh: sliceOf(drive.speedKmh, cut, end),
+      throttle: sliceOf(drive.throttle, cut, end), brake: sliceOf(drive.brake, cut, end), steer: sliceOf(drive.steer, cut, end), usable: sliceOf(drive.usable, cut, end) };
     const passes = buildCornerPasses([{ slot: 1, laps: [lap1, lap2] }], SEGMENTS, LENGTH);
     // Lap 2 stops at 930 m, short of T2's end.
     expect(passes.filter(p => p.lapNumber === 2).map(p => p.segment)).toEqual([0]);
@@ -321,9 +324,8 @@ describe('buildCornerPasses', () => {
     // Lap 1 ends at 700 m; lap 2 starts with a stray sample there, goes to the garage, and rejoins at 100 m.
     const drive = lap(1, 0, 0);
     const end = drive.stations.findIndex(s => s > 700);
-    const cut = <T,>(values: T[], from: number, to: number) => values.slice(from, to);
-    const lap1: PassLapSamples = { lapNumber: 1, times: cut(drive.times, 0, end), stations: cut(drive.stations, 0, end), speedKmh: cut(drive.speedKmh, 0, end),
-      throttle: cut(drive.throttle, 0, end), brake: cut(drive.brake, 0, end), steer: cut(drive.steer, 0, end), usable: cut(drive.usable, 0, end) };
+    const lap1: PassLapSamples = { lapNumber: 1, times: sliceOf(drive.times, 0, end), stations: sliceOf(drive.stations, 0, end), speedKmh: sliceOf(drive.speedKmh, 0, end),
+      throttle: sliceOf(drive.throttle, 0, end), brake: sliceOf(drive.brake, 0, end), steer: sliceOf(drive.steer, 0, end), usable: sliceOf(drive.usable, 0, end) };
     const again = lap(2, 60, 0);
     const from = again.stations.findIndex(s => s >= 100);
     const stray = <T,>(first: T, values: T[]) => [first, ...values.slice(from)];

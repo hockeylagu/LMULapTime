@@ -4,6 +4,9 @@ import { deriveLiveState } from '../../../shared/domain/live/liveLifecycle.js';
 import { scoringReading, vehicleReading } from '../../helpers/liveReadings.js';
 import { liveLap, liveStrategy } from '../../helpers/liveSnapshot.js';
 
+const reading = (et: number, laps: number, sessionCode = 5, finishStatus = 0) => scoringReading({ currentEt: et, endEt: sessionCode === 5 ? 300 : 3600, allDriversFinished: finishStatus > 0, sessionCode, gamePhase: finishStatus ? 8 : 5,
+  playerClassPlace: 2, player: vehicleReading({ totalLaps: laps, finishStatus, pitStops: 1 }) });
+
 describe('live result summaries', () => {
   it('retains qualifying through loading and delayed layout resolution, but clears for a new practice cycle', () => {
     const tracker = new LiveResultTracker();
@@ -65,8 +68,6 @@ describe('live result summaries', () => {
   });
   it('keeps only clean captured laps, freezes at the flag and carries qualifying into race preparation', () => {
     const tracker = new LiveResultTracker();
-    const reading = (et: number, laps: number, sessionCode = 5, finishStatus = 0) => scoringReading({ currentEt: et, endEt: sessionCode === 5 ? 300 : 3600, allDriversFinished: finishStatus > 0, sessionCode, gamePhase: finishStatus ? 8 : 5,
-      playerClassPlace: 2, player: vehicleReading({ totalLaps: laps, finishStatus, pitStops: 1 }) });
     const update = (et: number, laps: number, valid: boolean, sessionCode = 5, finishStatus = 0) => {
       const frame = reading(et, laps, sessionCode, finishStatus);
       return tracker.update(frame, deriveLiveState(frame, 'driving'), laps > 0 ? liveLap(laps, laps === 1 ? 100 : 102, [30,30,40], valid) : null,

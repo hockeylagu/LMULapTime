@@ -26,6 +26,9 @@ const PASSES: SessionCornerPasses = {
   contacts: [],
 };
 
+// Lap 4 through T1 in 4.000 s; usual (median of 4.2, 4.1, 4.0, 4.4) 4.15.
+const timeValue = () => screen.getByText('Time').nextElementSibling;
+
 describe('RaceCornerCard', () => {
   beforeEach(() => {
     forgetCornerInsightIndex();
@@ -42,8 +45,6 @@ describe('RaceCornerCard', () => {
     render(<RaceCornerCard sessionId="s1" clock={clock} followSlot={1} active />);
     expect(screen.getByRole('status')).toHaveTextContent('Loading the corner times');
     expect(await screen.findByRole('heading', { name: 'T1' })).toHaveAttribute('title', 'Turn 1 (official map)');
-    // Lap 4 through T1 in 4.000 s; usual (median of 4.2, 4.1, 4.0, 4.4) 4.15.
-    const timeValue = () => screen.getByText('Time').nextElementSibling;
     expect(timeValue()).toHaveTextContent('4.000 s');
     expect(screen.getByText('−0.150', { exact: false })).toHaveClass('text-lmu-gain');
     fireEvent.click(screen.getByRole('button', { name: /^Lap 2:/ }));

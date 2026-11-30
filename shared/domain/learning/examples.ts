@@ -23,6 +23,8 @@ function metricClose(a: number, b: number, tolerance: number): boolean {
   return Math.abs(a - b) <= tolerance;
 }
 
+const eventKey = (lapNumber: number, kind: string): string => `${lapNumber}\u0000${kind}`;
+
 export function buildLearningExamples(
   manifest: LiveCaptureManifest,
   matchVersion: number,
@@ -33,7 +35,6 @@ export function buildLearningExamples(
 
   const forecasts = new Map<string, StoredLearningEvent[]>();
   const outcomes = new Map<string, StoredLearningEvent[]>();
-  const eventKey = (lapNumber: number, kind: string): string => `${lapNumber}\u0000${kind}`;
   const observationIds = new Set<number>();
   for (const stored of events) {
     if (observationIds.has(stored.observationId)) throw new Error('Learning observationId values must be unique');

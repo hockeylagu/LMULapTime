@@ -107,6 +107,8 @@ interface BodyShade {
   map: WebGLRenderTarget | null;
 }
 
+const noop = () => {};
+
 /**
  * Bakes the shade under each car body once and hands it to every car of that body. A car's contact shadow starts on the analytic
  * quad; the first time it is about to draw it asks for the bake, and `flush` (the scene shell calls it before each draw) bakes at
@@ -114,7 +116,6 @@ interface BodyShade {
  */
 export function createUnderCarBaker() {
   const bodies = new Map<string, BodyShade>(), active = new Set<BodyShade>();
-  const noop = () => {};
   const dropParts = (body: BodyShade) => { for (const part of body.parts ?? []) part.geometry.dispose(); body.parts = null; };
   const swapIn = (body: BodyShade, shadow: ContactShadow) => {
     const map = shadeMaps.get(shadow.material)!, previous = map.value;

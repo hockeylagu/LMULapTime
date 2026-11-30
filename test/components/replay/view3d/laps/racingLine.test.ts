@@ -9,9 +9,10 @@ import { composedParts, composedTextures } from '../../../../../src/components/r
 
 const curve = {a: 2.5, b: 0.6}, display = {toneCurve: curve, outputGamma: 1};
 
+// Road at 1 m over x 0..10, nothing past it.
+const surfaceHeight = (point: {x: number}) => (point.x <= 10 ? 1 : null);
+
 it('drapes the racing ribbon just above the ground, breaks it where the road is missing and recolours in place', () => {
-  // Road at 1 m over x 0..10, nothing past it.
-  const surfaceHeight = (point: {x: number}) => (point.x <= 10 ? 1 : null);
   const lap: ReplayTrajectoryData = {replayName: 'test', pointsCount: 3, bounds: {minX: 0, maxX: 20, minZ: 0, maxZ: 1, spanX: 20, spanZ: 1}, points: [
     {x: 1, y: 1.32, z: 1, timeSec: 0}, {x: 2, y: 1.4, z: 1, timeSec: 0.1}, {x: 20, y: 1.4, z: 1, timeSec: 0.2},
   ]};

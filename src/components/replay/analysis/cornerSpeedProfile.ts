@@ -46,7 +46,7 @@ export function buildHandlingBands(handlingEvents: HandlingBalanceEvent[], corne
     result.push({
       id: ev.id,
       type: ev.type,
-      isTireScrub: Boolean(ev.isTireScrub),
+      isTireScrub: ev.isTireScrub,
       label: ev.isTireScrub ? 'SCRUB' : ev.type === 'understeer' ? 'US' : 'OS',
       xStart: Number(xStart.toFixed(1)),
       xEnd: Number(xEnd.toFixed(1)),

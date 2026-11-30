@@ -12,7 +12,7 @@ describe('TelemetryCatalog', () => {
   it('does not materialize metadata at construction; reads current SQLite rows on demand', () => {
     const db = memoryDatabase();
     const read = vi.spyOn(db, 'getTelemetryFiles');
-    new TelemetryCatalog(db);
+    expect(new TelemetryCatalog(db)).toBeInstanceOf(TelemetryCatalog);
     expect(read).not.toHaveBeenCalled();
     expect(db.getCacheStats().telemetryFilesCount).toBe(0);
     db.upsertTelemetryMetadata(file());

@@ -20,6 +20,7 @@ describe('radio audio output', () => {
   it('says whether the browser can pick an output', () => {
     vi.stubGlobal('AudioContext', class { setSinkId() { return Promise.resolve(); } });
     expect(audioOutputChoice()).toBe(true);
+    // oxlint-disable-next-line typescript/no-extraneous-class -- a constructor without setSinkId: the browser that cannot pick an output
     vi.stubGlobal('AudioContext', class {});
     expect(audioOutputChoice()).toBe(false);
   });

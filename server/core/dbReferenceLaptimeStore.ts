@@ -109,7 +109,7 @@ export function updateBenchmarkDiffImpact(db: DatabaseType, id: number, diff: Re
 export function saveReferenceLaptimes(
   db: DatabaseType,
   cache: ReferenceLaptimesCache,
-  setMetadata: (key: string, value: string) => void
+  writeMetadata: (key: string, value: string) => void
 ): void {
   const upsertStmt = db.prepare(`
     INSERT INTO reference_laptimes (
@@ -126,12 +126,12 @@ export function saveReferenceLaptimes(
   const entries = Object.values(cache.entries);
 
   const transaction = db.transaction(() => {
-    setMetadata('reference_laptimes_last_updated', cache.lastUpdated);
-    setMetadata('reference_laptimes_source_url', cache.sourceUrl);
+    writeMetadata('reference_laptimes_last_updated', cache.lastUpdated);
+    writeMetadata('reference_laptimes_source_url', cache.sourceUrl);
     if (cache.lastUpdateDiff) {
       const diffId = recordBenchmarkDiff(db, cache.lastUpdateDiff, cache.sourceUrl);
       cache.lastUpdateDiff.id = diffId;
-      setMetadata(LAST_DIFF_KEY, JSON.stringify(cache.lastUpdateDiff));
+      writeMetadata(LAST_DIFF_KEY, JSON.stringify(cache.lastUpdateDiff));
     }
 
     for (const entry of entries) {
@@ -159,7 +159,7 @@ export function saveReferenceLaptimes(
 
 export function getReferenceLaptimesCache(
   db: DatabaseType,
-  getMetadata: (key: string) => string | null
+  readMetadata: (key: string) => string | null
 ): ReferenceLaptimesCache | null {
   const rows = db.prepare('SELECT data_json FROM reference_laptimes').all() as { data_json: string }[];
   if (rows.length === 0) {
@@ -172,9 +172,9 @@ export function getReferenceLaptimesCache(
     entries[entry.key] = entry;
   }
 
-  const lastUpdated = getMetadata('reference_laptimes_last_updated') || new Date().toISOString();
-  const sourceUrl = getMetadata('reference_laptimes_source_url') || '';
-  const diffJson = getMetadata(LAST_DIFF_KEY);
+  const lastUpdated = readMetadata('reference_laptimes_last_updated') || new Date().toISOString();
+  const sourceUrl = readMetadata('reference_laptimes_source_url') || '';
+  const diffJson = readMetadata(LAST_DIFF_KEY);
   const copy = diffJson ? (JSON.parse(diffJson) as ReferenceBenchmarkDiff) : null;
   // The history row is the record (a recount rewrites it); the copy only says which row is the latest.
   const lastUpdateDiff = copy?.id !== undefined ? getBenchmarkDiffById(db, copy.id) ?? copy : copy;

@@ -6,6 +6,8 @@ const layout = testLayout();
 const plan = (lapDistanceM: number, hysteresis = HYSTERESIS_M) => planResidency(layout, { kind: 'lap', lapDistanceM }, hysteresis);
 const free = (x: number, z: number) => planResidency(layout, { kind: 'free', x, z });
 
+const at = (x: number) => planResidency(layout, { kind: 'lap', lapDistanceM: 2600, x, z: 50 });
+
 describe('lap residency', () => {
   it('loads the sector under the car first, then ahead nearest first, then behind', () => {
     // Window [2200, 4000] from lap 2500: s2 holds the car; s3, then s0 and the pit chunk (starting exactly 1500 m ahead) follow; s1 ended 500 m behind.
@@ -41,7 +43,6 @@ describe('lap residency', () => {
   });
 
   it('also wants the sectors near the camera in a straight line, after the lap window, and keeps them up to the margin', () => {
-    const at = (x: number) => planResidency(layout, { kind: 'lap', lapDistanceM: 2600, x, z: 50 });
     // From lap 2600 the window [2300, 4100] leaves s1 (ended 600 m behind) out; a camera 50 m from its bounds brings it in, last.
     expect(plan(2600).wanted).toEqual(['s2', 's3', 's0', 'p0']); expect(plan(2600).keep.has('s1')).toBe(false);
     expect(at(1150).wanted).toEqual(['s2', 's3', 's0', 'p0', 's1']); expect(at(1150).under).toEqual(['s2']);

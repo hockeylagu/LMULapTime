@@ -55,6 +55,8 @@ beforeEach(() => {
   harness.close.mockResolvedValue();
 });
 
+const noop = () => {};
+
 describe('recording worker in process', () => {
   it('ignores loader messages and serializes writes, links, catalog and close', async () => {
     await start();
@@ -76,7 +78,7 @@ describe('recording worker in process', () => {
   });
 
   it('bounds batches at six, preserves accepted work and reopens capacity after completion', async () => {
-    let release = (_result: { manifest: LiveCaptureBatch['manifest']; bytes: number }): void => {};
+    let release: (result: { manifest: LiveCaptureBatch['manifest']; bytes: number }) => void = noop;
     const blocked = new Promise<{ manifest: LiveCaptureBatch['manifest']; bytes: number }>(resolve => { release = resolve; });
     harness.write.mockReturnValueOnce(blocked);
     await start();

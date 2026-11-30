@@ -121,9 +121,10 @@ it('stops descent at ground clearance while preserving the view and pivot distan
   rig.dispose();
 });
 
+// Flat ground at y = 0 to x 60, a 100 m plateau beyond.
+const ground = (x: number) => (x > 60 ? 100 : 0);
+
 it('flies over a hill without sinking: the point it looks at rides the ground, the eye keeps its height over it', () => {
-  // Flat ground at y = 0 to x 60, a 100 m plateau beyond.
-  const ground = (x: number) => (x > 60 ? 100 : 0);
   const rig = createCameraRig(document.createElement('div'), new Vector3(), vi.fn(), (point, _from, clearance = 1.2) => Math.max(0, ground(point.x) + clearance - point.y));
   rig.resize(1.5); rig.setMode('orbit');
   rig.frame(new Vector3(0, 30, 0), new Vector3(40, 0, 0));

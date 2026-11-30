@@ -5,6 +5,16 @@ import { projectTrajectoryPoints } from '../../../../src/components/replay/map/r
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { mockPoints, mockBounds, mockGeometry } from './gpsTrackMapFixtures.js';
 
+// Each line is drawn as paths starting "M x y": compare the start x.
+const startX = (el: Element) => parseFloat((el.getAttribute('d') || 'M 0').split(' ')[1]);
+
+// Primary along +x with station = x; the baseline starts at station 11 and its odometer
+// reads 5% long, so only station alignment puts its 30 m brake point at x = 30.
+const line = (fromX: number, distScale: number): ReplayTrajectoryPoint[] =>
+  Array.from({ length: 101 - fromX }, (_, i) => ({
+    x: fromX + i, y: 0, z: 50, stationM: fromX + i, distM: i * distScale, timeSec: i * 0.02, speedKmh: 180,
+  }));
+
 describe('GpsTrackMapScene overlays and geometry', () => {
   it('keeps fullscreen scrub and pan operable without a turn selector', () => {
     const onSelectIndex = vi.fn(), onSelectCornerNumber = vi.fn();
@@ -378,7 +388,7 @@ describe('GpsTrackMapScene overlays and geometry', () => {
   });
 
   it('renders track boundary road ribbon when trackGeometry is provided', () => {
-    const mockGeometry = {
+    const ribbonGeometry = {
       layoutKey: 'monza_gp',
       circuitId: 'monza',
       layoutId: 'gp',
@@ -408,7 +418,7 @@ describe('GpsTrackMapScene overlays and geometry', () => {
         points={mockPoints}
         bounds={mockBounds}
         currentIndex={0}
-        trackGeometry={mockGeometry}
+        trackGeometry={ribbonGeometry}
       />
     );
 
@@ -494,7 +504,7 @@ describe('GpsTrackMapScene overlays and geometry', () => {
       { x: 105, y: 10, z: 205, rotY: 0.2, speedKmh: 175, throttle: 85, brake: 0, timeSec: 0.2 },
     ];
 
-    const mockGeometry = {
+    const alignedGeometry = {
       layoutKey: 'monza_gp',
       circuitId: 'monza',
       layoutId: 'gp',
@@ -525,7 +535,7 @@ describe('GpsTrackMapScene overlays and geometry', () => {
         bounds={mockBounds}
         currentIndex={0}
         baselinePoints={baselinePoints}
-        trackGeometry={mockGeometry}
+        trackGeometry={alignedGeometry}
       />
     );
 
@@ -539,8 +549,6 @@ describe('GpsTrackMapScene overlays and geometry', () => {
     const primLine = primaryLines[0];
     const baseLine = baselineLines[0];
 
-    // Each line is drawn as paths starting "M x y": compare the start x.
-    const startX = (el: Element) => parseFloat((el.getAttribute('d') || 'M 0').split(' ')[1]);
     const pX1 = startX(primLine);
     const bX1 = startX(baseLine);
 
@@ -550,12 +558,6 @@ describe('GpsTrackMapScene overlays and geometry', () => {
   });
 
   it('aligns baseline pedal points by station with the trajectory track length (no boundary geometry)', () => {
-    // Primary along +x with station = x; the baseline starts at station 11 and its odometer
-    // reads 5% long, so only station alignment puts its 30 m brake point at x = 30.
-    const line = (fromX: number, distScale: number): ReplayTrajectoryPoint[] =>
-      Array.from({ length: 101 - fromX }, (_, i) => ({
-        x: fromX + i, y: 0, z: 50, stationM: fromX + i, distM: i * distScale, timeSec: i * 0.02, speedKmh: 180,
-      }));
     const bounds = { minX: 0, maxX: 100, spanX: 100, minZ: 0, maxZ: 100, spanZ: 100 };
     const { container } = render(
       <GpsTrackMapScene

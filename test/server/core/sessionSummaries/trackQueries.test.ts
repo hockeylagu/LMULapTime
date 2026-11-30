@@ -17,15 +17,16 @@ function makeSession(id: string, time: number, carType: string, carClass: string
     sessionName: 'Session', driversCount: 1, playerDriver: driver, drivers: [driver] };
 }
 
+const placed = (id: string, time: number, position: number, classPosition: number): DetailedSession => {
+  const base = makeSession(id, time, 'Ginetta G61-LT-P325 Evo', 'LMP3', 96);
+  const driver = { ...base.drivers[0], position, classPosition };
+  return { ...base, sessionType: time % 2 ? 'Race' : 'Qualifying', playerDriver: driver, drivers: [driver] };
+};
+
 describe('track detail summary queries', () => {
   it('averages the qualifying and finish positions within the class', () => {
     const db = new Database(':memory:');
     initDbSchema(db);
-    const placed = (id: string, time: number, position: number, classPosition: number): DetailedSession => {
-      const base = makeSession(id, time, 'Ginetta G61-LT-P325 Evo', 'LMP3', 96);
-      const driver = { ...base.drivers[0], position, classPosition };
-      return { ...base, sessionType: time % 2 ? 'Race' : 'Qualifying', playerDriver: driver, drivers: [driver] };
-    };
     upsertSession(db, placed('race-a', 1, 19, 4), 'race-a.xml', 1, 10);
     upsertSession(db, placed('race-b', 3, 22, 6), 'race-b.xml', 3, 10);
     upsertSession(db, placed('quali', 2, 37, 13), 'quali.xml', 2, 10);

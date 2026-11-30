@@ -43,15 +43,25 @@ function drive(tracker: LiveSessionTracker, from: number, to: number) {
   return lapsLeft;
 }
 
+const short = (savePercent: number) => liveStrategy({
+  resource: { ...planned.resource!, saving: { targetPerLap: 8.9, savePerLap: 0.4, savePercent, shortfall: 0.7, source: 'measured' } },
+  pit: { ...planned.pit!, state: 'none', serviceSeconds: 10, plannedServiceSeconds: 10 } });
+
+const withDamage = (impactLap: number) => {
+  const tracker = new LiveSessionTracker();
+  for (let et = 0; et <= 541; et += 1) {
+    const reading = at(et);
+    tracker.apply(reading, deriveLiveState(reading, 'driving'), liveStrategy({ ...strategy('none'), damage: { ...damageOf(), impactLap } }));
+  }
+  return tracker.takeLaneLoss();
+};
+
 describe('LiveSessionTracker race distance', () => {
   it('plans no stop, nor one for the leader, when a small saving reaches the flag (Le Mans 2026-11-24: laps left 5 <-> 6)', () => {
     // Lap 5 of 6 at a 1388 s clock: the leader 236.84 s a lap from 1144.2 s, the player 5 s into its lap from 1165 s.
     const leader = vehicleReading({ id: 1, totalLaps: 4, lapStartEt: 1144.2, estimatedLapTime: 243.9, lastLapTime: 236.84 });
     const player = vehicleReading({ id: 3, totalLaps: 4, lapStartEt: 1165, lapDist: (5 / 241.2) * TRACK, estimatedLapTime: 241.2 });
     const reading = scoringReading({ currentEt: 1170, endEt: 1388, trackLength: TRACK, player, leader });
-    const short = (savePercent: number) => liveStrategy({
-      resource: { ...planned.resource!, saving: { targetPerLap: 8.9, savePerLap: 0.4, savePercent, shortfall: 0.7, source: 'measured' } },
-      pit: { ...planned.pit!, state: 'none', serviceSeconds: 10, plannedServiceSeconds: 10 } });
     const lapsLeft = (savePercent: number) => new LiveSessionTracker().apply(reading, deriveLiveState(reading, 'driving'), short(savePercent)).lapsLeft;
     // 4.2 % to save: no stop, the leader takes the flag after two more laps.
     expect(lapsLeft(4.2)).toEqual({ laps: 2, estimated: true });
@@ -66,7 +76,7 @@ describe('LiveSessionTracker race distance', () => {
       player: vehicleReading({ id: 3, totalLaps: 0, lapStartEt: 30, lapDist: TRACK / 2, estimatedLapTime: 100, pitStops }) });
     const pit = { ...planned.pit!, state: 'none' as const, serviceSeconds: 0, plannedServiceSeconds: 0 };
     const reachable = liveStrategy({ pit, resource: { ...planned.resource!, race: { ...planned.resource!.race!, finishReachable: true } } });
-    const short = liveStrategy({ pit, resource: { ...planned.resource!, race: { ...planned.resource!.race!, finishReachable: false } } });
+    const noFinish = liveStrategy({ pit, resource: { ...planned.resource!, race: { ...planned.resource!.race!, finishReachable: false } } });
     const race = (before: typeof planned) => {
       const tracker = new LiveSessionTracker();
       tracker.setStoredLaneLoss(30);
@@ -76,7 +86,7 @@ describe('LiveSessionTracker race distance', () => {
     // A stop with none planned: the bare flag, 1 + ceil((1100 - 130) / 100).
     expect(race(reachable)).toEqual({ laps: 11, estimated: true });
     // The planned stop made: the leader still has its own to make, 1 + ceil((1030 - 130) / 100).
-    expect(race(short)).toEqual({ laps: 10, estimated: true });
+    expect(race(noFinish)).toEqual({ laps: 10, estimated: true });
   });
 
   it('counts the stored pit lane loss of a planned stop from the start, before any stop of its own', () => {
@@ -111,14 +121,6 @@ describe('LiveSessionTracker race distance', () => {
   });
 
   it('does not measure a stop with damage from its pace laps on, and a stored loss leads the measured one', () => {
-    const withDamage = (impactLap: number) => {
-      const tracker = new LiveSessionTracker();
-      for (let et = 0; et <= 541; et += 1) {
-        const reading = at(et);
-        tracker.apply(reading, deriveLiveState(reading, 'driving'), liveStrategy({ ...strategy('none'), damage: { ...damageOf(), impactLap } }));
-      }
-      return tracker.takeLaneLoss();
-    };
     // A hit on the out-lap spoils the stop on lap 4 (older damage: `damageSpoilsStop`).
     expect(withDamage(5)).toBeNull();
     const stored = new LiveSessionTracker();

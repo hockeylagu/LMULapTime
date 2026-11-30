@@ -556,6 +556,8 @@ function carTrace(slot: number, tracks: LapTrack[], lengthM: number): CarTrace {
 
 interface Present { slot: number; station: number; speedMps: number }
 
+const mps = (kmh: number | null) => kmh === null ? null : kmh / 3.6;
+
 /** Fills each pass's closest car ahead and behind, reading every car's place TRAFFIC_HZ times a second. */
 function addTraffic(passes: CornerPass[], traces: CarTrace[], lengthM: number): void {
   const bySlot = new Map<number, CornerPass[]>();
@@ -571,7 +573,6 @@ function addTraffic(passes: CornerPass[], traces: CarTrace[], lengthM: number): 
   const passCursor = new Map<number, number>();
   const step = 1 / TRAFFIC_HZ;
   const present: Present[] = [];
-  const mps = (kmh: number | null) => kmh === null ? null : kmh / 3.6;
   const add = (slot: number, station: number, speedMps: number | null) => {
     if (speedMps !== null && speedMps >= TRAFFIC_MIN_SPEED_MPS) present.push({ slot, station, speedMps });
   };

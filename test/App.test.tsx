@@ -4,6 +4,8 @@ import App from '../src/App.js';
 import { prefetchRoutePages } from '../src/routePages.js';
 import { aggregateTrackSummaries } from '../shared/domain/trackSummaryUtils.js';
 
+const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+
 describe('App component', () => {
   // Pages load lazily; resolve their modules once so the first render of each is not a cold transform.
   beforeAll(() => prefetchRoutePages(), 30000);
@@ -176,7 +178,6 @@ describe('App component', () => {
   it('opens the Leaderboard from its tab, and old Compare Laps links on the same track', async () => {
     const answer = global.fetch as ReturnType<typeof vi.fn>;
     const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
-    const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
     answer.mockImplementation((url: string) => {
       if (url.startsWith('/api/leaderboard/layouts')) return reply([]);
       if (url.startsWith('/api/leaderboard?')) {

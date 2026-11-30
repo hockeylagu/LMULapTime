@@ -74,6 +74,9 @@ export interface SceneWarmup {
   dispose(): void;
 }
 
+const nextTask = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
+const list = (roots: Object3D | readonly Object3D[]): readonly Object3D[] => (roots instanceof Object3D ? [roots] : roots);
+
 /**
  * A chunk compiles its programs and uploads its textures before it joins the scene: a texture per frame while the scene shows, in
  * long slices behind the loading screen. Scenery textures join on their reduced levels; once the first frame is out, they sharpen
@@ -85,7 +88,6 @@ export interface SceneWarmup {
 export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, prepare: () => void,
   changed: () => void, compileShadows: (roots: readonly Object3D[]) => Promise<unknown>,
   drawShadowsFirst: (root: Object3D, view: PerspectiveCamera) => void): SceneWarmup {
-  const nextTask = () => new Promise<void>(resolve => { setTimeout(resolve, 0); });
   const geometryWarmup = createGeometryWarmup(renderer), firstDraws = createFirstDraws(renderer, scene, drawShadowsFirst);
   const sent = new WeakSet<Texture>();
   const held = new Set<Texture>(), cars = new WeakSet<Texture>(), fieldCars = new WeakSet<Texture>(), places = new WeakMap<Texture, Box3[]>(), eye = new Vector3();
@@ -146,8 +148,8 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
    * keep the page responsive. Each pause reads whether the scene shows now: a warm-up begun behind the loading screen waits on the
    * frames once the first one is out, since only a frame pays the bytes off.
    */
+  const budgetMs = () => (shown ? UPLOAD_SLICE_MS : LOADING_SLICE_MS);
   const slice = (): UploadSlice => {
-    const budgetMs = () => (shown ? UPLOAD_SLICE_MS : LOADING_SLICE_MS);
     let end = performance.now() + budgetMs();
     return sentBytes => {
       if (shown) frameBytes += sentBytes;
@@ -156,7 +158,6 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       return paused.then(() => { end = performance.now() + budgetMs(); });
     };
   };
-  const list = (roots: Object3D | readonly Object3D[]): readonly Object3D[] => (roots instanceof Object3D ? [roots] : roots);
   const compile = (roots: readonly Object3D[]) => {
     // Programs depend on the render target (tone mapping, output colour space): compile for the HDR target the frame uses.
     const previous = renderer.getRenderTarget();

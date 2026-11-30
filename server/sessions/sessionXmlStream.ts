@@ -13,17 +13,64 @@ import {
   RawStreamXmlNode,
 } from './sessionXmlTypes.js';
 
+/** Driver names are XML values: the parser turns a name that is all digits into a number. */
+const cleanDriverName = (raw?: string | number): string => {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/#\d+/g, '')
+    .replace(/\(\d+\)/g, '')
+    .trim()
+    .toLowerCase();
+};
+
+const matchLapForDriver = (driver: DriverData, et?: number, explicitLapNumber?: number): LapData | undefined => {
+  if (!driver.laps || driver.laps.length === 0) return undefined;
+
+  if (explicitLapNumber !== undefined && explicitLapNumber > 0) {
+    const explicitLap = driver.laps.find(l => l.lapNumber === explicitLapNumber);
+    if (explicitLap) return explicitLap;
+  }
+
+  if (et === undefined || isNaN(et)) {
+    return driver.laps[0];
+  }
+
+  for (let i = 0; i < driver.laps.length; i++) {
+    const lap = driver.laps[i];
+    const nextLap = i + 1 < driver.laps.length ? driver.laps[i + 1] : undefined;
+    const isLastLap = i === driver.laps.length - 1;
+
+    const startEt = lap.elapsedSeconds !== null && lap.elapsedSeconds !== undefined && lap.elapsedSeconds > 0
+      ? lap.elapsedSeconds
+      : (i > 0 && driver.laps[i - 1].elapsedSeconds ? driver.laps[i - 1].elapsedSeconds! : 0);
+
+    let endEt: number;
+    if (nextLap && nextLap.elapsedSeconds !== null && nextLap.elapsedSeconds !== undefined && nextLap.elapsedSeconds > 0) {
+      endEt = nextLap.elapsedSeconds;
+    } else if (lap.lapTime !== null && lap.lapTime > 0) {
+      endEt = startEt + lap.lapTime;
+    } else {
+      endEt = Infinity;
+    }
+
+    if (et >= startEt && (et < endEt || (isLastLap && et <= endEt + 120))) {
+      return lap;
+    }
+  }
+
+  if (driver.laps.length > 0) {
+    const firstLap = driver.laps[0];
+    if (firstLap.elapsedSeconds && et < firstLap.elapsedSeconds) {
+      return firstLap;
+    }
+    return driver.laps[driver.laps.length - 1];
+  }
+
+  return undefined;
+};
+
 export function parseStreamEvents(streamNode: RawStreamXmlNode, drivers: DriverData[]): void {
   if (!streamNode || !drivers || drivers.length === 0) return;
-
-  const cleanDriverName = (raw?: string): string => {
-    if (!raw) return '';
-    return String(raw)
-      .replace(/#\d+/g, '')
-      .replace(/\(\d+\)/g, '')
-      .trim()
-      .toLowerCase();
-  };
 
   // A duplicate normalized name is ambiguous; roster order must never decide event ownership.
   const driversByName = new Map<string, DriverData | null>();
@@ -32,56 +79,10 @@ export function parseStreamEvents(streamNode: RawStreamXmlNode, drivers: DriverD
     if (name) driversByName.set(name, driversByName.has(name) ? null : driver);
   }
 
-  const matchDriver = (rawName?: string): DriverData | undefined => {
+  const matchDriver = (rawName?: string | number): DriverData | undefined => {
     const clean = cleanDriverName(rawName);
     if (!clean) return undefined;
     return driversByName.get(clean) ?? undefined;
-  };
-
-  const matchLapForDriver = (driver: DriverData, et?: number, explicitLapNumber?: number): LapData | undefined => {
-    if (!driver.laps || driver.laps.length === 0) return undefined;
-
-    if (explicitLapNumber !== undefined && explicitLapNumber > 0) {
-      const explicitLap = driver.laps.find(l => l.lapNumber === explicitLapNumber);
-      if (explicitLap) return explicitLap;
-    }
-
-    if (et === undefined || isNaN(et)) {
-      return driver.laps[0];
-    }
-
-    for (let i = 0; i < driver.laps.length; i++) {
-      const lap = driver.laps[i];
-      const nextLap = i + 1 < driver.laps.length ? driver.laps[i + 1] : undefined;
-      const isLastLap = i === driver.laps.length - 1;
-
-      const startEt = lap.elapsedSeconds !== null && lap.elapsedSeconds !== undefined && lap.elapsedSeconds > 0
-        ? lap.elapsedSeconds
-        : (i > 0 && driver.laps[i - 1].elapsedSeconds ? driver.laps[i - 1].elapsedSeconds! : 0);
-
-      let endEt: number;
-      if (nextLap && nextLap.elapsedSeconds !== null && nextLap.elapsedSeconds !== undefined && nextLap.elapsedSeconds > 0) {
-        endEt = nextLap.elapsedSeconds;
-      } else if (lap.lapTime !== null && lap.lapTime > 0) {
-        endEt = startEt + lap.lapTime;
-      } else {
-        endEt = Infinity;
-      }
-
-      if (et >= startEt && (et < endEt || (isLastLap && et <= endEt + 120))) {
-        return lap;
-      }
-    }
-
-    if (driver.laps.length > 0) {
-      const firstLap = driver.laps[0];
-      if (firstLap.elapsedSeconds && et < firstLap.elapsedSeconds) {
-        return firstLap;
-      }
-      return driver.laps[driver.laps.length - 1];
-    }
-
-    return undefined;
   };
 
   // 1. Process Incidents

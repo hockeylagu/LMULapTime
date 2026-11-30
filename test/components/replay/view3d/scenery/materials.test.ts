@@ -68,6 +68,14 @@ describe('texture resolution', () => {
   });
 });
 
+const unit = (k: number) => (k * GAME_LIGHT_UNIT).toFixed(8);
+
+const glow = (emissive: string | undefined) => shaderParts(surface('standard', { flags: { emissive } }), { uniforms: false });
+
+const mask = (emissiveMask?: string) => shaderParts(surface('standard', { flags: { emissive: 'always', ...(emissiveMask ? { emissiveMask } : {}) }, maps: { albedo: map('A', true), emissive: map('E') } }), { uniforms: false }).emissive;
+
+const vertexColourAlbedo = (vertexColour: string) => shaderParts(surface('standard', { maps: { albedo: map('A', true) }, flags: { vertexColour, roughnessFromAlbedoAlpha: 'on' } })).albedo;
+
 describe('shaderParts', () => {
   it('declares one sampler, scale and UV set uniform per map, sorted, and samples through them with the fade-in', () => {
     const parts = shaderParts(surface('standard', { maps: { normal: map('N'), albedo: map('A', true) } }));
@@ -104,7 +112,6 @@ describe('shaderParts', () => {
   });
   it('drives the luminous kinds by emission only, with their native multipliers in the game light unit, the bright panels brightest head-on', () => {
     const maps = { albedo: map('A', true) };
-    const unit = (k: number) => (k * GAME_LIGHT_UNIT).toFixed(8);
     expect(shaderParts(surface('highLumSun', { maps })).emissive).toBe(`lum.rgb*${unit(500)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),64.0))*vSurfaceLampShare*lum.a`);
     expect(shaderParts(surface('highLumLed', { maps })).emissive).toBe(`lum.rgb*${unit(5000)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),64.0))*vSurfaceLampShare*lum.a`);
     expect(shaderParts(surface('highLumTrackside', { maps })).emissive).toBe(`lum.rgb*${unit(100)}*(1.0+2.0*pow(clamp(vSurfaceFacing,0.0,1.0),8.0))*vSurfaceLampShare*lum.a`);
@@ -145,7 +152,6 @@ describe('shaderParts', () => {
     expect(shaderParts(surface('diffuse', { maps: { albedo: map('A', true) } })).albedo).toContain('*vSurfaceColour');
   });
   it('glows a standard surface always, at night only (under full day), or not at all, by its emissive flag', () => {
-    const glow = (emissive: string | undefined) => shaderParts(surface('standard', { flags: { emissive } }), { uniforms: false });
     expect(glow('always').emissive).not.toContain('lit_dayLight');
     expect(glow('always').declarations).not.toContain('lit_dayLight');
     expect(glow('night').emissive).toMatch(/\*\(1\.0-step\(1\.0,lit_dayLight\)\)$/);
@@ -155,19 +161,17 @@ describe('shaderParts', () => {
     expect(glow('always').emissive).toContain(`*diffuseColor.rgb*${(GAME_LIGHT_UNIT / Math.PI).toFixed(8)}*`);
   });
   it("masks a standard surface's glow by its map's rgb, or its green for rg and for a map named without a mode, and not at all without a map", () => {
-    const mask = (emissiveMask?: string) => shaderParts(surface('standard', { flags: { emissive: 'always', ...(emissiveMask ? { emissiveMask } : {}) }, maps: { albedo: map('A', true), emissive: map('E') } }), { uniforms: false }).emissive;
     expect(mask('rgb')).toMatch(/\.rgb\*diffuseColor/);
     expect(mask('rg')).toMatch(/\.g\)\*diffuseColor/);
     expect(mask('map')).toMatch(/\.g\)\*diffuseColor/);
     expect(mask()).toContain('*vec3(1.0)*diffuseColor');
   });
   it('lays the vertex colour on a standard albedo by its mode, a masked one faded by the albedo alpha', () => {
-    const parts = (vertexColour: string) => shaderParts(surface('standard', { maps: { albedo: map('A', true) }, flags: { vertexColour, roughnessFromAlbedoAlpha: 'on' } })).albedo;
-    expect(parts('albedoMultiply')).toContain('surfaceAlbedo*=vSurfaceColour.rgb;');
-    expect(parts('albedoMultiply')).toContain('mr.g=base.a;');
-    expect(parts('albedoMultiplyMasked')).toContain('surfaceAlbedo*=mix(vec3(1.0),vSurfaceColour.rgb,base.a);');
-    expect(parts('albedoOverlay')).toContain('surfaceOverlay(sqrt(max(surfaceAlbedo,vec3(0.0))),vSurfaceColour.rgb)');
-    const overlay = parts('albedoOverlayMasked');
+    expect(vertexColourAlbedo('albedoMultiply')).toContain('surfaceAlbedo*=vSurfaceColour.rgb;');
+    expect(vertexColourAlbedo('albedoMultiply')).toContain('mr.g=base.a;');
+    expect(vertexColourAlbedo('albedoMultiplyMasked')).toContain('surfaceAlbedo*=mix(vec3(1.0),vSurfaceColour.rgb,base.a);');
+    expect(vertexColourAlbedo('albedoOverlay')).toContain('surfaceOverlay(sqrt(max(surfaceAlbedo,vec3(0.0))),vSurfaceColour.rgb)');
+    const overlay = vertexColourAlbedo('albedoOverlayMasked');
     expect(overlay).toContain('mix(vec3(0.5),vSurfaceColour.rgb,base.a)');
     // The masked modes take the albedo alpha as their mask: neither roughness nor opacity.
     expect(overlay).not.toContain('mr.g=base.a;'); expect(overlay).toContain('diffuseColor.a*=1.0;');
@@ -227,8 +231,9 @@ describe('shaderParts', () => {
 const programKey = (config: SurfaceConfig) => composedSurface(config).customProgramCacheKey();
 const composedSurface = (config: SurfaceConfig) => surfaceMaterial(new MeshStandardMaterial(), config, Object.fromEntries(Object.keys(config.maps).map(key => [key, new Texture()])));
 
+const base = () => surface('standard', { maps: { albedo: map('A', true), normal: map('N') }, parameters: { adjust: { roughness: 0.3 } } });
+
 describe('surface program keys', () => {
-  const base = () => surface('standard', { maps: { albedo: map('A', true), normal: map('N') }, parameters: { adjust: { roughness: 0.3 } } });
   it('is shared by materials that differ only in tunables, scales, UV sets and texture names', () => {
     const other = surface('standard', { maps: { albedo: { ...map('OTHER', true, 'uv2'), scale: [9, 9] }, normal: map('N2') }, parameters: { adjust: { roughness: 0.9, normalStrength: 0.2 } } });
     expect(programKey(other)).toBe(programKey(base()));
@@ -268,32 +273,38 @@ describe('the surface program', () => {
     const glass = composedSurface(surface('glass', { maps: { albedo: map('A', true) } })).fragmentShader;
     expect(glass).toContain('glintL = normalize((viewMatrix * vec4(lit_sunDirection, 0.0)).xyz)'); expect(glass).not.toContain('directionalLights[');
   });
-});it('draws a blended two-sided surface once, both sides in one pass, but glass back faces first', async () => {
-  const configured = async (config: SurfaceConfig) => {
-    const material = new MeshStandardMaterial({transparent: true, depthWrite: false, side: DoubleSide});
-    material.userData = holder(config);
-    const mesh = new Mesh(new BufferGeometry(), material);
-    await configureSurfaceMaterial(mesh, {load: () => Promise.resolve(new Texture())}, createSharedSurfaceMaterials());
-    expect(mesh.material).not.toBe(material);
-    return mesh.material;
-  };
-  const lines = await configured(surface('standard'));
+});
+
+/** A blended two-sided material, configured for its surface. */
+const configuredBlended = async (config: SurfaceConfig) => {
+  const material = new MeshStandardMaterial({transparent: true, depthWrite: false, side: DoubleSide});
+  material.userData = holder(config);
+  const mesh = new Mesh(new BufferGeometry(), material);
+  await configureSurfaceMaterial(mesh, {load: () => Promise.resolve(new Texture())}, createSharedSurfaceMaterials());
+  expect(mesh.material).not.toBe(material);
+  return mesh.material;
+};
+
+it('draws a blended two-sided surface once, both sides in one pass, but glass back faces first', async () => {
+  const lines = await configuredBlended(surface('standard'));
   expect([lines.transparent, lines.side, lines.forceSinglePass]).toEqual([true, DoubleSide, true]);
   // Panes overlap within one glass mesh, so the far ones blend first: three's back-then-front passes stay.
-  const glass = await configured(surface('glass', {maps: {albedo: map('glass')}}));
+  const glass = await configuredBlended(surface('glass', {maps: {albedo: map('glass')}}));
   expect([glass.transparent, glass.side, glass.forceSinglePass]).toEqual([true, DoubleSide, false]);
 });
 
+/** A cut-out material, configured for its surface. */
+const configuredCutOut = async (config: SurfaceConfig) => {
+  const material = new MeshStandardMaterial({alphaTest: 0.5});
+  material.userData = holder(config);
+  const mesh = new Mesh(new BufferGeometry(), material);
+  await configureSurfaceMaterial(mesh, {load: () => Promise.resolve(new Texture())}, createSharedSurfaceMaterials());
+  return mesh.material;
+};
+
 it('casts a foliage card from both sides, and leaves the other cut-outs to the caster pass', async () => {
-  const configured = async (config: SurfaceConfig) => {
-    const material = new MeshStandardMaterial({alphaTest: 0.5});
-    material.userData = holder(config);
-    const mesh = new Mesh(new BufferGeometry(), material);
-    await configureSurfaceMaterial(mesh, {load: () => Promise.resolve(new Texture())}, createSharedSurfaceMaterials());
-    return mesh.material;
-  };
-  expect((await configured(surface('vegetation', {maps: {albedo: map('A', true)}}))).shadowSide).toBe(DoubleSide);
-  expect((await configured(surface('standard', {maps: {albedo: map('fence', true)}}))).shadowSide).toBeNull();
+  expect((await configuredCutOut(surface('vegetation', {maps: {albedo: map('A', true)}}))).shadowSide).toBe(DoubleSide);
+  expect((await configuredCutOut(surface('standard', {maps: {albedo: map('fence', true)}}))).shadowSide).toBeNull();
 });
 
 it('shares one configured material among meshes of the same surface, textures and GLB state, disposed with the set', async () => {
@@ -321,10 +332,11 @@ it('shares one configured material among meshes of the same surface, textures an
   expect(texturesFreed).toBe(0);
 });
 
+const at = (roughness: number, maps: Record<string, ReturnType<typeof map>> = { albedo: map('A', true) }) =>
+  surface('dashboard', { maps, parameters: { dashboard: { roughness, emissiveStrength: 9, emissiveNight: 1 } } });
+
 describe('shared surface programs', () => {
   it('gives materials that differ only in values one program, and a different shape its own', () => {
-    const at = (roughness: number, maps: Record<string, ReturnType<typeof map>> = { albedo: map('A', true) }) =>
-      surface('dashboard', { maps, parameters: { dashboard: { roughness, emissiveStrength: 9, emissiveNight: 1 } } });
     expect(programKey(at(0.4))).toBe(programKey(at(0.7)));
     expect(programKey(at(0.4))).not.toBe(programKey(at(0.4, {})));
   });

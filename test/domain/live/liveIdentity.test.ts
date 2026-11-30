@@ -3,6 +3,8 @@ import { resolveLiveIdentity } from '../../../shared/domain/live/liveIdentity.js
 
 const LE_MANS = { trackName: 'Circuit de la Sarthe', vehicleName: 'DKR Engineering #4:ELMS25 1.09', vehicleClass: 'LMP3' };
 
+const none = () => null;
+
 describe('live identity', () => {
   it('resolves the exact layout from the LMU sceneDesc, the class from the vehicle, and the record for both', () => {
     const personalBest = vi.fn(() => 228.419);
@@ -15,7 +17,6 @@ describe('live identity', () => {
   });
 
   it('tells two layouts of one facility apart by sceneDesc and never guesses without it', () => {
-    const none = () => null;
     expect(resolveLiveIdentity(LE_MANS, { sceneDesc: 'LEMANSWEC_MULSANNE', classes: [], vehFile: null }, none).layoutKey).toBe('sarthe_mulsanne');
     const without = resolveLiveIdentity(LE_MANS, null, none);
     expect(without).toMatchObject({ layoutKey: null, layoutName: 'Circuit de la Sarthe', personalBestSeconds: null });

@@ -8,6 +8,16 @@ import fs from 'fs';
 import { app } from '../../../server/index.js';
 import { createSliceVcrBuffer } from '../../utils/mockVcr.js';
 
+const waitForFileScans = async (): Promise<void> => {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const status = await request(app).get('/api/scan/status');
+    if ((status.body as ScanStatus).allComplete) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('File scans did not finish during the test setup window');
+};
+
+
 // Each router is tested on its own in test/server/routes. This suite starts the real app to check
 // that server/index.ts mounts them all and that a scan, the cache and the replay store work together.
 describe('Server API wiring', () => {
@@ -15,15 +25,6 @@ describe('Server API wiring', () => {
     resultsDir: path.join(process.cwd(), 'test', 'fixtures', 'results'),
     replaysDir: path.join(process.cwd(), 'test', 'fixtures', 'replays'),
     playerName: 'TestPlayer',
-  };
-
-  const waitForFileScans = async (): Promise<void> => {
-    for (let attempt = 0; attempt < 100; attempt++) {
-      const status = await request(app).get('/api/scan/status');
-      if ((status.body as ScanStatus).allComplete) return;
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    throw new Error('File scans did not finish during the test setup window');
   };
 
   beforeAll(waitForFileScans);

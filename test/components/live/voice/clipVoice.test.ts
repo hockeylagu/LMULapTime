@@ -23,10 +23,12 @@ class FakeContext {
   }
   public createGain() { return { gain: { value: 1 }, connect: (target: unknown) => target }; }
   public createBufferSource() {
+    const ended: Array<() => void> = [];
     const source = {
-      buffer: null as unknown, onended: null as (() => void) | null,
+      buffer: null as unknown,
+      addEventListener: (type: string, listener: () => void) => { if (type === 'ended') ended.push(listener); },
       connect: (gain: { gain: { value: number } }) => { gains.push(gain.gain.value); return gain; },
-      start: () => queueMicrotask(() => source.onended?.()), stop: vi.fn(),
+      start: () => queueMicrotask(() => { for (const listener of ended) listener(); }), stop: vi.fn(),
     };
     return source;
   }

@@ -16,8 +16,8 @@ export function classifyRetainedReplayLaps(
     const enteredPit = span && events.some(event => event.code === 34
       && event.timeSec >= span.startSec && event.timeSec < span.endSec);
     const startedInPit = span && intervals.some(interval => interval.start <= span.startSec && interval.end > span.startSec);
-    const isPitStop = Boolean(lap.isPitStop || enteredPit
-      || (current && trajectory.points.some(point => point.inPit || point.pitLimiter)));
+    const isPitStop = lap.isPitStop || enteredPit
+      || (current && trajectory.points.some(point => point.inPit || point.pitLimiter));
     const isOutLap = Boolean(lap.isOutLap || startedInPit || start?.inPit || start?.pitLimiter);
     return { ...lap, ...(isPitStop ? { isPitStop: true, isBest: false } : {}), ...(isOutLap ? { isOutLap: true } : {}) };
   });

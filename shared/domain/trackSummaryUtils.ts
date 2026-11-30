@@ -29,8 +29,8 @@ const summaryKey = (venue: string, course?: string) => JSON.stringify([venue, co
  * Preserves all capabilities: car class filtering, sector bests, theoretical best,
  * bestLapClass, and latest session timestamps for sorting.
  */
-export function aggregateTrackSummaries<T extends TrackSessionSummary>(
-  sessions: T[],
+export function aggregateTrackSummaries(
+  sessions: TrackSessionSummary[],
   options?: AggregateTrackSummariesOptions
 ): Record<string, TrackSummary> {
   const map: Record<string, TrackSummary> = {};

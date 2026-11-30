@@ -16,6 +16,14 @@ const diffWith = (updated: number): ReferenceBenchmarkDiff => ({
 });
 const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
+async function mount() {
+  const hook = renderHook(() => useAppData());
+  await act(async () => {});
+  return hook;
+}
+
+async function poll() { await act(async () => { await vi.advanceTimersByTimeAsync(1000); }); }
+
 describe('app scan freshness', () => {
   let scan: ScanStatus;
   let count: number;
@@ -31,12 +39,6 @@ describe('app scan freshness', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
   });
   afterEach(() => vi.useRealTimers());
-  async function mount() {
-    const hook = renderHook(() => useAppData());
-    await act(async () => {});
-    return hook;
-  }
-  async function poll() { await act(async () => { await vi.advanceTimersByTimeAsync(1000); }); }
 
   it('restores the detected player name when leaving the demo without a reload', async () => {
     fetchMock.mockImplementation((url: string) => url === '/api/status'

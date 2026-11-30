@@ -4,6 +4,20 @@ import { CornerApexChart } from '../../../../src/components/replay/analysis/Corn
 import { CornerSegmentComparison } from '../../../../src/utils/cornerAnalysis/types.js';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 
+function buildPoints(speeds: number[]): ReplayTrajectoryPoint[] {
+  return speeds.map((speedKmh, i) => ({
+    x: i * 10,
+    y: 0,
+    z: 0,
+    rotY: 0,
+    speedKmh,
+    throttle: 50,
+    brake: 0,
+    timeSec: i * 0.5,
+  }));
+}
+
+
 describe('CornerApexChart', () => {
   const corner: CornerSegmentComparison = {
     type: 'corner',
@@ -31,19 +45,6 @@ describe('CornerApexChart', () => {
     throttleOnDeltaM: 0,
     timeDeltaSec: -0.1,
   };
-
-  function buildPoints(speeds: number[]): ReplayTrajectoryPoint[] {
-    return speeds.map((speedKmh, i) => ({
-      x: i * 10,
-      y: 0,
-      z: 0,
-      rotY: 0,
-      speedKmh,
-      throttle: 50,
-      brake: 0,
-      timeSec: i * 0.5,
-    }));
-  }
 
   const primaryPoints = buildPoints([180, 150, 120, 85, 110, 150]);
   const primaryDists = primaryPoints.map((_, i) => i * 10);

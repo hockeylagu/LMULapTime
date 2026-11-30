@@ -20,18 +20,19 @@ import type {
   ReplayTrajectoryData,
 } from '../../../shared/types/index.js';
 
+const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Samuel Lague'): DetailedSession => {
+  const driver = { name: driverName, laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as DriverData;
+  return { id: 'selected-session', matchingReplayFile: { name: recordingFilename }, drivers: [driver],
+    playerDriver: driverName === 'Samuel Lague' ? driver : undefined } as DetailedSession;
+};
+
+
 describe('ReplayTrajectoryService', () => {
   let db: SessionDatabase;
   let replayRecordings: ReplayRecordingService;
   let telemetryService: ReplayTelemetryService;
   let trajectoryService: ReplayTrajectoryService;
   let sessions: DetailedSession[];
-
-  const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Samuel Lague'): DetailedSession => {
-    const driver = { name: driverName, laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as DriverData;
-    return { id: 'selected-session', matchingReplayFile: { name: recordingFilename }, drivers: [driver],
-      playerDriver: driverName === 'Samuel Lague' ? driver : undefined } as DetailedSession;
-  };
 
   const mockFullTrajectory = {
     replayName: 'Daytona.Vcr',

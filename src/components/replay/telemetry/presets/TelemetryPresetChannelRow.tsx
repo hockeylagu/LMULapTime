@@ -28,6 +28,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
   useLayoutEffect(() => {
     const element = descriptionRef.current;
     if (element && !expanded) setCut(element.scrollWidth > element.clientWidth);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- description re-measures the cut when the rendered text changes
   }, [description, expanded]);
   return (
     <div

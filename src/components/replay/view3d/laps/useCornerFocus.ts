@@ -68,6 +68,7 @@ export function useCornerFocus({scene, sceneState, points, primaryDists, corner,
 
   // A corner picked (or the laps it is picked on changing) starts at its stretch's start.
   const enter = useEffectEvent(() => { if (stretch) onSelectIndex(stretch.start); });
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new stretch (another corner or lap) moves the cursor to its start again
   useEffect(() => { if (focused) enter(); }, [focused, stretch]);
   // The corner view is placed once the free camera is in place.
   const frame = () => {

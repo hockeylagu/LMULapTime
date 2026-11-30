@@ -30,6 +30,9 @@ function stopEvents(slot: number, name: string, serviceSec: number, penalty = fa
 
 const rawDb = (db: SessionDatabase) => (db as unknown as { db: DatabaseType }).db;
 
+// My replay lap 3 starts at 195 s: 5 s into the pit lane, before the jacks at 200 s.
+const lapFact = (lapNumber: number, startSec: number) => ({ ...emptyLapFact(lapNumber), startSec, endSec: startSec + 100 });
+
 describe('attachPitServices', () => {
   let db: SessionDatabase;
 
@@ -65,8 +68,6 @@ describe('attachPitServices', () => {
   });
 
   it('reads where the timing line fell in the pit lane from the replay laps', () => {
-    // My replay lap 3 starts at 195 s: 5 s into the pit lane, before the jacks at 200 s.
-    const lapFact = (lapNumber: number, startSec: number) => ({ ...emptyLapFact(lapNumber), startSec, endSec: startSec + 100 });
     replaceReplayDriverLapFacts(rawDb(db), replayName, 0, [lapFact(2, 95), lapFact(3, 195)], 'v7');
     const me = driver('Me');
     const session = { id: 's', matchingReplayFile: { name: replayName, path: replayName, fileSizeBytes: 1 }, drivers: [me] } as unknown as DetailedSession;

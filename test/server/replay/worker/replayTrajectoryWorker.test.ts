@@ -11,6 +11,10 @@ const runRealReplayTests = process.env.RUN_REAL_REPLAY_TESTS === '1';
 const steamReplaysDir = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Replays';
 const imolaRaceReplay = path.join(steamReplaysDir, 'Autodromo Enzo e Dino Ferrari R1 8.Vcr');
 
+const post = (message: object) => extractReplayTrajectoryInWorker('unused.Vcr', {}, {
+  workerPath: new URL(`data:text/javascript,import { parentPort } from 'node:worker_threads'; parentPort.postMessage(${JSON.stringify(message)})`, import.meta.url),
+}).next().catch((caught: unknown) => caught);
+
 describe('replay trajectory worker', () => {
   const tempPaths: string[] = [];
 
@@ -102,9 +106,6 @@ describe('replay trajectory worker', () => {
   });
 
   it('marks the decoder rejecting the file as failed, and a system error as interrupted', async () => {
-    const post = (message: object) => extractReplayTrajectoryInWorker('unused.Vcr', {}, {
-      workerPath: new URL(`data:text/javascript,import { parentPort } from 'node:worker_threads'; parentPort.postMessage(${JSON.stringify(message)})`, import.meta.url),
-    }).next().catch((caught: unknown) => caught);
 
     expect(replayFailureStatus(await post({ type: 'error', message: 'bad stream' }))).toBe('failed');
     expect(replayFailureStatus(await post({ type: 'error', message: 'resource busy or locked', code: 'EBUSY' }))).toBe('interrupted');

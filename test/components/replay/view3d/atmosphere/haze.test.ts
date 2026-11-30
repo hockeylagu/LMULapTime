@@ -7,9 +7,10 @@ import { unlitTemplate } from '../../../../../src/components/replay/view3d/shade
 
 const shape = (originY: number) => ({originY, height: {amount: 0.5, rate: 0.01, exponent: 2}, sunDirection: new Vector3(0, 1, 0), sunRadiance: new Color(1, 1, 1), sunward: 0.3});
 
+const vector = (name: keyof typeof SCENE_BLOCK.offsets) => [...sceneBlock.subarray(SCENE_BLOCK.offsets[name], SCENE_BLOCK.offsets[name] + 3)];
+
 it("draws each scene's own haze through the scene block every hazed program reads, whichever scene was built last", () => {
   const fog = new FogExp2(new Color(0.25, 0.5, 0.75), 0.002), first = createHaze(shape(12), fog), second = createHaze(shape(-40), new FogExp2(0, 0.01));
-  const vector = (name: keyof typeof SCENE_BLOCK.offsets) => [...sceneBlock.subarray(SCENE_BLOCK.offsets[name], SCENE_BLOCK.offsets[name] + 3)];
   first();
   expect(sceneValue('HAZE_ORIGIN_Y')).toBe(12);
   second();

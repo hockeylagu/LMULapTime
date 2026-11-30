@@ -319,6 +319,6 @@ export function composedTextures(material: Material): Texture[] | null {
   if (!composition) return null;
   return composition.ownTextures.flatMap(uniform => {
     const value: unknown = uniform.value;
-    return value && (value as Texture).isTexture === true ? [value as Texture] : [];
+    return value && (value as Texture).isTexture ? [value as Texture] : [];
   });
 }

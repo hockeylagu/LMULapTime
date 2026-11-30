@@ -39,6 +39,33 @@ const xmlParser = new XMLParser({
 
 const updateMinTime = fasterLapTime;
 
+const parseNum = (val: unknown): number | undefined => {
+  if (val === undefined || val === null || val === '') return undefined;
+  const n = typeof val === 'number' ? val : typeof val === 'string' ? parseFloat(val) : NaN;
+  return isNaN(n) ? undefined : n;
+};
+
+const parseBool = (val: unknown): boolean | undefined => {
+  if (val === undefined || val === null || val === '') return undefined;
+  return val === '1' || val === 1 || val === true || val === 'true';
+};
+
+const cleanCompound = (val?: unknown): string | undefined => {
+  if (!val) return undefined;
+  // Attribute values are parsed, so a compound written as a bare number arrives as one.
+  const str = (typeof val === 'string' || typeof val === 'number' ? String(val) : '').split(',').pop()?.trim();
+  return str || undefined;
+};
+
+const parsePercentVal = (val: unknown): number | null => {
+  if (val === undefined || val === null || val === '') return null;
+  const parsed = typeof val === 'number' ? val : typeof val === 'string' ? parseFloat(val) : NaN;
+  if (isNaN(parsed)) return null;
+  // If LMU outputs fraction e.g. 0.957 -> convert to 95.7%
+  const pct = parsed <= 1.0 && parsed >= 0 ? parsed * 100 : parsed;
+  return parseFloat(pct.toFixed(1));
+};
+
 export class LmuParser {
   private replayLookup: ((target: ReplayMatchTarget) => ReplayFileEntry[]) | null = null;
   private replaysMap: ReplayFileEntry[] = [];
@@ -271,17 +298,6 @@ export class LmuParser {
       const matchingReplay = this.findMatchingReplay(trackVenue, trackCourse, sessionName, timestamp, xmlFileMtime);
 
       // Parse Session Settings & Server Rules
-      const parseNum = (val: unknown): number | undefined => {
-        if (val === undefined || val === null || val === '') return undefined;
-        const n = typeof val === 'number' ? val : typeof val === 'string' ? parseFloat(val) : NaN;
-        return isNaN(n) ? undefined : n;
-      };
-
-      const parseBool = (val: unknown): boolean | undefined => {
-        if (val === undefined || val === null || val === '') return undefined;
-        return val === '1' || val === 1 || val === true || val === 'true';
-      };
-
       const rawSetting = sessionDataNode?.Setting ?? raceResults.Setting;
       const rawServerName = sessionDataNode?.ServerName ?? raceResults.ServerName;
       const rawDamage = sessionDataNode?.DamageMult ?? raceResults.DamageMult;
@@ -440,7 +456,7 @@ export class LmuParser {
       return undefined;
     }
 
-    const condition = String(rawWeather);
+    const condition = rawWeather;
     let hourNum = 14;
     if (timeString) {
       const match = timeString.match(/\s(\d{1,2}):/);
@@ -611,8 +627,8 @@ export class LmuParser {
   }
 
   private parseLap(l: RawLapXmlNode, fallbackNum: number): LapData {
-    const lapNumber = typeof l['@_num'] === 'number' ? l['@_num'] : parseInt(String(l['@_num'] || ''), 10) || fallbackNum;
-    const position = typeof l['@_p'] === 'number' ? l['@_p'] : parseInt(String(l['@_p'] || ''), 10) || 0;
+    const lapNumber = typeof l['@_num'] === 'number' ? l['@_num'] : parseInt(l['@_num'] || '', 10) || fallbackNum;
+    const position = typeof l['@_p'] === 'number' ? l['@_p'] : parseInt(l['@_p'] || '', 10) || 0;
 
     const bodyVal = typeof l === 'object' && l && '#text' in l && l['#text'] ? String(l['#text']) : (typeof l === 'string' || typeof l === 'number' ? String(l) : '');
     const lapTime = parseTimeStringToSeconds(bodyVal);
@@ -620,7 +636,7 @@ export class LmuParser {
     const s1 = l['@_s1'] !== undefined ? parseTimeStringToSeconds(String(l['@_s1'])) : null;
     const s2 = l['@_s2'] !== undefined ? parseTimeStringToSeconds(String(l['@_s2'])) : null;
     const s3 = l['@_s3'] !== undefined ? parseTimeStringToSeconds(String(l['@_s3'])) : null;
-    const topSpeed = l['@_topspeed'] !== undefined ? (typeof l['@_topspeed'] === 'number' ? l['@_topspeed'] : parseFloat(String(l['@_topspeed']))) || null : null;
+    const topSpeed = l['@_topspeed'] !== undefined ? (typeof l['@_topspeed'] === 'number' ? l['@_topspeed'] : parseFloat(l['@_topspeed'])) || null : null;
     const fCompound = l['@_fcompound'] ? String(l['@_fcompound']).split(',').pop()?.trim() || String(l['@_fcompound']) : '';
     const rCompound = l['@_rcompound'] ? String(l['@_rcompound']).split(',').pop()?.trim() || String(l['@_rcompound']) : '';
     const isPitStop = (String(l['@_pit']) === '1' || l['@_pit'] === 1 || (String(l['@_et']) === '--.---' && lapNumber > 1)) && !(lapNumber === 1 && (lapTime === null || lapTime <= 0));
@@ -630,26 +646,10 @@ export class LmuParser {
       ? parseFloat(parseFloat(rawEt).toFixed(3))
       : null;
 
-    const cleanCompound = (val?: unknown): string | undefined => {
-      if (!val) return undefined;
-      // Attribute values are parsed, so a compound written as a bare number arrives as one.
-      const str = (typeof val === 'string' || typeof val === 'number' ? String(val) : '').split(',').pop()?.trim();
-      return str || undefined;
-    };
-
     const flCompound = cleanCompound(l['@_FL'] || l['@_fl']);
     const frCompound = cleanCompound(l['@_FR'] || l['@_fr']);
     const rlCompound = cleanCompound(l['@_RL'] || l['@_rl']);
     const rrCompound = cleanCompound(l['@_RR'] || l['@_rr']);
-
-    const parsePercentVal = (val: unknown): number | null => {
-      if (val === undefined || val === null || val === '') return null;
-      const parsed = typeof val === 'number' ? val : typeof val === 'string' ? parseFloat(val) : NaN;
-      if (isNaN(parsed)) return null;
-      // If LMU outputs fraction e.g. 0.957 -> convert to 95.7%
-      const pct = parsed <= 1.0 && parsed >= 0 ? parsed * 100 : parsed;
-      return parseFloat(pct.toFixed(1));
-    };
 
     const fl = parsePercentVal(l['@_twfl']);
     const fr = parsePercentVal(l['@_twfr']);

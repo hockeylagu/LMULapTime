@@ -9,12 +9,13 @@ vi.mock('three-mesh-bvh/worker', async () => {
 
 const noGrid = () => null;
 
+const sheet = (values: number[]) => {
+  const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32BufferAttribute(values, 3));
+  const root = new Group(), mesh = new Mesh(geometry, new MeshBasicMaterial()); mesh.name = 'road__OPAQUE'; root.add(mesh);
+  return root;
+};
+
 it('uses BVH terrain intersections to bring an obstructed camera above banking and leaves clear views alone', async () => {
-  const sheet = (values: number[]) => {
-    const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32BufferAttribute(values, 3));
-    const root = new Group(), mesh = new Mesh(geometry, new MeshBasicMaterial()); mesh.name = 'road__OPAQUE'; root.add(mesh);
-    return root;
-  };
   // A banking rising from 10 m to 16 m over x 0..10, nothing past its top edge (native z 0..100).
   const banking = sheet([0, 10, 0, 10, 16, 0, 10, 16, 100, 0, 10, 0, 10, 16, 100, 0, 10, 100]), origin = new Vector3();
   // Car at the bottom, eye 5 m past the top and below it: the top edge three quarters of the way out blocks the view.
@@ -103,8 +104,9 @@ it('applies native transforms to large terrain triangles', async () => {
   } finally { ground.dispose(); }
 });
 
+const chunk = (y: number) => { const root = new Group(); root.add(triangle('road__OPAQUE', [0, y, 0, 10, y, 0, 0, y, 10], [0, 1, 2])); return root; };
+
 it('builds chunks concurrently, refuses a second tree for a chunk and rejects a build its disposal overtakes', async () => {
-  const chunk = (y: number) => { const root = new Group(); root.add(triangle('road__OPAQUE', [0, y, 0, 10, y, 0, 0, y, 10], [0, 1, 2])); return root; };
   const ground = createSceneryGround(noGrid);
   try {
     await Promise.all([ground.add('a', chunk(2)), ground.add('b', chunk(5))]);
@@ -123,8 +125,8 @@ it('builds chunks concurrently, refuses a second tree for a chunk and rejects a 
 it('answers road height from the grid on its corridor and casts rays off it or for another deck', async () => {
   // The grid holds a road at 2 m for x < 50; rays see a sheet at 0 m everywhere.
   const ground = createSceneryGround((x: number) => (x < 50 ? 2 : null));
-  const root = new Group(), sheet = new Mesh(new BoxGeometry(200, 0, 200), new MeshBasicMaterial());
-  sheet.name = 'road__OPAQUE'; root.add(sheet);
+  const root = new Group(), plane = new Mesh(new BoxGeometry(200, 0, 200), new MeshBasicMaterial());
+  plane.name = 'road__OPAQUE'; root.add(plane);
   try {
     expect(ground.surfaceHeight({x: 10, y: 2.5, z: 0})).toBe(2); // before any chunk is resident
     expect(ground.surfaceHeight({x: 60, y: 0.5, z: 0})).toBeNull();

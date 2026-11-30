@@ -59,6 +59,7 @@ export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
       (error: unknown) => { if (!isAbortError(error)) setState({ sessionId, error: apiErrorMessage(error, 'The race replay could not load') }); },
     );
     return () => controller.abort();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (attempt) fetches the overview again
   }, [sessionId, attempt]);
   const current = state?.sessionId === sessionId ? state : null;
   // The replay's metadata names the track, the conditions and each car's model in the header; the race shows without it.

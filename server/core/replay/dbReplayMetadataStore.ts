@@ -17,7 +17,7 @@ import { writeReplayDriverRoster } from './replayLapAvailability.js';
 // Each driver's car is re-derived from its vehicle id on read, so a corrected vehicle mapping
 // reaches every stored row, including replays LMU has deleted, without a cache version bump.
 function readMetadataRow(row: { metadata_br: Buffer }, playerName?: string): { metadata: ReplayMetadata; ownershipChanged: boolean } {
-  const metadata = decompressJson<ReplayMetadata>(row.metadata_br);
+  const metadata = decompressJson(row.metadata_br) as ReplayMetadata;
   const ownershipChanged = applyConfiguredPlayer(metadata, playerName);
   return { metadata: resolveRosterVehicles(metadata), ownershipChanged };
 }

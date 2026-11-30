@@ -58,10 +58,12 @@ const race = (drivers: number, lapTime: number, hasRain = false): Replay => ({
     .flat(),
 });
 
+const noop = () => {};
+
 describe('queueCornerWork', () => {
   it('runs corner work one at a time, in the order asked, past a failure', async () => {
     const order: string[] = [];
-    let release = () => {};
+    let release = noop;
     const first = queueCornerWork(() => new Promise<void>(resolve => { release = () => { order.push('first'); resolve(); }; }));
     const failing = queueCornerWork(() => { order.push('failing'); return Promise.reject(new Error('no laps')); });
     const last = queueCornerWork(() => { order.push('last'); return Promise.resolve('done'); });
@@ -142,19 +144,19 @@ describe('refreshSequenceMaps', () => {
 
 describe('compareSequenceMaps', () => {
   it('says in words how a fresh map groups or starts a sequence otherwise', () => {
-    const turns = LAYOUT.turns;
+    const layoutTurns = LAYOUT.turns;
     const lap = (startBack: number, joinFirstTwo: boolean) => ({
-      points: turns.flatMap((turn, i) => joinFirstTwo && i === 1 ? [{ type: 'min' as const, distM: turn.apexM, speedKmh: 90, index: 2 * i + 1 }] : [
+      points: layoutTurns.flatMap((turn, i) => joinFirstTwo && i === 1 ? [{ type: 'min' as const, distM: turn.apexM, speedKmh: 90, index: 2 * i + 1 }] : [
         { type: 'max' as const, distM: turn.apexM - startBack, speedKmh: 200, index: 2 * i },
         { type: 'min' as const, distM: turn.apexM, speedKmh: 100, index: 2 * i + 1 },
       ]).filter((point, k, all) => k === 0 || point.type !== all[k - 1].type),
     });
-    const sequenceTurns = turns.map(({ id, apexM }) => ({ id, apexM }));
+    const sequenceTurns = layoutTurns.map(({ id, apexM }) => ({ id, apexM }));
     const map = (startBack: number, join: boolean) => buildSequenceMap(sequenceTurns, [lap(startBack, join), lap(startBack, join), lap(startBack, join)], LAYOUT.lengthM);
     const stored = { ...map(30, false), sequences: map(30, false).sequences.map(sequence => ({ ...sequence, check: null })) };
-    expect(compareSequenceMaps(stored, map(30, false), turns)).toEqual({ agrees: true, detail: '' });
-    expect(compareSequenceMaps(stored, map(45, false), turns).detail).toMatch(/: start 15 m earlier/);
-    const joined = compareSequenceMaps(stored, map(30, true), turns);
+    expect(compareSequenceMaps(stored, map(30, false), layoutTurns)).toEqual({ agrees: true, detail: '' });
+    expect(compareSequenceMaps(stored, map(45, false), layoutTurns).detail).toMatch(/: start 15 m earlier/);
+    const joined = compareSequenceMaps(stored, map(30, true), layoutTurns);
     expect(joined.agrees).toBe(false);
     expect(joined.detail).toMatch(/: now /);
   });

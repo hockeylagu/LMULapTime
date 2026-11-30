@@ -69,6 +69,18 @@ function vcrEventHeader(opcode: number, size: number, slot: number, sessionCode 
   return header;
 }
 
+function makeStr4(str: string): Buffer {
+  const sBuf = Buffer.from(str, 'utf8');
+  const lBuf = Buffer.alloc(4);
+  lBuf.writeUInt32LE(sBuf.length, 0);
+  return Buffer.concat([lBuf, sBuf]);
+}
+
+function makePascal(str: string): Buffer {
+  const b = Buffer.from(str, 'utf8');
+  return Buffer.concat([Buffer.from([b.length]), b]);
+}
+
 /**
  * Creates a binary VCR file containing realistic stream slices and event payloads.
  * Supports telemetry inputs (throttle, brake, ABS, TC, off-track, pit limiter),
@@ -224,18 +236,6 @@ export function createSliceVcrBuffer(options?: {
   }
 
   const framesBuf = Buffer.concat([streamPrefix, ...sliceBufs]);
-
-  function makeStr4(str: string): Buffer {
-    const sBuf = Buffer.from(str, 'utf8');
-    const lBuf = Buffer.alloc(4);
-    lBuf.writeUInt32LE(sBuf.length, 0);
-    return Buffer.concat([lBuf, sBuf]);
-  }
-
-  function makePascal(str: string): Buffer {
-    const b = Buffer.from(str, 'utf8');
-    return Buffer.concat([Buffer.from([b.length]), b]);
-  }
 
   const rawEvStr = options?.rawEventInfoString !== undefined
     ? options.rawEventInfoString

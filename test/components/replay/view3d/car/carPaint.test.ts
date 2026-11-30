@@ -88,8 +88,11 @@ it("builds regional layered car paint on three's physical model", () => {
   (other.parameters!.regions as Record<string, Record<string, unknown>>).black.baseCoatRoughness = 0.9;
   expect(paintMaterial(other).customProgramCacheKey()).toBe(material.customProgramCacheKey());
 });
+
+const block = (name: keyof typeof SCENE_BLOCK.offsets, count: number) => [...sceneBlock.subarray(SCENE_BLOCK.offsets[name], SCENE_BLOCK.offsets[name] + count)];
+
 it("places the reflected car's box in the scene block: its corners under the car's frame as the frame now stands, none without a car", () => {
-  const frame = new Object3D(), block = (name: keyof typeof SCENE_BLOCK.offsets, count: number) => [...sceneBlock.subarray(SCENE_BLOCK.offsets[name], SCENE_BLOCK.offsets[name] + count)];
+  const frame = new Object3D();
   // A box 4 m long, 2 m wide and 1.2 m tall in the car frame, the car turned a quarter turn and moved.
   const corners = [-1, 1].flatMap(x => [0, 1.2].flatMap(y => [-2, 2].map(z => [x, y, z] as [number, number, number])));
   frame.position.set(10, 0, 5); frame.rotation.y = Math.PI / 2; frame.updateMatrixWorld();
@@ -109,10 +112,11 @@ it("places the reflected car's box in the scene block: its corners under the car
   placePaintBox(); expect(block('paint_boxLow', 4)[3]).toBe(0);
   expect(paintMaterial(paint({albedo: map('a')})).uniforms).not.toHaveProperty('paint_boxLow');
 });
+const metallic = (maps: CarSurface['maps']) => {
+  return (paintMaterial(paint(maps)).uniforms.paint_base.value as Vector4[]).map(base => base.z);
+};
+
 it('draws the metallic layer only for paint with a flake map, from the black region', () => {
-  const metallic = (maps: CarSurface['maps']) => {
-    return (paintMaterial(paint(maps)).uniforms.paint_base.value as Vector4[]).map(base => base.z);
-  };
   expect(metallic({albedo: map('a')})).toEqual([0, 0, 0, 0, 0]);
   const flaked = metallic({albedo: map('a'), metallicFlakeNoise: map('f')});
   expect(flaked[0]).toBeCloseTo(0.8); expect(flaked.slice(1)).toEqual([0, 0, 0, 0]);
@@ -129,9 +133,9 @@ it('treats a paint without a region map as all black region and without carbon',
 });
 
 it('loads the paint maps with the albedo for paint materials only', () => {
-  const appearance = {alias: 'x', albedo: 'albedo', paint: paint({albedo: map('a'), region: map('r'), aoSpec: map('s'), carbon: map('c')})} as CarAppearance;
-  expect(materialTexturePaths({id: 'p', name: 'BODY', paint: true}, appearance)).toEqual(['albedo', 'r', 's', 'c']);
-  expect(materialTexturePaths({id: 'g', name: 'SCREEN', paint: false, surface: {version: 4, kind: 'staticEffect', maps: {albedo: map('g')}}}, appearance)).toEqual(['g']);
+  const looks = {alias: 'x', albedo: 'albedo', paint: paint({albedo: map('a'), region: map('r'), aoSpec: map('s'), carbon: map('c')})} as CarAppearance;
+  expect(materialTexturePaths({id: 'p', name: 'BODY', paint: true}, looks)).toEqual(['albedo', 'r', 's', 'c']);
+  expect(materialTexturePaths({id: 'g', name: 'SCREEN', paint: false, surface: {version: 4, kind: 'staticEffect', maps: {albedo: map('g')}}}, looks)).toEqual(['g']);
 });
 
 it('refuses a paint value the package does not fill', () => {

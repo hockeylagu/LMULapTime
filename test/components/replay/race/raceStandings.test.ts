@@ -3,11 +3,12 @@ import type { RaceReplayOverview, RaceReplayProgress } from '../../../../shared/
 import { indexRaceStandings, isOutAt, raceStandingsAt, runningOrderAt } from '../../../../src/components/replay/race/raceStandings.js';
 import { formatRaceGap } from '../../../../src/components/replay/race/RaceStandingsTower.js';
 
+const laps = (slot: number, lapTime: number, count: number) => Array.from({ length: count }, (_, i) => ({
+  slot, lapNumber: i + 1, startSec: i * lapTime, endSec: (i + 1) * lapTime, lapTimeSec: lapTime + (i === 0 ? 1 : 0), isValid: i !== 2,
+}));
+
 /** Car 1 laps in 100 s, car 2 in 105 s, car 3 (another class) in 130 s; car 1 laps car 3 on lap 4. */
 function overview(sessionType = 'Race'): RaceReplayOverview {
-  const laps = (slot: number, lapTime: number, count: number) => Array.from({ length: count }, (_, i) => ({
-    slot, lapNumber: i + 1, startSec: i * lapTime, endSec: (i + 1) * lapTime, lapTimeSec: lapTime + (i === 0 ? 1 : 0), isValid: i !== 2,
-  }));
   return {
     replayName: 'R1.Vcr', sessionType, daylight: { sessionStartMinute: null, cloudCover: null, cloudField: null, cloudVariants: null }, startSec: 0, endSec: 600, windowSec: 60,
     cars: [
@@ -30,6 +31,11 @@ describe('runningOrderAt', () => {
     expect(runningOrderAt(runningOrder, 300)).toEqual([2, 1, 3]);
     expect(runningOrderAt([], 10)).toEqual([]);
   });
+});
+
+// A 1000 m lap at the overview's lap times, once a second; car 2's distance has its own zero (two laps on).
+const grid = (slot: number, lapTime: number, zero = 0) => ({
+  slot, distances: Array.from({ length: 601 }, (_, k) => (k >= 275 && k < 285 && slot === 2 ? null : zero + 1000 * k / lapTime)),
 });
 
 describe('raceStandingsAt', () => {
@@ -82,10 +88,6 @@ describe('raceStandingsAt', () => {
   });
 
   it('gives live gaps between line crossings from where the cars are on the track', () => {
-    // A 1000 m lap at the overview's lap times, once a second; car 2's distance has its own zero (two laps on).
-    const grid = (slot: number, lapTime: number, zero = 0) => ({
-      slot, distances: Array.from({ length: 601 }, (_, k) => (k >= 275 && k < 285 && slot === 2 ? null : zero + 1000 * k / lapTime)),
-    });
     const progress: RaceReplayProgress = { fromSec: 0, hz: 1, trackLengthM: 1000, cars: [grid(1, 100), grid(2, 105, 2000), grid(3, 130)] };
     const at = (timeSec: number) => raceStandingsAt(indexRaceStandings(overview(), progress), timeSec);
     // At 250 s car 2 is 380.95 m into lap 3, where car 1 was at 238.1 s; the line gives 10 s (crossings at 200 and 210).

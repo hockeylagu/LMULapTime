@@ -21,8 +21,9 @@ for (const filename of fs.readdirSync(directory).filter(name => name.endsWith('.
   const instance = await DuckDBInstance.create(path.join(directory, filename), { access_mode: 'READ_ONLY' });
   const connection = await instance.connect();
   try {
+    // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- Each observation kind names the shape of its JSON payload.
     const read = async <T>(kind: string) => ((await connection.runAndReadAll(`SELECT elapsed_seconds, CAST(data AS VARCHAR) AS data
-      FROM capture_observations WHERE kind='${kind}' ORDER BY elapsed_seconds`)).getRowObjectsJson() as Array<{ elapsed_seconds: number; data: string }>)
+      FROM capture_observations WHERE kind='${kind}' ORDER BY elapsed_seconds`)).getRowObjectsJson() as Array<{ elapsed_seconds: number | null; data: string }>)
       .map(row => ({ et: Number(row.elapsed_seconds), data: JSON.parse(row.data) as T }));
     const scoring = await read<Scoring>('scoring');
     const audits = await read<Audit>('strategy-audit-v1');

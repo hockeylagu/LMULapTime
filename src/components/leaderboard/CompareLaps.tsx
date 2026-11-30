@@ -47,6 +47,12 @@ export function telemetryPair(laps: ComparableLap[], baseline: ComparableLap | n
   return { target: laps.find((l) => l.id !== base.id)!, base };
 }
 
+const telemetryRef = (lap: ComparableLap): TelemetryLapRef | null => {
+  if (lap.telemetryAvailable === false) return null;
+  if (!lap.sessionId || !Number.isInteger(lap.driverOrdinal) || !Number.isInteger(lap.lapOrdinal)) return null;
+  return { sessionId: lap.sessionId, driverOrdinal: lap.driverOrdinal!, lapOrdinal: lap.lapOrdinal!, driverName: lap.driverName, lapNumber: lap.lapNumber };
+};
+
 export const CompareLaps: React.FC<CompareLapsProps> = ({
   availableTracks,
   sessions = EMPTY_ARRAY,
@@ -85,12 +91,6 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
   useEffect(() => {
     onComparedLapsChange?.(comparedKey ? comparedKey.split('|') : []);
   }, [comparedKey, onComparedLapsChange]);
-
-  const telemetryRef = (lap: ComparableLap): TelemetryLapRef | null => {
-    if (lap.telemetryAvailable === false) return null;
-    if (!lap.sessionId || !Number.isInteger(lap.driverOrdinal) || !Number.isInteger(lap.lapOrdinal)) return null;
-    return { sessionId: lap.sessionId, driverOrdinal: lap.driverOrdinal!, lapOrdinal: lap.lapOrdinal!, driverName: lap.driverName, lapNumber: lap.lapNumber };
-  };
 
   const handleCompareTelemetry = () => {
     if (selectedLaps.length !== 2) return;

@@ -12,6 +12,39 @@ const MAPS: SequenceMapSummary[] = [
   { layoutKey: 'monza_gp', carClass: 'Hyper', lapCount: 6, sequenceCount: 6, builtAt: 1, ownCheck: { checked: 0, same: 0, startOff: 0 }, check: null },
 ];
 
+/** Starts a regeneration of the Spa GT3 map, then lets it end with `failed` (null: it worked). */
+async function regenerate(failed: SequenceMapsResponse['failed']) {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let regenerating: string | null = null;
+  let ended: SequenceMapsResponse['failed'] = null;
+  const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      regenerating = 'spa_gp|GT3';
+      return reply({ regenerating }, 202);
+    }
+    return reply({ maps: MAPS, regenerating, failed: ended } satisfies SequenceMapsResponse);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const changed = vi.fn();
+  const unsubscribe = onSequenceMapsChanged(changed);
+  render(<SequenceMapsCard />);
+  const [spa] = await screen.findAllByTestId('sequence-map-row');
+  fireEvent.click(within(spa).getByRole('button', { name: /Regenerate the GT3 map/ }));
+  await screen.findByText('Regenerating…');
+  expect(fetchMock).toHaveBeenCalledWith('/api/corner-sequences/maps/regenerate',
+    expect.objectContaining({ method: 'POST', body: '{"layoutKey":"spa_gp","carClass":"GT3"}' }));
+  // Every button waits while one map regenerates.
+  for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+  expect(changed).not.toHaveBeenCalled();
+  // The list is read again every 2 s while it works.
+  regenerating = null;
+  ended = failed;
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  unsubscribe();
+  return changed;
+}
+
+
 describe('SequenceMapsCard', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -30,38 +63,6 @@ describe('SequenceMapsCard', () => {
     expect(within(rows[1]).getByText('Not yet')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Hypercar')).toBeInTheDocument();
   });
-
-  /** Starts a regeneration of the Spa GT3 map, then lets it end with `failed` (null: it worked). */
-  async function regenerate(failed: SequenceMapsResponse['failed']) {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    let regenerating: string | null = null;
-    let ended: SequenceMapsResponse['failed'] = null;
-    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
-      if (init?.method === 'POST') {
-        regenerating = 'spa_gp|GT3';
-        return reply({ regenerating }, 202);
-      }
-      return reply({ maps: MAPS, regenerating, failed: ended } satisfies SequenceMapsResponse);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    const changed = vi.fn();
-    const unsubscribe = onSequenceMapsChanged(changed);
-    render(<SequenceMapsCard />);
-    const [spa] = await screen.findAllByTestId('sequence-map-row');
-    fireEvent.click(within(spa).getByRole('button', { name: /Regenerate the GT3 map/ }));
-    await screen.findByText('Regenerating…');
-    expect(fetchMock).toHaveBeenCalledWith('/api/corner-sequences/maps/regenerate',
-      expect.objectContaining({ method: 'POST', body: '{"layoutKey":"spa_gp","carClass":"GT3"}' }));
-    // Every button waits while one map regenerates.
-    for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
-    expect(changed).not.toHaveBeenCalled();
-    // The list is read again every 2 s while it works.
-    regenerating = null;
-    ended = failed;
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-    unsubscribe();
-    return changed;
-  }
 
   it('regenerates a map, shows it working, says when it is done and drops the answers built on the old map', async () => {
     const changed = await regenerate(null);

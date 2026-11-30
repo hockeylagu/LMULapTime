@@ -117,16 +117,17 @@ describe('writeLiveCaptureRow', () => {
 
 });
 
-describe('LiveCaptureRows', () => {
-  function terrainSlot(): Buffer {
-    const slot = vehicleSlot(); writeDouble(slot, 'elapsedTime', 100);
-    writeDouble(slot, 'lastImpactET', 99.125); writeDouble(slot, 'lastImpactMagnitude', 8896.12345);
-    for (let corner = 0; corner < 4; corner++) {
-      const offset = VEHICLE_TELEMETRY.offsets.wheels + corner * WHEEL.size;
-      slot.write(['RDRACEOLD,ROAD,', 'RMBLFLAT', '1234567890ABCDEF', ''][corner], offset + WHEEL.offsets.terrainName, 16, 'latin1');
-    }
-    return slot;
+function terrainSlot(): Buffer {
+  const slot = vehicleSlot(); writeDouble(slot, 'elapsedTime', 100);
+  writeDouble(slot, 'lastImpactET', 99.125); writeDouble(slot, 'lastImpactMagnitude', 8896.12345);
+  for (let corner = 0; corner < 4; corner++) {
+    const offset = VEHICLE_TELEMETRY.offsets.wheels + corner * WHEEL.size;
+    slot.write(['RDRACEOLD,ROAD,', 'RMBLFLAT', '1234567890ABCDEF', ''][corner], offset + WHEEL.offsets.terrainName, 16, 'latin1');
   }
+  return slot;
+}
+
+describe('LiveCaptureRows', () => {
 
   it('retains raw 16-byte terrain names and finite last-impact magnitude without inventing zeros', () => {
     const slot = terrainSlot();

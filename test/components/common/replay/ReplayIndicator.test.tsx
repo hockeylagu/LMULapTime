@@ -5,6 +5,14 @@ import type { ScanStatus } from '../../../../shared/types/index.js';
 import { ReplayIndicator } from '../../../../src/components/common/replay/ReplayIndicator.js';
 import { ReplayLaunchButton } from '../../../../src/components/common/replay/ReplayLaunchButton.js';
 
+const scan = (playable: boolean) => ({ running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'queued', playable }] }) as ScanStatus;
+
+const failedDisplay = (hasDuckDb: boolean) => (
+  <SessionDataContext.Provider value={{ revision: 0, scan: { running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'failed', playable: false, error: 'primary decode failed' }] } as ScanStatus }}>
+    <ReplayIndicator sessionId="session-1" hasReplay hasDuckDbTelemetry={hasDuckDb} onClick={vi.fn()} />
+  </SessionDataContext.Provider>
+);
+
 describe('ReplayIndicator', () => {
   it('shows queued, processing and failure states without launching an unfinished replay', () => {
     const onClick = vi.fn();
@@ -25,7 +33,6 @@ describe('ReplayIndicator', () => {
   });
   it('opens a replay left queued for a retry when its own laps are stored, and blocks it otherwise', () => {
     const onClick = vi.fn();
-    const scan = (playable: boolean) => ({ running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'queued', playable }] }) as ScanStatus;
     const { rerender } = render(
       <SessionDataContext.Provider value={{ revision: 0, scan: scan(true) }}>
         <ReplayIndicator sessionId="session-1" hasReplay onClick={onClick} />
@@ -46,9 +53,9 @@ describe('ReplayIndicator', () => {
     expect(screen.getByRole('button', { name: /Replay queued/ })).toBeDisabled();
   });
   it('shows a queued replay as queued even when the session has 100Hz telemetry', () => {
-    const scan = { running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'queued' }] } as ScanStatus;
+    const queued = { running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'queued' }] } as ScanStatus;
     render(
-      <SessionDataContext.Provider value={{ revision: 0, scan }}>
+      <SessionDataContext.Provider value={{ revision: 0, scan: queued }}>
         <ReplayIndicator sessionId="session-1" hasReplay hasDuckDbTelemetry={true} onClick={vi.fn()} />
         <ReplayLaunchButton sessionId="session-1" hasDuckDb onClick={vi.fn()} />
       </SessionDataContext.Provider>
@@ -122,15 +129,10 @@ describe('ReplayIndicator', () => {
   });
 
   it('blocks an unusable failed replay but allows DuckDB fallback with a warning', () => {
-    const display = (hasDuckDb: boolean) => (
-      <SessionDataContext.Provider value={{ revision: 0, scan: { running: false, sessionReplayJobs: [{ sessionId: 'session-1', status: 'failed', playable: false, error: 'primary decode failed' }] } as ScanStatus }}>
-        <ReplayIndicator sessionId="session-1" hasReplay hasDuckDbTelemetry={hasDuckDb} onClick={vi.fn()} />
-      </SessionDataContext.Provider>
-    );
-    const { rerender } = render(display(false));
+    const { rerender } = render(failedDisplay(false));
     expect(screen.getByRole('status', { name: /Replay processing failed/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Open replay/ })).not.toBeInTheDocument();
-    rerender(display(true));
+    rerender(failedDisplay(true));
     expect(screen.getByRole('button', { name: /native telemetry is available/i })).toBeInTheDocument();
   });
 
