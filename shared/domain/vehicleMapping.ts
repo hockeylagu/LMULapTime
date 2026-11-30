@@ -18,6 +18,11 @@ export function knownCarClass(carClass?: string | null): string | null {
   return id !== 'All' && VEHICLE_CLASS_OPTIONS.some(option => option.id === id) ? id : null;
 }
 
+/** Faster classes rank higher. */
+const CLASS_RANK: Record<string, number> = { Hyper: 5, LMP2: 4, LMP2_ELMS: 4, LMP3: 3, GTE: 2, GT3: 1 };
+/** A canonical class's speed rank (higher is faster); null for an unknown class. */
+export const classRank = (carClass: string | null): number | null => (carClass ? CLASS_RANK[carClass] ?? null : null);
+
 export interface CarClassOption {
   id: string;
   label: string;

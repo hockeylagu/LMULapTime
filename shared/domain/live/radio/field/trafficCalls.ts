@@ -1,6 +1,7 @@
 import type { LiveCall } from '../liveCalls.js';
 import { aheadOf, type CarMotion, type FieldTrack } from './fieldTrack.js';
-import { carClassOf, classRank, classWord, countWord, spokenCar } from './spokenCar.js';
+import { classRank } from '../../../vehicleMapping.js';
+import { carClassOf, classWord, countWord, spokenCar } from './spokenCar.js';
 
 /**
  * Seconds to the pass said only up to this: further out the guess misses by seconds (Daytona 2026-11-05), at 6 s the

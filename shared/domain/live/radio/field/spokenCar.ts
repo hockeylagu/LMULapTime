@@ -3,13 +3,10 @@ import { knownCarClass, resolveCarManufacturer, resolveVehicle } from '../../../
 
 /** The class as said on the radio. */
 const CLASS_WORDS: Record<string, string> = { Hyper: 'Hyper', LMP2: 'P2', LMP2_ELMS: 'P2', LMP3: 'P3', GTE: 'GTE', GT3: 'GT3' };
-/** Faster classes rank higher. */
-const CLASS_RANK: Record<string, number> = { Hyper: 5, LMP2: 4, LMP2_ELMS: 4, LMP3: 3, GTE: 2, GT3: 1 };
 /** Long brands said short (driver, 2026-10-26). */
 const SHORT_BRANDS: Record<string, string> = { 'Mercedes-AMG': 'Mercedes', 'Aston Martin': 'Aston', 'Isotta Fraschini': 'Isotta' };
 
 export const carClassOf = (car: Pick<LiveFieldCar, 'vehicleClass'>): string | null => knownCarClass(car.vehicleClass);
-export const classRank = (carClass: string | null): number | null => (carClass ? CLASS_RANK[carClass] ?? null : null);
 export const classWord = (carClass: string | null): string => (carClass ? CLASS_WORDS[carClass] ?? 'car' : 'car');
 
 /** A model's manufacturer as said on the radio: short; null when unknown. */
