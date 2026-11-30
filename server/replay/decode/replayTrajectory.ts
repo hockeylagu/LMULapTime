@@ -2,7 +2,7 @@ import type { ExtractReplayTrajectoryOptions } from './replayTrajectoryTypes.js'
 import fs from 'fs';
 import path from 'path';
 import { ReplayDriverSamples } from './replayDriverSamples.js';
-import { decodeReplayPose } from './replayPose.js';
+import { decodeReplayPose, type ReplayPoseState } from './replayPose.js';
 import { pitCodeAction } from './replayPitCodes.js';
 import { finalizeReplayDriver } from './replayTrajectoryFinalizer.js';
 import {
@@ -223,6 +223,7 @@ export function* extractReplayDriverTrajectories(
     const driverWheelTelemetry = new Map<number, ReturnType<typeof carVisualState>>();
     const driverVirtualEnergy = new Map<number, number>();
     const driverTireCompounds = new Map<number, [number, number, number, number]>();
+    const driverPoseStates = new Map<number, ReplayPoseState>();
 
     // Sequential streaming slice parser across the full frame stream (16MB chunk buffer)
     const CHUNK_SIZE = 16 * 1024 * 1024;
@@ -290,7 +291,6 @@ export function* extractReplayDriverTrajectories(
           const p = eventSp + 5;
           // The byte after the header is the event's time offset in its slice, n / 4000 s (§3.2).
           const at = sTime + buf[eventSp + 4] / 4000;
-          const timeSec = Number(at.toFixed(4));
 
           // Only the chosen driver's pose and channel state feed its trajectories.
           // Scoring, weather, contacts and other replay-wide events remain unfiltered.
@@ -305,13 +305,17 @@ export function* extractReplayDriverTrajectories(
           }
 
           if (isPose(op, sz)) {
-            const state = {
-              ...driverWheelTelemetry.get(drv),
-              virtualEnergy: driverVirtualEnergy.get(drv),
-              rainIntensity: currentRainIntensity,
-              ambientTemp: currentAmbientTemp,
-              tireCompoundIndices: driverTireCompounds.get(drv),
-            };
+            let state = driverPoseStates.get(drv);
+            if (!state) {
+              state = {
+                ...driverWheelTelemetry.get(drv),
+                virtualEnergy: driverVirtualEnergy.get(drv),
+                rainIntensity: currentRainIntensity,
+                ambientTemp: currentAmbientTemp,
+                tireCompoundIndices: driverTireCompounds.get(drv),
+              };
+              driverPoseStates.set(drv, state);
+            }
             if (samples) {
               samples.append(drv, sTime, op, buf, p, state);
             } else {
@@ -331,6 +335,7 @@ export function* extractReplayDriverTrajectories(
           } else if ((op === OP_PENALTY_GIVEN && sz >= 2) || (op === OP_PENALTY_SERVED && sz === 1)) {
             // Issued: +0 penalty type, +1 seconds / 2, reason text from +2. Served: +0 type.
             // Penalties handed out in a burst at the start and disqualifications are not in the replay.
+            const timeSec = Number(at.toFixed(4));
             const pType = PENALTY_TYPE_NAMES[buf[p]] ?? `Type ${buf[p]}`;
             if (op === OP_PENALTY_GIVEN) {
               const pSeconds = buf[p + 1] * 2;
@@ -361,7 +366,7 @@ export function* extractReplayDriverTrajectories(
               for (let i = 0; i < count; i++) {
                 order.push(buf[p + 21 + i]);
               }
-              standingsHistory.push({ timeSec, order });
+              standingsHistory.push({ timeSec: Number(at.toFixed(4)), order });
             }
           } else if (op === OP_WEATHER && sz === 80) {
             const rawTemp = buf[p + 38];
@@ -371,19 +376,23 @@ export function* extractReplayDriverTrajectories(
               const r = buf[p + ch];
               if (r > maxRainChannel) maxRainChannel = r;
             }
-            currentAmbientTemp = ambientTempC;
-            currentRainIntensity = maxRainChannel;
+            if (currentAmbientTemp !== ambientTempC || currentRainIntensity !== maxRainChannel) {
+              currentAmbientTemp = ambientTempC;
+              currentRainIntensity = maxRainChannel;
+              driverPoseStates.clear();
+            }
             if (maxRainChannel > maxSessionRain) {
               maxSessionRain = maxRainChannel;
             }
             replayWeatherEvents.push({
-              timeSec,
+              timeSec: Number(at.toFixed(4)),
               ambientTemp: ambientTempC,
               rainIntensity: maxRainChannel,
               rainPercent: Math.round((maxRainChannel / 255) * 100),
             });
           } else if (op === OP_TYRE_COMPOUNDS && sz === 4) {
             driverTireCompounds.set(drv, [buf[p], buf[p + 1], buf[p + 2], buf[p + 3]]);
+            driverPoseStates.delete(drv);
           } else if (op === OP_CONTACT && sz === 33) {
             const impactMagnitude = buf.readFloatLE(p + 8);
             const otherParty = buf[p + 32];
@@ -391,7 +400,7 @@ export function* extractReplayDriverTrajectories(
             replayContacts.push({
               driverSlot: drv,
               driverName: driverNameMap.get(drv),
-              timeSec,
+              timeSec: Number(at.toFixed(4)),
               impactMagnitude: Number(impactMagnitude.toFixed(2)),
               otherParty,
               otherPartyName,
@@ -402,7 +411,7 @@ export function* extractReplayDriverTrajectories(
             replayPitEvents.push({
               driverSlot: drv,
               driverName: driverNameMap.get(drv),
-              timeSec,
+              timeSec: Number(at.toFixed(4)),
               code,
               action: named?.action ?? `pit action ${code}`,
               isGarage: named?.isGarage,
@@ -411,13 +420,14 @@ export function* extractReplayDriverTrajectories(
             replayPitEvents.push({
               driverSlot: drv,
               driverName: driverNameMap.get(drv),
-              timeSec,
+              timeSec: Number(at.toFixed(4)),
               code: CAR_STATUS_PIT_CODE,
               action: 'entered pit / garage',
               isGarage: true,
             });
           } else if (op === OP_CAR_VISUAL_STATE && (sz === 24 || sz === 37)) {
             driverWheelTelemetry.set(drv, carVisualState(buf, p));
+            driverPoseStates.delete(drv);
           } else if (op === OP_VIRTUAL_ENERGY && sz === 3) {
             const b0 = buf[p];
             const b1 = buf[p + 1];
@@ -425,7 +435,10 @@ export function* extractReplayDriverTrajectories(
             // whole session: a car only has VE once it has reported a non-zero value (VE starts full).
             if (b0 > 0 || (b1 === 0 && driverVirtualEnergy.has(drv))) {
               const vePct = Number((b0 / 2.55).toFixed(1));
-              driverVirtualEnergy.set(drv, vePct);
+              if (driverVirtualEnergy.get(drv) !== vePct) {
+                driverVirtualEnergy.set(drv, vePct);
+                driverPoseStates.delete(drv);
+              }
             }
           }
           eventSp += 4 + 1 + sz;
@@ -437,8 +450,6 @@ export function* extractReplayDriverTrajectories(
       if (carryoverLen > 0) {
         buf.copy(buf, 0, sp, activeLen);
       }
-
-      samples?.flush();
 
       // Progression update (mapped to 15% - 85% range)
       const bytesDone = filePos - 57;

@@ -32,21 +32,30 @@ export function buildTrajectoryPoints(
   pitIntervals: Intervals,
   driverPitEvents: ReplayPitEvent[]
 ): ReplayTrajectoryPoint[] {
-  const points = samples.map((cur, i): ReplayTrajectoryPoint => {
-    let derivedSpeed = 0;
-    if (i > 0) {
+  const n = samples.length;
+  const hasPitIntervals = pitIntervals.length > 0;
+  const points = new Array<ReplayTrajectoryPoint>(n);
+  for (let i = 0; i < n; i++) {
+    const cur = samples[i];
+    const packetSpeed = cur.speedKmhRaw;
+    let rawSpeed: number;
+    if (packetSpeed !== undefined && packetSpeed <= MAX_PLAUSIBLE_SPEED_KMH) {
+      rawSpeed = packetSpeed;
+    } else if (i > 0) {
       const prev = samples[i - 1];
       const dt = cur.sTime - prev.sTime;
-      const dist = Math.hypot(cur.x - prev.x, cur.z - prev.z);
-      if (dt > 0.005 && dist < MAX_SAMPLE_JUMP_M) {
-        derivedSpeed = Math.min((dist / dt) * 3.6, MAX_PLAUSIBLE_SPEED_KMH);
-      }
+      const dx = cur.x - prev.x;
+      const dz = cur.z - prev.z;
+      const dist = Math.sqrt(dx * dx + dz * dz);
+      rawSpeed = dt > 0.005 && dist < MAX_SAMPLE_JUMP_M
+        ? Math.min((dist / dt) * 3.6, MAX_PLAUSIBLE_SPEED_KMH)
+        : 0;
+    } else {
+      rawSpeed = 0;
     }
-    const packetSpeed = cur.speedKmhRaw;
-    const rawSpeed = packetSpeed !== undefined && packetSpeed <= MAX_PLAUSIBLE_SPEED_KMH ? packetSpeed : derivedSpeed;
-    const inPit = isTimeInIntervals(cur.sTime, pitIntervals);
+    const inPit = hasPitIntervals && isTimeInIntervals(cur.sTime, pitIntervals);
 
-    return {
+    points[i] = {
       x: roundFixed(cur.x, 4),
       y: roundFixed(cur.y, 4),
       z: roundFixed(cur.z, 4),
@@ -85,7 +94,7 @@ export function buildTrajectoryPoints(
       ambientTemp: cur.ambientTemp,
       tireCompoundIndices: cur.tireCompoundIndices,
     };
-  });
+  }
   applyGarageState(points, driverPitEvents);
   return points;
 }

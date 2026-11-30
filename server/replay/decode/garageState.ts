@@ -100,8 +100,8 @@ export function applyGarageState(points: ReplayTrajectoryPoint[], driverPitEvent
     speedKmh: i => points[i].speedKmh,
     inPit: i => points[i].inPit === true,
   }, garageSpells(driverPitEvents));
-  points.forEach((point, i) => {
-    point.inGarage = state.inGarage[i];
-    if (state.leavingGarage[i]) point.inPit = true;
-  });
+  for (let i = 0; i < points.length; i++) {
+    points[i].inGarage = state.inGarage[i];
+    if (state.leavingGarage[i]) points[i].inPit = true;
+  }
 }

@@ -202,8 +202,12 @@ export function detectLapsFromTelemetry(
       const isValid = ft.splitSec > 0;
       const isOutLap = i === 0 || Boolean(rawPts[startIdx]?.pitLimiter)
         || isTimeInIntervals(startTime, pitIntervals);
+      let hasPitLimiter = false;
+      for (let k = startIdx; k <= endIdx; k++) {
+        if (rawPts[k].pitLimiter) { hasPitLimiter = true; break; }
+      }
       const isPitStop = targetPitEvents.some(event => event.code === 34 && event.timeSec >= startTime && event.timeSec < finishTime)
-        || rawPts.slice(startIdx, endIdx + 1).some(point => point.pitLimiter);
+        || hasPitLimiter;
 
       detectedLaps.push({
         lapNumber,
