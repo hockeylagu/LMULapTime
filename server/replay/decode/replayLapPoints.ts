@@ -22,19 +22,39 @@ export function roundFixed(value: number, digits: number): number {
   return Math.abs(Math.abs(scaled - rounded) - 0.5) > 1e-6 ? rounded / scale : Number(value.toFixed(digits));
 }
 
+/** A lap point's fields, in the order its objects carry them (and so the order columns are first stored in). */
+export const TRAJECTORY_POINT_KEYS = [
+  'x', 'y', 'z', 'rotX', 'rotY', 'rotZ', 'speedKmh', 'throttle', 'brake', 'steerYaw', 'gear', 'inPit', 'inGarage', 'isTeleport',
+  'timeSec', 'tcActive', 'absActive', 'pitLimiter', 'headlights', 'rainLight', 'engineRpm', 'accelLonG', 'accelLatG', 'yawRateDeg',
+  'velocityLon', 'velocityLat', 'wheelAngularSpeeds', 'suspensionDeflections', 'brakeTemps', 'wheelLoads', 'tireSlideSpeeds',
+  'virtualEnergy', 'rainIntensity', 'ambientTemp', 'tireCompoundIndices',
+] as const satisfies ReadonlyArray<keyof ReplayTrajectoryPoint>;
+
+/** One lap's points as one array per field, undefined where a point has no value. */
+export type TrajectoryPointColumns = { [K in (typeof TRAJECTORY_POINT_KEYS)[number]]-?: Array<ReplayTrajectoryPoint[K]> };
+
 /**
- * Converts raw replay samples to trajectory points. Speed comes from the packet when it
+ * Converts raw replay samples to trajectory point columns. Speed comes from the packet when it
  * decodes to a plausible value, otherwise from the distance to the previous sample. The garage
  * state comes from the driver's pit events (applyGarageState), the same way a stored lap gets it.
+ * Built as columns, not point objects: a whole replay is millions of points, and the cache stores columns.
  */
-export function buildTrajectoryPoints(
+export function buildTrajectoryColumns(
   samples: RawTrajectoryPoint[],
   pitIntervals: Intervals,
   driverPitEvents: ReplayPitEvent[]
-): ReplayTrajectoryPoint[] {
+): TrajectoryPointColumns {
   const n = samples.length;
+  const column = <T>(): T[] => new Array<T>(n);
+  const c: TrajectoryPointColumns = {
+    x: column(), y: column(), z: column(), rotX: column(), rotY: column(), rotZ: column(), speedKmh: column(), throttle: column(),
+    brake: column(), steerYaw: column(), gear: column(), inPit: column(), inGarage: column(), isTeleport: column(), timeSec: column(),
+    tcActive: column(), absActive: column(), pitLimiter: column(), headlights: column(), rainLight: column(), engineRpm: column(),
+    accelLonG: column(), accelLatG: column(), yawRateDeg: column(), velocityLon: column(), velocityLat: column(),
+    wheelAngularSpeeds: column(), suspensionDeflections: column(), brakeTemps: column(), wheelLoads: column(), tireSlideSpeeds: column(),
+    virtualEnergy: column(), rainIntensity: column(), ambientTemp: column(), tireCompoundIndices: column(),
+  };
   const hasPitIntervals = pitIntervals.length > 0;
-  const points = new Array<ReplayTrajectoryPoint>(n);
   for (let i = 0; i < n; i++) {
     const cur = samples[i];
     const packetSpeed = cur.speedKmhRaw;
@@ -53,50 +73,69 @@ export function buildTrajectoryPoints(
     } else {
       rawSpeed = 0;
     }
-    const inPit = hasPitIntervals && isTimeInIntervals(cur.sTime, pitIntervals);
-
-    points[i] = {
-      x: roundFixed(cur.x, 4),
-      y: roundFixed(cur.y, 4),
-      z: roundFixed(cur.z, 4),
-      // The old decoder rounded X/Z before this conversion, turning rounded -0 into
-      // +0 on the second pass. Keep that output while rounding each value only once.
-      rotX: cur.rotX !== undefined ? roundFixed(cur.rotX, 4) + 0 : undefined,
-      rotY: roundFixed(cur.rotY, 4),
-      rotZ: cur.rotZ !== undefined ? roundFixed(cur.rotZ, 4) + 0 : undefined,
-      speedKmh: roundFixed(rawSpeed, 2),
-      throttle: cur.rawThrottle ?? 0,
-      brake: cur.rawBrake ?? 0,
-      steerYaw: cur.steerYaw ?? 0,
-      gear: cur.gearRaw,
-      inPit,
-      inGarage: false,
-      isTeleport: false,
-      timeSec: roundFixed(cur.sTime, 4),
-      tcActive: cur.tcActive,
-      absActive: cur.absActive,
-      pitLimiter: cur.pitLimiter,
-      headlights: cur.headlights,
-      rainLight: cur.rainLight,
-      engineRpm: cur.engineRpm,
-      accelLonG: cur.accelLonG,
-      accelLatG: cur.accelLatG,
-      yawRateDeg: cur.yawRateDeg,
-      velocityLon: cur.velocityLon,
-      velocityLat: cur.velocityLat,
-      wheelAngularSpeeds: cur.wheelAngularSpeeds,
-      suspensionDeflections: cur.suspensionDeflections,
-      brakeTemps: cur.brakeTemps,
-      wheelLoads: cur.wheelLoads,
-      tireSlideSpeeds: cur.tireSlideSpeeds,
-      virtualEnergy: cur.virtualEnergy,
-      rainIntensity: cur.rainIntensity,
-      ambientTemp: cur.ambientTemp,
-      tireCompoundIndices: cur.tireCompoundIndices,
-    };
+    c.x[i] = roundFixed(cur.x, 4);
+    c.y[i] = roundFixed(cur.y, 4);
+    c.z[i] = roundFixed(cur.z, 4);
+    // The old decoder rounded X/Z before this conversion, turning rounded -0 into
+    // +0 on the second pass. Keep that output while rounding each value only once.
+    c.rotX[i] = cur.rotX !== undefined ? roundFixed(cur.rotX, 4) + 0 : undefined;
+    c.rotY[i] = roundFixed(cur.rotY, 4);
+    c.rotZ[i] = cur.rotZ !== undefined ? roundFixed(cur.rotZ, 4) + 0 : undefined;
+    c.speedKmh[i] = roundFixed(rawSpeed, 2);
+    c.throttle[i] = cur.rawThrottle ?? 0;
+    c.brake[i] = cur.rawBrake ?? 0;
+    c.steerYaw[i] = cur.steerYaw ?? 0;
+    c.gear[i] = cur.gearRaw;
+    c.inPit[i] = hasPitIntervals && isTimeInIntervals(cur.sTime, pitIntervals);
+    c.inGarage[i] = false;
+    c.isTeleport[i] = false;
+    c.timeSec[i] = roundFixed(cur.sTime, 4);
+    c.tcActive[i] = cur.tcActive;
+    c.absActive[i] = cur.absActive;
+    c.pitLimiter[i] = cur.pitLimiter;
+    c.headlights[i] = cur.headlights;
+    c.rainLight[i] = cur.rainLight;
+    c.engineRpm[i] = cur.engineRpm;
+    c.accelLonG[i] = cur.accelLonG;
+    c.accelLatG[i] = cur.accelLatG;
+    c.yawRateDeg[i] = cur.yawRateDeg;
+    c.velocityLon[i] = cur.velocityLon;
+    c.velocityLat[i] = cur.velocityLat;
+    c.wheelAngularSpeeds[i] = cur.wheelAngularSpeeds;
+    c.suspensionDeflections[i] = cur.suspensionDeflections;
+    c.brakeTemps[i] = cur.brakeTemps;
+    c.wheelLoads[i] = cur.wheelLoads;
+    c.tireSlideSpeeds[i] = cur.tireSlideSpeeds;
+    c.virtualEnergy[i] = cur.virtualEnergy;
+    c.rainIntensity[i] = cur.rainIntensity;
+    c.ambientTemp[i] = cur.ambientTemp;
+    c.tireCompoundIndices[i] = cur.tireCompoundIndices;
   }
-  applyGarageState(points, driverPitEvents);
+  applyGarageState(c, driverPitEvents);
+  return c;
+}
+
+/** The columns' samples at `indices` (all of them by default) as point objects, every field in TRAJECTORY_POINT_KEYS order. */
+export function trajectoryPointsFromColumns(columns: TrajectoryPointColumns, indices?: readonly number[]): ReplayTrajectoryPoint[] {
+  const length = indices?.length ?? columns.x.length;
+  const points = new Array<ReplayTrajectoryPoint>(length);
+  for (let k = 0; k < length; k++) {
+    const i = indices ? indices[k] : k;
+    const point: Record<string, unknown> = {};
+    for (const key of TRAJECTORY_POINT_KEYS) point[key] = columns[key][i];
+    points[k] = point as unknown as ReplayTrajectoryPoint;
+  }
   return points;
+}
+
+/** The columns' samples at `indices` only. */
+export function pickTrajectoryColumns(columns: TrajectoryPointColumns, indices: readonly number[]): TrajectoryPointColumns {
+  const picked: Record<string, unknown[]> = {};
+  for (const key of TRAJECTORY_POINT_KEYS) {
+    const source: readonly unknown[] = columns[key];
+    picked[key] = indices.map(i => source[i]);
+  }
+  return picked as TrajectoryPointColumns;
 }
 
 /**

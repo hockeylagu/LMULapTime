@@ -5,7 +5,8 @@ import { extractReplayTrajectory, extractReplayDriverTrajectories } from '../dec
 import { ReplayStreamProgress } from '../replayProgress.js';
 import Database from 'better-sqlite3';
 import { replaceReplayDriverLaps, type ReplayDriverSave, type EncodedReplayLap } from '../../core/replay/dbReplayDriverStore.js';
-import { compressTrajectoryInBackground } from '../../core/replay/replayTrajectoryCodec.js';
+import { compressPointColumnsInBackground } from '../../core/replay/replayTrajectoryCodec.js';
+import { trajectoryPointsFromColumns } from '../decode/replayLapPoints.js';
 import { withoutReplayFacts } from '../decode/replayFacts.js';
 import type { StoredReplayDriver, StoredReplayDrivers, ReplayDriversSave } from './replayTrajectoryWorkerClient.js';
 
@@ -59,18 +60,18 @@ try {
           if (progress.stage === 'metadata' && batch.includePrimary && progress.driverSlot !== undefined && batch.driverSlots.includes(progress.driverSlot)) total--;
           port.postMessage({ type: 'progress', progress } satisfies ReplayWorkerMessage);
         },
-        onLapResult: lap => {
+        onLapResult: (lap, columns) => {
           try {
             const slot = lap.driverSlot ?? -1;
             let rows = encoded.get(slot);
             if (!rows) { rows = []; encoded.set(slot, rows); }
-            const lapKey = lap.currentLap ?? -1, pointsCount = lap.points.length;
-            const row = compressTrajectoryInBackground(withoutReplayFacts(lap, slot >= 0 ? slot : null))
+            const lapKey = lap.currentLap ?? -1, pointsCount = columns.x.length;
+            const row = compressPointColumnsInBackground(withoutReplayFacts(lap, slot >= 0 ? slot : null), columns)
               .then(blob => ({ lapKey, pointsCount, blob }));
             // A driver that fails later drops its rows unread.
             void row.catch(() => undefined);
             rows.push(row);
-            return { ...lap, points: lap.points.length > 1 ? [lap.points[0], lap.points[lap.points.length - 1]] : lap.points };
+            return { ...lap, points: trajectoryPointsFromColumns(columns, pointsCount > 1 ? [0, pointsCount - 1] : undefined) };
           } catch (error) {
             throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), { code: 'REPLAY_SAVE_FAILED' });
           }

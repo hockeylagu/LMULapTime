@@ -1,4 +1,4 @@
-import { ReplayPitEvent, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
+import { ReplayPitEvent } from '../../../shared/types/index.js';
 
 // Pit event codes that bound a stay in the garage. In practice and qualifying, 21 is the car sent
 // back to its garage (it stops where it is and reappears in the stall) and 16 is the pit exit after
@@ -88,20 +88,28 @@ export function garageState(samples: GarageStateSamples, spells: GarageSpell[]):
   return { inGarage, leavingGarage };
 }
 
+/** The columns of one lap that the garage state reads and sets. */
+export interface GarageStateColumns {
+  timeSec: Array<number | undefined>;
+  speedKmh: Array<number | undefined>;
+  inPit: Array<boolean | undefined>;
+  inGarage: Array<boolean | undefined>;
+}
+
 /**
- * Sets inGarage on one lap's points from its driver's pit events, and marks the drive out of the
- * garage as in the pit lane. Replaces whatever inGarage the points held: laps stored before this
+ * Sets inGarage on one lap's samples from its driver's pit events, and marks the drive out of the
+ * garage as in the pit lane. Replaces whatever inGarage the samples held: laps stored before this
  * rule took type 49 events for garage returns and flagged the whole drive to the pit exit as garage.
  */
-export function applyGarageState(points: ReplayTrajectoryPoint[], driverPitEvents: ReplayPitEvent[]): void {
+export function applyGarageState(lap: GarageStateColumns, driverPitEvents: ReplayPitEvent[]): void {
   const state = garageState({
-    length: points.length,
-    timeSec: i => points[i].timeSec,
-    speedKmh: i => points[i].speedKmh,
-    inPit: i => points[i].inPit === true,
+    length: lap.timeSec.length,
+    timeSec: i => lap.timeSec[i],
+    speedKmh: i => lap.speedKmh[i],
+    inPit: i => lap.inPit[i] === true,
   }, garageSpells(driverPitEvents));
-  for (let i = 0; i < points.length; i++) {
-    points[i].inGarage = state.inGarage[i];
-    if (state.leavingGarage[i]) points[i].inPit = true;
+  for (let i = 0; i < lap.timeSec.length; i++) {
+    lap.inGarage[i] = state.inGarage[i];
+    if (state.leavingGarage[i]) lap.inPit[i] = true;
   }
 }

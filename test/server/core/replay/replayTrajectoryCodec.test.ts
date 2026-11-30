@@ -5,11 +5,12 @@ import {
   compressTrajectory,
   decompressTrajectory,
   toColumnarTrajectory,
+  toColumnarFromPointColumns,
   decompressTrajectoryEdge,
 } from '../../../../server/core/replay/replayTrajectoryCodec.js';
 import { compressJson } from '../../../../server/core/dbCache.js';
 import { applyGarageState } from '../../../../server/replay/decode/garageState.js';
-import { lapEdgesFromNeighbours } from '../../../../server/replay/decode/replayLapPoints.js';
+import { buildTrajectoryColumns, lapEdgesFromNeighbours, trajectoryPointsFromColumns } from '../../../../server/replay/decode/replayLapPoints.js';
 
 function buildTrajectory(points: ReplayTrajectoryData['points']): ReplayTrajectoryData {
   return {
@@ -24,13 +25,27 @@ function buildTrajectory(points: ReplayTrajectoryData['points']): ReplayTrajecto
 }
 
 describe('replay trajectory columnar codec', () => {
+  it('stores point columns as their points would be stored, fields joining where they first hold a value', () => {
+    const samples = Array.from({ length: 6 }, (_, i) => ({
+      sTime: i * 0.1, x: i, y: 0, z: -i, rotY: 0.5, speedKmhRaw: 100 + i, rawThrottle: 50, steerYaw: 0.1 * i,
+      ...(i >= 2 ? { gearRaw: 3 } : {}), ...(i >= 4 ? { virtualEnergy: 80 - i, brakeTemps: [1, 2, 3, i] as [number, number, number, number] } : {}),
+    }));
+    const columns = buildTrajectoryColumns(samples, [], []);
+    const { points, ...lap } = buildTrajectory(trajectoryPointsFromColumns(columns));
+    const stored = toColumnarFromPointColumns(lap, columns);
+    expect(stored).toStrictEqual(toColumnarTrajectory({ ...lap, points }));
+    expect(Object.keys(stored.columns)).toEqual(['x', 'z', 'speedKmh', 'steerYaw', 'timeSec', 'gear', 'brakeTemps', 'virtualEnergy']);
+  });
+
   it('decodes bounded edges with the stored garage phases and four-wheel channels', () => {
     const points = Array.from({ length: 1000 }, (_, i) => ({
       x: i * 0.1, y: 0, z: 0, timeSec: i * 0.02, speedKmh: i < 10 ? 0 : i < 500 ? 120 : 20,
       steerYaw: 0.25, inPit: false, brakeTemps: [1, 2, 3, 4] as [number, number, number, number],
     }));
     const trajectory = { ...buildTrajectory(points), pitEvents: [{ driverSlot: 3, timeSec: 0, code: 21, action: 'Garage' }] };
-    applyGarageState(trajectory.points, trajectory.pitEvents);
+    const garage = { timeSec: points.map(p => p.timeSec), speedKmh: points.map(p => p.speedKmh), inPit: points.map(p => p.inPit), inGarage: points.map(() => false) };
+    applyGarageState(garage, trajectory.pitEvents);
+    trajectory.points.forEach((point, i) => { point.inGarage = garage.inGarage[i]; point.inPit = garage.inPit[i]; });
     const buffer = compressTrajectory(trajectory);
     const full = decompressTrajectory(buffer);
     for (const direction of ['previous', 'next'] as const) {

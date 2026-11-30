@@ -3,6 +3,7 @@ import type { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import type { ExtractReplayDriversOptions } from '../../../../server/replay/decode/replayTrajectory.js';
 import type { ReplayDriverSave } from '../../../../server/core/replay/dbReplayDriverStore.js';
 import { decompressTrajectory } from '../../../../server/core/replay/replayTrajectoryCodec.js';
+import { TRAJECTORY_POINT_KEYS, type TrajectoryPointColumns } from '../../../../server/replay/decode/replayLapPoints.js';
 
 const harness = vi.hoisted(() => ({
   hasPort: true,
@@ -43,6 +44,11 @@ const trajectory = (driverSlot = 1, currentLap = 2): ReplayTrajectoryData => ({
   points: [0, 1, 2].map(x => ({ x, y: 0, z: 0, timeSec: x, speedKmh: 100 })),
   bounds: { minX: 0, maxX: 2, minZ: 0, maxZ: 0, spanX: 2, spanZ: 0 },
 });
+/** A decoded lap as the decoder hands it to onLapResult: without its points, and its point columns. */
+const asLapColumns = ({ points, ...lap }: ReplayTrajectoryData): [Omit<ReplayTrajectoryData, 'points'>, TrajectoryPointColumns] => [
+  lap,
+  Object.fromEntries(TRAJECTORY_POINT_KEYS.map(key => [key, points.map(point => point[key])])) as TrajectoryPointColumns,
+];
 const save: ReplayDriverSave & { dbPath: string } = {
   filename: 'test.Vcr', filePath: 'test.Vcr', mtimeMs: 1, fileSizeBytes: 100,
   isPrimary: true, dbPath: 'cache.db',
@@ -65,7 +71,7 @@ beforeEach(() => {
   harness.drivers.mockImplementation(function* (_filename, options) {
     options?.onProgress?.({ stage: 'metadata', stageDescription: 'Metadata', percent: 10, driverSlot: 1 });
     const decoded = trajectory();
-    const trimmed = options?.onLapResult?.(decoded) ?? decoded;
+    const trimmed = options?.onLapResult?.(...asLapColumns(decoded)) ?? decoded;
     yield { ...trimmed, allLapsData: [trimmed] };
   });
 });
@@ -149,10 +155,10 @@ describe('replay trajectory worker in process', () => {
   it('marks lap encoding errors as save failures and discards partial driver buffers', async () => {
     batchInput();
     harness.drivers.mockImplementation(function* (_filename, options: ExtractReplayDriversOptions = {}) {
-      const lap = trajectory();
-      options.onLapResult?.(lap);
-      Object.defineProperty(lap, 'points', { get() { throw new Error('encoding failed'); } });
-      try { options.onLapResult?.(lap); }
+      const [lap, columns] = asLapColumns(trajectory());
+      options.onLapResult?.(lap, columns);
+      Object.defineProperty(columns, 'x', { get() { throw new Error('encoding failed'); } });
+      try { options.onLapResult?.(lap, columns); }
       catch (error: unknown) { options.onDriverError?.(1, error); }
       yield trajectory(2);
     });

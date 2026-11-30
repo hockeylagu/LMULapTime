@@ -1,6 +1,6 @@
 import type { ReplayTrajectoryData } from '../../../shared/types/index.js';
 import { type RawTrajectoryPoint, type VcrTimingEvent, type DetectedLapInternal, detectLapsFromTelemetry } from './replayLapBuilder.js';
-import { buildTrajectoryPoints } from './replayLapPoints.js';
+import { buildTrajectoryColumns, pickTrajectoryColumns, trajectoryPointsFromColumns, type TrajectoryPointColumns } from './replayLapPoints.js';
 import { replayWeatherCondition } from '../../../shared/domain/lapConditions.js';
 import { nearestSelectedIndex, selectFeatureSamples } from './trajectoryDownsampler.js';
 import { ReplayProgressTracker } from '../replayProgress.js';
@@ -17,9 +17,15 @@ export interface ReplayFinalizeContext {
   tireCompounds?: [number, number, number, number];
 }
 
+/**
+ * Takes each built lap in place of its points: the lap without them and its point columns. What it
+ * returns stands for the lap in the driver's result.
+ */
+export type ReplayLapColumnsHandler = (lap: Omit<ReplayTrajectoryData, 'points'>, columns: TrajectoryPointColumns) => ReplayTrajectoryData;
+
 export function finalizeReplayDriver(
   driverRawPoints: RawTrajectoryPoint[], context: ReplayFinalizeContext,
-  options: ExtractReplayTrajectoryOptions, onLapResult?: (lap: ReplayTrajectoryData) => ReplayTrajectoryData,
+  options: ExtractReplayTrajectoryOptions, onLapResult?: ReplayLapColumnsHandler,
 ): ReplayTrajectoryData | undefined {
   const { filename, driverSlot: targetSlot, driverName, timings: vcrTimingEvents, maxSessionRain, currentAmbientTemp } = context;
   const { penalties: replayPenalties = [], contacts: replayContacts = [], pitEvents: replayPitEvents = [],
@@ -57,40 +63,43 @@ export function finalizeReplayDriver(
       ? Math.round((rawPointsCount - 1) / lapDuration)
       : 0;
 
-    const lapPoints = buildTrajectoryPoints(lapRawPts, pitIntervals, targetPitEvents);
-    const selected = maxPoints > 0 && lapPoints.length > maxPoints ? selectFeatureSamples(lapPoints, maxPoints) : null;
-    const finalPoints = selected ? selected.map(i => lapPoints[i]) : lapPoints;
+    const lapColumns = buildTrajectoryColumns(lapRawPts, pitIntervals, targetPitEvents);
+    const selected = maxPoints > 0 && rawPointsCount > maxPoints
+      ? selectFeatureSamples(trajectoryPointsFromColumns(lapColumns), maxPoints) : null;
+    const finalColumns = selected ? pickTrajectoryColumns(lapColumns, selected) : lapColumns;
+    const finalCount = finalColumns.x.length;
 
     const lapSpan = Math.max(1, chosenLap.endIdx - chosenLap.startIdx);
     const sectorFrame = (sectorIdx: number): number => {
       if (selected) return nearestSelectedIndex(selected, sectorIdx - chosenLap.startIdx);
       const fraction = (sectorIdx - chosenLap.startIdx) / lapSpan;
-      return Math.min(finalPoints.length - 1, Math.round(fraction * finalPoints.length));
+      return Math.min(finalCount - 1, Math.round(fraction * finalCount));
     };
     const s1Frame = sectorFrame(chosenLap.s1Idx);
     const s2Frame = sectorFrame(chosenLap.s2Idx);
 
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (const p of finalPoints) {
-      if (p.x < minX) minX = p.x;
-      if (p.x > maxX) maxX = p.x;
-      if (p.z < minZ) minZ = p.z;
-      if (p.z > maxZ) maxZ = p.z;
+    for (let i = 0; i < finalCount; i++) {
+      const x = finalColumns.x[i], z = finalColumns.z[i];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
     }
 
     if (!isFinite(minX)) {
       minX = 0; maxX = 0; minZ = 0; maxZ = 0;
     }
 
-    const result: ReplayTrajectoryData = {
+    const lap: Omit<ReplayTrajectoryData, 'points'> = {
       replayName: filename,
       driverSlot: targetSlot,
       driverName,
-      pointsCount: finalPoints.length,
+      pointsCount: finalCount,
       vcrRawPointsCount: rawPointsCount,
       vcrRawSampleRateHz: rawSampleRateHz,
       maxPoints: options.maxPoints,
-      isFullResolution: finalPoints.length >= rawPointsCount,
+      isFullResolution: finalCount >= rawPointsCount,
       currentLap: chosenLap.lapNumber,
       timeReference: 'session',
       lapStartTimeSec: chosenLap.startTimeSec ?? lapRawPts[0]?.sTime,
@@ -104,22 +113,22 @@ export function finalizeReplayDriver(
         spanX: Number((maxX - minX).toFixed(4)),
         spanZ: Number((maxZ - minZ).toFixed(4)),
       },
-      points: finalPoints,
       signConvention: 'iso8855',
       penalties: replayPenalties.length > 0 ? replayPenalties : undefined,
       contacts: replayContacts.length > 0 ? replayContacts : undefined,
       pitEvents: replayPitEvents.length > 0 ? replayPitEvents : undefined,
       standingsHistory: standingsHistory.length > 0 ? standingsHistory : undefined,
       sessionRunningOrder: standingsHistory.length > 0 ? standingsHistory[standingsHistory.length - 1].order : undefined,
-      wheelTelemetryAvailable: finalPoints.some(p => p.brakeTemps !== undefined),
-      energyTelemetryAvailable: finalPoints.some(p => p.virtualEnergy !== undefined),
+      wheelTelemetryAvailable: finalColumns.brakeTemps.some(value => value !== undefined),
+      energyTelemetryAvailable: finalColumns.virtualEnergy.some(value => value !== undefined),
       weatherEvents: replayWeatherEvents.length > 0 ? replayWeatherEvents : undefined,
       weatherCondition: replayWeatherCondition(maxSessionRain),
       maxRainIntensity: maxSessionRain > 0 ? maxSessionRain : undefined,
       ambientTemp: currentAmbientTemp,
       tireCompounds: context.tireCompounds,
     };
-    return onLapResult ? onLapResult(result) : result;
+    // Point objects only when the lap is returned as points: a stored replay keeps its columns.
+    return onLapResult ? onLapResult(lap, finalColumns) : { ...lap, points: trajectoryPointsFromColumns(finalColumns) };
   }
 
   let chosen = detectedLaps.find(l => l.lapNumber === options.lapNumber);

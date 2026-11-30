@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrajectoryPoints, lapEdgesFromNeighbours, LAP_EDGE_PADDING_SEC, roundFixed } from '../../../../server/replay/decode/replayLapPoints.js';
+import { buildTrajectoryColumns, trajectoryPointsFromColumns, lapEdgesFromNeighbours, LAP_EDGE_PADDING_SEC, roundFixed } from '../../../../server/replay/decode/replayLapPoints.js';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 
 // 50 m/s, one sample every 0.1 s (5 m); sample i is at time 100 + i * 0.1.
@@ -10,9 +10,9 @@ const samples = (from: number, to: number, jumpAt?: number): ReplayTrajectoryPoi
   });
 
 it('retains the decoder rotation precision and positive zero after a single rounding pass', () => {
-  const [point] = buildTrajectoryPoints([
+  const [point] = trajectoryPointsFromColumns(buildTrajectoryColumns([
     { sTime: 1, x: 0, y: 0, z: 0, rotX: -0.000001, rotY: 0, rotZ: 0.123456 },
-  ], [], []);
+  ], [], []));
   expect(point.rotX).toBe(0);
   expect(point.rotZ).toBe(0.1235);
 });

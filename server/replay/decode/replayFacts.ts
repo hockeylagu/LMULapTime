@@ -217,8 +217,8 @@ export function factsDriverSlot(driverSlotKey: number, trajectory: Pick<ReplayTr
  * state was set from them when the lap was built (applyGarageState). The lap list stays
  * when the decode filed no lap facts (factsSlot null).
  */
-export function withoutReplayFacts(lap: ReplayTrajectoryData, factsSlot: number | null): ReplayTrajectoryData {
-  const stripped: ReplayTrajectoryData = { ...lap };
+export function withoutReplayFacts<Lap extends Omit<ReplayTrajectoryData, 'points'>>(lap: Lap, factsSlot: number | null): Lap {
+  const stripped: Lap = { ...lap };
   delete stripped.weatherEvents;
   delete stripped.contacts;
   delete stripped.penalties;

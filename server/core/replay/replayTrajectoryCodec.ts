@@ -1,6 +1,6 @@
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
 import { decodeLapColumns, encodeLapColumns, encodeLapColumnsInBackground, type LapColumn, type LapValue } from './lapColumnsCodec.js';
-import { LAP_EDGE_PADDING_SEC } from '../../replay/decode/replayLapPoints.js';
+import { LAP_EDGE_PADDING_SEC, TRAJECTORY_POINT_KEYS, type TrajectoryPointColumns } from '../../replay/decode/replayLapPoints.js';
 
 /**
  * Trajectory blobs are stored column-per-channel instead of one object per point: the channel
@@ -58,6 +58,31 @@ export function toColumnarTrajectory(trajectory: ReplayTrajectoryData): Columnar
     }
   }
 
+  return columnarTrajectory(rest, n, gathered);
+}
+
+/**
+ * The same stored form as toColumnarTrajectory gives for the points these columns make: a field
+ * joins the columns at the first sample that has a value, after the fields that joined before it.
+ */
+export function toColumnarFromPointColumns(lap: Omit<ReplayTrajectoryData, 'points'>, pointColumns: TrajectoryPointColumns): ColumnarTrajectory {
+  const n = pointColumns.x.length;
+  const joins: Array<{ key: string; at: number; order: number }> = [];
+  TRAJECTORY_POINT_KEYS.forEach((key, order) => {
+    const at = (pointColumns[key] as unknown[]).findIndex(value => value !== undefined);
+    if (at >= 0) joins.push({ key, at, order });
+  });
+  joins.sort((a, b) => a.at - b.at || a.order - b.order);
+  const gathered = new Map<string, LapColumn>();
+  for (const { key } of joins) {
+    const values = pointColumns[key as keyof TrajectoryPointColumns] as Array<LapValue | undefined>;
+    gathered.set(key, values.includes(undefined) ? values.map(value => value ?? null) : values as LapColumn);
+  }
+  return columnarTrajectory(lap, n, gathered);
+}
+
+/** The gathered columns of a lap, with the channels that never vary within it as constants. */
+function columnarTrajectory(rest: Omit<ReplayTrajectoryData, 'points'>, n: number, gathered: Map<string, LapColumn>): ColumnarTrajectory {
   const constants: Record<string, LapValue> = {};
   const columns: Record<string, LapColumn> = {};
   for (const [key, column] of gathered) {
@@ -105,9 +130,9 @@ export function compressTrajectory(trajectory: ReplayTrajectoryData): Buffer {
   return encodeLapColumns(toColumnarTrajectory({ ...trajectory, signConvention: 'iso8855' }));
 }
 
-/** compressTrajectory with its Brotli step on libuv's thread pool (encodeLapColumnsInBackground). */
-export function compressTrajectoryInBackground(trajectory: ReplayTrajectoryData): Promise<Buffer> {
-  return encodeLapColumnsInBackground(toColumnarTrajectory({ ...trajectory, signConvention: 'iso8855' }));
+/** compressTrajectory for a lap held as point columns, with its Brotli step on libuv's thread pool (encodeLapColumnsInBackground). */
+export function compressPointColumnsInBackground(lap: Omit<ReplayTrajectoryData, 'points'>, columns: TrajectoryPointColumns): Promise<Buffer> {
+  return encodeLapColumnsInBackground(toColumnarFromPointColumns({ ...lap, signConvention: 'iso8855' }, columns));
 }
 
 export function decompressTrajectory(buffer: Uint8Array): ReplayTrajectoryData {

@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { applyGarageState, garageSpells } from '../../../../server/replay/decode/garageState.js';
-import type { ReplayPitEvent, ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
+import { applyGarageState, garageSpells, type GarageStateColumns } from '../../../../server/replay/decode/garageState.js';
+import type { ReplayPitEvent } from '../../../../shared/types/index.js';
 
 const event = (timeSec: number, code: number): ReplayPitEvent => ({ driverSlot: 0, timeSec, code, action: String(code) });
 
 /** One sample per second from `start`, at the speed given for each second. */
-function lap(start: number, speeds: number[], inGarage = false): ReplayTrajectoryPoint[] {
-  return speeds.map((speedKmh, i) => ({ x: i, y: 0, z: 0, timeSec: start + i, speedKmh, inPit: false, inGarage }));
+function lap(start: number, speeds: number[], inGarage = false): GarageStateColumns {
+  return { timeSec: speeds.map((_, i) => start + i), speedKmh: speeds, inPit: speeds.map(() => false), inGarage: speeds.map(() => inGarage) };
 }
 
-const flags = (points: ReplayTrajectoryPoint[]) => points.map(p => (p.inGarage ? 'G' : p.inPit ? 'P' : '-')).join('');
+const flags = (columns: GarageStateColumns) => columns.timeSec.map((_, i) => (columns.inGarage[i] ? 'G' : columns.inPit[i] ? 'P' : '-')).join('');
 
 describe('garageSpells', () => {
   it('starts in the garage only when the first pit event is the pit exit (16)', () => {
@@ -54,7 +54,7 @@ describe('applyGarageState', () => {
 
   it('without garage events, takes a car stopped with the pit-lane bit set for the garage', () => {
     const points = lap(0, [0, 30]);
-    points.forEach(p => { p.inPit = true; });
+    points.inPit.fill(true);
     applyGarageState(points, []);
     expect(flags(points)).toBe('GP');
   });

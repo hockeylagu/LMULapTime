@@ -4,7 +4,7 @@ import path from 'path';
 import { ReplayDriverSamples } from './replayDriverSamples.js';
 import { decodeReplayPose, type ReplayPoseState } from './replayPose.js';
 import { pitCodeAction } from './replayPitCodes.js';
-import { finalizeReplayDriver } from './replayTrajectoryFinalizer.js';
+import { finalizeReplayDriver, type ReplayLapColumnsHandler } from './replayTrajectoryFinalizer.js';
 import {
   ReplayTrajectoryData,
   ReplayPenaltyEvent,
@@ -100,7 +100,7 @@ export interface ExtractReplayDriversOptions extends ExtractReplayTrajectoryOpti
   driverSlots?: readonly number[];
   includePrimary?: boolean;
   onDriverError?: (driverSlot: number | undefined, error: unknown) => void;
-  onLapResult?: (lap: ReplayTrajectoryData) => ReplayTrajectoryData;
+  onLapResult?: ReplayLapColumnsHandler;
 }
 
 /** Traverses the source stream once, then finalizes one driver at a time from bounded disk staging. */
