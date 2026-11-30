@@ -497,7 +497,9 @@ export function initDbSchema(db: DatabaseType): void {
       family TEXT NOT NULL,
       text TEXT NOT NULL,
       outcome TEXT NOT NULL,
-      settled_at INTEGER
+      settled_at INTEGER,
+      -- A missed call's readings in words (shared/domain/live/radio/field/trafficCalls.ts, TrafficMiss).
+      detail TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_live_radio_recording ON live_radio_calls(recording_id, game_time);
     -- The race plan shown before the start, one per race recording (server/core/live/dbRacePlanStore.ts): plan vs actual.
@@ -561,6 +563,8 @@ export function initDbSchema(db: DatabaseType): void {
   initSessionSummarySchema(db);
   const replayColumns = db.prepare('PRAGMA table_info(replay_metadata)').all() as Array<{ name: string }>;
   if (!replayColumns.some(column => column.name === 'roster_version')) db.exec('ALTER TABLE replay_metadata ADD COLUMN roster_version INTEGER NOT NULL DEFAULT 0');
+  const radioColumns = db.prepare('PRAGMA table_info(live_radio_calls)').all() as Array<{ name: string }>;
+  if (!radioColumns.some(column => column.name === 'detail')) db.exec('ALTER TABLE live_radio_calls ADD COLUMN detail TEXT');
   initSessionRowsSchema(db);
   initReplayMatchingSchema(db);
 }

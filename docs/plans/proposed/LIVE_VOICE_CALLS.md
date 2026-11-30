@@ -69,6 +69,9 @@ Traffic and naming
 - One call per train: the cars it named keep its key until they pass (2026-11-25).
 - A different car said the same way within 6 s of the last call behind, too late to join its train, still gets its
   call, as "Another Hyper Genesis behind.": twice the same words sounded like a repeat (2026-11-30).
+- A faster car that goes by in a corner or braking zone with no call behind is logged in the call log as `missed`
+  (the debrief lists it), with the rule's last readings in words in `detail`, so a missed call can be explained
+  (2026-11-30: two corner passes unsaid live). Passes on a straight are silent by design and not logged.
 - Nothing behind while the player crawls below half the field's usual speed there (a puncture or to the pits: being
   lapped is expected) (2026-11-25).
 - Slower cars ahead, for a driver in the faster class, are P3 inside the lap budget, to keep the quiet calls calm at

@@ -5,7 +5,7 @@ import { racePlanMode } from '../racePlanMode.js';
 import { FieldTrack, type PitLaneEnds } from './fieldTrack.js';
 import { IncidentWatch, type TurnNamer } from './incidentCalls.js';
 import { rejoinText } from './rejoinCall.js';
-import { TrafficWatch } from './trafficCalls.js';
+import { TrafficWatch, type TrafficMiss } from './trafficCalls.js';
 
 /** rF2 game phase: green flag. Formation, countdown and pause speeds would spoil the field's speed profile. */
 const GREEN_PHASE = 5;
@@ -62,6 +62,11 @@ export class FieldWatch {
     const rejoin = this.rejoin(snapshot, context.pitLaneSeconds);
     if (rejoin) calls.push({ key: key(rejoin.event), text: rejoin.text, priority: 2, family: 'strategy', waitSeconds: 60 });
     return calls;
+  }
+
+  /** The faster cars that went by with no call behind since the last take (`TrafficMiss`). */
+  public takeTrafficMisses(): TrafficMiss[] {
+    return this.traffic.takeMisses();
   }
 
   /** On the box lap of a race: where the player comes out, once per stop; needs the lane loss and the service time. */

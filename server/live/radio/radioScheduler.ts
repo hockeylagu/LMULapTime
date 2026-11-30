@@ -34,6 +34,8 @@ export interface RadioLogEntry {
   family: LiveCall['family'];
   text: string;
   outcome: LiveRadioOutcome;
+  /** What the rule read, for a `missed` call: its last readings in words. */
+  detail?: string;
 }
 
 export interface RadioSink {
@@ -256,6 +258,17 @@ export class RadioScheduler {
       runId: this.snapshot?.audit?.runId ?? null, recordingId: this.sink.recordingId(), gameTime: now,
       lap: session?.playerLapsCompleted != null ? session.playerLapsCompleted + 1 : null,
       key: call.key, priority: call.priority, family: call.family, text: call.text, outcome: 'queued',
+    });
+  }
+
+  /** A call the field should have had and did not (`TrafficMiss`): logged as `missed` with what the rule read, never said. */
+  public observeMissed(miss: { t: number; text: string; detail: string }): void {
+    if (!this.enabled) return;
+    const session = this.snapshot?.session;
+    this.sink.log({
+      runId: this.snapshot?.audit?.runId ?? null, recordingId: this.sink.recordingId(), gameTime: miss.t,
+      lap: session?.playerLapsCompleted != null ? session.playerLapsCompleted + 1 : null,
+      key: `traffic-missed-${miss.t.toFixed(1)}`, priority: 2, family: 'traffic', text: miss.text, outcome: 'missed', detail: miss.detail,
     });
   }
 

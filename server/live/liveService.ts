@@ -411,6 +411,7 @@ export class LiveService {
       snapshot: this.snapshot, pitLaneSeconds: this.pitLaneSeconds, privateSessions: this.privateSessions, pitLane: this.turns.pitLane,
       turnAt: lapDist => turns?.(lapDist, reading.trackLength) ?? null,
     }));
+    for (const miss of this.field.takeTrafficMisses()) this.radio.observeMissed(miss);
   }
 
   /**

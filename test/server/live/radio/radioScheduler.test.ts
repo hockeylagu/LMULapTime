@@ -38,6 +38,18 @@ function setup({ clients = true, enabled = true, hears = true } = {}) {
 const call = (key: string, priority: LiveCall['priority']): LiveCall => ({ key, text: `${key}.`, priority, family: 'strategy' });
 
 describe('radio scheduler', () => {
+  it('logs a missed call with what the rule read, and never says it', () => {
+    const radio = setup();
+    radio.propose(null);
+    radio.scheduler.observeMissed({ t: 1563.2, text: 'Hyper Isotta behind.', detail: 'Top 251 km/h, corner below 188 km/h.' });
+    expect(radio.said()).toEqual([]);
+    expect(radio.log).toMatchObject([{ key: 'traffic-missed-1563.2', lap: 4, family: 'traffic', text: 'Hyper Isotta behind.', outcome: 'missed',
+      detail: 'Top 251 km/h, corner below 188 km/h.', recordingId: 'rec-1', runId: 'run-1' }]);
+    const off = setup({ enabled: false });
+    off.scheduler.observeMissed({ t: 1, text: 'Hyper Isotta behind.', detail: '' });
+    expect(off.log).toEqual([]);
+  });
+
   it('says a P1 at once and holds a P2 for a straight', () => {
     const radio = setup();
     radio.propose(call('box', 1));

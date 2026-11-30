@@ -47,7 +47,8 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
       for (const call of calls) if (!heard.some(entry => entry.key === call.key)) heard.push(call);
     }
   };
-  return { step, heard, texts: () => heard.map(call => call.text), setFlags: (next: [number, number, number]) => { flags = next; },
+  return { step, heard, texts: () => heard.map(call => call.text), misses: () => watch.takeTrafficMisses(),
+    setFlags: (next: [number, number, number]) => { flags = next; },
     setPitLane: (next: PitLaneEnds) => { pitLane = next; } };
 }
 
@@ -324,6 +325,44 @@ describe('field calls', () => {
     cars.push({ car: car(42, player.car.lapDist - 100, PORSCHE), speed: steady(80) });
     radio.step(3);
     expect(radio.texts().at(-1)).toBe('Hyper Porsche behind.');
+  });
+
+  it('keeps a faster car that went by unsaid in a corner, frozen on its connection, and none on a straight (Spa race 2026-11-30)', () => {
+    const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: pace };
+    const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: pace }))];
+    const radio = race(cars);
+    radio.step(130);
+    const until = (from: number) => { while (!(player.car.lapDist >= from && player.car.lapDist < from + 20)) radio.step(0.2); };
+    // On the flat-out half a pass is no corner: said by nobody, and no miss.
+    until(100);
+    cars.push({ car: car(40, player.car.lapDist - 100, PORSCHE), speed: steady(75) });
+    radio.step(6);
+    expect(radio.heard.filter(call => call.family === 'traffic')).toEqual([]);
+    expect(radio.misses()).toEqual([]);
+    cars.pop();
+    // In the slow half a car frozen 40 m behind, then jumping past: never closing in the rule's eyes, kept as missed.
+    until(1700);
+    let frozen = true;
+    const lagging: Driven = { car: car(41, player.car.lapDist - 40, PORSCHE), speed: () => (frozen ? 25 : 75) };
+    cars.push(lagging);
+    radio.step(2);
+    frozen = false;
+    lagging.car = { ...lagging.car, lapDist: player.car.lapDist + 30 };
+    radio.step(0.4);
+    expect(radio.heard.filter(call => call.family === 'traffic')).toEqual([]);
+    const [miss, ...more] = radio.misses();
+    expect(more).toEqual([]);
+    expect(miss.text).toBe('Hyper Porsche behind.');
+    expect(miss.detail.startsWith('Top 180 km/h, corner below 135 km/h. ')).toBe(true);
+    expect(miss.detail).toContain('40 m behind, closing 0.0 m/s, you 90 km/h, no pass point');
+    cars.pop();
+    // A car said in the slow half leaves nothing.
+    radio.step(20);
+    until(1260);
+    cars.push({ car: car(42, player.car.lapDist - 150, PORSCHE), speed: steady(75) });
+    radio.step(8);
+    expect(radio.texts().at(-1)).toBe('Hyper Porsche behind.');
+    expect(radio.misses()).toEqual([]);
   });
 
   it('says nothing behind while the player crawls, as the faster cars lap them', () => {

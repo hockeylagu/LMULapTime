@@ -210,7 +210,9 @@ export const LIVE_STREAM_EVENTS = {
 
 /** What became of a radio call: set by the server (`queued`, `sent`, drops) or reported by the page that played it. */
 export type LiveRadioOutcome = 'queued' | 'sent' | 'spoken' | 'interrupted' | 'locked' | 'failed' | 'late'
-  | 'dropped-budget' | 'expired' | 'replaced' | 'no-client';
+  | 'dropped-budget' | 'expired' | 'replaced' | 'no-client'
+  /** A faster car that went by in a corner with no call behind (`TrafficMiss`): logged, never sent. */
+  | 'missed';
 /** The outcomes a page may report for a call it was sent. */
 export const LIVE_RADIO_PAGE_OUTCOMES = ['spoken', 'interrupted', 'locked', 'failed', 'late'] as const satisfies readonly LiveRadioOutcome[];
 export type LiveRadioPageOutcome = (typeof LIVE_RADIO_PAGE_OUTCOMES)[number];

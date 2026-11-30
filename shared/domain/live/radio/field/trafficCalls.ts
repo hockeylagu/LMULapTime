@@ -25,6 +25,44 @@ const CRAWL_SHARE = 0.5;
 
 interface Approach { motion: CarMotion; seconds: number; passAt: number }
 
+/** A faster car this close behind that is next seen this close ahead went by. */
+const PASSED_M = 50;
+/** The readings a missed pass keeps: one each half second over the last four. */
+const READING_S = 0.5;
+const READINGS = 8;
+
+/** What the traffic rule read of a faster car behind, at one moment (speeds in m/s). */
+interface TrafficReading {
+  t: number;
+  gapM: number;
+  closingMs: number;
+  playerMs: number;
+  /** The player's usual speed at the predicted pass point; null without a prediction or a profile. */
+  passAtMs: number | null;
+  /** The car froze and jumped on before (its connection). */
+  lagging: boolean;
+}
+
+/**
+ * A faster car that went by in a corner or braking zone with no call behind: the call it should have had and the
+ * rule's last readings of it, so the review can tell why (Spa race 2026-11-30: two corner passes unsaid live, both
+ * said when the rule ran on the replay's positions). Passes on a straight are silent by design and not kept.
+ */
+export interface TrafficMiss {
+  t: number;
+  text: string;
+  detail: string;
+}
+
+const kmh = (ms: number) => `${Math.round(ms * 3.6)} km/h`;
+
+/** The readings in words: "Top 251 km/h, corner below 188 km/h. 1561.0 s: 29 m behind, closing 11.5 m/s, …". */
+function describe(readings: readonly TrafficReading[], top: number): string {
+  const lines = readings.map(reading => `${reading.t.toFixed(1)} s: ${Math.round(reading.gapM)} m behind, closing ${reading.closingMs.toFixed(1)} m/s, `
+    + `you ${kmh(reading.playerMs)}, ${reading.passAtMs === null ? 'no pass point' : `${kmh(reading.passAtMs)} at the pass`}${reading.lagging ? ', lagging' : ''}`);
+  return [`Top ${kmh(top)}, corner below ${kmh(top * CORNER_SHARE)}.`, ...lines].join(' ');
+}
+
 /** Seconds to a pass, whole and at least one: "1 second", "4 seconds". */
 export function passSeconds(seconds: number): string {
   const whole = Math.max(1, Math.round(seconds));
@@ -47,7 +85,40 @@ export class TrafficWatch {
   /** The last call behind: its key, its words before "Another", what it said and when it came. */
   private last: { key: string; words: string; said: string; at: number } | null = null;
 
-  public reset(): void { this.since.clear(); this.told.clear(); this.last = null; }
+  /** Each faster car's last readings while it is in reach behind. */
+  private readonly readings = new Map<number, TrafficReading[]>();
+  private misses: TrafficMiss[] = [];
+
+  public reset(): void { this.since.clear(); this.told.clear(); this.last = null; this.readings.clear(); this.misses = []; }
+
+  /** The faster cars that went by unsaid since the last take. */
+  public takeMisses(): TrafficMiss[] {
+    const misses = this.misses;
+    this.misses = [];
+    return misses;
+  }
+
+  /**
+   * A faster car read just behind that is now just ahead went by: a miss when no call behind named it and the player
+   * was in a corner or braking zone, not crawling.
+   */
+  private passed(motion: CarMotion, metres: number, track: FieldTrack, playerClass: string | null, crawling: boolean): void {
+    const readings = this.readings.get(motion.car.id);
+    const last = readings?.at(-1);
+    if (!readings || !last || last.gapM > PASSED_M || metres < track.length - PASSED_M) return;
+    this.readings.delete(motion.car.id);
+    const player = track.player;
+    if (!player || this.told.has(motion.car.id) || crawling || player.speed >= track.playerTop * CORNER_SHARE) return;
+    this.misses.push({ t: track.now, text: `${spokenCar(motion.car, playerClass)} behind.`, detail: describe(readings, track.playerTop) });
+  }
+
+  private read(motion: CarMotion, reading: TrafficReading): void {
+    const list = this.readings.get(motion.car.id) ?? [];
+    if (list.length > 0 && reading.t - list[list.length - 1].t < READING_S) return;
+    list.push(reading);
+    if (list.length > READINGS) list.shift();
+    this.readings.set(motion.car.id, list);
+  }
 
   /**
    * A second car said the same way within `GROUP_S` of the first, too late to join its train, is "Another": two
@@ -69,27 +140,32 @@ export class TrafficWatch {
     const behind: Approach[] = [];
     const ahead: Approach[] = [];
     const reach = new Set<number>();
+    const usual = track.fieldSpeedAt(player.car.lapDist);
+    const crawling = usual !== null && player.speed < usual * CRAWL_SHARE;
     for (const motion of track.cars.values()) {
       const car = motion.car;
       const carRank = classRank(carClassOf(car));
       if (car.isPlayer || car.inPits || car.inGarage || car.finishStatus !== 0 || carRank === null || carRank === rank) continue;
       const faster = carRank > rank;
       const metres = faster ? aheadOf(car.lapDist, player.car.lapDist, track.length) : aheadOf(player.car.lapDist, car.lapDist, track.length);
+      if (faster) this.passed(motion, metres, track, playerClass, crawling);
       if (metres > track.length / 2) continue;
       const closing = faster ? motion.speed - player.speed : player.speed - motion.speed;
       const gap = metres / Math.max(player.speed, 10);
       if (gap > GAP_S * 2.5) continue;
       reach.add(car.id);
       if (!this.since.has(car.id)) this.since.set(car.id, Math.round(track.now));
-      if (closing < CLOSING_MS || gap > (faster ? GROUP_S : GAP_S)) continue;
-      const seconds = metres / closing;
-      if (seconds > PASS_S) continue;
-      (faster ? behind : ahead).push({ motion, seconds, passAt: player.car.lapDist + player.speed * seconds });
+      const seconds = closing >= CLOSING_MS ? metres / closing : null;
+      const passAt = seconds === null ? null : player.car.lapDist + player.speed * seconds;
+      const passAtMs = passAt === null ? null : track.playerSpeedAt(passAt);
+      if (faster) this.read(motion, { t: track.now, gapM: metres, closingMs: closing, playerMs: player.speed, passAtMs, lagging: motion.lagging });
+      if (seconds === null || passAt === null || gap > (faster ? GROUP_S : GAP_S) || seconds > PASS_S) continue;
+      (faster ? behind : ahead).push({ motion, seconds, passAt });
     }
     for (const id of this.since.keys()) if (!reach.has(id)) this.since.delete(id);
     for (const id of this.told.keys()) if (!reach.has(id)) this.told.delete(id);
-    const usual = track.fieldSpeedAt(player.car.lapDist);
-    if (usual !== null && player.speed < usual * CRAWL_SHARE) behind.length = 0;
+    for (const id of this.readings.keys()) if (!reach.has(id)) this.readings.delete(id);
+    if (crawling) behind.length = 0;
     const inCorner = (approach: Approach) => (track.playerSpeedAt(approach.passAt) ?? Infinity) < track.playerTop * CORNER_SHARE;
     const calls: LiveCall[] = [];
     const event = (approach: Approach) => `${approach.motion.car.id}-${this.since.get(approach.motion.car.id)}`;

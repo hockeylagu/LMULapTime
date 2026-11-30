@@ -18,6 +18,7 @@ const OUTCOME_NOTES: Record<LiveRadioOutcome, string | null> = {
   expired: 'not said: no slot in time',
   replaced: 'not said: replaced',
   'no-client': 'not said: no dashboard open',
+  missed: 'missed: the car went by unsaid',
 };
 
 const said = (outcome: LiveRadioOutcome) => outcome === 'spoken' || outcome === 'sent' || outcome === 'interrupted';

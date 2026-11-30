@@ -6,9 +6,9 @@ import type { RadioLogEntry } from '../../live/radio/radioScheduler.js';
 const OPEN_OUTCOMES: readonly LiveRadioOutcome[] = ['queued', 'sent'];
 
 export function logRadioCall(db: Database, entry: RadioLogEntry, now = Date.now()): number {
-  const result = db.prepare(`INSERT INTO live_radio_calls(run_id,recording_id,created_at,game_time,lap,call_key,priority,family,text,outcome)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(entry.runId, entry.recordingId, now, entry.gameTime, entry.lap, entry.key, entry.priority,
-    entry.family, entry.text, entry.outcome);
+  const result = db.prepare(`INSERT INTO live_radio_calls(run_id,recording_id,created_at,game_time,lap,call_key,priority,family,text,outcome,detail)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(entry.runId, entry.recordingId, now, entry.gameTime, entry.lap, entry.key, entry.priority,
+    entry.family, entry.text, entry.outcome, entry.detail ?? null);
   return Number(result.lastInsertRowid);
 }
 
