@@ -13,7 +13,7 @@ grid 56 → 34 overall, class 26 → 15, 18 laps). VE, no stop, Mediums. Model v
 | # | Box | Result |
 |---|---|---|
 | 1 | Fuel/VE per lap | OK: median −0.3 % fuel, −0.1 % VE (7 eligible); worst eligible −1.4 % fuel (lap 9), −1.8 % VE (lap 9) |
-| 2 | Laps | OK (edge): 17 planned (garage, green), 18 from lap 5, 18 run; see box 16 |
+| 2 | Laps | Miss (mechanism): 17 planned (garage, green), the total 17 → 18 on lap 5, 18 run. The leader's first laps (121.7–121.9 s) and the pole (120.47 s) ran about 2 % faster than its race (about 123.5 s with lapping); the player's lap 17 ended about 8 s before the flag. Second race with a pole and early pace faster than the race (Barcelona 11-12) |
 | 3 | Start load | OK: 0.70 lap of VE at the flag against 0.32 + 0.5; 89 % set, 84 % asked (by choice) |
 | 4 | Formation lap | OK: fuel 0.14 lap, VE unchanged |
 | 5 | Stops | n/a: no stop |
@@ -37,16 +37,24 @@ never proposed (the scheduler logs every call), the game phase stayed green and 
 likely: the remote cars froze and jumped on (three slow-car calls cleared within 1–3 s this race); the capture keeps no
 field positions, so not provable.
 
-**Changed** (no model version: radio wording and evidence):
+**Changed** (LIVE_MODEL_VERSION 27, after the driver: "I would not have finished if I had set what the garage was
+telling me"; the 84 % asked would have run out on lap 18, the 89 % set left 0.70 lap): a leader of a faster class
+than the player's is timed 1.5 % slower for the flag (`lappingFactor`, garage and live). Measured over 57 stored
+races: a faster-class leader's race ran 1.5–2.5 % slower than the pole and 0.4–1.35 % slower than its laps 2–4
+(Barcelona 11-12, Sebring 11-25, Spa 11-28 and 11-30); a leader of the player's class 0.3–1.5 % and about 0 %. Replayed:
+the Spa 11-30 garage 18 (16.99 → 17.25 of the player's laps) and the total 18 from the green; the Sebring 11-25 lap-0
+13 → 14 flip gone; Barcelona 11-12 still one short (another cause); Spa 11-28 may plan one lap long (safe side).
+
+**Also changed** (no model version: radio wording and evidence):
 - A different car said the same way within 6 s of the last call behind, too late for its train, is "Another Hyper
   Genesis behind." (`trafficCalls.ts`; 37 clips added). Spa 11-28 had the same pair (two Ferraris, cars 31 and 16).
 - A faster car that goes by in a corner or braking zone with no call behind is logged in the radio call log as
   `missed` (shown in the debrief), with the rule's last readings in `detail`; the skill reads it for box 17.
 
 **Watch list** (recheck at every review):
-- v26 held at Spa 11-30 (the leader's laps from its second). A pole faster than the race pace: Barcelona 11-12 (pole
-  88.11, laps 89.6) and Spa 11-30 (pole 120.47, the Hypercar leader about 123 s with lapping): the garage and the
-  start one lap short, 18 from lap 5. A third race: a lapping allowance on the leader's early pace.
+- v27 at the next multiclass race with a faster-class leader: garage laps = laps run, the total steady from the green,
+  and no plan more than a lap long (Spa 11-28 may read 18 for 17). Barcelona 11-12 one short with any allowance: its
+  cause is still open (pole 88.11 against laps 89.6). v26 held at Spa 11-30.
 - v24: no tyre warning from an incident lap (held at Spa 11-26 race 1 after the lap 2 contact).
 - v23 save-to-finish not yet exercised: a short finish reads SAVE TO FINISH, no box calls; check the 10 % limit.
 - v24 repair stops: the leader's flag after a repair stop carries no stop of its own (check with `ldr`).
