@@ -39,7 +39,8 @@ function stateAt(spot: number) {
   const state: TracksideState & {spot: number; choose: typeof choose} = {spots, spot, placeOf: at => places[at] ?? 0, choose};
   return state;
 }
-const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+/** Lets the sight's pending queries settle: they chain promises only, no timers. */
+const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 
 it('picks the first place that sees the car all along the stretch, the shown spot and the next', async () => {
   // The left places are blocked by a wood: any sight line from x > 0 is hidden.
