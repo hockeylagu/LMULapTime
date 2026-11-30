@@ -129,7 +129,10 @@ it('leaves out a spot whose cone is outside the view', () => {
 });
 
 it('lights by GAME_LIGHT_UNIT, and not while the venue is captured nor in the car probe: pass values the term reads', () => {
-  expect(trackLightPart('near').slots.fragmentPars?.glsl).toContain(`return sum * (${glslNumber(GAME_LIGHT_UNIT)} * surface_emission * carSpot_shown);`);
+  const glsl = trackLightPart('near').slots.fragmentPars?.glsl ?? '';
+  expect(glsl).toContain(`return sum * (${glslNumber(GAME_LIGHT_UNIT)} * surface_emission * carSpot_shown);`);
+  // Incidence culling applies only to tail spots (negative falloff), so uphill road crests above oncoming headlights stay lit.
+  expect(glsl).toContain('float incidence = rgbFalloff.w < 0.0 ? dot(normal, -fromLight / d) : 1.0;');
 });
 
 it('draws without the spots inside withoutCarSpots, as the car probe does, and with them again after, even on a throw', () => {

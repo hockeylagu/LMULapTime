@@ -6,10 +6,10 @@
  * The game picks at most 20 of the frame's spots per scene object, every headlight before any other spot, each by how near its car
  * is to the focus car: with ten cars' lamps on in reach no tail spot reaches its road. Ours is one scene-wide list of the spots in the
  * camera's view by the same rule, up to `CAR_SPOTS` (a headlight's 400 m reach puts nearly every lit car's beams in each object's
- * list, so the scene-wide list is the objects' near the camera). Ours too: a surface takes a spot only
- * when the lamp is in front of it, so a tail lamp under a rear wing leaves the wing's top dark (the game's term asks only that the
- * surface face against the beam), and a tail spot lights by the angle of incidence as well, so its red gathers on the road
- * under the lamps rather than evenly over its whole wide cone. A car takes no light of its own spots, as an object in the game never does: in the cars'
+ * list, so the scene-wide list is the objects' near the camera). Ours too: a tail spot lights by the angle of incidence to its lamp
+ * (`dot(normal, -fromLight / d)`), so a tail lamp under a rear wing leaves the wing's top dark and its red gathers on the road
+ * under the lamps rather than evenly over its whole wide cone; headlights keep the game's beam-facing test alone so uphill road
+ * crests above oncoming lamps stay lit. A car takes no light of its own spots, as an object in the game never does: in the cars'
  * programs a spot skips the points inside its car's box (`SpotCar.box`). And the road under a car takes none of its lamps (ours: the
  * game's spots cast no shadow): a spot lights only what lies ahead of its lamp along the beam on the ground, fading in over the first half metre. They add nothing while
  * the venue is captured (the pass block's `surface_emission` 0), as the game's ambient probe takes no lamps, nor in the car's probe
@@ -180,16 +180,16 @@ export function carSpotDeclarations(ownCar: boolean): string {
     if (d <= 0.0 || d >= posRange.w) continue;
     float rho = dot(dirOuter.xyz, fromLight / d);
     if (rho < dirOuter.w) continue;
-    // Ours: only a surface that faces the lamp takes it (the top of a wing above a tail lamp does not).
-    float toLamp = dot(normal, -fromLight / d);
-    if (toLamp <= 0.0) continue;
     vec4 attenInner = carSpot_spots[4 * i + 2];
     vec4 rgbFalloff = carSpot_spots[4 * i + 3];
+    // Ours: a tail spot (negative falloff) lights by the angle of incidence to the lamp too, so a tail lamp under a rear wing leaves
+    // the wing's top dark and its glow gathers under the lamps. Headlights follow the game's beam-facing test alone: on an uphill
+    // crest the road lies slightly above oncoming lamps while still facing their beam.
+    float incidence = rgbFalloff.w < 0.0 ? dot(normal, -fromLight / d) : 1.0;
+    if (incidence <= 0.0) continue;
     float coeff = rho < attenInner.w ? pow(clamp((rho - dirOuter.w) / (attenInner.w - dirOuter.w), 0.0, 1.0), abs(rgbFalloff.w)) : 1.0;
-    // Ours: a tail spot (negative falloff) by the angle of incidence too, so its glow gathers under the lamps and fades along the
-    // road, where the game's term lights the whole cone evenly out to the range.
     sum += rgbFalloff.rgb * clamp(coeff / (attenInner.x + d * (attenInner.y + d * attenInner.z)), 0.0, 1.0)
-      * (1.0 - d / posRange.w) * smoothstep(-0.05, 0.2, facing) * (rgbFalloff.w < 0.0 ? toLamp : 1.0)
+      * (1.0 - d / posRange.w) * smoothstep(-0.05, 0.2, facing) * incidence
       * smoothstep(0.0, ${AHEAD_FADE_M.toFixed(1)}, ahead);
   }
   return sum * (${glslNumber(GAME_LIGHT_UNIT)} * surface_emission * carSpot_shown);
