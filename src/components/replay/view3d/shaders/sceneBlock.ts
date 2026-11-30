@@ -108,11 +108,11 @@ export const SCENE_BLOCK = blockLayout('LmuScene', [
   {name: 'paint_boxHigh', type: 'vec3'}, {name: 'surface_time', type: 'float'},
   {name: 'paint_boxCentre', type: 'vec3'}, {name: 'view_pixel', type: 'float'},
   // The scenery: the cards' turn and shadow eye (billboardCard.ts) and crown sun (sceneEnvironment.ts), the clock (surfaceAnimation.ts), the
-  // track's median rubber (realRoad.ts) and the reflection's scalars (sceneryReflection.ts).
+  // track's median rubber (realRoad.ts) and the reflection's scalars and wet-path occlusion (sceneryReflection.ts).
   {name: 'surface_cardFacing', type: 'vec4'},
   {name: 'surface_crownSun', type: 'vec3'}, {name: 'surface_realRoadMedian', type: 'float'},
   {name: 'surface_shadowEye', type: 'vec3'}, {name: 'surface_reflectionLodScale', type: 'float'},
-  {name: 'surface_dielectricF0', type: 'float'},
+  {name: 'surface_wetSpecularOcclusion', type: 'vec3'}, {name: 'surface_dielectricF0', type: 'float'},
 ] as const);
 
 export type SceneMember = keyof typeof SCENE_BLOCK.offsets;

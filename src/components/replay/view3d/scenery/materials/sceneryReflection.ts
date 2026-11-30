@@ -2,13 +2,14 @@ import { ClampToEdgeWrapping, DataTexture, LinearFilter, RGFormat, UnsignedByteT
 import type { SceneryShading } from '../../../../../../shared/types/scenes/scenery.js';
 import type { ShaderPart } from '../../shaders/composer.js';
 import { setScene } from '../../shaders/sceneBlock.js';
-import type { SurfaceKind } from './surfaceConfig.js';
+import type { SurfaceConfig, SurfaceKind } from './surfaceConfig.js';
 
 /**
  * Scenery reflections as the package's `shading.sceneryReflection` gives them (the pipeline's docs/SCENE_PACKAGE.md "Shading"): the
  * venue's convolved cube read along the reflected view at the explicit level `lodScale` × roughness (no sharp cube), times
  * lerp(specular level · (bias + F0 · scale), lerp(albedo, 1, bias), metallic), with (scale, bias) from the package's split-sum table
- * at (N·V, roughness), times the family's own specular occlusion. Glass and clear coat read the cube their own way.
+ * at (N·V, roughness), times the family's own specular occlusion. A surface with wet effects on (road, kerb, road decals) also takes
+ * the wet path's occlusion of the cube light, even dry (`wetSpecularOcclusion`). Glass and clear coat read the cube their own way.
  */
 
 /** The surface families that reflect by this rule. */
@@ -39,7 +40,17 @@ export function integrationTexture(map: SceneryShading['integrationMap']): DataT
 export function setSceneryReflection(shading: SceneryShading, cube: Texture | null, integration: Texture): void {
   const u = sceneryReflectionUniforms;
   u.surface_reflection.value = cube; u.surface_reflectionReady.value = cube ? 1 : 0; u.surface_integration.value = integration;
-  setScene('surface_reflectionLodScale', shading.sceneryReflection.lodScale); setScene('surface_dielectricF0', shading.sceneryReflection.dielectricF0);
+  const {lodScale, dielectricF0, wetSpecularOcclusion: wet} = shading.sceneryReflection;
+  setScene('surface_reflectionLodScale', lodScale); setScene('surface_dielectricF0', dielectricF0);
+  setScene('surface_wetSpecularOcclusion', [wet.offset, wet.scale, wet.exponent]);
+}
+
+/**
+ * Whether a surface takes the package's wet-path occlusion of its cube light (`WET_SPECULAR_OCCLUSION`): a surface whose wet
+ * effects are on (`flags.wetEffects`), even dry.
+ */
+export function wetSpecularOcclusion(config: SurfaceConfig): boolean {
+  return REFLECTING_KINDS.has(config.kind) && config.flags.wetEffects !== undefined;
 }
 
 /**
@@ -67,6 +78,11 @@ function reflectionFunction(declarations = '', afterRead = ''): string {
     vec3 light = surface_reflectionReady > 0.5 ? textureLod(surface_reflection, r, surface_reflectionLodScale * roughness).rgb : radiance;${afterRead}
     #ifdef COCKPIT_OCCLUSION
       light *= cockpitReflectionScale(r, surfaceReflectionOcclusion);
+    #endif
+    #ifdef WET_SPECULAR_OCCLUSION
+      // The package's (offset, scale, exponent): darker toward a head-on view, full at grazing.
+      vec3 wet = surface_wetSpecularOcclusion;
+      light *= wet.x + wet.y * saturate(pow(max(1.0 - dot(geometryNormal, geometryViewDir), 0.0), wet.z));
     #endif
     vec3 reflectance = mix(vec3(surfaceReflectionSpecular * (split.y + surface_dielectricF0 * split.x)), mix(surfaceReflectionAlbedo, vec3(1.0), split.y), material.metalness);
     reflectedLight.indirectSpecular += light * reflectance;

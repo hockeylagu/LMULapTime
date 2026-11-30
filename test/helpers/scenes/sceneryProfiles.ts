@@ -46,7 +46,8 @@ export function testShading(): SceneryShading {
     smallEdge: { detectorScale: 5, edgeScale: 4, limitMin: 0.5, limitMax: 100 },
     carPaintReflection: { roughnessCutoff: 0.2, lodScale: 6, clearCoatLod: 'bias', baseCoatLod: 'explicit' },
     convolution: { kernels: [{ specularPower: 'INF', sourceLod: 0, samples: [[0, 1, 0]] }, { specularPower: '32', sourceLod: 2, samples: [[0, 1, 0], [0.6, 0.8, 0], [0, 0.8, 0.6]] }] },
-    sceneryReflection: { lodScale: 7, lod: 'explicit', dielectricF0: 0.08, families: ['ROAD', 'STANDARD'] },
+    sceneryReflection: { lodScale: 7, lod: 'explicit', dielectricF0: 0.08, families: ['ROAD', 'STANDARD'],
+    wetSpecularOcclusion: { offset: 0.5, scale: 0.5, exponent: 10, families: ['road'] } },
     // 2 × 2: scale rises with N·V, bias falls with roughness.
     integrationMap: { width: 2, height: 2, encoding: 'unorm8', scale: [10, 200, 20, 150], bias: [250, 40, 100, 20] },
     shadows: {

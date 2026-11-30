@@ -163,7 +163,14 @@ function parseShading(value: unknown, what: string): void {
     });
   });
   const scenery = record(row.sceneryReflection, `${what}.sceneryReflection`);
-  exactKeys(scenery, ['lodScale', 'lod', 'dielectricF0', 'families'], `${what}.sceneryReflection`);
+  exactKeys(scenery, ['lodScale', 'lod', 'dielectricF0', 'families', 'wetSpecularOcclusion'], `${what}.sceneryReflection`);
+  const wet = record(scenery.wetSpecularOcclusion, `${what}.sceneryReflection.wetSpecularOcclusion`), wetAt = `${what}.sceneryReflection.wetSpecularOcclusion`;
+  exactKeys(wet, ['offset', 'scale', 'exponent', 'families'], wetAt);
+  const offset = finite(wet.offset, `${wetAt}.offset`), wetScale = finite(wet.scale, `${wetAt}.scale`);
+  if (offset < 0 || wetScale < 0 || offset + wetScale > 1) throw Error(`${wetAt}: offset and scale must be non-negative with a sum of at most 1`);
+  if (finite(wet.exponent, `${wetAt}.exponent`) <= 0) throw Error(`${wetAt}.exponent: must be positive`);
+  const wetFamilies = array(wet.families, `${wetAt}.families`, 16).map((family, i) => text(family, `${wetAt}.families[${i}]`, 64));
+  if (!wetFamilies.length) throw Error(`${wetAt}.families: empty`);
   if (finite(scenery.lodScale, `${what}.sceneryReflection.lodScale`) <= 0) throw Error(`${what}.sceneryReflection.lodScale: must be positive`);
   if (scenery.lod !== 'bias' && scenery.lod !== 'explicit') throw Error(`${what}.sceneryReflection.lod: expected bias or explicit`);
   const f0 = finite(scenery.dielectricF0, `${what}.sceneryReflection.dielectricF0`);

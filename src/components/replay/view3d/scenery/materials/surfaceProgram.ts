@@ -10,7 +10,7 @@ import { realRoadPart } from '../realRoad.js';
 import { textureFocusPart } from '../textureFocus.js';
 import { billboardPart } from './billboardCard.js';
 import { readsRealRoad } from './roadSurface.js';
-import { REFLECTING_KINDS, sceneryReflectionPart } from './sceneryReflection.js';
+import { REFLECTING_KINDS, sceneryReflectionPart, wetSpecularOcclusion } from './sceneryReflection.js';
 import { list, value } from './shaderContext.js';
 import {
   luminousFacingPower, shaderParts, SURFACE_ALPHA_TEST, SURFACE_FACING, SURFACE_METALNESS, SURFACE_ROUGHNESS, SURFACE_SPECULAR, surfaceEmission,
@@ -40,8 +40,9 @@ const physical = (config: SurfaceConfig) => config.kind === 'clearcoat' || confi
  * `USE_CLEARCOAT` for clear coat (always: a coat of strength 0 adds nothing to the light, as three's program without it).
  */
 export function surfaceDefines(config: SurfaceConfig): ShaderDefines {
-  if (!physical(config)) return {};
-  return {IOR: '', USE_SPECULAR: '', ...(config.kind === 'clearcoat' ? {USE_CLEARCOAT: ''} : {})};
+  const wet: ShaderDefines = wetSpecularOcclusion(config) ? {WET_SPECULAR_OCCLUSION: ''} : {};
+  if (!physical(config)) return wet;
+  return {IOR: '', USE_SPECULAR: '', ...(config.kind === 'clearcoat' ? {USE_CLEARCOAT: ''} : {}), ...wet};
 }
 
 /**

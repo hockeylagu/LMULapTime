@@ -276,9 +276,12 @@ export interface SceneryShading {
   convolution: { kernels: SceneryConvolutionKernel[] };
   /**
    * Scenery reflections: the convolved cube read at `lodScale` × roughness (no sharp cube), the dielectric F0 of the specular level, and
-   * the shader families that read it.
+   * the shader families that read it. `wetSpecularOcclusion` is the road, kerb and road-decal shaders' wet-path factor on that reflection,
+   * run whenever the surface's `flags.wetEffects` is set (dry too): offset + scale · saturate((1 − dot(N, −eyeVec))^exponent), for the
+   * surface kinds in `families`.
    */
-  sceneryReflection: { lodScale: number; lod: SceneryReflectionLod; dielectricF0: number; families: string[] };
+  sceneryReflection: { lodScale: number; lod: SceneryReflectionLod; dielectricF0: number; families: string[];
+    wetSpecularOcclusion: { offset: number; scale: number; exponent: number; families: string[] } };
   /** The split-sum table: 8-bit (scale, bias) per texel, row-major, N·V along a row (128 texels), roughness 0 at row 0. */
   integrationMap: { width: number; height: number; encoding: 'unorm8'; scale: number[]; bias: number[] };
   /** The cascaded sun shadow: atlas layout, cascade choice, filter, normal offset, fit, fade and the split planes per camera type. */
