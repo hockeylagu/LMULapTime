@@ -174,7 +174,7 @@ describe('scenery validation', () => {
     ['an unknown cloud averaging', (built: Package) => { (built.rendering.sky.clouds.averagedInputs as { variant: string }).variant = 'first'; }],
     ['a missing sun visibility rule', (built: Package) => { delete (built.rendering.shading as Partial<typeof built.rendering.shading>).sunVisibility; }],
     ['an unknown sun occlusion curve', (built: Package) => { (built.rendering.shading.sunVisibility.occlusion as { curve: string }).curve = 'linear'; }],
-    ['a sun view with near beyond far', (built: Package) => { built.rendering.shading.sunVisibility.view.near = 2000; }],
+    ['a sun view with near beyond far', (built: Package) => { built.rendering.shading.sunVisibility.view.near = built.rendering.shading.sunVisibility.view.far + 1; }],
     ['a sun view without resolution', (built: Package) => { built.rendering.shading.sunVisibility.view.resolution = 0; }],
     ['a missing shadow profile', (built: Package) => { delete (built.rendering.shading as Partial<typeof built.rendering.shading>).shadows; }],
     ['a cascade tile outside the atlas', (built: Package) => { built.rendering.shading.shadows.atlas.cascadeTiles[1] = [0, 48, 0]; }],

@@ -70,6 +70,14 @@ describe('sun visibility', () => {
     expect(sunVisibility(rule, clouds, cloudSheets(clouds, { ...moment('8ffff'), variants: new Array<string>(15).fill('x') }, 0), [-0.25, 1, -0.25])).toBeCloseTo(thin, 12);
   });
 
+  it('counts only the sheets between the view\'s near and far planes', () => {
+    const clouds = testClouds(), sheets = cloudSheets(clouds, moment('0f0ff'), 0);
+    // The opaque sheets overhead lie 1.4 and 2 km up: past a 1 km far plane they hide nothing, as in the game's clipped view.
+    expect(sunVisibility({...rule, view: {...rule.view, far: 1000}}, clouds, sheets, UP)).toBeCloseTo(clear, 12);
+    expect(sunVisibility({...rule, view: {...rule.view, near: 2500}}, clouds, sheets, UP)).toBeCloseTo(clear, 12);
+    expect(sunVisibility(rule, clouds, sheets, UP)).toBe(0);
+  });
+
   it('looks from the eye: the field stays where it is as the eye moves under it', () => {
     const clouds = testClouds(), sheets = cloudSheets(clouds, moment('0ffff'), 0);
     // Cell 0's opaque 2 km sheet is centred over (-500, -500): right under it the sun is hidden, 5 km away it is clear.

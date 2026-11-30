@@ -107,7 +107,8 @@ function mapSampler(map: CloudMapLevels): MapSampler {
 /**
  * How much of the sun's light passes the clouds (ScenerySunVisibility): the sheets' alpha summed over a square view from the eye
  * toward the sun, one ray per texel. A sheet's materials count equally (all of its type's when the replay names no variant). The
- * sheets' alphas add up where they overlap. The view's far limit is not applied: the sheets lie beyond it and still count.
+ * sheets' alphas add up where they overlap. Only sheets between the view's near and far planes count, as the game's render of that
+ * view clips them: a sheet beyond the far plane (most of a dry sky's) hides nothing.
  */
 export function sunVisibility(rule: ScenerySunVisibility, clouds: SceneryClouds, sheets: CloudSheet[], sunDirection: [number, number, number], eye: CloudEye = [0, 0, 0], rain = 0): number {
   return meterSunVisibility(rule, clouds, sheets, sunDirection, eye, rain)(Infinity) ?? 0;
@@ -129,8 +130,8 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
     const cx = sheet.centre[0] - eye[0], cy = sheet.centre[1] - eye[1], cz = sheet.centre[2] - eye[2];
     const distance = Math.hypot(cx, cy, cz), along = cx * f[0] + cy * f[1] + cz * f[2];
     const across = Math.sqrt(Math.max(0, distance * distance - along * along));
-    // Outside the cone widened by the sheet's radius: no ray can reach it.
-    return along * coneSin - across * coneCos > -sheet.radius;
+    // Outside the cone widened by the sheet's radius, or wholly past the far plane: no ray can reach it.
+    return along * coneSin - across * coneCos > -sheet.radius && along - sheet.radius <= rule.view.far;
   });
   const samplers = new Map<string, MapSampler>();
   const sample = (material: SceneryCloudMaterial, u: number, v: number) => {
@@ -145,7 +146,7 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
       const a = ((i + 0.5) / size * 2 - 1) * tan, b = ((j + 0.5) / size * 2 - 1) * tan;
       const dx = f[0] + right[0] * a + up[0] * b, dy = f[1] + right[1] * a + up[1] * b, dz = f[2] + right[2] * a + up[2] * b;
       for (const sheet of inView) {
-        const hit = sheetHit(sheet, eye, dx, dy, dz);
+        const hit = sheetHit(sheet, eye, dx, dy, dz, rule.view);
         if (!hit) continue;
         for (const material of sheet.materials) {
           const s = material.opacity.visibility * sheet.fade * (1 - material.opacity.randomRange * clouds.averagedInputs.red);
@@ -166,8 +167,11 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
   };
 }
 
-/** Where a ray from the eye along (dx, dy, dz) meets a sheet: the UV there, or null. A sheet is one surface, so the first triangle hit is it. */
-function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: number): [number, number] | null {
+/**
+ * Where a ray from the eye along (dx, dy, dz) meets a sheet between the view's near and far planes: the UV there, or null. The ray's
+ * step along the view axis is 1, so its parameter is the hit's depth. A sheet is one surface, so the first triangle hit is it.
+ */
+function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: number, view: {near: number; far: number}): [number, number] | null {
   const { vertices: p, triangles, uvs } = sheet;
   for (let t = 0; t < triangles.length; t += 3) {
     const i0 = triangles[t], i1 = triangles[t + 1], i2 = triangles[t + 2], a = i0 * 3, b = i1 * 3, c = i2 * 3;
@@ -177,7 +181,9 @@ function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: 
     const sx = eye[0] - p[a], sy = eye[1] - p[a + 1], sz = eye[2] - p[a + 2], u = (sx * hx + sy * hy + sz * hz) / det;
     if (u < 0 || u > 1) continue;
     const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
-    if (v < 0 || u + v > 1 || (e2x * qx + e2y * qy + e2z * qz) / det <= 0) continue;
+    const depth = (e2x * qx + e2y * qy + e2z * qz) / det;
+    if (v < 0 || u + v > 1 || depth <= 0) continue;
+    if (depth < view.near || depth > view.far) return null;
     const w = 1 - u - v;
     return [uvs[i0 * 2] * w + uvs[i1 * 2] * u + uvs[i2 * 2] * v, uvs[i0 * 2 + 1] * w + uvs[i1 * 2 + 1] * u + uvs[i2 * 2 + 1] * v];
   }

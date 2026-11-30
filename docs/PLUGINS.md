@@ -203,7 +203,8 @@ clouds hide the sun: `occlusion` (`bias`, `curve` exactly `sqrt`, `dryMax`, `wet
 `near` < `far`, `resolution`) and the `horizon` ramp. The replay gives each cell's code and both layer drifts
 (docs/VCR_FORMAT.md, Type 10). `atmosphere/clouds.ts` places the sheets around the LMU local origin, fixed in the world, takes the
 cloud coverage from the cells and computes the sun visibility from the camera: it sums the sheets' opacity over the view's rays on
-the processor, adding overlapping sheets, reads the first map level and ignores the view's far limit. Each lap moment measures it
+the processor, adding overlapping sheets, reads the first map level and counts only sheets between the view's near and far planes
+(the game's dry captures read the clear value: their sheets lie past the far plane). Each lap moment measures it
 once; as the camera moves `SUN_METER_STEP_M` under the clouds, `atmosphere/sunMeter.ts` measures it again, `SUN_METER_ROWS` view
 rows a frame. The visibility scales the sun's light and feeds the weather weight and the exposure (the shadows and the venue
 capture keep the lap moment's); a replay without a cloud field keeps the plain cloud cover and an undimmed sun.
