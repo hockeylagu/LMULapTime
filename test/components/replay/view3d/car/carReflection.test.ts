@@ -181,12 +181,13 @@ it('draws no further face once the frame is past its budget, one at least, a cub
 it('gives a near car the probe: its glass and trim the prefiltered cube, its paint the probe cubes from the first one on', () => {
   const {renderer} = stubRenderer();
   const reflection = createCarReflection(renderer, new Scene(), testShading(), setFaces());
-  const own = composedMaterial(litTemplate, []), nearGlass = composedMaterial(litTemplate, []), nearPaint = paintMaterial(), unlit = new MeshBasicMaterial();
+  const own = composedMaterial(litTemplate, []), nearGlass = composedMaterial(litTemplate, []), nearTrim = probeMaterial(true, false), nearPaint = paintMaterial(), unlit = new MeshBasicMaterial();
   const probe = () => nearPaint.uniforms.paint_probe.value as number;
   reflection.setCar(new Mesh(new BoxGeometry(), own), new Group());
-  reflection.share(new Group().add(new Mesh(new BoxGeometry(), [nearGlass, nearPaint, unlit])));
-  // The followed car's prefiltered probe: the same program as the followed car's glass.
+  reflection.share(new Group().add(new Mesh(new BoxGeometry(), [nearGlass, nearTrim, nearPaint, unlit])));
+  // The followed car's prefiltered probe: the same program as the followed car's glass; reflecting surfaces keep the venue ambient cube.
   expect(ownEnvironment(nearGlass)).toBe(ownEnvironment(own)); expect(ownEnvironment(nearGlass)).not.toBeNull();
+  expect(ownEnvironment(nearTrim)).toBeNull();
   expect(ownEnvironment(nearPaint)).toBeNull(); expect(unlit.envMap).toBeNull();
   // The paint waits for the first complete probe, as the followed car's does.
   expect(probe()).toBe(0);

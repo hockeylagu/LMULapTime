@@ -60,7 +60,7 @@ export interface CarReflection {
 }
 
 /** The probe each car material reads by the scenery's rule or corrects overhead, once its car has one, and what stands over the car. */
-interface CarProbe { cube: Texture | null; overhead: CarOverhead | null }
+interface CarProbe { reflects: boolean; cube: Texture | null; overhead: CarOverhead | null }
 const surfaceProbes = new WeakMap<Material, CarProbe>();
 
 /** The samplers the overhead correction adds to a car surface's program: the overhead test's two maps and the venue's cube. */
@@ -107,7 +107,7 @@ const RULE_OVERHEAD_GLSL = `${OVERHEAD_SKY_GLSL}
  * makes the material built with the parts the one the probe reaches.
  */
 export function carSurfaceProbe(reflects: boolean, overhead: boolean): {parts: ShaderPart[]; bind: (material: Material) => void} {
-  const own: CarProbe = {cube: null, overhead: null};
+  const own: CarProbe = {reflects, cube: null, overhead: null};
   // Corrected only while the material reads its own car's probe and the venue's cube stands ready for the sky.
   const corrected = (): Record<string, IUniform> => ({
     ...overheadUniforms(() => own.cube && sceneryReflectionUniforms.surface_reflectionReady.value > 0.5 ? own.overhead : null),
@@ -144,9 +144,12 @@ function setSurfaceReflection(material: Material, cubes: ReflectionCubes | null,
 
 /**
  * The car materials that read the probe's prefiltered cube as their environment once their car has one: lit composed ones but the
- * plain surfaces (a rear-view mirror's dark glass, the pose marker) and the paint, which reads the probe's cubes by its own rule.
+ * plain surfaces (a rear-view mirror's dark glass, the pose marker), the paint, and the surfaces that already read the probe's
+ * convolved cube by the scenery rule (`reflects`: keeping `scene.environment` lets their diffuse ambient read the venue's sky cube
+ * rather than the lit exterior reflection probe, so cabin interiors stay dark under track lights at night).
  */
-const takesEnvironment = (material: Material) => composedTemplate(material) === litTemplate && !isPlainSurface(material) && !isCarPaint(material);
+const takesEnvironment = (material: Material) =>
+  composedTemplate(material) === litTemplate && !isPlainSurface(material) && !isCarPaint(material) && !surfaceProbes.get(material)?.reflects;
 const cube = () => new WebGLCubeRenderTarget(CAR_REFLECTION_PX, {type: HalfFloatType, generateMipmaps: false, minFilter: LinearMipmapLinearFilter});
 /**
  * Reflects the scenery in the cars, in place of the sky environment the scenery uses: a cube camera at the car, rendering the
