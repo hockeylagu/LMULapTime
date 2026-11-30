@@ -3,6 +3,7 @@ import { ReplayTrajectoryPoint, ReplayTrajectoryData } from '../../../../shared/
 import { GpsTrackMapScene } from './scene/GpsTrackMapScene.js';
 import { ReplayTelemetryHud } from '../inspector/ReplayTelemetryHud.js';
 import { MapColorMode } from './replayMapUtils.js';
+import type { GpsTrackMapPedalMarker } from './gpsTrackMapTypes.js';
 import { CornerSegmentComparison } from '../../../utils/cornerAnalysis/types.js';
 import { TrackBoundaryGeometry } from '../../../../shared/types/trackGeometry.js';
 import { ReplayFrictionCircle } from './ReplayFrictionCircle.js';
@@ -96,20 +97,29 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
 
   const pedalMarkers = useMemo(() => {
     if (!corners || corners.length === 0) return [];
-    const markers: Array<{ cornerNumber: number; distM: number; kind: 'brake' | 'throttle'; isBaseline?: boolean }> = [];
+    const hasCompare = Boolean(isCompareMode && baselinePoints && baselinePoints.length > 0);
+    const markers: GpsTrackMapPedalMarker[] = [];
     corners.forEach(c => {
+      const baseMeta = { cornerNumber: c.cornerNumber, cornerLabel: c.label, isCompareMode: hasCompare };
       if (c.primaryBrakingDistM !== null) {
-        markers.push({ cornerNumber: c.cornerNumber, distM: c.primaryBrakingDistM, kind: 'brake', isBaseline: false });
+        markers.push({ ...baseMeta, distM: c.primaryBrakingDistM, apexDistM: c.minDistM, kind: 'brake', isBaseline: false });
+      }
+      if (Number.isFinite(c.minDistM)) {
+        markers.push({ ...baseMeta, distM: c.minDistM, apexDistM: c.minDistM, kind: 'minSpeed', isBaseline: false });
       }
       if (c.primaryThrottleOnDistM !== null) {
-        markers.push({ cornerNumber: c.cornerNumber, distM: c.primaryThrottleOnDistM, kind: 'throttle', isBaseline: false });
+        markers.push({ ...baseMeta, distM: c.primaryThrottleOnDistM, apexDistM: c.minDistM, kind: 'throttle', isBaseline: false });
       }
-      if (isCompareMode && baselinePoints && baselinePoints.length > 0) {
+      if (hasCompare) {
+        const baselineApexDistM = c.baselineMinDistM ?? c.minDistM;
         if (c.baselineBrakingDistM !== null) {
-          markers.push({ cornerNumber: c.cornerNumber, distM: c.baselineBrakingDistM, kind: 'brake', isBaseline: true });
+          markers.push({ ...baseMeta, distM: c.baselineBrakingDistM, apexDistM: baselineApexDistM, kind: 'brake', isBaseline: true });
+        }
+        if (c.baselineMinDistM !== undefined && Number.isFinite(c.baselineMinDistM)) {
+          markers.push({ ...baseMeta, distM: c.baselineMinDistM, apexDistM: baselineApexDistM, kind: 'minSpeed', isBaseline: true });
         }
         if (c.baselineThrottleOnDistM !== null) {
-          markers.push({ cornerNumber: c.cornerNumber, distM: c.baselineThrottleOnDistM, kind: 'throttle', isBaseline: true });
+          markers.push({ ...baseMeta, distM: c.baselineThrottleOnDistM, apexDistM: baselineApexDistM, kind: 'throttle', isBaseline: true });
         }
       }
     });

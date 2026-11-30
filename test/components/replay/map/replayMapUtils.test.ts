@@ -9,6 +9,7 @@ import {
   computeTrackBoundaryPathD,
   computeGhostPosition,
   computeBaselineDeltaByIdx,
+  computePedalMarkerPoints,
   parseViewBox,
   isRunInViewBox,
   isPointInViewBox,
@@ -194,6 +195,54 @@ describe('replayMapUtils', () => {
       // Baseline samples at primary-frame distances 9, 21 and 40 m.
       expect(computeBaselineDeltaByIdx([-0.1, -0.2, -0.3], [10, 20, 30], [9, 21, 40])).toEqual([-0.1, -0.2, -0.3]);
       expect(computeBaselineDeltaByIdx(null, [10], [10])).toBeNull();
+    });
+  });
+
+  describe('computePedalMarkerPoints', () => {
+    it('interpolates speed and computes compare deltas for brake, minSpeed, and throttle markers', () => {
+      const primaryPts = [
+        { x: 0, y: 0, z: 0, speedKmh: 200, sx: 100, sy: 100, idx: 0 },
+        { x: 50, y: 0, z: 0, speedKmh: 100, sx: 150, sy: 100, idx: 1 },
+        { x: 100, y: 0, z: 0, speedKmh: 140, sx: 200, sy: 100, idx: 2 },
+      ];
+      const baselinePts = [
+        { x: 0, y: 0, z: 0, speedKmh: 190, sx: 100, sy: 104, idx: 0 },
+        { x: 50, y: 0, z: 0, speedKmh: 92, sx: 150, sy: 104, idx: 1 },
+        { x: 100, y: 0, z: 0, speedKmh: 132, sx: 200, sy: 104, idx: 2 },
+      ];
+      const dists = [0, 50, 100];
+      const markers = computePedalMarkerPoints(
+        true,
+        [
+          { cornerNumber: 1, cornerLabel: 'T1', distM: 25, apexDistM: 50, kind: 'brake', isBaseline: false, isCompareMode: true },
+          { cornerNumber: 1, cornerLabel: 'T1', distM: 20, apexDistM: 55, kind: 'brake', isBaseline: true, isCompareMode: true },
+          { cornerNumber: 1, cornerLabel: 'T1', distM: 50, apexDistM: 50, kind: 'minSpeed', isBaseline: false, isCompareMode: true },
+          { cornerNumber: 1, cornerLabel: 'T1', distM: 55, apexDistM: 55, kind: 'minSpeed', isBaseline: true, isCompareMode: true },
+        ],
+        dists,
+        dists,
+        primaryPts,
+        baselinePts,
+        baselinePts,
+      );
+
+      const primaryBrake = markers.find(m => m.kind === 'brake' && !m.isBaseline)!;
+      const baselineBrake = markers.find(m => m.kind === 'brake' && m.isBaseline)!;
+      const primaryMin = markers.find(m => m.kind === 'minSpeed' && !m.isBaseline)!;
+      const baselineMin = markers.find(m => m.kind === 'minSpeed' && m.isBaseline)!;
+
+      expect(primaryBrake.speedKmh).toBe(150);
+      expect(baselineBrake.speedKmh).toBe(151);
+      expect(primaryBrake.compareDistDeltaM).toBe(5);
+      expect(primaryBrake.compareSpeedDeltaKmh).toBe(-1);
+      expect(baselineBrake.compareDistDeltaM).toBe(-5);
+      expect(baselineBrake.compareSpeedDeltaKmh).toBe(1);
+
+      expect(primaryMin.speedKmh).toBe(100);
+      expect(baselineMin.speedKmh).toBe(96);
+      expect(primaryMin.compareDistDeltaM).toBe(-5);
+      expect(primaryMin.compareSpeedDeltaKmh).toBe(4);
+      expect(baselineMin.isStaggered).toBe(true);
     });
   });
 

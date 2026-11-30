@@ -1,5 +1,5 @@
 import React from 'react';
-import { PEDAL_MARKER_LINE_HALF_LEN } from '../replayMapUtils.js';
+import { PEDAL_MARKER_LINE_HALF_LEN, type PedalMarkerKind } from '../replayMapUtils.js';
 import { CHART_COLORS, MAP_COLORS, TELEMETRY_COLORS } from '../../../../utils/themeColors.js';
 import type { PedalMarkerPoint } from '../gpsTrackMapTypes.js';
 import type { MarkerObstacle } from './cornerRibbonClearance.js';
@@ -13,19 +13,38 @@ export interface GpsScenePedalMarkerProps {
   showLine: boolean;
   markerScale: number;
   opacity: number;
+  isHovered?: boolean;
+  onHover?: () => void;
+  onLeave?: () => void;
 }
 
-/** One braking-point or throttle-on line across the racing line, with its B / T tag. */
-export const GpsScenePedalMarker: React.FC<GpsScenePedalMarkerProps> = ({ marker: m, badgePosition, markerScale, opacity, obstacles, showLine }) => {
-  const isBrake = m.kind === 'brake';
-  const isBase = Boolean(m.isBaseline);
+function pedalMarkerVisuals(kind: PedalMarkerKind) {
+  switch (kind) {
+    case 'brake':
+      return { primaryColor: TELEMETRY_COLORS.brake, baselineColor: MAP_COLORS.baselineBrake, label: 'B' };
+    case 'throttle':
+      return { primaryColor: TELEMETRY_COLORS.throttle, baselineColor: MAP_COLORS.baselineThrottle, label: 'T' };
+    case 'minSpeed':
+      return { primaryColor: MAP_COLORS.minSpeed, baselineColor: MAP_COLORS.baselineMinSpeed, label: 'M' };
+  }
+}
 
-  // Colors: primary uses solid red/green, baseline uses distinct tinted red/green styling
-  const primaryColor = isBrake ? TELEMETRY_COLORS.brake : TELEMETRY_COLORS.throttle;
-  const baselineColor = isBrake ? MAP_COLORS.baselineBrake : MAP_COLORS.baselineThrottle;
+/** One braking-point, minimum-speed, or throttle-on line across the racing line, with its B / M / T tag. */
+export const GpsScenePedalMarker: React.FC<GpsScenePedalMarkerProps> = ({
+  marker: m,
+  badgePosition,
+  markerScale,
+  opacity,
+  obstacles,
+  showLine,
+  isHovered = false,
+  onHover,
+  onLeave,
+}) => {
+  const isBase = Boolean(m.isBaseline);
+  const { primaryColor, baselineColor, label } = pedalMarkerVisuals(m.kind);
   const strokeColor = isBase ? baselineColor : primaryColor;
   const textColor = isBase ? baselineColor : primaryColor;
-  const label = isBrake ? 'B' : 'T';
 
   // Normal vector perpendicular to the trajectory
   const nx = m.nx ?? 0;
@@ -50,19 +69,14 @@ export const GpsScenePedalMarker: React.FC<GpsScenePedalMarkerProps> = ({ marker
     <g
       data-testid={`pedal-marker-${isBase ? 'baseline-' : ''}${m.kind}-${m.cornerNumber}`}
       transform={`translate(${m.sx}, ${m.sy}) scale(${markerScale}) translate(${-m.sx}, ${-m.sy})`}
-      opacity={opacity}
-      className="pointer-events-none select-none"
+      opacity={isHovered ? 1 : opacity}
+      className="select-none"
     >
-      <title>
-        {isBase ? 'Baseline' : 'My'} {isBrake ? 'Braking Point' : 'Throttle On'}
-        {m.distM !== undefined ? ` (${m.distM.toFixed(0)}m)` : ''}
-      </title>
-
       {/* Outer glow & guide stems */}
-      {showLine && !lineBlocked && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={strokeColor} strokeWidth="3.6" strokeLinecap="round" opacity="0.25" />}
+      {showLine && !lineBlocked && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={strokeColor} strokeWidth={isHovered ? '5' : '3.6'} strokeLinecap="round" opacity={isHovered ? '0.4' : '0.25'} pointerEvents="none" />}
       {(m.isStaggered || tagDist > 27) && (
         <MarkerGuide from={{ sx: stemX1, sy: stemY1 }} to={{ sx: stemX2, sy: stemY2 }}
-          badgeCenter={{ sx: tagX, sy: tagY }} obstacles={localBoxes} stroke={strokeColor} strokeWidth="1.5" strokeDasharray="2 2" opacity="0.85" />
+          badgeCenter={{ sx: tagX, sy: tagY }} obstacles={localBoxes} stroke={strokeColor} strokeWidth="1.5" strokeDasharray="2 2" opacity="0.85" pointerEvents="none" />
       )}
 
       {/* Perpendicular marker line across racing line */}
@@ -76,19 +90,26 @@ export const GpsScenePedalMarker: React.FC<GpsScenePedalMarkerProps> = ({ marker
         strokeDasharray={isBase ? '4 3' : undefined}
         strokeLinecap="round"
         opacity={isBase ? '0.9' : '0.95'}
+        pointerEvents="none"
       />}
 
       {/* Outer tips & in-line intersection dot */}
       {showLine && !lineBlocked && <>
-        <circle cx={x1} cy={y1} r="2" fill={strokeColor} />
-        <circle cx={x2} cy={y2} r="2" fill={strokeColor} />
-        <circle cx={m.sx} cy={m.sy} r={isBase ? 2.8 : 2.4} fill={isBase ? MAP_COLORS.markerDotBase : primaryColor} stroke={isBase ? strokeColor : CHART_COLORS.black} strokeWidth={isBase ? 1.6 : 0.9} />
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth="10" strokeLinecap="round" className="cursor-pointer" onPointerEnter={onHover} onPointerLeave={onLeave} />
+        <circle cx={x1} cy={y1} r="2" fill={strokeColor} pointerEvents="none" />
+        <circle cx={x2} cy={y2} r="2" fill={strokeColor} pointerEvents="none" />
+        <circle cx={m.sx} cy={m.sy} r={isBase ? 2.8 : 2.4} fill={isBase ? MAP_COLORS.markerDotBase : primaryColor} stroke={isBase ? strokeColor : CHART_COLORS.black} strokeWidth={isBase ? 1.6 : 0.9} pointerEvents="none" />
       </>}
 
       {/* Indicator badge outside racing line */}
-      <g transform={`translate(${tagX.toFixed(1)}, ${tagY.toFixed(1)})`}>
-        <circle r="9.5" fill={MAP_COLORS.markerDotBase} stroke={strokeColor} strokeWidth="1.8" strokeDasharray={isBase ? '3.5 2.5' : undefined} />
-        <text x="0" y="0" textAnchor="middle" dominantBaseline="central" fill={textColor} fontSize="10.5" fontFamily="Consolas, monospace" fontWeight="bold">
+      <g
+        transform={`translate(${tagX.toFixed(1)}, ${tagY.toFixed(1)})`}
+        className="cursor-pointer"
+        onPointerEnter={onHover}
+        onPointerLeave={onLeave}
+      >
+        <circle r="9.5" fill={MAP_COLORS.markerDotBase} stroke={strokeColor} strokeWidth={isHovered ? '2.4' : '1.8'} strokeDasharray={isBase ? '3.5 2.5' : undefined} />
+        <text x="0" y="0" textAnchor="middle" dominantBaseline="central" fill={textColor} fontSize="10.5" fontFamily="Consolas, monospace" fontWeight="bold" pointerEvents="none">
           {label}
         </text>
       </g>

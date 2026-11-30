@@ -126,10 +126,31 @@ describe('ReplayMapContainer', () => {
   });
 
   it('offers pedal points only in Layers and disables them without detected pedal points', () => {
-    render(<ReplayMapContainer {...baseProps} corners={corners} />);
+    render(<ReplayMapContainer {...baseProps} corners={[]} />);
     expect(screen.queryByRole('button', { name: /Pedal Points/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     expect(screen.getByRole('checkbox', { name: 'Pedal Points' })).toBeDisabled();
+  });
+
+  it('renders minimum speed points alongside brake and throttle points in single and compare modes', () => {
+    const compareCorners: CornerSegmentComparison[] = [{
+      ...corners[0],
+      primaryBrakingDistM: 4,
+      baselineBrakingDistM: 2,
+      minDistM: 10,
+      baselineMinDistM: 12,
+      primaryThrottleOnDistM: 16,
+      baselineThrottleOnDistM: 18,
+    }];
+    const { container } = render(
+      <ReplayMapContainer {...baseProps} corners={compareCorners} isCompareMode={true} baselineTrajectory={trajectory} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pedal Points' }));
+    expect(container.querySelector('[data-testid="pedal-marker-minSpeed-1"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="pedal-marker-baseline-minSpeed-1"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="pedal-marker-brake-1"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="pedal-marker-throttle-1"]')).toBeInTheDocument();
   });
 
   it('toggles pedal points state when clicked', () => {

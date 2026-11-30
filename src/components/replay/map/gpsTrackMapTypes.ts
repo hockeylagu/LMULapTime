@@ -1,5 +1,5 @@
 import { ReplayTrajectoryPoint, type ReplayLapSummary, type ReplayTrajectoryData } from '../../../../shared/types/index.js';
-import { MapColorMode } from './replayMapUtils.js';
+import { MapColorMode, type PedalMarkerKind } from './replayMapUtils.js';
 import { TrackBoundaryGeometry } from '../../../../shared/types/trackGeometry.js';
 
 export interface GpsTrackMapCorner {
@@ -12,9 +12,13 @@ export interface GpsTrackMapCorner {
 
 export interface GpsTrackMapPedalMarker {
   cornerNumber: number;
+  cornerLabel?: string;
   distM: number;
-  kind: 'brake' | 'throttle';
+  /** This lap's corner apex (minimum speed) distance, used to compute distance from apex. */
+  apexDistM?: number;
+  kind: PedalMarkerKind;
   isBaseline?: boolean;
+  isCompareMode?: boolean;
 }
 
 export interface GpsTrackMapProps {
@@ -79,12 +83,20 @@ export interface GpsTrackMapProps {
 
 export interface PedalMarkerPoint {
   cornerNumber: number;
+  cornerLabel?: string;
   distM?: number;
-  kind: 'brake' | 'throttle';
+  apexDistM?: number;
+  speedKmh?: number;
+  kind: PedalMarkerKind;
   sx: number;
   sy: number;
   nx?: number;
   ny?: number;
   isBaseline?: boolean;
+  isCompareMode?: boolean;
+  /** Signed distance difference vs the other lap's matching point (+ = later, - = earlier). */
+  compareDistDeltaM?: number;
+  /** Signed speed difference vs the other lap's matching point in km/h. */
+  compareSpeedDeltaKmh?: number;
   isStaggered?: boolean;
 }

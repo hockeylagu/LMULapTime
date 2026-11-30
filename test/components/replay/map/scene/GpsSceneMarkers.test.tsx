@@ -391,6 +391,97 @@ describe('GpsSceneMarkers', () => {
     expect(screen.queryByTestId('corner-flag-1')).toBeNull();
     expect(screen.getByTestId('corner-flag-2')).toBeInTheDocument();
   });
+
+  it('renders primary and baseline minimum speed markers with sky styling and M badge', () => {
+    const minSpeedPedals: PedalMarkerPoint[] = [
+      { cornerNumber: 1, kind: 'minSpeed', distM: 120, apexDistM: 120, speedKmh: 88, sx: 100, sy: 100, nx: 0, ny: 1, isBaseline: false },
+      { cornerNumber: 1, kind: 'minSpeed', distM: 126, apexDistM: 126, speedKmh: 84, sx: 130, sy: 100, nx: 0, ny: 1, isBaseline: true },
+    ];
+
+    const { container } = render(
+      <svg>
+        <GpsSceneMarkers pedalMarkers={minSpeedPedals} />
+      </svg>
+    );
+
+    const primaryMin = container.querySelector('[data-testid="pedal-marker-minSpeed-1"]');
+    const baselineMin = container.querySelector('[data-testid="pedal-marker-baseline-minSpeed-1"]');
+    expect(primaryMin?.querySelector('line[stroke="#38BDF8"]')).toBeInTheDocument();
+    expect(baselineMin?.querySelector('line[stroke="#7DD3FC"][stroke-dasharray="4 3"]')).toBeInTheDocument();
+    expect(primaryMin?.querySelector('text')?.textContent).toBe('M');
+    expect(baselineMin?.querySelector('text')?.textContent).toBe('M');
+  });
+
+  it('shows hover tooltip with speed, distance from apex, and compare differences on pointer hover', () => {
+    const comparePedals: PedalMarkerPoint[] = [
+      {
+        cornerNumber: 1,
+        cornerLabel: 'T1',
+        kind: 'brake',
+        distM: 132,
+        apexDistM: 200,
+        speedKmh: 214,
+        compareDistDeltaM: 12,
+        compareSpeedDeltaKmh: 4,
+        isBaseline: false,
+        isCompareMode: true,
+        sx: 100,
+        sy: 100,
+        nx: 0,
+        ny: 1,
+      },
+      {
+        cornerNumber: 1,
+        cornerLabel: 'T1',
+        kind: 'minSpeed',
+        distM: 200,
+        apexDistM: 200,
+        speedKmh: 86,
+        compareDistDeltaM: -6,
+        compareSpeedDeltaKmh: 3,
+        isBaseline: true,
+        isCompareMode: true,
+        sx: 180,
+        sy: 100,
+        nx: 0,
+        ny: 1,
+      },
+    ];
+
+    const { container } = render(
+      <svg>
+        <GpsSceneMarkers pedalMarkers={comparePedals} viewBox="0 0 800 800" />
+      </svg>
+    );
+
+    expect(screen.queryByTestId('pedal-marker-tooltip')).toBeNull();
+
+    const brakeBadge = container.querySelector('[data-testid="pedal-marker-brake-1"] g')!;
+    fireEvent.pointerEnter(brakeBadge);
+
+    const tooltip = screen.getByTestId('pedal-marker-tooltip');
+    expect(tooltip.textContent).toContain('My Brake · T1');
+    expect(tooltip.textContent).toContain('214 km/h');
+    expect(tooltip.textContent).toContain('+4 km/h');
+    expect(tooltip.textContent).toContain('68m before apex');
+    expect(tooltip.textContent).toContain('vs Compare');
+    expect(tooltip.textContent).toContain('+12m later');
+
+    fireEvent.pointerLeave(brakeBadge);
+    expect(screen.queryByTestId('pedal-marker-tooltip')).toBeNull();
+
+    const baselineMinBadge = container.querySelector('[data-testid="pedal-marker-baseline-minSpeed-1"] g')!;
+    fireEvent.pointerEnter(baselineMinBadge);
+
+    const baselineTooltip = screen.getByTestId('pedal-marker-tooltip');
+    expect(baselineTooltip.textContent).toContain('Compare Min Speed · T1');
+    expect(baselineTooltip.textContent).toContain('200m');
+    expect(baselineTooltip.textContent).toContain('86 km/h');
+    expect(baselineTooltip.textContent).toContain('+3 km/h');
+    expect(baselineTooltip.textContent).toContain('At apex');
+    expect(baselineTooltip.textContent).toContain('vs My Lap');
+    expect(baselineTooltip.textContent).toContain('-6m earlier');
+  });
 });
 
 

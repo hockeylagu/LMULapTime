@@ -31,6 +31,8 @@ export interface GpsTrackSegmentsProps {
   dimNonSelectedTrack?: boolean;
   markerScale?: number;
   viewBox?: string;
+  /** When provided, lifts the hover tooltip out of this layer so the scene can render it above all markers. */
+  onHoverPointChange?: (point: ProjectedPoint | null) => void;
 }
 
 function isInDistRange(distM: number | undefined, range: { startDistM: number; endDistM: number } | null | undefined, dim: boolean): boolean {
@@ -63,6 +65,7 @@ export const GpsTrackSegments: React.FC<GpsTrackSegmentsProps> = React.memo(({
   dimNonSelectedTrack = false,
   markerScale = 1,
   viewBox,
+  onHoverPointChange,
 }) => {
   const [hoveredPoint, setHoveredPoint] = useState<ProjectedPoint | null>(null);
 
@@ -107,6 +110,8 @@ export const GpsTrackSegments: React.FC<GpsTrackSegmentsProps> = React.memo(({
   svgPointsRef.current = svgPoints;
   const onSelectIndexRef = useRef(onSelectIndex);
   onSelectIndexRef.current = onSelectIndex;
+  const onHoverPointChangeRef = useRef(onHoverPointChange);
+  onHoverPointChangeRef.current = onHoverPointChange;
 
   // Stable callbacks: the path layer below is memoised, so hovering (which re-renders only this
   // component for the tooltip) never re-renders the run paths.
@@ -122,13 +127,18 @@ export const GpsTrackSegments: React.FC<GpsTrackSegmentsProps> = React.memo(({
     const at = toSvgCoords(e);
     if (!at) return;
     const pts = svgPointsRef.current;
-    setHoveredPoint(pts[nearestRunVertex(pts, run.from, run.to, at.sx, at.sy)]);
+    const next = pts[nearestRunVertex(pts, run.from, run.to, at.sx, at.sy)];
+    setHoveredPoint(next);
+    onHoverPointChangeRef.current?.(next);
   }, []);
-  const handlePointerLeave = useCallback(() => setHoveredPoint(null), []);
+  const handlePointerLeave = useCallback(() => {
+    setHoveredPoint(null);
+    onHoverPointChangeRef.current?.(null);
+  }, []);
   // The strip charts draw a hover line where the pointer is on the line (`trackHover.ts`); the car stays.
   const hoveredDistM = hoveredPoint && primaryDists ? primaryDists[hoveredPoint.idx] ?? null : null;
   useEffect(() => { setTrackHover(hoveredDistM); }, [hoveredDistM]);
-  useEffect(() => () => setTrackHover(null), []);
+  useEffect(() => () => { setTrackHover(null); onHoverPointChangeRef.current?.(null); }, []);
 
   return (
     <>
@@ -138,7 +148,7 @@ export const GpsTrackSegments: React.FC<GpsTrackSegmentsProps> = React.memo(({
         dimNonSelectedTrack={dimNonSelectedTrack} onSelect={selectNearest} onHover={handlePointerHover}
         onLeave={handlePointerLeave}
       />
-      {hoveredPoint && (
+      {!onHoverPointChange && hoveredPoint && (
         <GpsTrackHoverTooltip
           point={hoveredPoint}
           markerScale={markerScale}

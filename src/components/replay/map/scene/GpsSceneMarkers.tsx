@@ -1,6 +1,7 @@
 import type { PedalMarkerPoint } from '../gpsTrackMapTypes.js';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { GpsScenePedalMarker } from './GpsScenePedalMarker.js';
+import { GpsPedalMarkerTooltip } from '../display/GpsPedalMarkerTooltip.js';
 import { CHART_COLORS, MAP_COLORS } from '../../../../utils/themeColors.js';
 import { isPointInViewBox, parseViewBox, PEDAL_MARKER_LINE_HALF_LEN,
   PEDAL_MARKER_TAG_BASE_OFFSET, PEDAL_MARKER_TAG_STAGGER_OFFSET } from '../replayMapUtils.js';
@@ -11,6 +12,7 @@ import { cornerName } from '../../../../utils/cornerAnalysis/helpers.js';
 
 // The round badge holds the corner's short name: a turn range ("T14–T15") shows its first turn; a sequence is "SQ5".
 const badgeName = (m: { cornerNumber: number; label?: string }) => cornerName(m).split('–')[0];
+const pedalMarkerKey = (m: PedalMarkerPoint) => `pedal-${m.isBaseline ? 'base' : 'prim'}-${m.kind}-${m.cornerNumber}-${m.distM}`;
 
 // A DIN-style face whose Q stays on the line like S and the digits (the monospace Q's tail drops below it); ships with Windows.
 const BADGE_FONT = '"Bahnschrift SemiCondensed", Bahnschrift, ui-sans-serif, sans-serif';
@@ -70,6 +72,7 @@ export const GpsSceneMarkers: React.FC<GpsSceneMarkersProps> = React.memo(({
   ribbon,
   reserved,
 }) => {
+  const [hoveredPedalKey, setHoveredPedalKey] = useState<string | null>(null);
   const viewBoxRect = useMemo(() => parseViewBox(viewBox), [viewBox]);
 
   const cornersToRender = useMemo(() => {
@@ -170,6 +173,8 @@ export const GpsSceneMarkers: React.FC<GpsSceneMarkersProps> = React.memo(({
     ...placedPedals.map(pedal => ({ x: pedal.badgePosition.sx, y: pedal.badgePosition.sy,
       hw: 10.4 * markerScale, hh: 10.4 * markerScale }))];
 
+  const hoveredPedal = hoveredPedalKey ? placedPedals.find(p => pedalMarkerKey(p.marker) === hoveredPedalKey) ?? null : null;
+
   return (
     <>
       {!showCornerFlags && visibleApexMarkers.map(m => {
@@ -267,16 +272,23 @@ export const GpsSceneMarkers: React.FC<GpsSceneMarkersProps> = React.memo(({
         </g>
       ))}
 
-      {placedPedals.map(({ marker: m, badgePosition, showLine }) => (
-        <GpsScenePedalMarker
-          key={`pedal-${m.isBaseline ? 'base' : 'prim'}-${m.kind}-${m.distM}`}
-          marker={m}
-          badgePosition={badgePosition}
-          obstacles={badgeBoxes} showLine={showLine}
-          markerScale={markerScale}
-          opacity={(m.isBaseline ? baselineOpacity : primaryOpacity) ?? 1}
-        />
-      ))}
+      {placedPedals.map(({ marker: m, badgePosition, showLine }) => {
+        const key = pedalMarkerKey(m);
+        return (
+          <GpsScenePedalMarker
+            key={key}
+            marker={m}
+            badgePosition={badgePosition}
+            obstacles={badgeBoxes} showLine={showLine}
+            markerScale={markerScale}
+            opacity={(m.isBaseline ? baselineOpacity : primaryOpacity) ?? 1}
+            isHovered={hoveredPedalKey === key}
+            onHover={() => setHoveredPedalKey(key)}
+            onLeave={() => setHoveredPedalKey(prev => (prev === key ? null : prev))}
+          />
+        );
+      })}
+      {hoveredPedal && <GpsPedalMarkerTooltip marker={hoveredPedal.marker} badgePosition={hoveredPedal.badgePosition} markerScale={markerScale} viewBox={viewBox} />}
     </>
   );
 });

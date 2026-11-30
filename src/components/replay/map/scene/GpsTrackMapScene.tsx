@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { computeCornerStartTicks, computeDispersedCornerMarkers, computePedalMarkerPoints, computeBaselineDeltaByIdx } from '../replayMapUtils.js';
+import { computeCornerStartTicks, computeDispersedCornerMarkers, computePedalMarkerPoints, computeBaselineDeltaByIdx, type ProjectedPoint } from '../replayMapUtils.js';
+import { GpsTrackHoverTooltip } from '../display/GpsTrackHoverTooltip.js';
 import { HeatmapLegendBar } from '../HeatmapLegendBar.js';
 import { GpsSceneHudOverlay } from './GpsSceneHudOverlay.js';
 import { GpsSceneMarkers } from './GpsSceneMarkers.js';
@@ -56,6 +57,7 @@ export const GpsTrackMapScene: React.FC<GpsTrackMapProps> = (props) => {
     else setInternalExpanded(next);
   };
   const [localShowFriction, setLocalShowFriction] = useState(false);
+  const [hoveredTrackPoint, setHoveredTrackPoint] = useState<ProjectedPoint | null>(null);
   const effectiveShowFriction = showFrictionCircle ?? localShowFriction;
   const handleToggleFriction = onToggleFrictionCircle ?? (() => setLocalShowFriction(v => !v));
   const { layers, changeLayers } = useMapLayers();
@@ -174,7 +176,7 @@ export const GpsTrackMapScene: React.FC<GpsTrackMapProps> = (props) => {
             primaryOpacity={primaryOpacity} baselineOpacity={baselineOpacity} onSelectIndex={onSelectIndex}
             highlightDistRange={highlightDistRange} primaryDists={primaryDists} baselineDists={baselineDists}
             dimNonSelectedTrack={dimNonSelectedTrack} markerScale={markerScale}
-            viewBox={cullViewBox}
+            viewBox={cullViewBox} onHoverPointChange={setHoveredTrackPoint}
           />
 
           {cornerKind === 'official' && <GpsOfficialTurns geometry={effectiveGeometry} centerSvg={centerlineSvgPoints} markerScale={markerScale} />}
@@ -196,6 +198,14 @@ export const GpsTrackMapScene: React.FC<GpsTrackMapProps> = (props) => {
             dimNonSelectedTrack={dimNonSelectedTrack} showCornerFlags={showCornerFlags}
             viewBox={cullViewBox}
           />
+          {hoveredTrackPoint && (
+            <GpsTrackHoverTooltip
+              point={hoveredTrackPoint}
+              markerScale={markerScale}
+              deltaTimeSec={deltaByIdx ? deltaByIdx[hoveredTrackPoint.idx] : null}
+              distM={primaryDists ? primaryDists[hoveredTrackPoint.idx] : undefined}
+            />
+          )}
         </svg>
         <GpsSceneCarMarkers
           viewBox={currentViewBox} primaryCarClass={primaryCarClass} primaryVehicleData={primaryVehicleData}

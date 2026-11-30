@@ -6,6 +6,7 @@ import { SPEED_GRADIENT_STOPS, TELEMETRY_COLORS } from '../../../utils/themeColo
 import { BRAKE_ON_THRESHOLD_PCT } from '../../../utils/cornerAnalysis/helpers.js';
 
 export type MapColorMode = 'speed' | 'pedal' | 'delta' | 'gainLoss' | 'default';
+export type PedalMarkerKind = 'brake' | 'throttle' | 'minSpeed';
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -405,9 +406,15 @@ export interface DispersedCornerMarker {
 
 export interface MappedPedalMarker {
   cornerNumber: number;
+  cornerLabel?: string;
   distM: number;
-  kind: 'brake' | 'throttle';
+  apexDistM?: number;
+  speedKmh?: number;
+  kind: PedalMarkerKind;
   isBaseline?: boolean;
+  isCompareMode?: boolean;
+  compareDistDeltaM?: number;
+  compareSpeedDeltaKmh?: number;
   sx: number;
   sy: number;
   nx: number;
@@ -417,7 +424,15 @@ export interface MappedPedalMarker {
 
 export function computePedalMarkerPoints(
   showPedalMarkers: boolean,
-  pedalMarkers: Array<{ cornerNumber: number; distM: number; kind: 'brake' | 'throttle'; isBaseline?: boolean }> | undefined,
+  pedalMarkers: Array<{
+    cornerNumber: number;
+    cornerLabel?: string;
+    distM: number;
+    apexDistM?: number;
+    kind: PedalMarkerKind;
+    isBaseline?: boolean;
+    isCompareMode?: boolean;
+  }> | undefined,
   primaryDists: number[],
   baselineDists: number[],
   svgPoints: ProjectedPoint[],
@@ -426,7 +441,7 @@ export function computePedalMarkerPoints(
 ): MappedPedalMarker[] {
   if (!showPedalMarkers || !pedalMarkers || pedalMarkers.length === 0 || svgPoints.length === 0) return [];
   const mapped: MappedPedalMarker[] = pedalMarkers
-    .map(m => {
+    .map((m): MappedPedalMarker | null => {
       const useBaseline = Boolean(m.isBaseline && baselinePoints && baselinePoints.length > 0 && baselineSvgPoints.length > 0);
       const dists = useBaseline ? baselineDists : primaryDists;
       const pts = useBaseline ? baselineSvgPoints : svgPoints;
@@ -440,20 +455,33 @@ export function computePedalMarkerPoints(
       const t = span > 0 ? Math.min(1, Math.max(0, (m.distM - dists[lo]) / span)) : 0;
       const sx = pts[lo].sx + t * (pts[hi].sx - pts[lo].sx);
       const sy = pts[lo].sy + t * (pts[hi].sy - pts[lo].sy);
+      const loSpeed = pts[lo].speedKmh;
+      const hiSpeed = pts[hi].speedKmh;
+      const speedKmh = typeof loSpeed === 'number' && Number.isFinite(loSpeed) && typeof hiSpeed === 'number' && Number.isFinite(hiSpeed)
+        ? Math.round(loSpeed + t * (hiSpeed - loSpeed))
+        : typeof pt.speedKmh === 'number' && Number.isFinite(pt.speedKmh) ? Math.round(pt.speedKmh) : undefined;
       const prev = pts[Math.max(0, pt.idx - 2)] ?? pt;
       const next = pts[Math.min(pts.length - 1, pt.idx + 2)] ?? pt;
       const dx = next.sx - prev.sx;
       const dy = next.sy - prev.sy;
       const headingLen = Math.hypot(dx, dy) || 1;
-      return { ...m, sx, sy, nx: -dy / headingLen, ny: dx / headingLen, isStaggered: false };
+      return { ...m, speedKmh, sx, sy, nx: -dy / headingLen, ny: dx / headingLen, isStaggered: false };
     })
     .filter((m): m is MappedPedalMarker => m !== null);
 
-  for (const bMarker of mapped) {
-    if (!bMarker.isBaseline) continue;
-    const primMarker = mapped.find(p => !p.isBaseline && p.cornerNumber === bMarker.cornerNumber && p.kind === bMarker.kind);
-    if (primMarker && Math.hypot(bMarker.sx - primMarker.sx, bMarker.sy - primMarker.sy) < 22) {
-      bMarker.isStaggered = true;
+  for (const marker of mapped) {
+    const counterpart = mapped.find(
+      other => Boolean(other.isBaseline) !== Boolean(marker.isBaseline)
+        && other.cornerNumber === marker.cornerNumber
+        && other.kind === marker.kind
+    );
+    if (!counterpart) continue;
+    marker.compareDistDeltaM = Math.round(marker.distM - counterpart.distM);
+    if (marker.speedKmh !== undefined && counterpart.speedKmh !== undefined) {
+      marker.compareSpeedDeltaKmh = Math.round(marker.speedKmh - counterpart.speedKmh);
+    }
+    if (marker.isBaseline && Math.hypot(marker.sx - counterpart.sx, marker.sy - counterpart.sy) < 22) {
+      marker.isStaggered = true;
     }
   }
 
