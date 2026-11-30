@@ -93,6 +93,11 @@ tree, never committed.
 - **WebGPU/TSL migration, splitting scenery into more meshes, shorter resident windows:** more draws or hidden cost.
 - **Look alternatives measured and left:** a white zenith sun (better on Daytona, worse on the other three circuits), turbidity
   fixed at 3.25, haze colour at 2°, exposure clamps per camera type, a sun-facing billboard shadow pass.
+- **Shared rear-view mirror exposure metering (2026-11-30):** in the game, chase and cockpit cameras share one mod-6 meter
+  counter between the forward pass and the virtual rear-view mirror (`gcd(6, 2) = 2`, so parity locks onto one pass; e.g. D4
+  metered forward while D1/D2/D5 metered the mirror). Validated on D1–D11 + Q1–Q9 (mean ΔE 5.27 → 4.56, 13/20 → 18/20 in
+  band, +0.5–1.8 ms CPU at 3-frame cadence). Discarded by the user: the viewer focuses on the forward view and does not draw a
+  virtual mirror, and our forward exposure law already matches the game within 0.02 stops when the game meters forward (D3, D4).
 - **Shader composer alternatives (2026-11-27):** three's node materials (they target `WebGPURenderer` in r187), a renderer of our
   own, and keeping the built-ins with tidier patches (still string surgery on three's source).
 - **Known limits accepted:** MSAA resolves before the tone map, no temporal AA, ambient occlusion multiplies the whole image.
