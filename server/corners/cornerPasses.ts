@@ -572,9 +572,16 @@ function addTraffic(passes: CornerPass[], traces: CarTrace[], lengthM: number): 
   const cursors = traces.map(() => 0);
   const passCursor = new Map<number, number>();
   const step = 1 / TRAFFIC_HZ;
+  const pool: Present[] = Array.from({ length: traces.length }, () => ({ slot: 0, station: 0, speedMps: 0 }));
   const present: Present[] = [];
   const add = (slot: number, station: number, speedMps: number | null) => {
-    if (speedMps !== null && speedMps >= TRAFFIC_MIN_SPEED_MPS) present.push({ slot, station, speedMps });
+    if (speedMps !== null && speedMps >= TRAFFIC_MIN_SPEED_MPS) {
+      const entry = pool[present.length];
+      entry.slot = slot;
+      entry.station = station;
+      entry.speedMps = speedMps;
+      present.push(entry);
+    }
   };
   for (let tick = 0, time = start; time <= end; tick++, time = start + tick * step) {
     present.length = 0;

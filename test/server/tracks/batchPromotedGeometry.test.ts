@@ -84,7 +84,7 @@ describe.skipIf(!process.env.LMU_PERSONAL_REGRESSION_ROOT)('Promoted native surf
     expect(cached?.layoutKey).toBe(layoutKey);
     expect(cached?.spatialIndex).toBeDefined();
     expect(cached?.spatialIndex.totalLengthM).toBeGreaterThan(100);
-    expect(cached?.spatialIndex.points.length).toBe(data.centerline.length);
+    expect(cached?.spatialIndex.pointX.length).toBe(data.centerline.length);
   });
 
   it('verifies index.json catalogs all promoted layouts with elevation enabled', () => {

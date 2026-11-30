@@ -1,7 +1,6 @@
 import { decodeLapColumns } from '../core/replay/lapColumnsCodec.js';
-import { channel, type StoredLap, type StoredLapBlob } from '../traffic/lapSamples.js';
-import { buildCenterlineSpatialIndex, projectTrajectoryToCenterline, type CenterlineSpatialIndex } from '../tracks/trackProjection.js';
-import type { ReplayTrajectoryPoint } from '../../shared/types/index.js';
+import type { StoredLap, StoredLapBlob } from '../traffic/lapSamples.js';
+import { buildCenterlineSpatialIndex, projectCoordinatesToCenterline, type CenterlineSpatialIndex } from '../tracks/trackProjection.js';
 import type { CornerPass } from '../../shared/types/corners/cornerPasses.js';
 import type { SequenceLap } from '../../shared/domain/cornerSequences/sequenceMap.js';
 import { buildCornerPasses, type CarLaps, type PassLapSamples, type PassSegment } from './cornerPasses.js';
@@ -61,14 +60,15 @@ const cellKey = (ix: number, iz: number) => ix * 1_000_003 + iz;
 export function nearTrackTest(index: CenterlineSpatialIndex): (x: number, z: number) => boolean {
   const cells = new Set<number>();
   const reach = Math.ceil(NEAR_TRACK_M / NEAR_CELL_M);
-  for (let k = 0; k < index.points.length; k++) {
-    const [px, pz] = index.points[k];
+  for (let k = 0; k < index.pointX.length; k++) {
+    const px = index.pointX[k];
+    const pz = index.pointZ[k];
     // Along each centre line segment every few metres, so long straight segments leave no hole.
     const steps = Math.max(1, Math.ceil((index.segmentLengths[k] ?? 0) / NEAR_CELL_M));
     for (let s = 0; s < steps; s++) {
       const along = (s / steps) * (index.segmentLengths[k] ?? 0);
-      const ix = Math.floor((px + index.tangents[k].x * along) / NEAR_CELL_M);
-      const iz = Math.floor((pz + index.tangents[k].z * along) / NEAR_CELL_M);
+      const ix = Math.floor((px + (index.tangentX[k] ?? 0) * along) / NEAR_CELL_M);
+      const iz = Math.floor((pz + (index.tangentZ[k] ?? 0) * along) / NEAR_CELL_M);
       for (let dx = -reach; dx <= reach; dx++) for (let dz = -reach; dz <= reach; dz++) cells.add(cellKey(ix + dx, iz + dz));
     }
   }
@@ -81,48 +81,89 @@ export function readPassLap(
   nearTrack: (x: number, z: number) => boolean
 ): PassLapSamples {
   const stored = decodeLapColumns<StoredLap>(blob, PASS_KEYS);
-  const [time, x, z, speed, throttle, brake, steer, inPit, inGarage, teleport, gear, tc, abs] = PASS_KEYS.map(key => channel(stored, key));
+  const cols = stored.columns;
+  const consts = stored.constants;
+  const timeCol = cols.timeSec, timeConst = numberOrNull(consts?.timeSec);
+  const xCol = cols.x, xConst = numberOrNull(consts?.x);
+  const zCol = cols.z, zConst = numberOrNull(consts?.z);
+  const speedCol = cols.speedKmh, speedConst = numberOrNull(consts?.speedKmh);
+  const throttleCol = cols.throttle, throttleConst = percentToShare(consts?.throttle);
+  const brakeCol = cols.brake, brakeConst = percentToShare(consts?.brake);
+  const steerCol = cols.steerYaw, steerConst = numberOrNull(consts?.steerYaw);
+  const inPitCol = cols.inPit, inPitConst = consts?.inPit === true;
+  const inGarageCol = cols.inGarage, inGarageConst = consts?.inGarage === true;
+  const teleportCol = cols.isTeleport, teleportConst = consts?.isTeleport === true;
+  const gearCol = cols.gear, gearConst = numberOrNull(consts?.gear);
+  const tcCol = cols.tcActive, tcConst = consts?.tcActive === true;
+  const absCol = cols.absActive, absConst = consts?.absActive === true;
+
   const lengthM = index.totalLengthM;
-  const lap: Required<PassLapSamples> = {
-    lapNumber, times: [], stations: [], speedKmh: [], throttle: [], brake: [], steer: [], gear: [], tcActive: [], absActive: [], x: [], z: [], lateral: [], usable: [],
-  };
-  const points: ReplayTrajectoryPoint[] = [];
-  const driving: number[] = [];
-  for (let i = 0; i < stored.pointsLength; i++) {
-    const t = numberOrNull(time[i]);
-    const px = numberOrNull(x[i]);
-    const pz = numberOrNull(z[i]);
+  const n = stored.pointsLength;
+  const times = new Array<number>(n);
+  const stations = new Array<number>(n);
+  const speedKmh = new Array<number | null>(n);
+  const throttleArr = new Array<number | null>(n);
+  const brakeArr = new Array<number | null>(n);
+  const steerArr = new Array<number | null>(n);
+  const gearArr = new Array<number | null>(n);
+  const tcActive = new Array<boolean>(n);
+  const absActive = new Array<boolean>(n);
+  const xArr = new Array<number | null>(n);
+  const zArr = new Array<number | null>(n);
+  const lateral = new Array<number | null>(n);
+  const usableArr = new Array<boolean>(n);
+
+  const drivingX = new Float64Array(n);
+  const drivingZ = new Float64Array(n);
+  const drivingIdx = new Int32Array(n);
+  let drivingCount = 0;
+
+  for (let i = 0; i < n; i++) {
+    const t = timeCol ? numberOrNull(timeCol[i]) : timeConst;
+    const px = xCol ? numberOrNull(xCol[i]) : xConst;
+    const pz = zCol ? numberOrNull(zCol[i]) : zConst;
+    const isInPit = inPitCol ? inPitCol[i] === true : inPitConst;
+    const isInGarage = inGarageCol ? inGarageCol[i] === true : inGarageConst;
+    const isTeleport = teleportCol ? teleportCol[i] === true : teleportConst;
     // The pit lane is off the centre line and a lap through it has no comparable corner time: its samples
     // leave a gap, as the garage's do, and so do a parked car's far off the track.
-    const usable = t !== null && px !== null && pz !== null && inPit[i] !== true && inGarage[i] !== true && teleport[i] !== true
+    const usable = t !== null && px !== null && pz !== null && !isInPit && !isInGarage && !isTeleport
       && nearTrack(px, pz);
-    lap.times.push(t ?? Number.NaN);
-    lap.stations.push(Number.NaN);
-    lap.speedKmh.push(numberOrNull(speed[i]));
+    times[i] = t ?? Number.NaN;
+    stations[i] = Number.NaN;
+    speedKmh[i] = speedCol ? numberOrNull(speedCol[i]) : speedConst;
     // The stored pedals are percent (the replay's n / 63 scaled to 100); the builder reads 0-1.
-    lap.throttle.push(percentToShare(throttle[i]));
-    lap.brake.push(percentToShare(brake[i]));
-    lap.steer.push(numberOrNull(steer[i]));
-    lap.gear.push(numberOrNull(gear[i]));
-    lap.tcActive.push(tc[i] === true);
-    lap.absActive.push(abs[i] === true);
-    lap.x.push(px);
-    lap.z.push(pz);
-    lap.lateral.push(null);
-    lap.usable.push(usable);
+    throttleArr[i] = throttleCol ? percentToShare(throttleCol[i]) : throttleConst;
+    brakeArr[i] = brakeCol ? percentToShare(brakeCol[i]) : brakeConst;
+    steerArr[i] = steerCol ? numberOrNull(steerCol[i]) : steerConst;
+    gearArr[i] = gearCol ? numberOrNull(gearCol[i]) : gearConst;
+    tcActive[i] = tcCol ? tcCol[i] === true : tcConst;
+    absActive[i] = absCol ? absCol[i] === true : absConst;
+    xArr[i] = px;
+    zArr[i] = pz;
+    lateral[i] = null;
+    usableArr[i] = usable;
     if (usable) {
-      points.push({ x: px, y: 0, z: pz });
-      driving.push(i);
+      drivingX[drivingCount] = px;
+      drivingZ[drivingCount] = pz;
+      drivingIdx[drivingCount] = i;
+      drivingCount++;
     }
   }
-  if (points.length > 0) {
-    const { stations, lateralOffsets } = projectTrajectoryToCenterline(points, index, { clampSeam: false });
-    driving.forEach((sampleIndex, k) => {
-      lap.stations[sampleIndex] = ((stations[k] - startStationM) % lengthM + lengthM) % lengthM;
-      lap.lateral[sampleIndex] = lateralOffsets[k];
-    });
+  if (drivingCount > 0) {
+    const { stations: projectedStations, lateralOffsets } = projectCoordinatesToCenterline(
+      drivingX.subarray(0, drivingCount), drivingZ.subarray(0, drivingCount), index, { clampSeam: false },
+    );
+    for (let k = 0; k < drivingCount; k++) {
+      const sampleIndex = drivingIdx[k];
+      stations[sampleIndex] = ((projectedStations[k] - startStationM) % lengthM + lengthM) % lengthM;
+      lateral[sampleIndex] = lateralOffsets[k];
+    }
   }
-  return lap;
+  return {
+    lapNumber, times, stations, speedKmh, throttle: throttleArr, brake: brakeArr, steer: steerArr,
+    gear: gearArr, tcActive, absActive, x: xArr, z: zArr, lateral, usable: usableArr,
+  };
 }
 
 /** A replay's corner passes and sequence passes from its stored laps (the work the worker thread does). */

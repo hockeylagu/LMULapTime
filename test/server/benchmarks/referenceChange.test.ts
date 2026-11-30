@@ -19,10 +19,9 @@ function createSimulatedLap(lateralOffset: number, speedMultiplier: number): Rep
   const points: ReplayTrajectoryPoint[] = [];
   const n = 60;
   for (let i = 0; i < n; i++) {
-    const pt = def.spatialIndex.points[i];
-    const norm = def.spatialIndex.normals[i];
-    const x = pt[0] + lateralOffset * norm.x;
-    const z = pt[1] + lateralOffset * norm.z;
+    const { pointX, pointZ, normalX, normalZ } = def.spatialIndex;
+    const x = pointX[i] + lateralOffset * normalX[i];
+    const z = pointZ[i] + lateralOffset * normalZ[i];
     const speedKmh = 220 * speedMultiplier;
     const timeSec = (i * 0.1) / speedMultiplier;
 
@@ -137,7 +136,7 @@ describe('Baseline Comparison & Reference Change Invariance', () => {
     let tA = 0;
     let tB = 0;
     for (let i = 0; i < speedsA.length; i++) {
-      const pt = def.spatialIndex.points[i];
+      const pt = [def.spatialIndex.pointX[i], def.spatialIndex.pointZ[i]];
       tA += 0.25;
       tB += 0.23;
 

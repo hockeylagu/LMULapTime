@@ -1,11 +1,15 @@
 import { ReplayTrajectoryPoint } from '../../shared/types/index.js';
 
+/** A closed centre line as flat per-segment arrays: segment k runs from point k to point k + 1 (the last back to 0). */
 export interface CenterlineSpatialIndex {
-  points: Array<[number, number]>;
-  segmentLengths: number[];
-  cumulativeStations: number[];
-  tangents: Array<{ x: number; z: number }>;
-  normals: Array<{ x: number; z: number }>;
+  pointX: Float64Array;
+  pointZ: Float64Array;
+  segmentLengths: Float64Array;
+  cumulativeStations: Float64Array;
+  tangentX: Float64Array;
+  tangentZ: Float64Array;
+  normalX: Float64Array;
+  normalZ: Float64Array;
   totalLengthM: number;
 }
 
@@ -17,6 +21,19 @@ const CONTINUITY_FORWARD_SLACK_M = 2;
 const CONTINUITY_STRETCH = 3;
 /** Samples further apart than this are a teleport: no continuity is enforced across them. */
 const CONTINUITY_MAX_STEP_M = 60;
+/** The local search window around the last matched segment: racing cars mostly move forward. */
+const LOOKBACK = 8;
+const LOOKAHEAD = 30;
+/** Score margin a skipped segment must lose by, well above the rounding of the bound. */
+const PRUNE_MARGIN = 1e-4;
+
+/** Number(value.toFixed(2)) without the string, falling back to toFixed where the two could round differently. */
+function round2(value: number): number {
+  if (value === 0) return 0;
+  const scaled = value * 100;
+  const rounded = Math.round(scaled);
+  return Math.abs(Math.abs(scaled - rounded) - 0.5) > 1e-6 ? rounded / 100 : Number(value.toFixed(2));
+}
 
 export interface ProjectedTrajectory {
   stations: number[];
@@ -30,21 +47,22 @@ export interface ProjectedTrajectory {
  */
 export function buildCenterlineSpatialIndex(centerline: Array<[number, number]>): CenterlineSpatialIndex {
   const m = centerline.length;
-  if (m < 2) {
-    return {
-      points: centerline,
-      segmentLengths: [],
-      cumulativeStations: [0],
-      tangents: [],
-      normals: [],
-      totalLengthM: 0,
-    };
+  const index: CenterlineSpatialIndex = {
+    pointX: new Float64Array(m),
+    pointZ: new Float64Array(m),
+    segmentLengths: new Float64Array(m < 2 ? 0 : m),
+    cumulativeStations: new Float64Array(m < 2 ? 0 : m),
+    tangentX: new Float64Array(m < 2 ? 0 : m),
+    tangentZ: new Float64Array(m < 2 ? 0 : m),
+    normalX: new Float64Array(m < 2 ? 0 : m),
+    normalZ: new Float64Array(m < 2 ? 0 : m),
+    totalLengthM: 0,
+  };
+  for (let i = 0; i < m; i++) {
+    index.pointX[i] = centerline[i][0];
+    index.pointZ[i] = centerline[i][1];
   }
-
-  const segmentLengths: number[] = [];
-  const cumulativeStations: number[] = [0];
-  const tangents: Array<{ x: number; z: number }> = [];
-  const normals: Array<{ x: number; z: number }> = [];
+  if (m < 2) return index;
 
   let runningDist = 0;
   for (let i = 0; i < m; i++) {
@@ -53,29 +71,20 @@ export function buildCenterlineSpatialIndex(centerline: Array<[number, number]>)
     const dx = p2[0] - p1[0];
     const dz = p2[1] - p1[1];
     const len = Math.hypot(dx, dz) || 1e-6;
-
-    segmentLengths.push(len);
+    index.segmentLengths[i] = len;
+    index.cumulativeStations[i] = runningDist;
     runningDist += len;
-    if (i < m - 1) {
-      cumulativeStations.push(runningDist);
-    }
-
     const tx = dx / len;
     const tz = dz / len;
-    tangents.push({ x: tx, z: tz });
+    index.tangentX[i] = tx;
+    index.tangentZ[i] = tz;
     // Left-hand normal: LMU headings grow clockwise, so left of travel is (-tz, tx). Lateral offsets
     // are positive to the left (ASAM OpenDRIVE t, ISO 8855 Y).
-    normals.push({ x: -tz, z: tx });
+    index.normalX[i] = -tz;
+    index.normalZ[i] = tx;
   }
-
-  return {
-    points: centerline,
-    segmentLengths,
-    cumulativeStations,
-    tangents,
-    normals,
-    totalLengthM: runningDist,
-  };
+  index.totalLengthM = runningDist;
+  return index;
 }
 
 /**
@@ -96,70 +105,52 @@ export function projectTrajectoryToCenterline(
   centerline: Array<[number, number]> | CenterlineSpatialIndex,
   options: { clampSeam?: boolean } = {}
 ): ProjectedTrajectory {
-  if (!points || points.length === 0) {
+  const n = points.length;
+  const xs = new Float64Array(n);
+  const zs = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    xs[i] = points[i].x;
+    zs[i] = points[i].z;
+  }
+  return projectCoordinatesToCenterline(xs, zs, centerline, options);
+}
+
+/** Same projection as projectTrajectoryToCenterline, reading the sample coordinates from flat arrays. */
+export function projectCoordinatesToCenterline(
+  xs: Float64Array,
+  zs: Float64Array,
+  centerline: Array<[number, number]> | CenterlineSpatialIndex,
+  options: { clampSeam?: boolean } = {}
+): ProjectedTrajectory {
+  const count = xs.length;
+  if (count === 0) {
     return { stations: [], lateralOffsets: [], trackLengthM: 0 };
   }
 
-  const index: CenterlineSpatialIndex = Array.isArray(centerline)
-    ? buildCenterlineSpatialIndex(centerline)
-    : centerline;
-
-  const m = index.points.length;
+  const index = Array.isArray(centerline) ? buildCenterlineSpatialIndex(centerline) : centerline;
+  const { pointX, pointZ, segmentLengths, cumulativeStations, tangentX, tangentZ, normalX, normalZ } = index;
+  const m = pointX.length;
   if (m < 2) {
     return {
-      stations: points.map(() => 0),
-      lateralOffsets: points.map(() => 0),
+      stations: new Array<number>(count).fill(0),
+      lateralOffsets: new Array<number>(count).fill(0),
       trackLengthM: 0,
     };
   }
 
   const totalLength = index.totalLengthM;
-  const stations: number[] = [];
-  const lateralOffsets: number[] = [];
-
-  // Reuse one candidate across segment searches; only winning candidates need a copy.
-  const candidate = { distSq: 0, s: 0, lateralOffset: 0 };
-  // Helper to project point P onto segment k
-  const projectOntoSegment = (
-    px: number,
-    pz: number,
-    k: number
-  ): typeof candidate => {
-    const p1 = index.points[k];
-    const len = index.segmentLengths[k];
-    const tx = index.tangents[k].x;
-    const tz = index.tangents[k].z;
-    const nx = index.normals[k].x;
-    const nz = index.normals[k].z;
-
-    const wx = px - p1[0];
-    const wz = pz - p1[1];
-
-    // Projection scalar along tangent
-    const dot = wx * tx + wz * tz;
-    const t = Math.max(0, Math.min(len, dot));
-
-    const projX = p1[0] + t * tx;
-    const projZ = p1[1] + t * tz;
-    const distSq = (px - projX) ** 2 + (pz - projZ) ** 2;
-
-    const station = index.cumulativeStations[k] + t;
-    const lateralOffset = wx * nx + wz * nz;
-
-    candidate.distSq = distSq;
-    candidate.s = station;
-    candidate.lateralOffset = lateralOffset;
-    return candidate;
-  };
+  const halfLength = totalLength / 2;
+  const stations = new Array<number>(count);
+  const lateralOffsets = new Array<number>(count);
 
   let lastBestK = 0;
 
   // For the first point, perform global search prioritizing heading alignment
   let initialHeadingX = 0;
   let initialHeadingZ = 0;
-  if (points.length > 1) {
-    const dx = points[1].x - points[0].x;
-    const dz = points[1].z - points[0].z;
+  if (count > 1) {
+    const dx = xs[1] - xs[0];
+    const dz = zs[1] - zs[0];
     const hLen = Math.hypot(dx, dz);
     if (hLen > 0.05) {
       initialHeadingX = dx / hLen;
@@ -170,47 +161,34 @@ export function projectTrajectoryToCenterline(
   let minGlobalDistSq = Infinity;
   // Start searching around segment 0 (the Start/Finish line)
   for (let k = 0; k < m; k++) {
-    const proj = projectOntoSegment(points[0].x, points[0].z, k);
-    let penalty = 0;
-    if (initialHeadingX !== 0 || initialHeadingZ !== 0) {
-      const headingDot = initialHeadingX * index.tangents[k].x + initialHeadingZ * index.tangents[k].z;
-      if (headingDot < 0) {
-        penalty = 10000; // Penalize opposite-direction track segments
-      }
+    const wx = xs[0] - pointX[k];
+    const wz = zs[0] - pointZ[k];
+    const t = Math.max(0, Math.min(segmentLengths[k], wx * tangentX[k] + wz * tangentZ[k]));
+    let score = (xs[0] - (pointX[k] + t * tangentX[k])) ** 2 + (zs[0] - (pointZ[k] + t * tangentZ[k])) ** 2;
+    if ((initialHeadingX !== 0 || initialHeadingZ !== 0) && initialHeadingX * tangentX[k] + initialHeadingZ * tangentZ[k] < 0) {
+      score += 10000; // Penalize opposite-direction track segments
     }
-    const score = proj.distSq + penalty;
     if (score < minGlobalDistSq) {
       minGlobalDistSq = score;
       lastBestK = k;
     }
   }
 
-  // Sliding window search parameters:
-  // Racing cars advance forward monotonically. We search in a local forward window
-  // [-8, +30] segments around last best segment.
-  const lookback = 8;
-  const lookahead = 30;
-  let prevStation: number | undefined;
+  // Skipping provably losing segments needs a window without repeats.
+  const windowIsDistinct = m > LOOKBACK + LOOKAHEAD + 1;
+  let prevStation = 0;
 
-  for (let i = 0; i < points.length; i++) {
-    const pt = points[i];
-    let bestProj: typeof candidate | null = null;
-    let bestK = lastBestK;
+  for (let i = 0; i < count; i++) {
+    const ptX = xs[i];
+    const ptZ = zs[i];
 
     // Determine instantaneous heading from trajectory if available
     let headingX = 0;
     let headingZ = 0;
-    if (i < points.length - 1) {
-      const dx = points[i + 1].x - pt.x;
-      const dz = points[i + 1].z - pt.z;
-      const hLen = Math.hypot(dx, dz);
-      if (hLen > 0.1) {
-        headingX = dx / hLen;
-        headingZ = dz / hLen;
-      }
-    } else if (i > 0) {
-      const dx = pt.x - points[i - 1].x;
-      const dz = pt.z - points[i - 1].z;
+    const fromI = i < count - 1 ? i : i - 1;
+    if (fromI >= 0) {
+      const dx = xs[fromI + 1] - xs[fromI];
+      const dz = zs[fromI + 1] - zs[fromI];
       const hLen = Math.hypot(dx, dz);
       if (hLen > 0.1) {
         headingX = dx / hLen;
@@ -222,77 +200,101 @@ export function projectTrajectoryToCenterline(
     // further than the car drove (up to CONTINUITY_STRETCH times, the inside of a tight corner).
     // Without it, a car on the inside of a hairpin - near the corner's centre, where the whole
     // arc of centreline is about as close - hopped 20-50 m along the arc between two samples.
-    const prevPt = i > 0 ? points[i - 1] : undefined;
-    const driven = prevPt ? Math.hypot(pt.x - prevPt.x, pt.z - prevPt.z) : Infinity;
-    const continuityPenalty = (s: number): number => {
-      if (prevStation === undefined || driven >= CONTINUITY_MAX_STEP_M) return 0;
-      let ds = s - prevStation;
-      if (ds < -totalLength / 2) ds += totalLength;
-      else if (ds > totalLength / 2) ds -= totalLength;
-      const excess = Math.max(0, -ds - CONTINUITY_BACK_SLACK_M) +
-        Math.max(0, ds - driven * CONTINUITY_STRETCH - CONTINUITY_FORWARD_SLACK_M);
-      return excess * excess;
-    };
+    const driven = i > 0 ? Math.hypot(ptX - xs[i - 1], ptZ - zs[i - 1]) : Infinity;
+    const hasContinuity = driven < CONTINUITY_MAX_STEP_M;
+    const hasHeading = headingX !== 0 || headingZ !== 0;
 
-    // Local sliding window search
+    // Local sliding window search. With continuity, the window runs from the last segment forward,
+    // then backward, so each direction stops at the first segment whose continuity penalty alone
+    // already loses; a tie goes to the lower offset, as a plain left-to-right scan would pick.
+    const prune = hasContinuity && windowIsDistinct;
+    let bestScore = Infinity;
     let bestDistSq = Infinity;
-    for (let offset = -lookback; offset <= lookahead; offset++) {
+    let bestOffset = 0;
+    let bestS = 0;
+    let bestLat = 0;
+    let bestK = lastBestK;
+    let hasBest = false;
+    for (let j = 0; j <= LOOKBACK + LOOKAHEAD; j++) {
+      const offset = !prune ? j - LOOKBACK : j <= LOOKAHEAD ? j : LOOKAHEAD - j;
       const k = (((lastBestK + offset) % m) + m) % m;
-      const proj = projectOntoSegment(pt.x, pt.z, k);
-
-      // Verify heading alignment to prevent snapping across hairpins/parallel straights
-      let headingPenalty = 0;
-      if (headingX !== 0 || headingZ !== 0) {
-        const dot = headingX * index.tangents[k].x + headingZ * index.tangents[k].z;
-        if (dot < -0.2) {
-          headingPenalty = 5000;
+      const len = segmentLengths[k];
+      if (prune && (offset >= 2 || offset < 0)) {
+        let dsStart = cumulativeStations[k] - prevStation;
+        if (dsStart < -halfLength) dsStart += totalLength;
+        else if (dsStart > halfLength) dsStart -= totalLength;
+        if (offset > 0 && dsStart < halfLength - len) {
+          const minExcess = dsStart - driven * CONTINUITY_STRETCH - CONTINUITY_FORWARD_SLACK_M;
+          if (minExcess > 0 && minExcess * minExcess > bestScore + PRUNE_MARGIN) {
+            j = LOOKAHEAD; // on to the segments behind
+            continue;
+          }
+        } else if (offset < 0 && dsStart > -halfLength + len) {
+          const minExcess = -(dsStart + len) - CONTINUITY_BACK_SLACK_M;
+          if (minExcess > 0 && minExcess * minExcess > bestScore + PRUNE_MARGIN) break;
         }
       }
 
-      const score = proj.distSq + headingPenalty + continuityPenalty(proj.s);
-      const isTie = bestProj && Math.abs(score - bestProj.distSq) < 1e-4;
-      if (!bestProj || score < bestProj.distSq || (isTie && i === 0 && proj.s < bestProj.s)) {
-        bestProj = { ...proj, distSq: score };
-        bestDistSq = proj.distSq;
+      const wx = ptX - pointX[k];
+      const wz = ptZ - pointZ[k];
+      const t = Math.max(0, Math.min(len, wx * tangentX[k] + wz * tangentZ[k]));
+      const distSq = (ptX - (pointX[k] + t * tangentX[k])) ** 2 + (ptZ - (pointZ[k] + t * tangentZ[k])) ** 2;
+      const s = cumulativeStations[k] + t;
+
+      // Verify heading alignment to prevent snapping across hairpins/parallel straights
+      let score = distSq;
+      if (hasHeading && headingX * tangentX[k] + headingZ * tangentZ[k] < -0.2) score += 5000;
+      if (hasContinuity) {
+        let ds = s - prevStation;
+        if (ds < -halfLength) ds += totalLength;
+        else if (ds > halfLength) ds -= totalLength;
+        const excess = Math.max(0, -ds - CONTINUITY_BACK_SLACK_M) +
+          Math.max(0, ds - driven * CONTINUITY_STRETCH - CONTINUITY_FORWARD_SLACK_M);
+        score += excess * excess;
+      }
+
+      if (!hasBest || score < bestScore || (score === bestScore && offset < bestOffset)
+        || (i === 0 && Math.abs(score - bestScore) < 1e-4 && s < bestS)) {
+        hasBest = true;
+        bestScore = score;
+        bestDistSq = distSq;
+        bestOffset = offset;
+        bestS = s;
+        bestLat = wx * normalX[k] + wz * normalZ[k];
         bestK = k;
       }
     }
 
     // If local window didn't find a close segment (e.g. major teleport / pit cut), fallback to global search
-    if (bestProj && bestDistSq > 2500) {
+    if (bestDistSq > 2500) {
       for (let k = 0; k < m; k++) {
-        const proj = projectOntoSegment(pt.x, pt.z, k);
-        let headingPenalty = 0;
-        if (headingX !== 0 || headingZ !== 0) {
-          const dot = headingX * index.tangents[k].x + headingZ * index.tangents[k].z;
-          if (dot < 0) headingPenalty = 10000;
-        }
-        const score = proj.distSq + headingPenalty;
-        const isTie = Math.abs(score - bestProj.distSq) < 1e-4;
-        if (score < bestProj.distSq || (isTie && i === 0 && proj.s < bestProj.s)) {
-          bestProj = { ...proj, distSq: score };
+        const wx = ptX - pointX[k];
+        const wz = ptZ - pointZ[k];
+        const t = Math.max(0, Math.min(segmentLengths[k], wx * tangentX[k] + wz * tangentZ[k]));
+        let score = (ptX - (pointX[k] + t * tangentX[k])) ** 2 + (ptZ - (pointZ[k] + t * tangentZ[k])) ** 2;
+        if (hasHeading && headingX * tangentX[k] + headingZ * tangentZ[k] < 0) score += 10000;
+        const s = cumulativeStations[k] + t;
+        if (score < bestScore || (i === 0 && Math.abs(score - bestScore) < 1e-4 && s < bestS)) {
+          bestScore = score;
+          bestS = s;
+          bestLat = wx * normalX[k] + wz * normalZ[k];
           bestK = k;
         }
       }
     }
 
     lastBestK = bestK;
-    prevStation = bestProj?.s;
-
-    let s = bestProj ? Math.max(0, Math.min(totalLength, bestProj.s)) : 0;
-    // Round to millimeter precision
-    s = Number(s.toFixed(2));
-    const lat = bestProj ? Number(bestProj.lateralOffset.toFixed(2)) : 0;
-
-    stations.push(s);
-    lateralOffsets.push(lat);
+    prevStation = bestS;
+    // Round to centimetre precision
+    stations[i] = round2(Math.max(0, Math.min(totalLength, bestS)));
+    lateralOffsets[i] = round2(bestLat);
   }
 
   // Ensure monotonicity around the start/finish seam for flying laps near the finish line
-  for (let i = 1; options.clampSeam !== false && i < stations.length; i++) {
+  for (let i = 1; options.clampSeam !== false && i < count; i++) {
     // If the car has progressed past 80% of the lap, do not let station wrap backwards prematurely
-    if (i > points.length * 0.5 && stations[i - 1] > totalLength * 0.85 && stations[i] < totalLength * 0.15) {
-      stations[i] = Number(totalLength.toFixed(2));
+    if (i > count * 0.5 && stations[i - 1] > totalLength * 0.85 && stations[i] < totalLength * 0.15) {
+      stations[i] = round2(totalLength);
     }
   }
 

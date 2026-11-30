@@ -19,23 +19,23 @@ describe('trackProjection utility', () => {
   describe('buildCenterlineSpatialIndex', () => {
     it('calculates segment lengths, cumulative stations, and total length', () => {
       const index = buildCenterlineSpatialIndex(simpleCenterline);
-      expect(index.points).toHaveLength(4);
+      expect(index.pointX).toHaveLength(4);
       expect(index.segmentLengths).toHaveLength(4);
       expect(index.segmentLengths[0]).toBe(100);
       expect(index.segmentLengths[1]).toBe(50);
       expect(index.segmentLengths[2]).toBe(100);
       expect(index.segmentLengths[3]).toBe(50);
       expect(index.totalLengthM).toBe(300);
-      expect(index.cumulativeStations).toEqual([0, 100, 150, 250]);
+      expect([...index.cumulativeStations]).toEqual([0, 100, 150, 250]);
     });
 
     it('computes unit tangent and left-hand normal (ISO 8855 Y, OpenDRIVE t) vectors', () => {
       const index = buildCenterlineSpatialIndex(simpleCenterline);
       // Segment 0: (0,0) -> (100,0) => dx=100, dz=0 => tangent=(1, 0), normal=(0, 1) (left: LMU heading grows clockwise)
-      expect(index.tangents[0].x).toBeCloseTo(1);
-      expect(index.tangents[0].z).toBeCloseTo(0);
-      expect(index.normals[0].x).toBeCloseTo(0);
-      expect(index.normals[0].z).toBeCloseTo(1);
+      expect(index.tangentX[0]).toBeCloseTo(1);
+      expect(index.tangentZ[0]).toBeCloseTo(0);
+      expect(index.normalX[0]).toBeCloseTo(0);
+      expect(index.normalZ[0]).toBeCloseTo(1);
     });
 
     it('handles empty and single-point inputs safely', () => {

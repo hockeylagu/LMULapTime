@@ -157,12 +157,12 @@ for (const [key, candidates] of [...groups].sort(([a], [b]) => a.localeCompare(b
     const at = (distM: number): [number, number] => {
       const station = ((startStationM + distM) % index.totalLengthM + index.totalLengthM) % index.totalLengthM;
       let k = index.cumulativeStations.findIndex(value => value > station) - 1;
-      if (k < 0) k = index.points.length - 1;
+      if (k < 0) k = index.pointX.length - 1;
       const along = station - index.cumulativeStations[k];
-      return [index.points[k][0] + index.tangents[k].x * along, index.points[k][1] + index.tangents[k].z * along];
+      return [index.pointX[k] + index.tangentX[k] * along, index.pointZ[k] + index.tangentZ[k] * along];
     };
-    const xs = index.points.map(point => point[0]);
-    const zs = index.points.map(point => point[1]);
+    const xs = [...index.pointX];
+    const zs = [...index.pointZ];
     const [minX, maxX, minZ, maxZ] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const scale = 1100 / Math.max(maxX - minX, maxZ - minZ);
     const xy = ([x, z]: [number, number]) => `${((x - minX) * scale + 50).toFixed(1)},${((maxZ - z) * scale + 50).toFixed(1)}`;
