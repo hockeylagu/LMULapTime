@@ -5,7 +5,7 @@ import { appearanceOf, startFileOf, type LoadedBody } from '../../../../api/vehi
 import { carMaterialKey, carPartOrder, createCarMaterial, lampSortOffset, materialTexturePaths } from '../car/carMaterials.js';
 import { cockpitVolumeTexture } from '../car/cockpitOcclusion.js';
 import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp } from '../car/carLamps.js';
-import { flashes, lampStateFrames, rainLampsFlash, switches } from '../car/lampStates.js';
+import { flashes, lampStateFrames, litByEvent, rainLampsFlash, switches, type LampSwitch } from '../car/lampStates.js';
 import { createContactShadow } from '../car/carContactShadow.js';
 import { createReadoutCanvas, type ReadoutCanvas } from '../car/readoutCanvas.js';
 import { createSlicer } from '../batching/batchedParts.js';
@@ -213,9 +213,17 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       return created;
     };
     for (const mesh of glowMeshes) if (!lightGlowMesh(mesh as Mesh, [...drawn, ...surfaces], rainFlashes, (lamp, current) => {
-      if (surfaces.includes(lamp)) return replace(current);
       let created = lampMaterials.get(lamp);
       if (created) return created;
+      if (surfaces.includes(lamp)) {
+        if (!litByEvent(lamp, rainFlashes)) return replace(current);
+        // A pit or rain surface lamp: its own copy of its car material, dark (hidden) until its event lights it (`createLampStates`).
+        created = createCarMaterial(recipeOf(current), appearance, copyOf, shading, volumeOf, !white(current));
+        created.userData.lampSwitch = {flashes: flashes(lamp, rainFlashes), rain: lightsWithRain(lamp, drawn), states: lamp.states, maps: new Map(), surface: true} satisfies LampSwitch;
+        created.visible = false;
+        lampMaterials.set(lamp, created);
+        return created;
+      }
       // A lamp with states switches between its own copies of each state's frame; it starts on its off frame.
       const switching = switches(lamp, rainFlashes) ? {flashes: flashes(lamp, rainFlashes), rain: lightsWithRain(lamp, drawn), states: lamp.states, maps: new Map(lampStateFrames(lamp.states).flatMap(index => {
         const frame = lamp.frames[index];

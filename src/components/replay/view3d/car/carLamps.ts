@@ -27,8 +27,9 @@ export function lampGlow(lamp: CarLamp, recipes: readonly CarMaterialRecipe[]): 
 }
 
 /**
- * Whether a lamp without a lamp emission is drawn as its own surface: a standard material that glows always (a daytime running
- * light). It draws with the car's other parts, lit whatever the lap's lamp state, rather than through a lamp frame.
+ * Whether a lamp without a lamp emission is drawn as its own surface: a standard material that glows always. It draws with the car's
+ * other parts rather than through a lamp frame: always when the lamp has no event (a daytime running light), else only while its
+ * event lights it (a pit or rain lamp, `litByEvent`; the game draws those only while active).
  */
 export function surfaceLamp(lamp: CarLamp, recipes: readonly CarMaterialRecipe[]): boolean {
   if (lamp.emission) return false;

@@ -18,7 +18,7 @@ export function batchable(mesh: Mesh): mesh is Mesh<BufferGeometry, Material> {
   const material = mesh.material;
   if (Array.isArray(material)) return false;
   const units: unknown = material.userData.surfaceTextureUnits;
-  return composedTemplate(material) === litTemplate && material.visible
+  return composedTemplate(material) === litTemplate && material.visible && !material.userData.lampSwitch
     && (typeof units !== 'number' || units + BATCH_VERTEX_TEXTURES <= GUARANTEED_TEXTURE_UNITS)
     && !mesh.customDepthMaterial && mesh.onBeforeRender === Object3D.prototype.onBeforeRender;
 }

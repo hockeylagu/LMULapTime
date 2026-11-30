@@ -8,9 +8,10 @@ type LampStatesRow = NonNullable<CarLamp['states']>;
 
 /**
  * A switching lamp's states, whether it flashes in the pit lane and whether it lights with the rain light (a rain lamp, or a pit lamp
- * on the same light), and its own texture copy per frame index that has a texture.
+ * on the same light), and its own texture copy per frame index that has a texture. `surface`: a surface lamp lit by an event
+ * (`surfaceLamp`), drawn with its own car material while lit and hidden while dark; it has no frames.
  */
-export interface LampSwitch { flashes: boolean; rain: boolean; states: LampStatesRow; maps: Map<number, Texture> }
+export interface LampSwitch { flashes: boolean; rain: boolean; states: LampStatesRow; maps: Map<number, Texture>; surface?: true }
 
 /**
  * App assumption, not package data (the user's choice, 2026-11-11): a pit lamp flashes at 4 Hz, lit then dark for equal halves,
@@ -83,13 +84,13 @@ export interface LampStates { update(pose: RenderPose): void }
  * car can switch.
  */
 export function createLampStates(car: Object3D, points: ReplayTrajectoryPoint[]): LampStates | null {
-  const lamps: Array<{material: ShaderMaterial; lamp: LampSwitch}> = [];
+  const lamps: Array<{material: Material; lamp: LampSwitch}> = [];
   const seen = new Set<Material>();
   car.traverse(object => {
     if (!(object instanceof Mesh)) return;
     for (const material of (Array.isArray(object.material) ? object.material : [object.material]) as Material[]) {
       const lamp = material.userData.lampSwitch as LampSwitch | undefined;
-      if (material instanceof ShaderMaterial && lamp && !seen.has(material)) { seen.add(material); lamps.push({material, lamp}); }
+      if (lamp && !seen.has(material)) { seen.add(material); lamps.push({material, lamp}); }
     }
   });
   if (!lamps.some(({lamp}) => lamp.states.on !== null || lamp.states.brake !== null)) return null;
@@ -105,9 +106,11 @@ export function createLampStates(car: Object3D, points: ReplayTrajectoryPoint[])
         return lampStateFrame(states, headlights, braking);
       };
       for (const {material, lamp} of lamps) {
-        const index = frameOf(lamp), map = index === null ? undefined : lamp.maps.get(index);
+        const index = frameOf(lamp);
+        if (lamp.surface) { material.visible = index !== null && index === lamp.states.on; continue; }
+        const map = index === null ? undefined : lamp.maps.get(index);
         material.visible = map !== undefined;
-        if (map) (material.uniforms.map as {value: Texture}).value = map;
+        if (map && material instanceof ShaderMaterial) (material.uniforms.map as {value: Texture}).value = map;
       }
     },
   };

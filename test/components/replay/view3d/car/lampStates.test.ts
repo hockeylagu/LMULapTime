@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { BoxGeometry, Group, Mesh, RepeatWrapping, Texture } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, RepeatWrapping, Texture } from 'three';
 import type { CarLamp, CarMaterialRecipe } from '../../../../../shared/types/scenes/car.js';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp } from '../../../../../src/components/replay/view3d/car/carLamps.js';
-import { createLampStates, lampStateFrame, lampStateFrames, pitFlashLit, rainLampsFlash, switches, flashes } from '../../../../../src/components/replay/view3d/car/lampStates.js';
+import { createLampStates, lampStateFrame, lampStateFrames, pitFlashLit, rainLampsFlash, switches, flashes, type LampSwitch } from '../../../../../src/components/replay/view3d/car/lampStates.js';
 import { GAME_LIGHT_UNIT } from '../../../../../src/components/replay/view3d/atmosphere/sunSamples.js';
 import { setScene } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
 
@@ -131,4 +131,17 @@ it('draws a lamp without a lamp emission as its own surface when its standard ma
   expect(surfaceLamp(lit, recipe('dashboard'))).toBe(false);
   expect(surfaceLamp(lamp({off: 0, on: null, brake: null}), recipe('standard', 'always'))).toBe(false); // A lamp emission draws as a lamp.
   expect(lampGlow(lit, recipe('standard', 'always'))).toBeNull();
+});
+
+it('shows a pit surface lamp with its own material only in the lit half of the flash, and hides it otherwise', () => {
+  const states = {off: null, on: 0, brake: null};
+  const material = new MeshBasicMaterial({visible: false});
+  material.userData.lampSwitch = {flashes: true, rain: false, states, maps: new Map(), surface: true} satisfies LampSwitch;
+  const car = new Group(); car.add(new Mesh(new BoxGeometry(), material));
+  const points = [{timeSec: 10, pitLimiter: true}, {timeSec: 10.2, pitLimiter: true}, {timeSec: 11}] as ReplayTrajectoryPoint[];
+  const lights = createLampStates(car, points)!;
+  const at = (index: number, fraction = 0) => lights.update({index, fraction} as Parameters<typeof lights.update>[0]);
+  at(0); expect(material.visible).toBe(true);
+  at(0, 0.75); expect(material.visible).toBe(false); // 10.15 s: dark half.
+  at(2); expect(material.visible).toBe(false); // Limiter off: dark by day, as the game draws it.
 });
