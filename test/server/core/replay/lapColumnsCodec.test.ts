@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDeepStrictEqual } from 'node:util';
 import zlib from 'node:zlib';
-import { decodeLapColumns, encodeLapColumns, type LapColumn, type StoredLapColumns } from '../../../../server/core/replay/lapColumnsCodec.js';
+import { decodeLapColumns, encodeLapColumns, encodeLapColumnsInBackground, type LapColumn, type StoredLapColumns } from '../../../../server/core/replay/lapColumnsCodec.js';
 
 interface TestLap extends StoredLapColumns { driverName: string; constants: Record<string, unknown> }
 
@@ -110,6 +110,15 @@ describe('binary lap columns', () => {
   it('stores an empty lap', () => {
     const stored = lap({}, { pointsLength: 0, constants: {} });
     expect(decodeLapColumns<TestLap>(encodeLapColumns(stored))).toStrictEqual(stored);
+  });
+
+  it('writes the same bytes with Brotli in the background, also for laps queued past the running limit', async () => {
+    const laps = Array.from({ length: 9 }, (_, k) => lap({
+      t: Array.from({ length: 500 }, (_sample, i) => Number((k + i * 0.02).toFixed(2))),
+      w: Array.from({ length: 500 }, (_sample, i) => (i % 7 ? [i, 1, 2, k] : null)),
+    }));
+    const background = await Promise.all(laps.map(encodeLapColumnsInBackground));
+    background.forEach((blob, k) => expect(blob.equals(encodeLapColumns(laps[k]))).toBe(true));
   });
 
   it('decodes only the requested columns', () => {

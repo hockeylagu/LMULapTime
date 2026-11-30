@@ -47,9 +47,9 @@ type Descriptor =
 interface Header { lap: Record<string, unknown>; columns: Array<{ key: string; column: Descriptor }> }
 interface Encoded { descriptor: Descriptor; parts: Buffer[] }
 
-const isNumber = (value: unknown): value is number => typeof value === 'number';
 const isTuple = (value: unknown): value is [number, number, number, number] =>
-  Array.isArray(value) && value.length === 4 && value.every(isNumber);
+  Array.isArray(value) && value.length === 4
+  && typeof value[0] === 'number' && typeof value[1] === 'number' && typeof value[2] === 'number' && typeof value[3] === 'number';
 
 function sameValue(left: LapValue | null, right: LapValue | null): boolean {
   if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((v, i) => Object.is(v, right[i]));
@@ -61,28 +61,59 @@ function sameColumn(left: LapColumn, right: LapColumn): boolean {
   return true;
 }
 
-const zigzag = (r: number) => (r >= 0 ? 2 * r : -2 * r - 1);
-const unzigzag = (z: number) => (z % 2 === 0 ? z / 2 : -(z + 1) / 2);
+// The low bit survives ToInt32 for any integer below 2^53; % on a double is a slow fmod call.
+const unzigzag = (z: number) => ((z & 1) === 0 ? z / 2 : -(z + 1) / 2);
 const bytesFor = (z: number) => (z < 0x100 ? 1 : z < 0x10000 ? 2 : z < 0x1000000 ? 3 : 4);
 
 /** Unsigned values below 2^32 as `width` planes (all first bytes, then all second bytes...): small values compress best. */
 function toPlanes(values: Float64Array, width: number): Buffer {
   const n = values.length;
-  const out = Buffer.alloc(n * width);
-  for (let i = 0; i < n; i++) {
-    // Below 2^32, so exact as an unsigned 32-bit integer.
-    const v = values[i] >>> 0;
-    for (let plane = 0; plane < width; plane++) out[plane * n + i] = (v >>> (8 * plane)) & 0xff;
+  const out = Buffer.allocUnsafe(n * width);
+  if (width === 1) {
+    for (let i = 0; i < n; i++) out[i] = values[i] & 0xff;
+  } else if (width === 2) {
+    for (let i = 0; i < n; i++) {
+      const v = values[i] >>> 0;
+      out[i] = v & 0xff;
+      out[n + i] = (v >>> 8) & 0xff;
+    }
+  } else if (width === 3) {
+    const n2 = n * 2;
+    for (let i = 0; i < n; i++) {
+      const v = values[i] >>> 0;
+      out[i] = v & 0xff;
+      out[n + i] = (v >>> 8) & 0xff;
+      out[n2 + i] = (v >>> 16) & 0xff;
+    }
+  } else {
+    const n2 = n * 2;
+    const n3 = n * 3;
+    for (let i = 0; i < n; i++) {
+      const v = values[i] >>> 0;
+      out[i] = v & 0xff;
+      out[n + i] = (v >>> 8) & 0xff;
+      out[n2 + i] = (v >>> 16) & 0xff;
+      out[n3 + i] = (v >>> 24) & 0xff;
+    }
   }
   return out;
 }
 
-function fromPlanes(planes: Buffer, width: number): Float64Array {
-  const n = planes.length / width;
-  const out = new Float64Array(n);
-  for (let plane = width - 1; plane >= 0; plane--) {
-    const offset = plane * n;
-    for (let i = 0; i < n; i++) out[i] = out[i] * 0x100 + planes[offset + i];
+function fromPlanes(planes: Buffer, width: number, out: Float64Array = new Float64Array(planes.length / width)): Float64Array {
+  const n = out.length;
+  if (width === 1) {
+    for (let i = 0; i < n; i++) out[i] = planes[i];
+  } else if (width === 2) {
+    for (let i = 0; i < n; i++) out[i] = (planes[n + i] << 8) | planes[i];
+  } else if (width === 3) {
+    const n2 = n * 2;
+    for (let i = 0; i < n; i++) out[i] = (planes[n2 + i] << 16) | (planes[n + i] << 8) | planes[i];
+  } else {
+    const n2 = n * 2;
+    const n3 = n * 3;
+    for (let i = 0; i < n; i++) {
+      out[i] = planes[n3 + i] * 0x1000000 + ((planes[n2 + i] << 16) | (planes[n + i] << 8) | planes[i]);
+    }
   }
   return out;
 }
@@ -92,24 +123,61 @@ function difference(values: Float64Array): void {
   for (let i = values.length - 1; i > 0; i--) values[i] -= values[i - 1];
 }
 
-/** The zigzagged residuals of the order (0-3) that need the fewest bits; order 0 always fits. */
-function smallestResiduals(units: Float64Array): { order: number; values: Float64Array } {
-  const residual = Float64Array.from(units);
+/** log2(1 + z) for the small residuals most columns hold, the same values Math.log2 gives. */
+const LOG2_ONE_PLUS = Float64Array.from({ length: 4096 }, (_, z) => Math.log2(1 + z));
+
+/**
+ * Work arrays for one numeric column, reused from column to column: fresh typed arrays per column are
+ * external memory, and their churn set off full garbage collections of the decoder's whole heap.
+ */
+let workBuffer = new Float64Array(0);
+function workArrays(n: number): [Float64Array, Float64Array, Float64Array, Float64Array] {
+  if (workBuffer.length < 4 * n) workBuffer = new Float64Array(4 * Math.max(n, 4096));
+  return [0, 1, 2, 3].map(slot => workBuffer.subarray(slot * n, (slot + 1) * n)) as [Float64Array, Float64Array, Float64Array, Float64Array];
+}
+
+/**
+ * The zigzagged residuals of the order (0-3) that need the fewest bits; order 0 always fits. Overwrites the work
+ * arrays; the returned values are one of them, read before the next column is encoded.
+ */
+function smallestResiduals(residual: Float64Array, work: Float64Array, spare: Float64Array): { order: number; values: Float64Array; largest: number } {
+  const n = residual.length;
   let bestOrder = 0;
   let bestBits = Infinity;
+  let bestValues = work;
+  let bestLargest = 0;
+  let candidate = spare;
+
   for (let order = 0; order <= MAX_ORDER; order++) {
     if (order > 0) difference(residual);
     let bits = 0;
-    for (let i = 0; i < residual.length && bits < Infinity; i++) {
-      const z = zigzag(residual[i]);
-      bits = z >= MAX_ZIGZAG ? Infinity : bits + Math.log2(1 + z);
+    let largest = 0;
+    let valid = true;
+    for (let i = 0; i < n; i++) {
+      const r = residual[i];
+      const z = r >= 0 ? 2 * r : -2 * r - 1;
+      if (z >= MAX_ZIGZAG) {
+        valid = false;
+        break;
+      }
+      candidate[i] = z;
+      if (z > largest) largest = z;
+      bits += z < LOG2_ONE_PLUS.length ? LOG2_ONE_PLUS[z] : Math.log2(1 + z);
+      if (bits >= bestBits) {
+        valid = false;
+        break;
+      }
     }
-    if (bits < bestBits) { bestOrder = order; bestBits = bits; }
+    if (valid && bits < bestBits) {
+      bestOrder = order;
+      bestBits = bits;
+      bestLargest = largest;
+      const swap = bestValues;
+      bestValues = candidate;
+      candidate = swap;
+    }
   }
-  const values = Float64Array.from(units);
-  for (let order = 0; order < bestOrder; order++) difference(values);
-  for (let i = 0; i < values.length; i++) values[i] = zigzag(values[i]);
-  return { order: bestOrder, values };
+  return { order: bestOrder, values: bestValues, largest: bestLargest };
 }
 
 function integrate(values: Float64Array, order: number): Float64Array {
@@ -121,27 +189,65 @@ const MAX_BINARY_BITS = 16;
 const scale = (kind: { decimals: number; binary?: true }) => (kind.binary ? 2 ** kind.decimals : 10 ** kind.decimals);
 const gcd = (a: number, b: number): number => { while (b) [a, b] = [b, a % b]; return a; };
 
+const NUMBER_FORMS: ReadonlyArray<{ form: ScaledForm; factor: number }> = [
+  ...Array.from({ length: MAX_DECIMALS + 1 }, (_, decimals) => ({
+    form: { kind: 'scaled' as const, decimals },
+    factor: 10 ** decimals,
+  })),
+  ...Array.from({ length: MAX_BINARY_BITS }, (_, index) => ({
+    form: { kind: 'scaled' as const, decimals: index + 1, binary: true as const },
+    factor: 2 ** (index + 1),
+  })),
+];
+
 function numberKind(values: ReadonlyArray<number | null>): NumberKind {
-  const forms: Array<{ decimals: number; binary?: true }> = [];
-  for (let decimals = 0; decimals <= MAX_DECIMALS; decimals++) forms.push({ decimals });
-  for (let bits = 1; bits <= MAX_BINARY_BITS; bits++) forms.push({ decimals: bits, binary: true });
-  for (const form of forms) {
-    const factor = scale(form);
+  const n = values.length;
+  // Find the first non-null, non-zero value once so non-matching scales reject in O(1).
+  let firstNonZero = -1;
+  for (let i = 0; i < n; i++) {
+    const v = values[i];
+    if (v !== null && v !== 0) {
+      firstNonZero = i;
+      break;
+    }
+  }
+  for (let f = 0; f < NUMBER_FORMS.length; f++) {
+    const { form, factor } = NUMBER_FORMS[f];
+    if (firstNonZero !== -1) {
+      const sample = values[firstNonZero]!;
+      if (!(Math.abs(sample * factor) < MAX_SCALED && Object.is(Math.round(sample * factor) / factor + 0, sample))) {
+        continue;
+      }
+    }
     let fits = true;
-    for (const v of values) {
+    for (let i = 0; i < n; i++) {
+      const v = values[i];
       if (v !== null && !(Math.abs(v * factor) < MAX_SCALED && Object.is(Math.round(v * factor) / factor + 0, v))) {
         fits = false;
         break;
       }
     }
-    if (fits) return { kind: 'scaled', ...form };
+    if (fits) return form;
   }
-  for (const v of values) if (v !== null && !Object.is(Math.fround(v), v)) return { kind: 'f64' };
+  for (let i = 0; i < n; i++) {
+    const v = values[i];
+    if (v !== null && !Object.is(Math.fround(v), v)) return { kind: 'f64' };
+  }
   return { kind: 'f32' };
 }
 
 function nullMask(values: ReadonlyArray<unknown>): Buffer | null {
-  return values.includes(null) ? Buffer.from(values.map(v => (v === null ? 1 : 0))) : null;
+  const n = values.length;
+  let firstNull = -1;
+  for (let i = 0; i < n; i++) {
+    if (values[i] === null) { firstNull = i; break; }
+  }
+  if (firstNull === -1) return null;
+  const mask = Buffer.alloc(n);
+  for (let i = firstNull; i < n; i++) {
+    if (values[i] === null) mask[i] = 1;
+  }
+  return mask;
 }
 
 function encodeNumbers(values: ReadonlyArray<number | null>, kind: NumberKind): Encoded {
@@ -151,7 +257,7 @@ function encodeNumbers(values: ReadonlyArray<number | null>, kind: NumberKind): 
   if (kind.kind === 'scaled') {
     const factor = scale(kind);
     // A null keeps the previous count, so it adds nothing to the residuals.
-    const units = new Float64Array(values.length);
+    const [units, best, spare] = workArrays(values.length);
     // Values on a coarser grid (wheel speed in 1/16 steps, load in 1000s) store their step count.
     let step = 0;
     let previous = 0;
@@ -165,15 +271,15 @@ function encodeNumbers(values: ReadonlyArray<number | null>, kind: NumberKind): 
     }
     step ||= 1;
     if (step > 1) for (let i = 0; i < units.length; i++) units[i] /= step;
-    const { order, values: residuals } = smallestResiduals(units);
-    let largest = 0;
-    for (const z of residuals) largest = Math.max(largest, z);
+    const { order, values: residuals, largest } = smallestResiduals(units, best, spare);
     const width = bytesFor(largest);
     form = { ...kind, ...(step > 1 ? { step } : {}), order, width };
     data = toPlanes(residuals, width);
   } else {
     form = kind;
-    const array = kind.kind === 'f32' ? Float32Array.from(values, v => v ?? 0) : Float64Array.from(values, v => v ?? 0);
+    const n = values.length;
+    const array = kind.kind === 'f32' ? new Float32Array(n) : new Float64Array(n);
+    for (let i = 0; i < n; i++) array[i] = values[i] ?? 0;
     data = Buffer.from(array.buffer);
   }
   const parts = mask ? [mask, data] : [data];
@@ -181,17 +287,45 @@ function encodeNumbers(values: ReadonlyArray<number | null>, kind: NumberKind): 
 }
 
 function encodeCandidate(values: LapColumn, numberForm?: NumberKind): Encoded {
-  if (values.every(v => v === null || typeof v === 'boolean')) {
-    const part = Buffer.from(values.map(v => (v === null ? 2 : v ? 1 : 0)));
+  const n = values.length;
+  let allBool = true;
+  let allNum = true;
+  let allTuple = true;
+  for (let i = 0; i < n; i++) {
+    const v = values[i];
+    if (v === null) continue;
+    if (allBool && typeof v !== 'boolean') allBool = false;
+    if (allNum && typeof v !== 'number') allNum = false;
+    if (allTuple && !isTuple(v)) allTuple = false;
+    if (!allBool && !allNum && !allTuple) break;
+  }
+  if (allBool) {
+    const part = Buffer.allocUnsafe(n);
+    for (let i = 0; i < n; i++) {
+      const v = values[i];
+      part[i] = v === null ? 2 : v ? 1 : 0;
+    }
     return { descriptor: { kind: 'bool', parts: [part.length] }, parts: [part] };
   }
-  if (values.every(v => v === null || isNumber(v))) {
-    const numbers = values;
+  if (allNum) {
+    const numbers = values as ReadonlyArray<number | null>;
     return encodeNumbers(numbers, numberForm ?? numberKind(numbers));
   }
-  if (values.every(v => v === null || isTuple(v))) {
+  if (allTuple) {
     const mask = nullMask(values);
-    const items = [0, 1, 2, 3].map(j => encodeColumn(values.map(v => (v === null ? null : (v as number[])[j]))));
+    const lane0 = new Array<number | null>(n);
+    const lane1 = new Array<number | null>(n);
+    const lane2 = new Array<number | null>(n);
+    const lane3 = new Array<number | null>(n);
+    for (let i = 0; i < n; i++) {
+      const v = values[i] as [number, number, number, number] | null;
+      if (v === null) {
+        lane0[i] = null; lane1[i] = null; lane2[i] = null; lane3[i] = null;
+      } else {
+        lane0[i] = v[0]; lane1[i] = v[1]; lane2[i] = v[2]; lane3[i] = v[3];
+      }
+    }
+    const items = [encodeColumn(lane0), encodeColumn(lane1), encodeColumn(lane2), encodeColumn(lane3)];
     const parts = [...(mask ? [mask] : []), ...items.flatMap(item => item.parts)];
     return { descriptor: { kind: 'tuple4', nullable: mask !== null, items: items.map(item => item.descriptor), parts: parts.map(p => p.length) }, parts };
   }
@@ -199,15 +333,49 @@ function encodeCandidate(values: LapColumn, numberForm?: NumberKind): Encoded {
   return { descriptor: { kind: 'json', parts: [part.length] }, parts: [part] };
 }
 
+/** Verifies a numeric encoding matches `values` with Object.is without allocating a boxed JS array. */
+function verifyNumericEncoded(descriptor: NumberDescriptor & { nullable: boolean }, parts: Buffer[], values: LapColumn): boolean {
+  const mask = descriptor.nullable ? parts[0] : null;
+  const data = descriptor.nullable ? parts[1] : parts[0];
+  const n = values.length;
+  if (descriptor.kind === 'scaled') {
+    if (data.length !== n * descriptor.width) return false;
+    const units = fromPlanes(data, descriptor.width, workArrays(n)[3]);
+    for (let i = 0; i < n; i++) units[i] = unzigzag(units[i]);
+    integrate(units, descriptor.order);
+    const factor = scale(descriptor);
+    const step = descriptor.step ?? 1;
+    for (let i = 0; i < n; i++) {
+      const decoded = mask && mask[i] ? null : (units[i] * step) / factor + 0;
+      if (!Object.is(decoded, values[i])) return false;
+    }
+    return true;
+  }
+  const array = descriptor.kind === 'f32'
+    ? new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4)
+    : new Float64Array(data.buffer, data.byteOffset, data.byteLength / 8);
+  if (array.length !== n) return false;
+  for (let i = 0; i < n; i++) {
+    const decoded = mask && mask[i] ? null : array[i];
+    if (!Object.is(decoded, values[i])) return false;
+  }
+  return true;
+}
+
 /** The smallest form that reads back every value unchanged; wider forms only when a narrower one would differ. */
 function encodeColumn(values: LapColumn): Encoded {
-  const candidates: Array<() => Encoded> = [() => encodeCandidate(values), () => encodeCandidate(values, { kind: 'f64' })];
-  for (const candidate of candidates) {
-    const encoded = candidate();
+  const first = encodeCandidate(values);
+  const { descriptor } = first;
+  // `bool` is an exact 3-state byte map; `tuple4` items were each verified by their own `encodeColumn`.
+  if (descriptor.kind === 'bool' || descriptor.kind === 'tuple4') return first;
+  if (descriptor.kind === 'scaled' || descriptor.kind === 'f32' || descriptor.kind === 'f64') {
+    if (verifyNumericEncoded(descriptor, first.parts, values)) return first;
+    const wide = encodeCandidate(values, { kind: 'f64' });
+    if (wide.descriptor.kind === 'f64' && verifyNumericEncoded(wide.descriptor, wide.parts, values)) return wide;
+  } else {
     let at = 0;
-    const take = () => encoded.parts[at++];
-    const decoded = decodeColumn(encoded.descriptor, values.length, take);
-    if (decoded.length === values.length && sameColumn(decoded, values)) return encoded;
+    const decoded = decodeColumn(descriptor, values.length, () => first.parts[at++]);
+    if (decoded.length === values.length && sameColumn(decoded, values)) return first;
   }
   const part = Buffer.from(JSON.stringify(values), 'utf8');
   const fallback: Encoded = { descriptor: { kind: 'json', parts: [part.length] }, parts: [part] };
@@ -228,8 +396,12 @@ function decodeNumbers(descriptor: NumberDescriptor & { nullable: boolean }, len
     const step = descriptor.step ?? 1;
     for (let i = 0; i < length; i++) out[i] = mask && mask[i] ? null : (units[i] * step) / factor + 0;
   } else {
-    const copy = new Uint8Array(data);
-    const array = descriptor.kind === 'f32' ? new Float32Array(copy.buffer) : new Float64Array(copy.buffer);
+    const elemSize = descriptor.kind === 'f32' ? 4 : 8;
+    const aligned = data.byteOffset % elemSize === 0;
+    const src = aligned ? data : new Uint8Array(data);
+    const array = descriptor.kind === 'f32'
+      ? new Float32Array(src.buffer, src.byteOffset, length)
+      : new Float64Array(src.buffer, src.byteOffset, length);
     for (let i = 0; i < length; i++) out[i] = mask && mask[i] ? null : array[i];
   }
   return out;
@@ -261,7 +433,8 @@ function decodeColumn(descriptor: Descriptor, length: number, take: () => Buffer
   }
 }
 
-export function encodeLapColumns(lap: StoredLapColumns): Buffer {
+/** The lap's columns, uncompressed: the header and every column's parts. */
+function packLapColumns(lap: StoredLapColumns): Buffer {
   const { columns, ...rest } = lap;
   const header: Header = { lap: rest, columns: [] };
   const parts: Buffer[] = [];
@@ -275,9 +448,44 @@ export function encodeLapColumns(lap: StoredLapColumns): Buffer {
   MAGIC.copy(prefix, 0);
   prefix.writeUInt8(ENCODING_VERSION, MAGIC.length);
   prefix.writeUInt32LE(headerBytes.length, MAGIC.length + 1);
-  const raw = Buffer.concat([prefix, headerBytes, ...parts]);
-  return zlib.brotliCompressSync(raw, {
-    params: { [zlib.constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length },
+  return Buffer.concat([prefix, headerBytes, ...parts]);
+}
+
+const brotliOptions = (raw: Buffer): zlib.BrotliOptions => ({
+  params: { [zlib.constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length },
+});
+
+export function encodeLapColumns(lap: StoredLapColumns): Buffer {
+  const raw = packLapColumns(lap);
+  return zlib.brotliCompressSync(raw, brotliOptions(raw));
+}
+
+/**
+ * Background Brotli runs at most this many laps at once (libuv's default thread pool size): each holds its encoder's
+ * state, tens of MB, until its callback runs, and callbacks wait while this thread is busy decoding.
+ */
+const BACKGROUND_BROTLI_LIMIT = 4;
+let backgroundRunning = 0;
+const backgroundWaiting: Array<() => void> = [];
+
+/**
+ * The same bytes as encodeLapColumns. The columns are packed now; Brotli, most of the cost, runs on libuv's thread
+ * pool, which starts on it at once, even while this thread stays busy decoding. Laps beyond the limit wait, packed.
+ */
+export function encodeLapColumnsInBackground(lap: StoredLapColumns): Promise<Buffer> {
+  const raw = packLapColumns(lap);
+  return new Promise((resolve, reject) => {
+    const start = (): void => {
+      backgroundRunning++;
+      zlib.brotliCompress(raw, brotliOptions(raw), (error, blob) => {
+        backgroundRunning--;
+        backgroundWaiting.shift()?.();
+        if (error) reject(error);
+        else resolve(blob);
+      });
+    };
+    if (backgroundRunning < BACKGROUND_BROTLI_LIMIT) start();
+    else backgroundWaiting.push(start);
   });
 }
 

@@ -1,5 +1,5 @@
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
-import { decodeLapColumns, encodeLapColumns, type LapColumn, type LapValue } from './lapColumnsCodec.js';
+import { decodeLapColumns, encodeLapColumns, encodeLapColumnsInBackground, type LapColumn, type LapValue } from './lapColumnsCodec.js';
 import { LAP_EDGE_PADDING_SEC } from '../../replay/decode/replayLapPoints.js';
 
 /**
@@ -31,17 +31,28 @@ function isSameValue(left: LapValue | null, right: LapValue | null): boolean {
 
 export function toColumnarTrajectory(trajectory: ReplayTrajectoryData): ColumnarTrajectory {
   const { points, ...rest } = trajectory;
+  const n = points.length;
 
   const gathered = new Map<string, LapColumn>();
-  for (let index = 0; index < points.length; index++) {
+  // Points mostly share one key order, so the column for each key position is kept from the point before.
+  const keyAt: string[] = [];
+  const columnAt: Array<LapColumn | undefined> = [];
+  for (let index = 0; index < n; index++) {
     const point = points[index] as unknown as Record<string, LapValue | undefined>;
-    for (const key of Object.keys(point)) {
+    let position = 0;
+    for (const key in point) {
       const value = point[key];
+      let column = columnAt[position];
+      if (keyAt[position] !== key || !column) {
+        keyAt[position] = key;
+        column = columnAt[position] = gathered.get(key);
+      }
+      position++;
       if (value === undefined) continue;
-      let column = gathered.get(key);
       if (!column) {
-        column = new Array<LapValue | null>(points.length).fill(null);
+        column = new Array<LapValue | null>(n).fill(null);
         gathered.set(key, column);
+        columnAt[position - 1] = column;
       }
       column[index] = value;
     }
@@ -51,14 +62,23 @@ export function toColumnarTrajectory(trajectory: ReplayTrajectoryData): Columnar
   const columns: Record<string, LapColumn> = {};
   for (const [key, column] of gathered) {
     const first = column[0];
-    if (first !== null && column.every(value => isSameValue(value, first))) {
-      constants[key] = first;
+    let constant = first !== null;
+    if (constant) {
+      for (let i = 1; i < n; i++) {
+        if (!isSameValue(column[i], first)) {
+          constant = false;
+          break;
+        }
+      }
+    }
+    if (constant) {
+      constants[key] = first!;
     } else {
       columns[key] = column;
     }
   }
 
-  return { ...rest, pointsFormat: 'columnar', pointsLength: points.length, constants, columns };
+  return { ...rest, pointsFormat: 'columnar', pointsLength: n, constants, columns };
 }
 
 export function fromColumnarTrajectory(stored: ColumnarTrajectory, indices?: number[]): ReplayTrajectoryData {
@@ -83,6 +103,11 @@ export function fromColumnarTrajectory(stored: ColumnarTrajectory, indices?: num
 /** Callers pass ISO 8855 data (everything decoded now is), so the row is marked as such. */
 export function compressTrajectory(trajectory: ReplayTrajectoryData): Buffer {
   return encodeLapColumns(toColumnarTrajectory({ ...trajectory, signConvention: 'iso8855' }));
+}
+
+/** compressTrajectory with its Brotli step on libuv's thread pool (encodeLapColumnsInBackground). */
+export function compressTrajectoryInBackground(trajectory: ReplayTrajectoryData): Promise<Buffer> {
+  return encodeLapColumnsInBackground(toColumnarTrajectory({ ...trajectory, signConvention: 'iso8855' }));
 }
 
 export function decompressTrajectory(buffer: Uint8Array): ReplayTrajectoryData {

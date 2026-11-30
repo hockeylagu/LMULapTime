@@ -5,7 +5,7 @@ import { extractReplayTrajectory, extractReplayDriverTrajectories } from '../dec
 import { ReplayStreamProgress } from '../replayProgress.js';
 import Database from 'better-sqlite3';
 import { replaceReplayDriverLaps, type ReplayDriverSave, type EncodedReplayLap } from '../../core/replay/dbReplayDriverStore.js';
-import { compressTrajectory } from '../../core/replay/replayTrajectoryCodec.js';
+import { compressTrajectoryInBackground } from '../../core/replay/replayTrajectoryCodec.js';
 import { withoutReplayFacts } from '../decode/replayFacts.js';
 import type { StoredReplayDriver, StoredReplayDrivers, ReplayDriversSave } from './replayTrajectoryWorkerClient.js';
 
@@ -38,7 +38,8 @@ try {
     const db = new Database(batch.dbPath, { fileMustExist: true, timeout: 5000 });
     const summary: StoredReplayDrivers = { drivers: [], failures: [] };
     let first = true;
-    const encoded = new Map<number, EncodedReplayLap[]>();
+    // Each lap's Brotli runs on libuv's thread pool while the next laps and drivers decode.
+    const encoded = new Map<number, Array<Promise<EncodedReplayLap>>>();
     const failure = (slot: number | undefined, isPrimary: boolean, error: unknown, storage: boolean): void => {
       const code = (error as NodeJS.ErrnoException)?.code;
       summary.failures.push({ driverSlotKey: slot ?? -1, isPrimary,
@@ -63,8 +64,12 @@ try {
             const slot = lap.driverSlot ?? -1;
             let rows = encoded.get(slot);
             if (!rows) { rows = []; encoded.set(slot, rows); }
-            rows.push({ lapKey: lap.currentLap ?? -1, pointsCount: lap.points.length,
-              blob: compressTrajectory(withoutReplayFacts(lap, slot >= 0 ? slot : null)) });
+            const lapKey = lap.currentLap ?? -1, pointsCount = lap.points.length;
+            const row = compressTrajectoryInBackground(withoutReplayFacts(lap, slot >= 0 ? slot : null))
+              .then(blob => ({ lapKey, pointsCount, blob }));
+            // A driver that fails later drops its rows unread.
+            void row.catch(() => undefined);
+            rows.push(row);
             return { ...lap, points: lap.points.length > 1 ? [lap.points[0], lap.points[lap.points.length - 1]] : lap.points };
           } catch (error) {
             throw Object.assign(new Error(error instanceof Error ? error.message : String(error)), { code: 'REPLAY_SAVE_FAILED' });
@@ -82,7 +87,9 @@ try {
         port.postMessage({ type: 'progress', progress: { stage: 'caching', stageDescription: 'Persisting driver trajectory cache',
           percent: 100, driverSlot: slot, driversDone: summary.drivers.length, driversTotal: total } } satisfies ReplayWorkerMessage);
         try {
-          replaceReplayDriverLaps(db, { ...batch, driverSlotKey: slot, isPrimary }, trajectory, true, encoded.get(slot));
+          const rows = encoded.get(slot);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Each driver is saved once its own laps are compressed; the decoder yields drivers one at a time.
+          replaceReplayDriverLaps(db, { ...batch, driverSlotKey: slot, isPrimary }, trajectory, true, rows && await Promise.all(rows));
           summary.drivers.push({ driverSlotKey: slot, isPrimary, driverSlot: trajectory.driverSlot, currentLap: trajectory.currentLap });
           port.postMessage({ type: 'progress', progress: { stage: 'caching', stageDescription: 'Saved driver trajectory cache',
             percent: 100, driverSlot: slot, driverStored: true, driversDone: summary.drivers.length, driversTotal: total } } satisfies ReplayWorkerMessage);
