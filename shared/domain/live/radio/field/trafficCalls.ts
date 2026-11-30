@@ -44,8 +44,21 @@ export class TrafficWatch {
   private readonly since = new Map<number, number>();
   /** The key of the call behind that named each car, until it leaves reach. */
   private readonly told = new Map<number, string>();
+  /** The last call behind: its key, its words before "Another", what it said and when it came. */
+  private last: { key: string; words: string; said: string; at: number } | null = null;
 
-  public reset(): void { this.since.clear(); this.told.clear(); }
+  public reset(): void { this.since.clear(); this.told.clear(); this.last = null; }
+
+  /**
+   * A second car said the same way within `GROUP_S` of the first, too late to join its train, is "Another": two
+   * Genesis 0.8 s apart sounded like one call said twice (Spa race 2026-11-30; two Ferraris 1.6 s apart on 11-28).
+   */
+  private said(key: string, words: string, now: number): string {
+    if (this.last?.key === key) return this.last.said;
+    const again = this.last !== null && this.last.words === words && now - this.last.at <= GROUP_S;
+    this.last = { key, words, said: again ? `Another ${words}` : words, at: now };
+    return this.last.said;
+  }
 
   public calls(track: FieldTrack, key: (event: string) => string): LiveCall[] {
     const player = track.player;
@@ -91,7 +104,8 @@ export class TrafficWatch {
       const count = countWord(behind.length);
       calls.push({
         key: key(behindEvent), priority: 2, family: 'traffic', immediate: true,
-        text: behind.length >= 2 ? `${count.charAt(0).toUpperCase()}${count.slice(1)} ${words} behind.` : `${spokenCar(lead.motion.car, playerClass)} behind.`,
+        text: behind.length >= 2 ? `${count.charAt(0).toUpperCase()}${count.slice(1)} ${words} behind.`
+          : `${this.said(behindEvent, spokenCar(lead.motion.car, playerClass), track.now)} behind.`,
         waitSeconds: Math.max(1, lead.seconds - 1),
       });
     }

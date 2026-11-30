@@ -81,6 +81,7 @@ function traffic(): string[] {
   return [
     ...PASS_SECONDS.map(seconds => `${passSeconds(seconds)}.`),
     ...named.map(car => `${car} behind.`),
+    ...named.map(car => `Another ${car} behind.`),
     ...GROUPS.flatMap(count => words.map(word => `${capital(count)} ${word} behind.`)),
     ...named.map(car => `${car} ahead.`),
   ];

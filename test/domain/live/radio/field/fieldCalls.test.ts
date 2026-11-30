@@ -306,6 +306,26 @@ describe('field calls', () => {
     expect(spokenCar(car(40, 0, PORSCHE), 'GT3')).toBe('Hyper Porsche');
   });
 
+  it('says "Another" for a second car of the same make just after the first (Spa race 2026-11-30)', () => {
+    // Two Genesis lapped the player 0.8 s apart, too far apart for one call: "Hyper Genesis behind." twice sounded like a repeat.
+    const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: pace };
+    const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: pace }))];
+    const radio = race(cars);
+    radio.step(130);
+    while (!(player.car.lapDist >= 1260 && player.car.lapDist < 1280)) radio.step(0.2);
+    cars.push({ car: car(40, player.car.lapDist - 150, GENESIS), speed: steady(75) });
+    radio.step(3);
+    // The second comes within three seconds of its pass after the first has gone by, within six seconds of its call.
+    radio.step(1.5);
+    cars.push({ car: car(41, player.car.lapDist - 150, GENESIS), speed: steady(75) });
+    radio.step(5);
+    expect(radio.texts().filter(text => text.includes('behind'))).toEqual(['Hyper Genesis behind.', 'Another Hyper Genesis behind.']);
+    // A car of another make is said by its name.
+    cars.push({ car: car(42, player.car.lapDist - 100, PORSCHE), speed: steady(80) });
+    radio.step(3);
+    expect(radio.texts().at(-1)).toBe('Hyper Porsche behind.');
+  });
+
   it('says nothing behind while the player crawls, as the faster cars lap them', () => {
     // Sebring race 2026-11-25: a puncture on the way to the pits, and 20 calls in 23 s as the P2s came by.
     let crawl = false;

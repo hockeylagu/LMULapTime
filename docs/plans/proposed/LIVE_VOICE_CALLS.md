@@ -67,6 +67,8 @@ Traffic and naming
 - Said within 3 s of the pass, and the call names no time: the call is the timing. 6 s with "Passes in 6 seconds"
   came too soon and ran 3.5 s; 4 s was still too far (2026-11-25).
 - One call per train: the cars it named keep its key until they pass (2026-11-25).
+- A different car said the same way within 6 s of the last call behind, too late to join its train, still gets its
+  call, as "Another Hyper Genesis behind.": twice the same words sounded like a repeat (2026-11-30).
 - Nothing behind while the player crawls below half the field's usual speed there (a puncture or to the pits: being
   lapped is expected) (2026-11-25).
 - Slower cars ahead, for a driver in the faster class, are P3 inside the lap budget, to keep the quiet calls calm at
