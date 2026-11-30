@@ -1,24 +1,26 @@
 # 3D replay: state and next round
 
-Reviewed 2026-11-15 against the code, Git and the freeze-v18 run. Implementation lives in [CODE_MAP](../../CODE_MAP.md)
+Reviewed 2026-11-29 against the code and Git. Implementation lives in [CODE_MAP](../../CODE_MAP.md)
 (replay inspector, `src/components/replay/view3d/`); the package contract is the pipeline's `docs/SCENE_PACKAGE.md` and
 [plugin setup](../../PLUGINS.md). This file holds what is still open, the targets, and the decisions and rejected designs that
 the next round must not redo. Completed delivery plans (simplified viewer, architecture R1–R8, renderer v2, performance review,
-race replay steps 1–3, fidelity audits) are in Git history before this file.
+race replay steps 1–3, fidelity audits, the night release of 2026-11-25/26, the shader composer) are in Git history.
 
 ## Where it stands
 
 - **One scene for lap and race.** A scene shell per layout (`scene/sceneShells.ts`) serves the lap view (car + ghost) and the
   race view (whole grid on the session clock), kept loaded behind 2D; one WebGL context per circuit.
-- **Package:** personal-v18 (schema 15, generator 9b1e7ec) is accepted and in `.env.local`. One colour rule for scenery and cars:
+- **Package:** personal-v31 (schema 24, the track-light sums baked per vertex) is in `.env.local`. One colour rule for scenery and cars:
   sRGB when the format has an sRGB form and the DDS tag, the annotation or the SPECULARMAP stage says so; normals, BC4 and BC5
   linear. Colour-rule confirmation research was parked by the user as unnecessary: revisit only if a texture looks wrong or a
   new format appears.
-- **Look:** freeze-v18 accepted by the user 2026-11-15 (61 views, mean dE 8.07, brightness ratio f 1.02, 54/61 in band; run,
-  scores and review sheets in `docs/local/replay-3d-reference/FREEZE.md`). Later work keeps this picture. It includes the road
-  groove at `ASSUMED_RUBBER` 51 drawn whole (groove 0.20): meant to be 13, the user kept the darker road as accepted.
-  Refreshed 2026-11-24 as freeze-v26 on personal-v26 and `b62cff6eb` (mean dE 7.94, f 1.01, 54/61 in band): slightly closer to
-  the game than v18 at every circuit; accepted by the user 2026-11-24. Later work keeps the freeze-v26 picture.
+- **Look:** the day reference is the RenderDoc set D1–D11 since 2026-11-27 (the game's own frames with their cameras and car
+  poses; run dayrd-app5: mean dE 6.33, brightness ratio f 0.954, 9/11 in band). The freezes (freeze-v18 accepted 2026-11-15,
+  freeze-v26 2026-11-24, 61 views) are history: their cameras never matched the game. The road groove at `ASSUMED_RUBBER` 51
+  drawn whole (groove 0.20) stays as the accepted darker road (meant to be 13).
+- **Night:** one continuous day-to-night scene (sun, moon and the Perez night sky, the game's night switches, track lights per
+  vertex, headlight beams per pixel, the cockpit light, bloom), on personal-v30 since 2026-11-26; the rules sit in
+  `view3d/night/` and its module comments. Night set Q1–Q9: the Algarve race replay at the game's RenderDoc night frames.
 - **Performance:** the user declared the goal met 2026-11-15 (table below).
 
 ## Targets and current numbers
@@ -44,19 +46,16 @@ Tools: `npm run benchmark:replay3d:suite -- --package personal-v18 --runs 2 --se
 is only a label, the backend's `LMU_PLUGIN_ROOT` decides what is measured. The race-start bench (Le Mans
 `2026_10_22_14_49_23-99R1`, t = 190, 62 cars) is still a scratch script, not in the repo.
 
-Look checks: the 10 views F13 F17 F18 F22 N1 N15 N16 N21 and night Q1 Q2 for each change, the full 70-view capture (61 day,
-9 night) after a batch, scored by `docs/local/replay-3d-reference/inputs/score.py` and `compare.py` against the game frames. The
-night set Q1–Q9 (`inputs/night.json`, captured by `night.mjs`) is the Algarve race replay at the game's RenderDoc night frames;
-the scorer summarises it in its own `night` group, so the day `all` numbers stay comparable with the freezes. The capture hooks are a local patch
-(`inputs/capture-hooks.patch`), applied to a scratch copy of the tree, never committed. Silverstone F17/F18/F22 flip between two
-states run to run (stand chunk in the cached far cascade or not); the 10-view subsets over-weight Daytona.
-
+Look checks: D1–D11 and night Q1 Q2 for each change, D1–D11 and Q1–Q9 after a batch, captured by
+`docs/local/replay-3d-reference/inputs/night.mjs` (`SET=day.json` for the day set) and scored by `day_score.py` / `score.py`
+against the game frames. The capture hooks are a local patch (`inputs/capture-hooks.patch`), applied to a scratch copy of the
+tree, never committed.
 ## Rules
 
 - Game values reach the app only through the package; no game names in app source, docs or tests. A constant fitted to the
   reference frames is named as one with the frames it came from. The exporter stays true to the game files (no decimation or
   invented parts) and never encodes how to display.
-- three.js through its public API only (`onBeforeCompile` on our own materials included); never patch three. Remaining
+- three.js through its public API only; never patch three. Materials are composed from our own shader parts (`view3d/shaders/`), no `onBeforeCompile`. Remaining
   borderline use: `batching/batchedParts.ts` releases buffer arrays after upload.
 - Anything that changes `scene.environment` or an `envMap`'s size or presence after the warm-up recompiles every lit material;
   anything that never draws needs `layers.mask` 0, or r187's `compile()` builds a program for it. The warm-up also links the
@@ -94,6 +93,8 @@ states run to run (stand chunk in the cached far cascade or not); the 10-view su
 - **WebGPU/TSL migration, splitting scenery into more meshes, shorter resident windows:** more draws or hidden cost.
 - **Look alternatives measured and left:** a white zenith sun (better on Daytona, worse on the other three circuits), turbidity
   fixed at 3.25, haze colour at 2°, exposure clamps per camera type, a sun-facing billboard shadow pass.
+- **Shader composer alternatives (2026-11-27):** three's node materials (they target `WebGPURenderer` in r187), a renderer of our
+  own, and keeping the built-ins with tidier patches (still string surgery on three's source).
 - **Known limits accepted:** MSAA resolves before the tone map, no temporal AA, ambient occlusion multiplies the whole image.
 
 ## Next round
@@ -124,14 +125,17 @@ a car: the user said "not now"; don't re-offer.
 - Known gaps carried in freeze-v18: Daytona's sun brighter than the game's under its clouds, Daytona chase F5 too bright,
   transparent objects in three's order.
 - Replay data not drawn yet (decoded in `docs/VCR_FORMAT.md` unless noted), parked for a later round in this order: tyre smoke
-  and sparks (§4.11 effect levels and spark points; decoder fields, one shared particle effect, needs the replay cache), cockpit
-  displays (engine speed and gear decoded; needs the package's display layout), fitted tyre compound (§4.12; a texture per
+  and sparks (§4.11 effect levels and spark points; decoder fields, one shared particle effect, needs the replay cache), fitted tyre compound (§4.12; a texture per
   compound), brake disc glow (temperatures decoded), damage and debris (§4.5, §4.22; package extents and parts by bit), flags
   and track lights (§4.17, §4.18), exhaust effects (trigger meaning not established), tyre squish and tread (player car only).
-- Headlight beams: the car files carry `Light=` spots, unit conversion unproven; needs a night capture and a per-body light list.
 - The track-average groove reads the median rubber, an approximation. The real groove check waits for a filled surface (the
   Daytona cloud captures hold rubber on 51–54 % of the road).
 - Ligier alternative bodies unselected; McLaren 720S render baselines and the Roof camera not yet checked by eye.
+- Night, open: at dusk `setDaylight` relights only on a 0.25° sun step or a cloud step, not on the ambient's own steps
+  (planned in the night release, not built); the car cube's box projection (not in v30: the exporter traces the margin first;
+  until then plain paint reflection); far cars' brake lights and headlights at dusk or night against a game capture (user
+  "not now", 2026-11-25). Not blocking: a moonless deep-night capture (optional, the user's call), the per-object spot list
+  rule, the 0.515 dome zenith fit, the `NightLightThreshold` default, how the game reads Fuji `NightLight_80`, driver models.
 
 ### Performance
 
@@ -147,16 +151,14 @@ a car: the user said "not now"; don't re-offer.
   the full model path (6.2 s waiting for the far models first); play heap 789 MB against 825 MB. The full models now build while
   the scenery loads (done ~2.1 s) and take 1.8 s instead of 0.8 s: the start is bound by that shared load.
 - Fuji lap p99 18.1 ms against the 16.7 ms aim (personal-v20, measured before the GPU exposure).
-- Shader composer (done 2026-11-27, `view3d/shaders/`): every patched built-in material (about 95 `.replace` calls on three's
-  source in 13 `onBeforeCompile` hooks, with chunk-text guards and implicit order rules) became a `ShaderMaterial` composed from
-  our parts in our templates (unlit, lit, depth), with our own light loop (`lights: false`, one sun and the environment) and the
-  scene-wide values in two std140 uniform blocks (a scene block written once per frame, a four-float pass block for the values
-  that differ between a frame's renders). Each map's UV set is a per-material weight, not a program variant. Picture (personal-v31,
-  D1–D11 and Q1–Q9 against the run before): the night views identical; day views within 0.2 % of pixels (a far grandstand roof edge
-  in D4, a faint shade on one car in D10). Spa lap, 4 interleaved runs each: main pass CPU p50 3.95 → 3.35 ms, callback p50
-  7.9 → 7.35 ms, GPU total 7.49 → 7.24 ms, uniform calls −49 % in the main pass and −43 % per probe draw, program links in play
-  4–5 → 2–3. Not chosen: three's node materials (they target `WebGPURenderer` in r187), a renderer of our own, and keeping the
-  built-ins with tidier patches (still string surgery on three's source).
+- Night performance review, not run yet: frame time by day and at night (the Le Mans race start at 21:00 with the full field,
+  Sebring dusk), warm-up time, GPU memory, package size and build time.
+- Car arrival, accepted as is (2026-11-28, Barcelona GT3 race at t = 300 s, real clock, 144 Hz): after the relight fix most frames over 25 ms
+  (about 28 a minute) are one burst as a new body's full model first builds: three's GLB parse and meshopt copy (~31 ms in one
+  go), its materials (~23 ms), then program links and texture uploads. Slicing inside the build shortened its tasks but moved
+  no frame time and was reverted. Building every body's full models right after its far models removed the burst (7–15 slow
+  frames a minute after the first 30 s, against 27–31) but made the first ~20 s rougher (163–183 against 106–122) with the
+  loading screen unchanged; GPU memory not measured. The user chose to leave it as is (2026-11-29): full models build on demand, the burst accepted; preloading is not to be re-proposed.
 
 ### Race replay
 

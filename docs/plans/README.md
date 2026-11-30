@@ -181,17 +181,16 @@ events (driver-confirmed: the mapped wheel preset switches as intended). Nothing
 
 ## 3D replay
 
-[3D replay](proposed/REPLAY_3D.md): lap and race views share one scene on the accepted personal-v18 package and
-freeze-v18 look; the performance goal is met. Next round: the analysis/UX features (awaiting the user's pick), parked fidelity
-items and the open code-review findings.
+[3D replay](proposed/REPLAY_3D.md): lap and race views share one scene on personal-v31, day and night in one continuous scene;
+the performance goal is met. Open: the incident replays (next UX pick), the 10 vs 20 Hz pose check, the night performance
+review, parked fidelity items and the night leftovers.
 
 ## Unstarted proposals
 
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
   (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).
-- [Live voice calls](proposed/LIVE_VOICE_CALLS.md): call catalogue, anti-distraction rules, browser
-  Web Worker TTS + pre-generated fixed clips, and iterations; steps 1b-4 built, next the live yellow test
-  with the voice on and the Step 1a voice listening test.
+- [Live voice calls](proposed/LIVE_VOICE_CALLS.md): the driver's call decisions and questions, phrasing and
+  timing rules; steps 1b-4 built in George's prepared clips, next the live yellow test with the voice on.
 - [Live wetness projection](proposed/LIVE_WETNESS_PROJECTION.md): when the track will reach the next wetness step,
   wetting from rain intensity and drying after it stops, timed from the steps; tyre crossover timing first, then
   pace and fuel. Starts by recording the rain unrounded.

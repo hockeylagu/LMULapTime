@@ -169,7 +169,7 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
 ## 4. 3D Replay (`src/components/replay/view3d/`)
 
 Package contract (what each value means): [PLUGINS.md](PLUGINS.md#3d-scenery-and-vehicle-bodies-package-schema-12).
-Open work: [3D plan](plans/proposed/REPLAY_3D.md), [night release](plans/proposed/NIGHT_RELEASE.md).
+Open work, night included: [3D plan](plans/proposed/REPLAY_3D.md).
 
 | Folder / file | Owns |
 |---|---|
@@ -356,7 +356,7 @@ Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemet
   warnings (never reproduced).
 - **Night (2026-11-26)**: `scenery/lampSize.ts` reading unscaled Float32 positions; bloom level count and the
   dome below turbidity 1.2 (outside package ranges); the day/night button inert without a session clock; the
-  dusk light step waiting for a 0.25° sun step (planned in `NIGHT_RELEASE.md`); working-tree CRLF on LF files.
+  dusk light step waiting for a 0.25° sun step (an open night item in `REPLAY_3D.md`); working-tree CRLF on LF files.
 
 ---
 

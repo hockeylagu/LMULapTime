@@ -1,6 +1,6 @@
 # Further replay preparation
 
-Status: unstarted proposal; binary lap storage is delivered. Current contract:
+Status: binary lap storage and the corner passes (SQL rows, 2026-11-18) are delivered; the native lap cache in the replay codec and the measurements below are not started. Current contract:
 [replay cache format](../../REPLAY_CACHE_FORMAT.md). Review date: 2026-10-25, without new benchmarks.
 
 ## Requirement and next decision
