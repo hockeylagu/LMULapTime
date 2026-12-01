@@ -9,6 +9,7 @@ import { attachPitServices } from '../sessions/sessionPitStops.js';
 import { querySessionPage, queryProgression, type SessionQuery } from '../core/sessionSummaries/pageQueries.js';
 import { queryCompactComparableLaps, queryTelemetryComparableLaps, type CompactCompareFilters } from '../core/sessionSummaries/comparisonQueries.js';
 import { queryTrackDetailFilters, queryTrackDetailSummary, queryTrackLatestSessionContext, queryTrackPositionAverages, queryTrackSummaries } from '../core/sessionSummaries/trackQueries.js';
+import { queryCarsOverview } from '../core/sessionSummaries/carQueries.js';
 import { rateSessionDetail } from '../core/sessionSummaries/readTimePace.js';
 import { querySessionContext, querySessionPersonalBestById } from '../core/sessionSummaries/contextQueries.js';
 import { queryCompactDashboard } from '../core/sessionSummaries/dashboardQueries.js';
@@ -33,7 +34,7 @@ export function createSessionRouter(context: ServerContext): Router {
   const router = Router();
   const db = context.sessionDb.getDb();
   const revision = () => context.getScanStatus().dataRevision;
-  router.use(['/dashboard', '/tracks', '/track', '/compare'], requireSessionSummaries(context));
+  router.use(['/dashboard', '/tracks', '/track', '/cars', '/compare'], requireSessionSummaries(context));
   router.get('/dashboard',(req,res)=>res.json(queryCompactDashboard(db,{...options(req.query),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
   router.get('/session/:id', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -67,6 +68,7 @@ export function createSessionRouter(context: ServerContext): Router {
     return res.json(personalBest);
   });
   router.get('/tracks', (req,res) => res.json({tracks:queryTrackSummaries(db,queryString(req.query.carClass)),revision:revision()}));
+  router.get('/cars', (req,res) => res.json(queryCarsOverview(db,{carClass:queryString(req.query.carClass),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
   router.get('/track/:trackName', (req,res) => {
     const trackName = req.params.trackName;
     const selected={...options(req.query),track:trackName,playerCar:queryString(req.query.car)};

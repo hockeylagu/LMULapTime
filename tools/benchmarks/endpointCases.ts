@@ -57,7 +57,7 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
     status: '/api/status', peripherals: '/api/peripherals', scan: '/api/scan/status',
     logos: '/api/data-plugin/vehicles/logos',
     references: '/api/reference-laptimes', 'reference-diffs': '/api/reference-laptimes/diffs',
-    dashboard: '/api/dashboard?page=1&pageSize=25&hideEmpty=true', 'dashboard-page-2': '/api/dashboard?page=2&pageSize=25&hideEmpty=true', tracks: '/api/tracks',
+    dashboard: '/api/dashboard?page=1&pageSize=25&hideEmpty=true', 'dashboard-page-2': '/api/dashboard?page=2&pageSize=25&hideEmpty=true', tracks: '/api/tracks', cars: '/api/cars',
     'leaderboard-layouts': '/api/leaderboard/layouts',
     'replay-cache': '/api/replays/cache',
     'corner-sequence-maps': '/api/corner-sequences/maps',
