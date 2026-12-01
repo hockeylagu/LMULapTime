@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
-import { useDashboardTrends } from './useDashboardTrends.js';
 import { DashboardPaceSparkline } from './DashboardPaceSparkline.js';
 import { TrackCircuitLayout } from '../track-detail/TrackCircuitLayout.js';
 import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
@@ -11,15 +10,12 @@ import { ReplayLaunchButton } from '../common/replay/ReplayLaunchButton.js';
 import { SessionReplayButton } from '../common/replay/SessionReplayButton.js';
 import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
 import { getSessionTypeStyle } from '../common/sessionTypeStyles.js';
-import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
-import type { DetailedSession } from '../../../shared/types/session.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
 import type { DashboardTrends } from '../../../shared/types/dashboard.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 
 export interface DashboardHeroProps {
-  sessions: (SessionCard | DetailedSession)[];
   trends?: DashboardTrends;
   onSelectSession: (id: string) => void;
   onOpenReplay?: (id: string, targetLap?: number) => void;
@@ -28,14 +24,13 @@ export interface DashboardHeroProps {
 }
 
 export const DashboardHero: React.FC<DashboardHeroProps> = ({
-  sessions,
-  trends: serverTrends,
+  trends,
   onSelectSession,
   onOpenReplay,
   trackGeometry,
   className = '',
 }) => {
-  const localTrends = useDashboardTrends(sessions);
+  if (!trends) return null;
   const {
     hasData,
     driverName,
@@ -48,7 +43,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
     recentCleanRate,
     recentConsistency,
     recentNetPositions,
-  } = serverTrends ?? localTrends;
+  } = trends;
 
   if (!hasData || !latestOuting) {
     return null;

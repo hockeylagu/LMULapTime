@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { createBenchmarkLookup, getPaceCategoryFromPercentage } from '../../../shared/domain/paceCategory.js';
-import { aggregateTrackSummaries, TrackSessionSummary } from '../../../shared/domain/trackSummaryUtils.js';
 import { ReferenceLaptimeEntry, PaceCategory, ReferenceLaptimesCache, TrackSummary } from '../../../shared/types/index.js';
 import { TrackSummariesHeader } from './TrackSummariesHeader.js';
 import { TracksSortOption } from './tracksSortOptions.js';
@@ -11,7 +10,6 @@ import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { TrackSummaryCard } from './TrackSummaryCard.js';
 
 export interface TrackSummariesProps {
-  sessions?: TrackSessionSummary[];
   onSelectTrack: (track: TrackSummary) => void;
   selectedCarClass: string;
   setSelectedCarClass: (carClass: string) => void;
@@ -25,13 +23,12 @@ const getPaceCategoryForLap = (lapTime: number | null, refEntry: ReferenceLaptim
 };
 
 export const TrackSummaries: React.FC<TrackSummariesProps> = ({
-  sessions,
   onSelectTrack,
   selectedCarClass,
   setSelectedCarClass,
 }) => {
   const { revision } = useSessionDataContext();
-  const [storedTracks,setStoredTracks]=useState<TrackSummary[]>([]);
+  const [trackList,setTrackList]=useState<TrackSummary[]>([]);
   const [trackError,setTrackError]=useState<string|null>(null);
   const [refCache, setRefCache] = useState<ReferenceLaptimesCache | null>(peekReferenceLaptimes);
   const [benchmarkState, setBenchmarkState] = useState<'loading' | 'error' | 'ready'>(() => peekReferenceLaptimes() ? 'ready' : 'loading');
@@ -39,13 +36,12 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
   const [retryCount, setRetryCount] = useState(0);
   const [sortBy, setSortBy] = useState<TracksSortOption>('name-asc');
   useEffect(()=>{
-    if(sessions!==undefined)return;
     const controller=new AbortController();
     fetchJson<{tracks:TrackSummary[]}>(`/api/tracks?carClass=${encodeURIComponent(selectedCarClass)}`,{signal:controller.signal})
-      .then(data=>{setStoredTracks(data.tracks);setTrackError(null);}).catch((err:unknown)=>{if(!isAbortError(err))setTrackError(apiErrorMessage(err,'Unable to load circuits.'));});
+      .then(data=>{setTrackList(data.tracks);setTrackError(null);}).catch((err:unknown)=>{if(!isAbortError(err))setTrackError(apiErrorMessage(err,'Unable to load circuits.'));});
     return ()=>controller.abort();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a data revision loads the circuits again
-  },[sessions,selectedCarClass,revision]);
+  },[selectedCarClass,revision]);
 
   useEffect(() => {
     let active = true;
@@ -70,20 +66,6 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
     setBenchmarkError('');
     setRetryCount(count => count + 1);
   };
-
-  const trackList: TrackSummary[] = useMemo(() => {
-    if (sessions===undefined) return storedTracks;
-    if (sessions.length === 0) {
-      return [];
-    }
-
-    const aggregated = aggregateTrackSummaries(sessions, {
-      carClass: selectedCarClass,
-      includeEmptyVenues: true,
-    });
-
-    return Object.values(aggregated).sort((a, b) => a.trackVenue.localeCompare(b.trackVenue));
-  }, [sessions, selectedCarClass,storedTracks]);
 
   const paceByTrack = useMemo(() => {
     const lookup = createBenchmarkLookup(refCache?.entries ?? {});

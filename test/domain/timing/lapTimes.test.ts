@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeTheoreticalBest, computeTheoreticalGap, fasterLapTime, getBestLapNumber } from '../../../shared/domain/timing/lapTimes.js';
+import { computeTheoreticalBest, computeTheoreticalGap, fasterLapTime } from '../../../shared/domain/timing/lapTimes.js';
 
 describe('computeTheoreticalBest', () => {
   it('returns null if any sector is null or undefined or <= 0', () => {
@@ -48,77 +48,5 @@ describe('fasterLapTime', () => {
     expect(fasterLapTime(30.0, 0)).toBe(30.0);
     expect(fasterLapTime(30.0, -5)).toBe(30.0);
     expect(fasterLapTime(null, null)).toBeNull();
-  });
-});
-
-describe('getBestLapNumber', () => {
-  it('returns 1 for null or undefined driver', () => {
-    expect(getBestLapNumber(null)).toBe(1);
-    expect(getBestLapNumber(undefined)).toBe(1);
-  });
-
-  it('returns bestLapNumber if explicitly provided', () => {
-    expect(getBestLapNumber({ bestLapNumber: 4 })).toBe(4);
-  });
-
-  it('finds lapNumber matching bestLapTime among valid laps', () => {
-    expect(
-      getBestLapNumber({
-        bestLapTime: 120.5,
-        laps: [
-          { lapNumber: 1, lapTime: 125.0, isValid: true },
-          { lapNumber: 2, lapTime: 120.5, isValid: true },
-          { lapNumber: 3, lapTime: 121.0, isValid: true },
-        ],
-      })
-    ).toBe(2);
-  });
-
-  it('finds lapNumber matching bestLapTime among any laps if not valid', () => {
-    expect(
-      getBestLapNumber({
-        bestLapTime: 119.0,
-        laps: [
-          { lapNumber: 1, lapTime: 125.0, isValid: false },
-          { lapNumber: 2, lapTime: 119.0, isValid: false },
-        ],
-      })
-    ).toBe(2);
-  });
-
-  it('falls back to fastest valid lap if bestLapTime is not matched', () => {
-    expect(
-      getBestLapNumber({
-        bestLapTime: null,
-        laps: [
-          { lapNumber: 1, lapTime: 130.0, isValid: true },
-          { lapNumber: 2, lapTime: 124.0, isValid: true },
-          { lapNumber: 3, lapTime: 128.0, isValid: true },
-        ],
-      })
-    ).toBe(2);
-  });
-
-  it('falls back to fastest completed lap if no valid laps exist', () => {
-    expect(
-      getBestLapNumber({
-        bestLapTime: null,
-        laps: [
-          { lapNumber: 1, lapTime: 140.0, isValid: false },
-          { lapNumber: 2, lapTime: 135.0, isValid: false },
-        ],
-      })
-    ).toBe(2);
-  });
-
-  it('falls back to first lap if no completed laps have times', () => {
-    expect(
-      getBestLapNumber({
-        bestLapTime: null,
-        laps: [
-          { lapNumber: 5, lapTime: null, isValid: false },
-        ],
-      })
-    ).toBe(5);
   });
 });

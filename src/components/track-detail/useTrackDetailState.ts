@@ -13,18 +13,20 @@ import type { SessionProgressionPoint } from '../../../shared/types/index.js';
 const readSort = (value: string | null): TrackDetailSortOption =>
   TRACK_DETAIL_SORT_OPTIONS.find(option => option.value === value)?.value ?? 'date-desc';
 
+/** `GET /api/track/:trackName`: one filtered, sorted page of sessions plus the scoped control options and summary. */
 export interface TrackDetailData {
   trackName: string;
   sessions: SessionCard[];
   benchmarks: ReferenceLaptimeEntry[];
+  /** Absent when the layout has no sessions in scope. */
   summary?: TrackSummary;
-  filters?: { carTypes: string[]; sessionTypes: string[]; emptyCount: number; replayCount: number };
-  progression?: SessionProgressionPoint[];
-  positions?: { qualifyingAveragePosition: number | null; finishAveragePosition: number | null };
-  latestSession?: { trackVenue?: string; trackCourse?: string; trackLengthMeters?: number | null; carClass?: string; carType?: string };
-  page?: number;
-  pageSize?: number;
-  total?: number;
+  filters: { carTypes: string[]; sessionTypes: string[]; emptyCount: number; replayCount: number };
+  progression: SessionProgressionPoint[];
+  positions: { qualifyingAveragePosition: number | null; finishAveragePosition: number | null };
+  latestSession: { trackVenue?: string; trackCourse?: string; trackLengthMeters?: number | null; carClass?: string; carType?: string };
+  page: number;
+  pageSize: number;
+  total: number;
 }
 
 export function useTrackDetailState(trackName: string, selectedCarClass: string) {
@@ -46,7 +48,6 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
   const [loadAttempt, setLoadAttempt] = useState(0);
   const prevCarClassRef = useRef(selectedCarClass);
   const requestedTrackRef = useRef<string | null>(null);
-  const lastRequestVersionRef = useRef<{ attempt: number; revision: number } | null>(null);
 
   // The filters follow the URL when it changes (back, forward, a link).
   const [syncedParams, setSyncedParams] = useState(searchParams);
@@ -127,12 +128,8 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
     const loaded = previousTrack();
     let isCurrent = true;
     const controller = new AbortController();
-    const sameRequestVersion = lastRequestVersionRef.current?.attempt === loadAttempt && lastRequestVersionRef.current?.revision === revision;
-    if (loaded?.trackName === trackName && requestedTrackRef.current === trackName && !loaded.data.filters && sameRequestVersion) return () => controller.abort();
     if (requestedTrackRef.current !== trackName || loaded?.trackName !== trackName) setLoading(true);
     requestedTrackRef.current = trackName;
-    lastRequestVersionRef.current = { attempt: loadAttempt, revision };
-    setError(null);
     const requestParams = new URLSearchParams(searchParams);
     requestParams.set('carClass', selectedCarClass);
     requestParams.set('car', searchParams.get('model') || 'All');
@@ -142,6 +139,7 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
       .then((resData) => {
         if (!isCurrent) return;
         setLoadedTrack({ trackName, data: resData });
+        setError(null);
         setLoading(false);
       })
       .catch((err) => {
@@ -153,13 +151,17 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
       isCurrent = false;
       controller.abort();
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (loadAttempt) or new session data (revision) loads the track again
   }, [trackName, loadAttempt, revision, selectedCarClass, searchParams]);
 
   return {
     loading,
     data,
     error,
-    retry: () => setLoadAttempt(attempt => attempt + 1),
+    retry: () => {
+      setError(null);
+      setLoadAttempt(attempt => attempt + 1);
+    },
     hideEmpty,
     setHideEmpty,
     hasReplay,

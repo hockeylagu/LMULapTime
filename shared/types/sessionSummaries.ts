@@ -41,7 +41,7 @@ export interface SessionSummaryProjection {
 /** Stable session contributions, calculated with the same driver/lap rules as the detailed projections. */
 export interface SessionAggregateProjection {
   sessionDay: string; eventTimestamp: number;
-  distanceKm: number; activityDistanceKm: number; positionGain: number | null;
+  positionGain: number | null;
   primaryLapCount: number; primaryValidLapCount: number;
 }
 

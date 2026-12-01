@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { HashRouter } from 'react-router';
 import App from '../src/App.js';
-import { aggregateTrackSummaries } from '../shared/domain/trackSummaryUtils.js';
+import { makeTrackSummary } from './helpers/trackSummaryFixture.js';
 import { prefetchRoutePages } from '../src/routePages.js';
 
 const session = {
@@ -44,7 +44,7 @@ function mockApi() {
     if (url.includes('/api/status')) {
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ resultsExist: true, replaysExist: true, sessionsCount: 1 }) });
     }
-    if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:Object.values(aggregateTrackSummaries([session]))})});
+    if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Algarve International Circuit',totalLaps:0,bestLapDriver:'Player',bestLapCar:'Peugeot 9X8',bestLapClass:'Hypercar',carsUsed:['Peugeot 9X8'],lastSessionTimestamp:1767268800})]})});
     if (url.includes('/api/track/')) {
       return Promise.resolve({
         ok: true,
@@ -52,6 +52,11 @@ function mockApi() {
           trackName: 'Algarve International Circuit',
           sessions: [session],
           benchmarks: [],
+          filters: { carTypes: ['Peugeot 9X8'], sessionTypes: [], emptyCount: 0, replayCount: 0 },
+          progression: [],
+          positions: { qualifyingAveragePosition: null, finishAveragePosition: null },
+          latestSession: {},
+          page: 1, pageSize: 25, total: 1,
         }),
       });
     }

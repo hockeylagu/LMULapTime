@@ -71,15 +71,18 @@ function benchmarkMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
   return {average:averageQualifiedBenchmarkPace(groups),best:[...best.values()].sort((a,b)=>a.percentage-b.percentage)};
 }
 
+/** Kilometres driven by the player: track length times laps; a session with no known track length adds none. */
+const DISTANCE_KM = 'coalesce(sum(s.track_length*s.laps_count),0)/1000.0';
+
 function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLaptimeEntry>): DashboardMetrics {
   const totals = db.prepare(`
     SELECT count(*) sessions_count,coalesce(sum(s.laps_count),0) total_laps,coalesce(sum(s.clean_laps_count),0) clean_laps,
       coalesce(sum(s.driving_time_seconds),0) driving_seconds,coalesce(sum(s.pit_stops_count),0) pit_stops,
-      coalesce(sum(s.distance_km),0) distance_km
+      ${DISTANCE_KM} distance_km
     FROM session_summary_facts s
   `).get() as { sessions_count: number; total_laps: number; clean_laps: number; driving_seconds: number; pit_stops: number; distance_km: number };
   const trackRows = db.prepare(`SELECT s.track_venue,s.track_course,coalesce(sum(s.laps_count),0) laps,
-      coalesce(sum(s.distance_km),0) km
+      ${DISTANCE_KM} km
     FROM session_summary_facts s GROUP BY s.track_venue,s.track_course`)
     .all() as Array<{ track_venue: string; track_course: string; laps: number; km: number }>;
   const trackMap = new Map<string, { track: string; trackVenue: string; trackCourse: string; laps: number; km: number }>();
@@ -90,7 +93,7 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
     item.laps += row.laps; item.km += row.km; trackMap.set(identity, item);
   }
   const carRows = db.prepare(`SELECT s.car_type car,coalesce(sum(s.laps_count),0) laps,
-      coalesce(sum(s.distance_km),0) km
+      ${DISTANCE_KM} km
     FROM session_summary_facts s
     WHERE s.car_type<>'' AND s.laps_count>0 GROUP BY s.car_type`).all() as Array<{ car: string; laps: number; km: number }>;
   const fastest = db.prepare(`SELECT s.track_venue,s.track_course,s.car_type,s.max_top_speed FROM session_summary_facts s WHERE s.max_top_speed IS NOT NULL ORDER BY s.max_top_speed DESC,s.timestamp ASC,s.rowid ASC LIMIT 1`)
@@ -193,7 +196,7 @@ function dashboardTrends(db: DatabaseType, entries: Record<string, ReferenceLapt
   const paceDelta = recentPaceTrend.length >= 2 ? Number((recentPaceTrend[0].pacePercentage - recentPaceTrend[recentPaceTrend.length - 1].pacePercentage).toFixed(2)) : null;
   const sessionDay = latest.timeString.split(' ')[0] ?? '';
   const dayRows = sessionDay ? db.prepare(`SELECT count(*) sessions_count,coalesce(sum(s.laps_count),0) laps,
-      coalesce(sum(s.activity_distance_km),0) km
+      ${DISTANCE_KM} km
     FROM session_summary_facts s
     WHERE s.session_day=?`).get(sessionDay) as { sessions_count: number; laps: number; km: number } : null;
   const recentIds = (db.prepare(`SELECT session_id id FROM session_summary_facts s ORDER BY ${order} LIMIT 8`).all() as Array<{ id: string }>).map(value => value.id);

@@ -126,8 +126,8 @@ describe('session summary persistence', () => {
       expect(isSessionSummaryReady(db)).toBe(true);
       expect(db.prepare('SELECT id,source_revision FROM sessions ORDER BY id').all()).toEqual(source);
       expect(db.prepare('SELECT projection_version FROM sessions WHERE id=?').get('one')).toEqual({ projection_version: SESSION_SUMMARY_PROJECTION_VERSION });
-      expect(db.prepare('SELECT laps_count,distance_km,driving_time_seconds FROM session_summary_facts WHERE session_id=?').get('one'))
-        .toEqual({ laps_count: 1, distance_km: 5.793, driving_time_seconds: 90 });
+      expect(db.prepare('SELECT laps_count,track_length,driving_time_seconds FROM session_summary_facts WHERE session_id=?').get('one'))
+        .toEqual({ laps_count: 1, track_length: 5793, driving_time_seconds: 90 });
     } finally { db.close(); }
   });
 
@@ -138,11 +138,11 @@ describe('session summary persistence', () => {
       upsertSession(db, session, 'one.xml', 1, 1);
       const changed = { ...session, trackLengthMeters: 6000, drivers: [{ ...session.drivers[0], positionGain: 6, classGridPosition: 3, classPositionGain: 2 }] };
       upsertSession(db, changed, 'one.xml', 2, 1);
-      expect(db.prepare('SELECT count(*) n,sum(distance_km) km,sum(position_gain) gain FROM session_summary_facts').get())
-        .toEqual({ n: 1, km: 6, gain: 2 });
+      expect(db.prepare('SELECT count(*) n,sum(track_length) length,sum(position_gain) gain FROM session_summary_facts').get())
+        .toEqual({ n: 1, length: 6000, gain: 2 });
       db.exec("CREATE TRIGGER reject_aggregate BEFORE INSERT ON session_summary_facts BEGIN SELECT RAISE(ABORT,'aggregate rejected'); END;");
       expect(() => upsertSession(db, session, 'one.xml', 3, 1)).toThrow('aggregate rejected');
-      expect(db.prepare('SELECT distance_km FROM session_summary_facts').get()).toEqual({ distance_km: 6 });
+      expect(db.prepare('SELECT track_length FROM session_summary_facts').get()).toEqual({ track_length: 6000 });
       expect(db.prepare('SELECT file_mtime_ms FROM sessions').get()).toEqual({ file_mtime_ms: 2 });
     } finally { db.close(); }
   });

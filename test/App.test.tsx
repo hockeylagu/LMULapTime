@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from '../src/App.js';
 import { prefetchRoutePages } from '../src/routePages.js';
-import { aggregateTrackSummaries } from '../shared/domain/trackSummaryUtils.js';
+import { makeTrackSummary } from './helpers/trackSummaryFixture.js';
 
 const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
@@ -69,7 +69,7 @@ describe('App component', () => {
         trends:{hasData:false,driverName:'Player',latestOuting:null,todayActivity:null,recentPaceTrend:[],paceDelta:null,
           paceTrendDirection:'none',paceTrendClass:null,recentCleanRate:null,recentConsistency:null,recentNetPositions:0}
       })});
-      if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:Object.values(aggregateTrackSummaries(mockSessions))})});
+      if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Spa',totalLaps:0,bestLapTime:122,bestLapDriver:'Player',bestLapCar:'Ferrari 499P',bestLapClass:'Hyper',bestS1:34,bestS2:42,bestS3:46,theoreticalBest:122,carsUsed:['Ferrari 499P']})]})});
       if (url.includes('/api/track/')) {
         return Promise.resolve({
           ok: true,
@@ -78,6 +78,11 @@ describe('App component', () => {
               trackName: 'Spa',
               sessions: mockSessions,
               benchmarks: [],
+              filters: { carTypes: ['Ferrari 499P'], sessionTypes: [], emptyCount: 0, replayCount: 0 },
+              progression: [],
+              positions: { qualifyingAveragePosition: null, finishAveragePosition: null },
+              latestSession: {},
+              page: 1, pageSize: 25, total: mockSessions.length,
             }),
         });
       }
@@ -175,7 +180,7 @@ describe('App component', () => {
     });
   });
 
-  it('opens the Leaderboard from its tab, and old Compare Laps links on the same track', async () => {
+  it('opens the Leaderboard on the track and laps of its link', async () => {
     const answer = global.fetch as ReturnType<typeof vi.fn>;
     const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
     answer.mockImplementation((url: string) => {
@@ -187,7 +192,7 @@ describe('App component', () => {
       if (url.startsWith('/api/compare/laps')) return reply({ laps: [], benchmarks: [] });
       return defaultAnswer(url);
     });
-    window.location.hash = '#/compare?track=Spa&carClass=LMGT3&sessionId=sess1';
+    window.location.hash = '#/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1';
     render(<App />);
 
     await waitFor(() => expect(window.location.hash).toBe('#/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1'));

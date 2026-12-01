@@ -17,7 +17,7 @@ describe('route page startup boundary', () => {
   it('resumes a cold page without skipping use() and renders the preloaded page immediately', async () => {
     const errors = vi.spyOn(console, 'error');
     try {
-      const view = <Suspense fallback={<div>Loading page</div>}><Dashboard sessions={[]} onSelectSession={() => {}} selectedCarClass="All" setSelectedCarClass={() => {}} /></Suspense>;
+      const view = <Suspense fallback={<div>Loading page</div>}><Dashboard onSelectSession={() => {}} selectedCarClass="All" setSelectedCarClass={() => {}} /></Suspense>;
       let rendered: ReturnType<typeof render> | undefined;
       await act(async () => { rendered = render(view); });
       expect(screen.getByText('Loading page')).toBeInTheDocument();

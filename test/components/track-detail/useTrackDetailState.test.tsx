@@ -56,19 +56,24 @@ describe('useTrackDetailState', () => {
       },
     ],
     benchmarks: [],
+    filters: { carTypes: [], sessionTypes: [], emptyCount: 0, replayCount: 1 },
+    progression: [],
+    positions: { qualifyingAveragePosition: null, finishAveragePosition: null },
+    latestSession: {},
+    page: 1,
+    pageSize: 25,
+    total: 2,
   };
+  /** The server answers every request, including the refetch each filter change makes. */
+  const serveTrackData = () => vi.spyOn(global, 'fetch').mockImplementation(() =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve(mockTrackData) } as Response));
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('fetches track detail data and exposes filtering actions', async () => {
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockTrackData),
-      } as Response)
-    );
+    const fetchSpy = serveTrackData();
 
     const { result, rerender } = renderHook(
       ({ carClass }) => useTrackDetailState('Monza', carClass),
@@ -89,6 +94,7 @@ describe('useTrackDetailState', () => {
       '/api/track/Monza?carClass=Hyper&car=All&pageSize=25&hideEmpty=true',
       expect.objectContaining({ signal: expect.any(AbortSignal) as unknown })
     );
+    fetchSpy.mockClear();
 
     // Test setters
     act(() => result.current.setSearchQuery('Ferrari'));
@@ -101,6 +107,10 @@ describe('useTrackDetailState', () => {
     await waitFor(() => expect(result.current.hideEmpty).toBe(false));
     act(() => result.current.setSelectedCarModel('Ferrari 499P'));
     await waitFor(() => expect(result.current.selectedCarModel).toBe('Ferrari 499P'));
+    expect(fetchSpy).toHaveBeenLastCalledWith(
+      '/api/track/Monza?q=Ferrari&type=Race&sort=pos-asc&hideEmpty=false&model=Ferrari+499P&carClass=Hyper&car=Ferrari+499P&pageSize=25',
+      expect.objectContaining({ signal: expect.any(AbortSignal) as unknown })
+    );
 
     // Changing selectedCarClass resets selectedCarModel to 'All'
     rerender({ carClass: 'GT3' });
@@ -161,6 +171,7 @@ describe('useTrackDetailState', () => {
   it('clears the previous track on failure and retries the current route without losing filters', async () => {
     vi.spyOn(global, 'fetch')
       .mockResolvedValueOnce({ ok: true, json: async () => mockTrackData } as Response)
+      .mockResolvedValueOnce({ ok: true, json: async () => mockTrackData } as Response)
       .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'Track cache is unavailable' }) } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ...mockTrackData, trackName: 'Spa' }) } as Response);
     const { result, rerender } = renderHook(({ track }) => useTrackDetailState(track, 'Hypercar'), {
@@ -168,6 +179,7 @@ describe('useTrackDetailState', () => {
     });
     await waitFor(() => expect(result.current.data?.trackName).toBe('Autodromo Nazionale Monza'));
     act(() => result.current.setSearchQuery('Ferrari'));
+    await waitFor(() => expect(vi.mocked(global.fetch)).toHaveBeenCalledTimes(2));
     rerender({ track: 'Spa' });
     expect(result.current.data).toBeNull();
     await waitFor(() => expect(result.current.error).toBe('Track cache is unavailable'));
@@ -217,7 +229,7 @@ describe('useTrackDetailState', () => {
   });
 
   it('falls back to date ordering for invalid route sort values', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce({ ok: true, json: async () => mockTrackData } as Response);
+    serveTrackData();
     const { result } = renderHook(() => useTrackDetailState('Monza', 'All'), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => updateQuery(new URLSearchParams('sort=garbage')));
@@ -225,12 +237,7 @@ describe('useTrackDetailState', () => {
   });
 
   it('synchronizes filter state when the route query changes externally', async () => {
-    vi.spyOn(global, 'fetch').mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockTrackData),
-      } as Response)
-    );
+    serveTrackData();
 
     const { result } = renderHook(() => useTrackDetailState('Monza', 'Hypercar'), { wrapper: Wrapper });
 
@@ -248,12 +255,7 @@ describe('useTrackDetailState', () => {
   });
 
   it('preserves initial car model from URL on initial deep link mount', async () => {
-    vi.spyOn(global, 'fetch').mockImplementationOnce(() =>
-      Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockTrackData),
-      } as Response)
-    );
+    serveTrackData();
 
     const { result, rerender } = renderHook(
       ({ carClass }) => useTrackDetailState('Monza', carClass),

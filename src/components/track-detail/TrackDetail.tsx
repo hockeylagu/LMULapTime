@@ -1,18 +1,13 @@
-import { classResult } from '../../../shared/domain/classResult.js';
 import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
 import React from 'react';
 import { Link } from 'react-router';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import { compareSessions, compareSessionsBySortOption } from '../../../shared/domain/sessions/sessionOrder.js';
-import { isSessionEmpty } from '../../../shared/domain/sessions/sessionLaps.js';
-import { matchesSessionCarClass } from '../../../shared/domain/vehicleMapping.js';
 import { ReferenceLaptimeEntry } from '../../../shared/types/index.js';
 import { ImprovementChart } from './improvement-chart/ImprovementChart.js';
 import { CornerTrendsSection } from './corner-trends/CornerTrendsSection.js';
 import { TrackDetailHeader } from './TrackDetailHeader.js';
 import { TrackSessionsCard } from './TrackSessionsCard.js';
-import { getPaceCategoryForLap, getSessionBestLapPace } from './trackDetailHelpers.js';
-import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
+import { getPaceCategoryForLap } from './trackDetailHelpers.js';
 import { useTrackDetailState } from './useTrackDetailState.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
 import { LoadingState } from '../common/LoadingState.js';
@@ -90,40 +85,16 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
     );
   }
 
-  const hasServerContract = Boolean(data.filters);
-  const availableCarTypes = data.filters?.carTypes ?? [...new Set(data.sessions.filter(session => matchesSessionCarClass(session, selectedClass))
-    .map(session => session.playerDriver?.carType).filter((car): car is string => Boolean(car)))].sort();
-  const classTrackSessions = data.sessions.filter(session => matchesSessionCarClass(session, selectedClass) &&
-    (selectedCarModel === 'All' || session.playerDriver?.carType === selectedCarModel));
-  const emptyCount = data.filters?.emptyCount ?? classTrackSessions.filter(isSessionEmpty).length;
-  const replayCount = data.filters?.replayCount ?? classTrackSessions.filter(session => Boolean(session.matchingReplayFile)).length;
-  const filteredSessions = hasServerContract ? data.sessions : classTrackSessions.filter(session =>
-    (filterType === 'All' || session.sessionType === filterType) &&
-    (!searchQuery || session.playerDriver?.carType.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      session.filename.toLowerCase().includes(searchQuery.toLowerCase()) || session.playerDriver?.name?.toLowerCase().includes(searchQuery.toLowerCase())) &&
-    (!hideEmpty || !isSessionEmpty(session)) && (!hasReplay || Boolean(session.matchingReplayFile)));
+  // The server filters, sorts and pages the sessions and counts the controls' options.
+  const { emptyCount } = data.filters;
   const findBenchmarkForClass = (carClass?: string): ReferenceLaptimeEntry | null => {
     if (!carClass) return null;
     return data.benchmarks.find(benchmark => benchmark.carClass === carClass) ?? null;
   };
-  const sortedSessions = hasServerContract ? filteredSessions : [...filteredSessions].sort((a, b) => compareSessionsBySortOption(a, b, sortBy, {
-    getPacePercentage: session => getSessionBestLapPace(session.playerDriver, findBenchmarkForClass(session.playerDriver?.carClass))?.percentage,
-  }));
-
-  const latestSession = [...classTrackSessions].sort((a, b) => compareSessions(a, b, 'desc'))[0];
   const currentBenchmark = selectedClass && selectedClass !== 'All'
     ? data.benchmarks.find((benchmark) => (benchmark.carClass === selectedClass)) || null
-    : findBenchmarkForClass(data.latestSession?.carClass ?? latestSession?.playerDriver?.carClass ?? data.summary?.bestLapClass);
-  const fallbackBest = classTrackSessions.reduce<SessionCard | null>((best, session) => {
-    const time = session.playerDriver?.bestLapTime;
-    return time && (!best?.playerDriver?.bestLapTime || time < best.playerDriver.bestLapTime) ? session : best;
-  }, null);
-  const averagePosition = (kind: string) => {
-    const positions = classTrackSessions.filter(session => session.sessionType === kind)
-      .map(session => session.playerDriver ? classResult(session.playerDriver).position : null).filter((position): position is number => typeof position === 'number' && position > 0);
-    return positions.length ? positions.reduce((sum, position) => sum + position, 0) / positions.length : null;
-  };
-  const trackProgression = (data.progression ?? []).map((point) => {
+    : findBenchmarkForClass(data.latestSession.carClass ?? data.summary?.bestLapClass);
+  const trackProgression = data.progression.map((point) => {
     const paceInfo = point.bestLapWet ? null : getPaceCategoryForLap(
       point.bestLapTime,
       findBenchmarkForClass(point.carClass)
@@ -136,13 +107,9 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
     };
   });
 
-  const bestLapSec = data.summary?.bestLapTime ?? fallbackBest?.playerDriver?.bestLapTime ?? null;
-  const bestLapCar = data.summary?.bestLapCar ?? fallbackBest?.playerDriver?.carType;
-  const bestLapClass = data.summary?.bestLapClass ?? fallbackBest?.playerDriver?.carClass;
-  const paceInfo = data.summary?.bestLapWet ?? fallbackBest?.playerDriver?.bestLapWet
-    ? null : getPaceCategoryForLap(bestLapSec, findBenchmarkForClass(bestLapClass));
-  const qualifyingAveragePosition = data.positions?.qualifyingAveragePosition ?? averagePosition('Qualifying');
-  const finishAveragePosition = data.positions?.finishAveragePosition ?? averagePosition('Race');
+  const bestLapSec = data.summary?.bestLapTime ?? null;
+  const paceInfo = data.summary?.bestLapWet
+    ? null : getPaceCategoryForLap(bestLapSec, findBenchmarkForClass(data.summary?.bestLapClass));
   const currentClassDriverStats = {
     bestTimeStr: bestLapSec ? formatTime(bestLapSec) : '—',
     bestPaceCat: paceInfo?.category || null,
@@ -159,24 +126,24 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
       )}
       <TrackDetailHeader
         trackName={trackName}
-        trackCourse={data.latestSession?.trackCourse ?? data.sessions[0]?.trackCourse}
+        trackCourse={data.latestSession.trackCourse ?? data.sessions[0]?.trackCourse}
         onBack={onBack}
         selectedClass={selectedClass}
         setSelectedClass={setSelectedClass}
         selectedCarModel={selectedCarModel}
         setSelectedCarModel={setSelectedCarModel}
-        availableCarTypes={availableCarTypes}
+        availableCarTypes={data.filters.carTypes}
         currentBenchmark={currentBenchmark}
-        bestLapCar={bestLapCar}
-        xmlTrackLengthMeters={data.latestSession?.trackLengthMeters ?? data.sessions[0]?.trackLengthMeters}
+        bestLapCar={data.summary?.bestLapCar}
+        xmlTrackLengthMeters={data.latestSession.trackLengthMeters ?? data.sessions[0]?.trackLengthMeters}
         trackGeometry={trackGeometry}
       />
 
       <ImprovementChart
         progression={trackProgression}
         selectedTrack={trackName}
-        trackVenue={data.summary?.identityVenue ?? data.latestSession?.trackVenue}
-        trackCourse={data.summary?.trackCourse ?? data.latestSession?.trackCourse}
+        trackVenue={data.summary?.identityVenue ?? data.latestSession.trackVenue}
+        trackCourse={data.summary?.trackCourse ?? data.latestSession.trackCourse}
         setSelectedTrack={() => {}}
         selectedCarClass={selectedCarClass}
         setSelectedCarClass={setSelectedCarClass}
@@ -192,8 +159,8 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
           paceCat: currentClassDriverStats.bestPaceCat,
           pacePct: currentClassDriverStats.bestPacePct,
         }}
-        qualifyingAveragePosition={qualifyingAveragePosition}
-        finishAveragePosition={finishAveragePosition}
+        qualifyingAveragePosition={data.positions.qualifyingAveragePosition}
+        finishAveragePosition={data.positions.finishAveragePosition}
       />
 
       <CornerTrendsSection
@@ -204,14 +171,14 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
 
       <TrackSessionsCard
         trackName={trackName}
-        sortedSessions={sortedSessions}
-        totalSessionsCount={data.total ?? filteredSessions.length}
+        sortedSessions={data.sessions}
+        totalSessionsCount={data.total}
         emptyCount={emptyCount}
         hideEmpty={hideEmpty}
         setHideEmpty={setHideEmpty}
         hasReplay={hasReplay}
         setHasReplay={setHasReplay}
-        replayCount={replayCount}
+        replayCount={data.filters.replayCount}
         onSelectSession={onSelectSession}
         onOpenReplay={onOpenReplay || handleOpenReplay}
         filterType={filterType}
@@ -228,7 +195,7 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
         viewMode={sessionViewMode}
         onViewModeChange={setSessionListViewMode}
         serverPaginated
-        totalCount={data.total ?? filteredSessions.length}
+        totalCount={data.total}
         onClearFilters={selectedCarModel !== 'All' || filterType !== 'All' || searchQuery !== '' || hasReplay ? () => resetSessionFilters() : undefined}
         onResetFilters={
           selectedCarModel !== 'All' || filterType !== 'All' || searchQuery !== '' || hasReplay || (hideEmpty && emptyCount > 0)

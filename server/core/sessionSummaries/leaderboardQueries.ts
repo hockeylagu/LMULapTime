@@ -36,7 +36,7 @@ function queryBoardDriverFacts(db: DatabaseType, query: LeaderboardQuery): Drive
         d.driver_ordinal,coalesce(dn.name,'') driver_name,dn.normalized_name driver_key,d.is_player,coalesce(v.car_type,'') car_type,c.best_lap_ordinal lap_ordinal,
         l.lap_number lap_number,c.best_lap_time lap_time,l.s1,l.s2,l.s3,
         row_number() OVER (PARTITION BY coalesce(dn.name,'') ORDER BY c.best_lap_time,s.timestamp,s.id,d.driver_ordinal,c.best_lap_ordinal) best_rank
-      -- Keep the layout's sessions first even when a legacy driver-class index exists.
+      -- CROSS JOIN pins the join order: the layout's sessions first, then their drivers by key.
       FROM sessions s CROSS JOIN session_drivers d ON d.session_id=s.id
       JOIN session_driver_condition_summaries c ON c.session_id=d.session_id AND c.driver_ordinal=d.driver_ordinal
       LEFT JOIN drivers dn ON dn.driver_id=d.driver_id LEFT JOIN vehicles v ON v.vehicle_id=d.vehicle_id

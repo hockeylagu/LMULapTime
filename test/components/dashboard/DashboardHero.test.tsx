@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DashboardHero } from '../../../src/components/dashboard/DashboardHero.js';
 import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
-import { makeDetailedSession, makeSessionCard } from '../../helpers/sessionCardFixture.js';
+import { makeDashboardTrends, makeLatestOuting } from '../../helpers/dashboardDataFixture.js';
 
 describe('DashboardHero', () => {
   const mockGeometry: TrackBoundaryGeometry = {
@@ -18,73 +18,25 @@ describe('DashboardHero', () => {
     centerline: [[110, 100], [510, 800], [510, 100]],
     startFinish: [110, 100],
   };
-  const mockSessions = [
-    {
-      id: 'session-old',
-      filename: 'old.xml',
-      trackVenue: 'Circuit de Spa-Francorchamps',
-      timeString: '2026/09/20 14:00:00',
-      sessionType: 'Race',
-      sessionName: 'Race 1',
-      driversCount: 20,
-      playerDriver: {
-        name: 'Samuel Lague',
-        carType: 'BMW M4 LMGT3',
-        carClass: 'GT3',
-        bestLapTime: 138.5,
-        bestS1: 40,
-        bestS2: 50,
-        bestS3: 48.5,
-        theoreticalBest: 138.5,
-        bestLapPacePercentage: 103.5,
-        bestLapPaceCategory: 'Good',
-        position: 10,
-        lapsCount: 8,
-        laps: [
-          { lapNumber: 1, position: 12, lapTime: 140, s1: null, s2: null, s3: null, topSpeed: 280, fCompound: 'M', rCompound: 'M', isPitStop: false, isValid: true },
-        ],
-      },
-    },
-    {
-      id: 'session-new',
-      filename: 'new.xml',
-      trackVenue: 'Circuit de la Sarthe',
-      timeString: '2026/09/23 22:30:00',
-      sessionType: 'Race',
-      sessionName: 'Race 1',
-      driversCount: 24,
-      matchingReplayFile: {
-        name: 'le_mans_gt3_100hz.Vcr',
-        path: '/replays/le_mans_gt3_100hz.Vcr',
-      },
-      playerDriver: {
-        name: 'Samuel Lague',
-        carType: 'Chevrolet Corvette Z06 LMGT3.R',
-        carClass: 'GT3',
-        bestLapTime: 240.47,
-        driverOrdinal: 0,
-        bestLapOrdinal: 1,
-        bestS1: 70,
-        bestS2: 90,
-        bestS3: 80.47,
-        theoreticalBest: 240.47,
-        bestLapPacePercentage: 102.4,
-        bestLapPaceCategory: 'Good',
-        position: 8,
-        lapsCount: 6,
-        gridPosition: 15,
-        positionGain: 7,
-        laps: [
-          { lapNumber: 1, position: 15, lapTime: 245, s1: null, s2: null, s3: null, topSpeed: 295, fCompound: 'M', rCompound: 'M', isPitStop: false, isValid: true },
-          { lapNumber: 2, position: 8, lapTime: 240.47, s1: null, s2: null, s3: null, topSpeed: 298, fCompound: 'M', rCompound: 'M', isPitStop: false, isValid: true },
-        ],
-      },
-    },
-  ].map(session => makeDetailedSession(session));
+  const latestOuting = makeLatestOuting({
+    id: 'session-new', trackName: 'Circuit de la Sarthe', trackVenue: 'Circuit de la Sarthe', sessionType: 'Race',
+    timeString: '2026/09/23 22:30:00', carType: 'Chevrolet Corvette Z06 LMGT3.R', carClass: 'GT3', bestLapTime: 240.47,
+    bestLapNumber: 2, pacePercentage: 102.4, paceCategory: 'Good', position: 8, gridPosition: 15, positionGain: 7, lapsCount: 6,
+    hasReplay: true, driverOrdinal: 0, bestLapOrdinal: 1,
+  });
+  const trends = makeDashboardTrends({
+    hasData: true, driverName: 'Samuel Lague', latestOuting, recentCleanRate: 100, recentConsistency: 98, recentNetPositions: 7,
+    recentPaceTrend: [
+      { id: 'session-old', trackName: 'Spa', carType: 'BMW M4 LMGT3', timeString: '2026/09/20 14:00:00', bestLapTime: 138.5, pacePercentage: 103.5, paceCategory: 'Good' },
+      { id: 'session-new', trackName: 'Circuit de la Sarthe', carType: 'Chevrolet Corvette Z06 LMGT3.R', timeString: '2026/09/23 22:30:00', bestLapTime: 240.47, pacePercentage: 102.4, paceCategory: 'Good' },
+    ],
+    paceDelta: -1.1, paceTrendDirection: 'improving', paceTrendClass: 'GT3',
+  });
+  const raceTrends = (outing: Partial<typeof latestOuting>) => makeDashboardTrends({ hasData: true, latestOuting: makeLatestOuting({ sessionType: 'Race', ...outing }) });
 
   it('renders welcome back greeting with driver name', () => {
     const onSelectSession = vi.fn();
-    render(<DashboardHero sessions={mockSessions} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={trends} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
 
     expect(screen.getByText(/Welcome back,/i)).toBeInTheDocument();
     expect(screen.getByText('Samuel Lague')).toBeInTheDocument();
@@ -92,7 +44,7 @@ describe('DashboardHero', () => {
 
   it('displays the latest outing spotlight details correctly with circuit layout outline', () => {
     const onSelectSession = vi.fn();
-    render(<DashboardHero sessions={mockSessions} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={trends} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
 
     expect(screen.getByText('Circuit de la Sarthe')).toBeInTheDocument();
     expect(screen.getByText(/Chevrolet Corvette Z06 LMGT3.R/)).toBeInTheDocument();
@@ -115,7 +67,7 @@ describe('DashboardHero', () => {
 
     render(
       <DashboardHero
-        sessions={mockSessions}
+        trends={trends}
         onSelectSession={onSelectSession}
         onOpenReplay={onOpenReplay}
         trackGeometry={mockGeometry}
@@ -137,7 +89,7 @@ describe('DashboardHero', () => {
   });
 
   it('renders the Race badge in race red', () => {
-    render(<DashboardHero sessions={mockSessions} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={trends} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
     const badge = screen.getByTestId('hero-session-type-badge');
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveTextContent('Race');
@@ -145,16 +97,11 @@ describe('DashboardHero', () => {
   });
 
   it('renders the Lap telemetry button when the session has DuckDB telemetry', () => {
-    const duckSessions = [
-      {
-        ...mockSessions[1],
-        duckdbFilename: 'spa.duckdb',
-      },
-    ];
+    const duckTrends = { ...trends, latestOuting: { ...latestOuting, hasDuckDbTelemetry: true } };
 
     render(
       <DashboardHero
-        sessions={duckSessions}
+        trends={duckTrends}
         onSelectSession={vi.fn()}
         onOpenReplay={vi.fn()}
         trackGeometry={mockGeometry}
@@ -175,7 +122,7 @@ describe('DashboardHero', () => {
   });
 
   it('renders pace sparkline and recent momentum metrics', () => {
-    render(<DashboardHero sessions={mockSessions} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={trends} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
 
     expect(screen.getByTestId('dashboard-pace-sparkline')).toBeInTheDocument();
     expect(screen.getByText(/^Recent form$/i)).toBeInTheDocument();
@@ -189,32 +136,32 @@ describe('DashboardHero', () => {
     { position: 8, gridPosition: 15, positionGain: 7, text: '+7' },
     { position: 8, gridPosition: 7, positionGain: -1, text: '-1' },
   ])('preserves the position change for a P$gridPosition start and P$position finish', ({ position, gridPosition, positionGain, text }) => {
-    const session = makeSessionCard({ sessionType: 'Race', playerDriver: { position, gridPosition, positionGain } });
-    render(<DashboardHero sessions={[session]} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={raceTrends({ position, gridPosition, positionGain })} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
 
     expect(screen.getByTestId('hero-finish-gain')).toHaveTextContent(text);
     expect(screen.getByTestId('hero-finish')).toHaveTextContent(`from P${gridPosition}`);
   });
 
   it('hides the zero change when the finishing position matches the start', () => {
-    const session = makeSessionCard({ sessionType: 'Race', playerDriver: { position: 1, gridPosition: 1, positionGain: 0 } });
-    render(<DashboardHero sessions={[session]} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={raceTrends({ position: 1, gridPosition: 1, positionGain: 0 })} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
 
     expect(screen.getByTestId('hero-finish')).toHaveTextContent(/^FinishP1$/);
     expect(screen.queryByTestId('hero-finish-gain')).not.toBeInTheDocument();
   });
 
   it('omits the starting position and change when they are unknown', () => {
-    const session = makeSessionCard({ sessionType: 'Race', playerDriver: { position: 1 } });
-    render(<DashboardHero sessions={[session]} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
+    render(<DashboardHero trends={raceTrends({ position: 1 })} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
 
     expect(screen.getByTestId('hero-finish')).toHaveTextContent('P1');
     expect(screen.queryByTestId('hero-finish-gain')).not.toBeInTheDocument();
     expect(screen.queryByText(/from P/)).not.toBeInTheDocument();
   });
 
-  it('renders nothing when sessions list is empty', () => {
-    const { container } = render(<DashboardHero sessions={[]} onSelectSession={vi.fn()} />);
+  it.each([
+    ['no trends', undefined],
+    ['no data', makeDashboardTrends()],
+  ])('renders nothing with %s', (_label, empty) => {
+    const { container } = render(<DashboardHero trends={empty} onSelectSession={vi.fn()} />);
     expect(container.firstChild).toBeNull();
   });
 });

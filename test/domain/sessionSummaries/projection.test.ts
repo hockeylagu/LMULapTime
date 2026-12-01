@@ -70,16 +70,16 @@ describe('session summary projection', () => {
     expect(projected.drivers.find(driver => driver.isPlayer)).toMatchObject({ driverOrdinal: 1, lapsCount: 3, declaredLapsCount: 4 });
     expect(projected.aggregate).not.toHaveProperty('player');
     expect(projected.aggregate).toMatchObject({
-      positionGain: 3, distanceKm: 17.379, primaryLapCount: 4, primaryValidLapCount: 3 });
+      positionGain: 3, primaryLapCount: 4, primaryValidLapCount: 3 });
     const withoutPlayer = buildSessionSummaryProjection({ ...session, playerDriver: undefined,
       drivers: [{ ...player, isPlayer: false }] }, 1);
-    expect(withoutPlayer.aggregate).toMatchObject({ distanceKm: 0, primaryLapCount: 4 });
+    expect(withoutPlayer.aggregate).toMatchObject({ primaryLapCount: 4 });
   });
 
-  it('persists legacy distance estimates and a timezone-independent date fallback once', () => {
+  it('falls back to the session date string when the timestamp is missing, in any time zone', () => {
     const projected = buildSessionSummaryProjection({ ...session, trackLengthMeters: null,
       timestamp: 0, timeString: '2026/06/01 12:00:00' }, 1);
-    expect(projected.aggregate).toMatchObject({ distanceKm: 15, activityDistanceKm: 13.5,
+    expect(projected.aggregate).toMatchObject({
       sessionDay: '2026/06/01', eventTimestamp: Date.UTC(2026, 5, 1, 12) });
   });
 });

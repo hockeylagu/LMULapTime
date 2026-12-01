@@ -32,14 +32,6 @@ const names = (sessions: DetailedSession[], query: LeaderboardQuery = MONZA) =>
 
 
 describe('compact leaderboard queries', () => {
-  it('removes the legacy class-first index when an existing database opens', () => {
-    const db = new Database(':memory:');
-    initDbSchema(db);
-    db.exec('CREATE INDEX idx_session_drivers_class ON session_drivers(driver_class, vehicle_id)');
-    initDbSchema(db);
-    expect(db.prepare("SELECT 1 FROM sqlite_master WHERE name='idx_session_drivers_class'").get()).toBeUndefined();
-    db.close();
-  });
   it("lists the player's best lap of each session, oldest first", () => {
     const db = dbOf([
       session('race-b', [driver('Me', [lap(2, 107.5), lap(3, 107.4), lap(4, 107.6)], { isPlayer: true }),

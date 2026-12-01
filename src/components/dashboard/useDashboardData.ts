@@ -8,7 +8,7 @@ import { useSessionDataContext } from '../../api/sessionDataContext.js';
 export interface DashboardDataState { data: DashboardData | null; loading: boolean; error: string | null; }
 
 /** Loads current dashboard aggregates and only the session page named by the URL. */
-export function useDashboardData(revision = '', enabled = true): DashboardDataState {
+export function useDashboardData(): DashboardDataState {
   const { revision: sessionRevision } = useSessionDataContext();
   const [searchParams] = useSearchParams();
   const requestQuery = useMemo(() => {
@@ -21,10 +21,10 @@ export function useDashboardData(revision = '', enabled = true): DashboardDataSt
     query.set('pageSize', '25');
     return query.toString();
   }, [searchParams]);
-  // Each new request shows loading over the previous data; disabled, there is nothing to show.
-  const dashboard = useRequest(enabled ? requestQuery : null,
+  // Each new request shows loading over the previous data.
+  const dashboard = useRequest(requestQuery,
     (query, signal) => fetchJson<DashboardData>(`/api/dashboard?${query}`, { signal }),
-    { keepPrevious: true, refresh: `${revision}|${sessionRevision}` });
+    { keepPrevious: true, refresh: sessionRevision });
   const { error } = dashboard;
   return {
     data: dashboard.data,

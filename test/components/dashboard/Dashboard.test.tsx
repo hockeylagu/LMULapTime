@@ -1,386 +1,191 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { Dashboard } from '../../../src/components/dashboard/Dashboard.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
+import { makeDashboardData, makeDashboardMetrics, makeDashboardTrends, makeLatestOuting, mockDashboardApi } from '../../helpers/dashboardDataFixture.js';
 import { chooseValue } from '../../helpers/selectControl.js';
 
 vi.mock('../../../src/components/track-detail/TrackCircuitLayout.js', () => ({ TrackCircuitLayout: () => null }));
 
+const urlParams = () => new URLSearchParams(window.location.hash.split('?')[1]);
+const lastDashboardQuery = (fetchMock: ReturnType<typeof mockDashboardApi>) =>
+  new URLSearchParams(fetchMock.mock.calls.map(([url]) => url).findLast(url => url.startsWith('/api/dashboard'))?.split('?')[1]);
+
 describe('Dashboard component', () => {
-  const mockSessions = [
-    {
-      id: 'sess-spa-1',
-      filename: '2026_05_28_P1.xml',
-      trackVenue: 'Spa',
-      timeString: '2026/05/28 14:00',
-      sessionType: 'Practice' as const,
-      sessionName: 'P1',
-      driversCount: 2,
+  const sessions = [
+    { id: 'sess-spa-1', trackVenue: 'Spa', timeString: '2026/05/28 14:00', sessionType: 'Practice', sessionName: 'P1',
       matchingReplayFile: { name: 'spa.vcr', path: 'C:\\spa.vcr' },
-      playerDriver: {
-        name: 'Player',
-        carType: 'Ferrari 499P',
-        carClass: 'Hyper',
-        bestLapTime: 122.0,
-        bestS1: 34.0,
-        bestS2: 42.0,
-        bestS3: 46.0,
-        theoreticalBest: 122.0,
-        bestLapPaceCategory: 'Alien' as const,
-        bestLapPacePercentage: 100.1,
-        lapsCount: 5,
-      },
-    },
-    {
-      id: 'sess-monza-1',
-      filename: '2026_05_29_Q1.xml',
-      trackVenue: 'Monza',
-      timeString: '2026/05/29 16:00',
-      sessionType: 'Qualifying' as const,
-      sessionName: 'Q1',
-      driversCount: 1,
-      playerDriver: {
-        name: 'Player',
-        carType: 'Porsche 911 GT3',
-        carClass: 'GT3',
-        bestLapTime: 108.0,
-        bestS1: 28.0,
-        bestS2: 38.0,
-        bestS3: 42.0,
-        theoreticalBest: 108.0,
-        bestLapPaceCategory: 'Good' as const,
-        bestLapPacePercentage: 102.5,
-        lapsCount: 4,
-      },
-    },
-    {
-      id: 'sess-ricard-1',
-      filename: '2026_05_30_R1.xml',
-      trackVenue: 'Paul Ricard',
-      timeString: '2026/05/30 18:00',
-      sessionType: 'Race' as const,
-      sessionName: 'R1',
-      driversCount: 1,
-      playerDriver: {
-        name: 'Player',
-        carType: 'Oreca 07',
-        carClass: 'LMP2',
-        bestLapTime: 95.0,
-        bestS1: 25.0,
-        bestS2: 35.0,
-        bestS3: 35.0,
-        theoreticalBest: 95.0,
-        bestLapPaceCategory: 'Competitive' as const,
-        bestLapPacePercentage: 101.2,
-        lapsCount: 10,
-      },
-    },
-    {
-      id: 'sess-le-mans-1',
-      filename: '2026_05_31_P1.xml',
-      trackVenue: 'Le Mans',
-      timeString: '2026/05/31 10:00',
-      sessionType: 'Practice' as const,
-      sessionName: 'P1',
-      driversCount: 1,
-      playerDriver: {
-        name: 'Player',
-        carType: 'Cadillac V-Series.R',
-        carClass: 'Hyper',
-        bestLapTime: 200.0,
-        bestS1: 50.0,
-        bestS2: 70.0,
-        bestS3: 80.0,
-        theoreticalBest: 200.0,
-        bestLapPaceCategory: 'Midpack' as const,
-        bestLapPacePercentage: 104.0,
-        lapsCount: 3,
-      },
-    },
-    {
-      id: 'sess-empty-1',
-      filename: '2026_06_01_P2.xml',
-      trackVenue: 'Spa',
-      timeString: '2026/06/01 10:00',
-      sessionType: 'Practice' as const,
-      sessionName: 'P2',
-      driversCount: 0,
-      playerDriver: {
-        name: 'Player',
-        carType: 'Ferrari 499P',
-        carClass: 'Hyper',
-        bestLapTime: null,
-        bestS1: null,
-        bestS2: null,
-        bestS3: null,
-        theoreticalBest: null,
-        lapsCount: 0,
-      },
-    },
+      playerDriver: { name: 'Player', carType: 'Ferrari 499P', carClass: 'Hyper', bestLapTime: 122, driverOrdinal: 0, bestLapOrdinal: 3, lapsCount: 5 } },
+    { id: 'sess-monza-1', trackVenue: 'Monza', timeString: '2026/05/29 16:00', sessionType: 'Qualifying', sessionName: 'Q1',
+      playerDriver: { name: 'Player', carType: 'Porsche 911 GT3', carClass: 'GT3', bestLapTime: 108, lapsCount: 4 } },
   ].map(session => makeSessionCard(session));
+  const metrics = makeDashboardMetrics({
+    sessionsCount: 5, totalLaps: 22, cleanLaps: 18, cleanLapsPercentage: 82, totalDistanceKm: 120, totalDrivingSeconds: 3600,
+    maxTopSpeed: 312.5, maxTopSpeedTrack: 'Fuji', maxTopSpeedCar: 'BMW M4 LMGT3', raceSessionsCount: 1, raceWinsCount: 1, racePodiumsCount: 1,
+    rankedTracks: ['Spa', 'Monza', 'Paul Ricard (1A)', 'Le Mans'].map((track, index) => ({ track, laps: 10 - index, km: 50 - index })),
+    rankedCars: [{ car: 'Ferrari 499P', laps: 5, km: 35 }],
+    bestTrackRefLaps: [{ sessionId: 'sess-spa-1', percentage: 100.1, category: 'Alien', lapTime: 122, track: 'Spa', car: 'Ferrari 499P' }],
+  });
+  const tracks = ['Spa', 'Monza'].map(track => ({ track, trackVenue: track, trackCourse: '' }));
+  const data = makeDashboardData({ sessions, metrics, tracks, replayCount: 1 });
 
-  it('renders summary cards, session cards, and allows selecting session', () => {
+  beforeEach(() => { window.location.hash = '#/dashboard'; });
+
+  it('renders the server summaries and sessions and selects a session', async () => {
+    mockDashboardApi(data);
     const onSelectSession = vi.fn();
-    const setSelectedTrack = vi.fn();
-    const setSelectedCarClass = vi.fn();
-    const setFilterType = vi.fn();
-    const setSearchQuery = vi.fn();
+    render(<Dashboard onSelectSession={onSelectSession} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={onSelectSession}
-        selectedTrack="All"
-        setSelectedTrack={setSelectedTrack}
-        selectedCarClass="All"
-        setSelectedCarClass={setSelectedCarClass}
-        filterType="All"
-        setFilterType={setFilterType}
-        searchQuery=""
-        setSearchQuery={setSearchQuery}
-      />
-    );
-
-    expect(screen.getByText('Totals')).toBeInTheDocument();
-    expect(screen.getByText('Driving')).toBeInTheDocument();
+    const totals = (await screen.findByText('Totals')).closest('div.rounded-2xl') as HTMLElement;
+    expect(within(totals).getByText('22')).toBeInTheDocument();
+    expect(screen.getByText('5 sessions')).toBeInTheDocument();
     expect(screen.getAllByText('Spa').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Monza').length).toBeGreaterThan(0);
 
     const sessionCard = screen.getByText('2026/05/28 14:00').closest('div.cursor-pointer');
-    expect(sessionCard).not.toBeNull();
-    if (sessionCard) {
-      fireEvent.click(sessionCard);
-      expect(onSelectSession).toHaveBeenCalledWith('sess-spa-1');
-    }
+    fireEvent.click(sessionCard!);
+    expect(onSelectSession).toHaveBeenCalledWith('sess-spa-1');
   });
 
-  it('allows changing track filter, car class filter, and search input', () => {
-    const setSelectedTrack = vi.fn();
-    const setSelectedCarClass = vi.fn();
-    const setFilterType = vi.fn();
-    const setSearchQuery = vi.fn();
-
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="All"
-        setSelectedTrack={setSelectedTrack}
-        selectedCarClass="All"
-        setSelectedCarClass={setSelectedCarClass}
-        filterType="All"
-        setFilterType={setFilterType}
-        searchQuery=""
-        setSearchQuery={setSearchQuery}
-      />
-    );
-
-    const comboboxes = screen.getAllByRole('combobox');
-    const trackSelect = comboboxes[0];
-    chooseValue(trackSelect, 'Spa');
-    expect(setSelectedTrack).toHaveBeenCalledWith('Spa');
-
-    const searchInput = screen.getByPlaceholderText(/search track, car, file/i);
-    fireEvent.change(searchInput, { target: { value: 'Porsche' } });
-    expect(setSearchQuery).toHaveBeenCalledWith('Porsche');
-
-    const qualBtn = screen.getByRole('button', { name: 'Qualifying' });
-    fireEvent.click(qualBtn);
-    expect(setFilterType).toHaveBeenCalledWith('Qualifying');
+  it('hides the summary cards until the server reports sessions', async () => {
+    const fetchMock = mockDashboardApi(makeDashboardData());
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(await screen.findByText('No sessions found matching filters.')).toBeInTheDocument();
+    expect(screen.queryByText('Totals')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-hero-command-center')).not.toBeInTheDocument();
   });
 
-  it('applies URL-backed session filters and view mode on mount', () => {
-    window.location.hash = '#/?track=Monza&type=Qualifying&q=Porsche&sort=date-asc&view=table';
+  it('shows the server error', async () => {
+    global.fetch = vi.fn(() => Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({ error: 'Dashboard is offline' }) })) as unknown as typeof fetch;
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Dashboard is offline');
+  });
 
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-      />
-    );
+  it('writes track, search and session type filters to the URL and the request', async () => {
+    const fetchMock = mockDashboardApi(data);
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await screen.findByText('Totals');
 
-    const table = screen.getByRole('table');
-    expect(screen.getByRole('combobox', { name: 'Filter by track' })).toHaveTextContent('Monza');
+    chooseValue(screen.getByRole('combobox', { name: 'Filter by track' }), 'Spa');
+    fireEvent.change(screen.getByPlaceholderText(/search track, car, file/i), { target: { value: 'Porsche' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Qualifying' }));
+
+    expect(urlParams().get('track')).toBe('Spa');
+    expect(urlParams().get('q')).toBe('Porsche');
+    expect(urlParams().get('type')).toBe('Qualifying');
+    await waitFor(() => expect(lastDashboardQuery(fetchMock).get('type')).toBe('Qualifying'));
+    expect(lastDashboardQuery(fetchMock).get('track')).toBe('Spa');
+    expect(lastDashboardQuery(fetchMock).get('q')).toBe('Porsche');
+  });
+
+  it('requests the URL-backed filters on mount and shows the table view', async () => {
+    window.location.hash = '#/dashboard?track=Monza&type=Qualifying&q=Porsche&sort=date-asc&view=table';
+    const fetchMock = mockDashboardApi(makeDashboardData({ ...data, sessions: [sessions[1]], total: 1 }));
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+
+    const table = await screen.findByRole('table');
     expect(within(table).getByText('Porsche 911 GT3')).toBeInTheDocument();
-    expect(within(table).queryByText('Ferrari 499P')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Filter by track' })).toHaveTextContent('Monza');
+    expect(Object.fromEntries(lastDashboardQuery(fetchMock))).toEqual({
+      track: 'Monza', type: 'Qualifying', q: 'Porsche', sort: 'date-asc', hideEmpty: 'true', pageSize: '25',
+    });
   });
 
-  it('keeps the full layout name selected when arriving from the leaderboard', () => {
-    const venue = 'Bahrain International Circuit';
-    const outer = `${venue} (Outer Circuit)`;
-    window.location.hash = `#/dashboard?${new URLSearchParams({ track: outer, carClass: 'GT3', view: 'table' })}`;
-    const sessions = [
-      { ...mockSessions[1], id: 'bahrain-gp', trackVenue: venue, trackCourse: venue },
-      { ...mockSessions[1], id: 'bahrain-outer', trackVenue: venue, trackCourse: 'Outer Circuit' },
-    ];
-    render(<Dashboard sessions={sessions} onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+  it('keeps the full layout name selected when arriving from the leaderboard', async () => {
+    const venue = 'Bahrain International Circuit', outer = `${venue} (Outer Circuit)`;
+    window.location.hash = `#/dashboard?${new URLSearchParams({ track: outer, carClass: 'GT3' })}`;
+    mockDashboardApi(makeDashboardData({ ...data, tracks: [
+      { track: venue, trackVenue: venue, trackCourse: venue }, { track: outer, trackVenue: venue, trackCourse: 'Outer Circuit' },
+    ] }));
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await screen.findByText('Totals');
 
     const trackSelect = screen.getByRole('combobox', { name: 'Filter by track' });
     expect(trackSelect).toHaveTextContent(outer);
-    expect(within(screen.getByRole('table')).getByText(outer)).toBeInTheDocument();
-    expect(within(screen.getByRole('table')).queryByText(venue, { exact: true })).not.toBeInTheDocument();
-
     chooseValue(trackSelect, venue);
     expect(trackSelect).toHaveTextContent(venue);
-    const params = new URLSearchParams(window.location.hash.split('?')[1]);
-    expect(params.get('track')).toBe(venue);
-    expect(params.get('carClass')).toBe('GT3');
-    expect(params.has('trackVenue')).toBe(false);
-    expect(params.has('trackCourse')).toBe(false);
-    expect(within(screen.getByRole('table')).queryByText(outer)).not.toBeInTheDocument();
+    expect(urlParams().get('track')).toBe(venue);
+    expect(urlParams().get('carClass')).toBe('GT3');
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset track filter' }));
     expect(trackSelect).toHaveTextContent('All Tracks');
-    expect(new URLSearchParams(window.location.hash.split('?')[1]).has('track')).toBe(false);
+    expect(urlParams().has('track')).toBe(false);
   });
 
-  it('handles sort dropdown changes (date-asc, pace-asc, pace-desc)', () => {
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="All"
-        setSelectedTrack={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
-
-    const comboboxes = screen.getAllByRole('combobox');
-    const sortSelect = comboboxes[1];
-
-    chooseValue(sortSelect, 'date-asc');
-    chooseValue(sortSelect, 'pace-asc');
-    chooseValue(sortSelect, 'pace-desc');
-    chooseValue(sortSelect, 'date-desc');
-  });
-
-  it('expands and collapses Show More Circuits, Cars, and Benchmarks', () => {
+  it('resets every filter in one URL update', async () => {
+    window.location.hash = '#/dashboard?track=Spa&carClass=GT3&type=Race&q=None&hasReplay=true';
+    mockDashboardApi(makeDashboardData({ ...data, sessions: [], total: 0 }));
     const setSelectedCarClass = vi.fn();
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={setSelectedCarClass} />);
+
+    await screen.findByText('Totals');
+    fireEvent.click(screen.getByRole('button', { name: /Reset All Filters/i }));
+    expect(setSelectedCarClass).toHaveBeenCalledWith('All');
+    for (const key of ['track', 'carClass', 'type', 'q', 'hasReplay']) expect(urlParams().has(key)).toBe(false);
+  });
+
+  it('toggles the empty-session and replay filters in the URL', async () => {
+    mockDashboardApi(data);
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await screen.findByText('Totals');
+
+    fireEvent.click(screen.getByRole('button', { name: /Hide Empty Sessions/i }));
+    expect(urlParams().get('hideEmpty')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: /Filter sessions with replay/i }));
+    expect(urlParams().get('hasReplay')).toBe('true');
+  });
+
+  it('opens a benchmark lap session', async () => {
+    mockDashboardApi(data);
     const onSelectSession = vi.fn();
-
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={onSelectSession}
-        selectedTrack="All"
-        setSelectedTrack={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={setSelectedCarClass}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
-
-    // Expand using bottom button
-    const moreButtons = screen.getAllByRole('button', { name: /Show All/i });
-    expect(moreButtons.length).toBeGreaterThan(0);
-    fireEvent.click(moreButtons[0]);
-
-    // Collapse again
-    const lessButtons = screen.getAllByRole('button', { name: /Show Top 3 Only/i });
-    expect(lessButtons.length).toBeGreaterThan(0);
-    fireEvent.click(lessButtons[0]);
+    render(<Dashboard onSelectSession={onSelectSession} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    fireEvent.click(await screen.findByTitle('Open session details for Spa'));
+    expect(onSelectSession).toHaveBeenCalledWith('sess-spa-1');
   });
 
-  it('toggles Hide Empty Sessions filter', () => {
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="All"
-        setSelectedTrack={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
+  it('expands every summary card together and reveals the extended driving statistics', async () => {
+    mockDashboardApi(data);
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await screen.findByText('Totals');
+    expect(screen.queryByText('Clean flying laps')).not.toBeInTheDocument();
+    expect(screen.queryByText('Le Mans')).not.toBeInTheDocument();
 
-    const hideEmptyBtn = screen.getByRole('button', { name: /Hide Empty Sessions/i });
-    fireEvent.click(hideEmptyBtn);
-    fireEvent.click(hideEmptyBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Show All Driving Stats/i }));
+    expect(screen.getByText('Clean flying laps')).toBeInTheDocument();
+    expect(screen.getByText('Race wins · podiums')).toBeInTheDocument();
+    expect(screen.getByText('Pit stops')).toBeInTheDocument();
+    expect(screen.getByText('Le Mans')).toBeInTheDocument();
+    expect(screen.getByTestId('overview-fun-facts')).toHaveTextContent('312.5 km/h');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Show Top 3 Only/i })[0]);
+    expect(screen.queryByText('Clean flying laps')).not.toBeInTheDocument();
   });
 
-  it('shows reset button when track is selected and clicking it resets to All', () => {
-    const setSelectedTrack = vi.fn();
-    const { rerender } = render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="Spa"
-        setSelectedTrack={setSelectedTrack}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
+  it('switches between cards and table and selects a session from the table', async () => {
+    mockDashboardApi(data);
+    const onSelectSession = vi.fn();
+    render(<Dashboard onSelectSession={onSelectSession} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    await screen.findByText('Totals');
 
-    // Reset button should exist when track !== 'All'
-    const resetTrackBtn = screen.getByRole('button', { name: /Reset track filter/i });
-    expect(resetTrackBtn).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Table view/i }));
+    const table = screen.getByRole('table');
+    fireEvent.click(within(table).getByText('2026/05/28 14:00').closest('tr')!);
+    expect(onSelectSession).toHaveBeenCalledWith('sess-spa-1');
 
-    fireEvent.click(resetTrackBtn);
-    expect(setSelectedTrack).toHaveBeenCalledWith('All');
-
-    // When selectedTrack is 'All', reset button should not exist
-    rerender(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="All"
-        setSelectedTrack={setSelectedTrack}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
-
-    expect(screen.queryByRole('button', { name: /Reset track filter/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cards view/i }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('toggles Has Replay filter and filters sessions by replay presence', () => {
-    render(
-      <Dashboard
-        sessions={mockSessions}
-        onSelectSession={vi.fn()}
-        selectedTrack="All"
-        setSelectedTrack={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-        filterType="All"
-        setFilterType={vi.fn()}
-        searchQuery=""
-        setSearchQuery={vi.fn()}
-      />
-    );
+  it('opens the latest outing best lap from the hero', async () => {
+    const latestOuting = makeLatestOuting({ id: 'sess-hero-replay', trackName: 'Spa', trackVenue: 'Spa', sessionType: 'Race',
+      hasReplay: true, driverOrdinal: 0, bestLapOrdinal: 2, bestLapNumber: 3 });
+    mockDashboardApi(makeDashboardData({ ...data, trends: makeDashboardTrends({ hasData: true, latestOuting }) }));
+    render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
-    const hasReplayBtn = screen.getByRole('button', { name: /Filter sessions with replay/i });
-    expect(hasReplayBtn).toBeInTheDocument();
-    expect(hasReplayBtn).toHaveAttribute('title', expect.stringContaining('replay'));
-
-    // Initially all non-empty sessions are shown (mockSessions has 4 non-empty, only 1 has matchingReplayFile: sess-spa-1)
-    expect(screen.getAllByText('P1').length).toBeGreaterThan(0);
-
-    // Toggle Has Replay filter ON
-    fireEvent.click(hasReplayBtn);
-
-    // Toggle Has Replay filter OFF
+    fireEvent.click(await screen.findByTestId('hero-launch-replay-btn'));
+    expect(window.location.hash).toContain('/telemetry?');
+    expect(window.location.hash).toContain('sessionId=sess-hero-replay');
+    expect(window.location.hash).toContain('driverOrdinal=0');
+    expect(window.location.hash).toContain('lapOrdinal=2');
   });
 });

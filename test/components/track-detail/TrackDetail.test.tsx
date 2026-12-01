@@ -4,6 +4,35 @@ import { TrackDetail } from '../../../src/components/track-detail/TrackDetail.js
 import { SessionDataContext } from '../../../src/api/sessionDataContext.js';
 import { requestUrl } from '../../fixtures/requestUrl.js';
 
+interface TrackFixture {
+  sessions: Array<{ matchingReplayFile?: unknown; playerDriver?: { carType?: string; [key: string]: unknown } }>;
+  [key: string]: unknown;
+}
+
+/** Answers like `GET /api/track/:trackName`: the server scopes the page by the request's car and replay filters. */
+const serveTrack = (data: TrackFixture, url = '') => {
+  const params = new URL(url, 'http://localhost').searchParams;
+  const car = params.get('car') ?? 'All';
+  const sessions = data.sessions.filter(session => (car === 'All' || session.playerDriver?.carType === car) &&
+    (params.get('hasReplay') !== 'true' || Boolean(session.matchingReplayFile)));
+  return {
+    progression: [], positions: { qualifyingAveragePosition: null, finishAveragePosition: null }, latestSession: {},
+    page: 1, pageSize: 25, total: sessions.length, ...data, sessions,
+    filters: {
+      carTypes: [...new Set(data.sessions.map(session => session.playerDriver?.carType).filter(Boolean))],
+      sessionTypes: [], emptyCount: 0, replayCount: data.sessions.filter(session => session.matchingReplayFile).length,
+    },
+  };
+};
+
+const trackResponse = (data: TrackFixture, url?: string) =>
+  ({ ok: true, json: () => Promise.resolve(serveTrack(data, url)) }) as Response;
+
+/** Every track request answers from `data`. */
+const mockTrackFetch = (data: TrackFixture) => {
+  global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => Promise.resolve(trackResponse(data, requestUrl(input))));
+};
+
 describe('TrackDetail component', () => {
   const mockTrackDataWithMultipleClasses = {
     trackName: 'Spa',
@@ -153,10 +182,7 @@ describe('TrackDetail component', () => {
           }),
         } as Response);
       }
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve(mockTrackDataWithMultipleClasses),
-      } as Response);
+      return Promise.resolve(trackResponse(mockTrackDataWithMultipleClasses, url));
     });
   });
 
@@ -193,9 +219,9 @@ describe('TrackDetail component', () => {
   it('shows a retry warning with existing track data after a refresh fails', async () => {
     let revision = 0;
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(mockTrackDataWithMultipleClasses) })
+      .mockResolvedValueOnce(trackResponse(mockTrackDataWithMultipleClasses))
       .mockRejectedValueOnce(new Error('refresh offline'))
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(mockTrackDataWithMultipleClasses) });
+      .mockResolvedValueOnce(trackResponse(mockTrackDataWithMultipleClasses));
     const content = () => (
       <SessionDataContext.Provider value={{ revision, scan: null }}>
         <TrackDetail trackName="Spa" onBack={vi.fn()} onSelectSession={vi.fn()} selectedCarClass="Hyper" setSelectedCarClass={vi.fn()} trackGeometry={null} />
@@ -214,35 +240,8 @@ describe('TrackDetail component', () => {
     expect(screen.getByText('2026/05/28 14:00')).toBeInTheDocument();
   });
 
-  it('renders average qualifying and finish positions for the selected class', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({
-        ...mockTrackDataWithMultipleClasses,
-        sessions: [
-          {
-            ...mockTrackDataWithMultipleClasses.sessions[0],
-            sessionType: 'Qualifying',
-            sessionName: 'Q1',
-            playerDriver: {
-              ...mockTrackDataWithMultipleClasses.sessions[0].playerDriver,
-              position: 9,
-            },
-          },
-          {
-            ...mockTrackDataWithMultipleClasses.sessions[0],
-            id: 'sess-hypercar-race-1',
-            filename: 'spa_hypercar_race.xml',
-            sessionType: 'Race',
-            sessionName: 'R1',
-            playerDriver: {
-              ...mockTrackDataWithMultipleClasses.sessions[0].playerDriver,
-              position: 5,
-            },
-          },
-        ],
-      }),
-    });
+  it('renders the server\'s average qualifying and finish positions for the selected class', async () => {
+    mockTrackFetch({ ...mockTrackDataWithMultipleClasses, positions: { qualifyingAveragePosition: 9, finishAveragePosition: 5 } });
 
     render(
       <TrackDetail
@@ -325,17 +324,7 @@ describe('TrackDetail component', () => {
   });
 
   it('uses the latest session car class when no class filter is selected', async () => {
-    const mixedClassData = {
-      ...mockTrackDataWithMultipleClasses,
-      sessions: [
-        ...mockTrackDataWithMultipleClasses.sessions,
-        { ...mockTrackDataWithMultipleClasses.sessions[1], id: 'sess-gt3-2' },
-      ],
-    };
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mixedClassData),
-    });
+    mockTrackFetch({ ...mockTrackDataWithMultipleClasses, latestSession: { carClass: 'GT3' } });
 
     render(
       <TrackDetail
@@ -372,21 +361,19 @@ describe('TrackDetail component', () => {
         alienSec: 120,
       },
     };
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({
-        ...mockTrackDataNoBenchmarks,
-        sessions: [{
-          ...mockTrackDataNoBenchmarks.sessions[0],
-          playerDriver: {
-            ...mockTrackDataNoBenchmarks.sessions[0].playerDriver,
-            carType: 'Oreca 07',
-            carClass: 'LMP2_ELMS',
-            bestLapTime: 100,
-          },
-        }],
-        benchmarks: [lmp2Benchmark, wecBenchmark],
-      }),
+    mockTrackFetch({
+      ...mockTrackDataNoBenchmarks,
+      sessions: [{
+        ...mockTrackDataNoBenchmarks.sessions[0],
+        playerDriver: {
+          ...mockTrackDataNoBenchmarks.sessions[0].playerDriver,
+          carType: 'Oreca 07',
+          carClass: 'LMP2_ELMS',
+          bestLapTime: 100,
+        },
+      }],
+      summary: { bestLapTime: 100, bestLapCar: 'Oreca 07', bestLapClass: 'LMP2_ELMS' },
+      benchmarks: [lmp2Benchmark, wecBenchmark],
     });
 
     render(
@@ -406,10 +393,7 @@ describe('TrackDetail component', () => {
   });
 
   it('displays graceful fallback when a circuit has no benchmark targets', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mockTrackDataNoBenchmarks),
-    });
+    mockTrackFetch(mockTrackDataNoBenchmarks);
 
     render(
       <TrackDetail
@@ -531,9 +515,10 @@ describe('TrackDetail component', () => {
     fireEvent.click(screen.getByRole('button', { name: /filter sessions with replay/i }));
     fireEvent.click(screen.getByRole('button', { name: /table view/i }));
 
+    // The server answers the replay-only request with the sessions that have a replay.
     const table = screen.getByRole('table');
+    await waitFor(() => expect(within(table).queryByText('Porsche 911 GT3')).not.toBeInTheDocument());
     expect(within(table).getByText('Ferrari 499P')).toBeInTheDocument();
-    expect(within(table).queryByText('Porsche 911 GT3')).not.toBeInTheDocument();
   });
 
   it('allows sorting sessions by Best Position (P1 First) in TrackDetail', async () => {
@@ -551,62 +536,12 @@ describe('TrackDetail component', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Spa' })).toBeInTheDocument();
     });
 
-    const comboboxes = screen.getAllByRole('combobox');
-    const sortSelect = comboboxes[comboboxes.length - 1];
-    fireEvent.change(sortSelect, { target: { value: 'pos-asc' } });
-    expect(sortSelect).toHaveValue('pos-asc');
-  });
-
-  it('prioritizes Race, then Qualifying, then Practice sessions when sorting by Best Position', async () => {
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({
-        trackName: 'Spa',
-        sessions: [
-          {
-            id: 'sess-practice-p1', filename: 'practice.xml', trackVenue: 'Spa', trackCourse: 'GP',
-            timeString: '2026/05/28 14:00', sessionType: 'Practice', sessionName: 'P1', driversCount: 1,
-            playerDriver: { name: 'Player', carType: 'Ferrari 499P', carClass: 'Hyper', bestLapTime: 122.0, bestS1: 35, bestS2: 42, bestS3: 45, theoreticalBest: 122.0, declaredLapsCount: 5, position: 1 },
-          },
-          {
-            id: 'sess-qualifying-p2', filename: 'qualifying.xml', trackVenue: 'Spa', trackCourse: 'GP',
-            timeString: '2026/05/29 14:00', sessionType: 'Qualifying', sessionName: 'Q1', driversCount: 1,
-            playerDriver: { name: 'Player', carType: 'Ferrari 499P', carClass: 'Hyper', bestLapTime: 121.0, bestS1: 35, bestS2: 41, bestS3: 45, theoreticalBest: 121.0, declaredLapsCount: 4, position: 2 },
-          },
-          {
-            id: 'sess-race-p5', filename: 'race.xml', trackVenue: 'Spa', trackCourse: 'GP',
-            timeString: '2026/05/30 14:00', sessionType: 'Race', sessionName: 'R1', driversCount: 1,
-            playerDriver: { name: 'Player', carType: 'Ferrari 499P', carClass: 'Hyper', bestLapTime: 120.0, bestS1: 34, bestS2: 41, bestS3: 45, theoreticalBest: 120.0, declaredLapsCount: 20, position: 5 },
-          },
-        ],
-        benchmarks: [],
-      }),
-    });
-
-    render(
-      <TrackDetail
-        trackName="Spa"
-        onBack={vi.fn()}
-        onSelectSession={vi.fn()}
-        selectedCarClass="All"
-        setSelectedCarClass={vi.fn()}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: 'Spa' })).toBeInTheDocument();
-    });
-
-    const comboboxes = screen.getAllByRole('combobox');
-    const sortSelect = comboboxes[comboboxes.length - 1];
-    fireEvent.change(sortSelect, { target: { value: 'pos-asc' } });
-
-    fireEvent.click(screen.getByRole('button', { name: /Table view/i }));
-    const table = screen.getByRole('table');
-    const rowTimestamps = within(table).getAllByText(/2026\/05\/(28|29|30) 14:00/).map((el) => el.textContent);
-
-    // Race (worst raw position) sorts first, then Qualifying, then Practice (best raw position) last.
-    expect(rowTimestamps).toEqual(['2026/05/30 14:00', '2026/05/29 14:00', '2026/05/28 14:00']);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Sort:' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Best Position (P1 First)' }));
+    expect(screen.getByRole('combobox', { name: 'Sort:' })).toHaveTextContent('Best Position (P1 First)');
+    // The server sorts the sessions: the page asks it for the chosen order.
+    await waitFor(() => expect(vi.mocked(global.fetch).mock.calls.some(([input]) =>
+      requestUrl(input).includes('sort=pos-asc'))).toBe(true));
   });
 
   it('charts the whole progression history with no pager, so the personal best spans every session', async () => {
@@ -615,10 +550,7 @@ describe('TrackDetail component', () => {
       sessionId: `hyper-${index}`, timestamp: index + 1, timeString: `2026/01/01 10:${String(index % 60).padStart(2, '0')}`,
       bestLapTime: 130 - index * 0.01, theoreticalBest: null, bestS1: null, bestS2: null, bestS3: null,
     }));
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ ...mockTrackDataWithMultipleClasses, total: 230, progression: history }),
-    });
+    mockTrackFetch({ ...mockTrackDataWithMultipleClasses, total: 230, progression: history });
 
     render(
       <TrackDetail

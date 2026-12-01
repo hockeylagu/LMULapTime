@@ -4,7 +4,6 @@ import type { DetailedSession, LapData } from '../../../../shared/types/index.js
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { upsertSession } from '../../../../server/core/dbSessionStore.js';
 import { queryTrackDetailFilters, queryTrackDetailSummary, queryTrackPositionAverages, queryTrackSummaries } from '../../../../server/core/sessionSummaries/trackQueries.js';
-import { aggregateTrackSummaries } from '../../../../shared/domain/trackSummaryUtils.js';
 
 function makeSession(id: string, time: number, carType: string, carClass: string, lapTime: number): DetailedSession {
   const lap: LapData = { lapNumber: 1, position: 1, lapTime, s1: 30, s2: 30, s3: lapTime - 60,
@@ -52,7 +51,7 @@ describe('track detail summary queries', () => {
     db.close();
   });
 
-  it('matches the domain aggregate across class and model scopes without reading session cards', () => {
+  it('aggregates each layout within the class and model scopes without reading session cards', () => {
     const db = new Database(':memory:');
     initDbSchema(db);
     const sessions = [
@@ -63,11 +62,15 @@ describe('track detail summary queries', () => {
     ];
     for (const session of sessions) upsertSession(db, session, `${session.id}.xml`, session.timestamp ?? 0, 10);
 
-    const expected = aggregateTrackSummaries(sessions, { carClass: 'Hyper', includeEmptyVenues: true });
-    const actual = queryTrackSummaries(db, 'Hyper');
-    expect(actual).toHaveLength(Object.keys(expected).length);
-    for (const summary of actual) expect(summary).toEqual(Object.values(expected).find(item =>
-      item.identityVenue === summary.identityVenue && item.trackCourse === summary.trackCourse));
+    // The other class's session leaves Monza's figures alone; the other layout stays listed with no sessions.
+    expect(queryTrackSummaries(db, 'Hyper')).toEqual([
+      { trackVenue: 'Le Mans (24 Hours)', identityVenue: 'Le Mans', trackCourse: '24 Hours', layoutKey: 'sarthe_full', sessionsCount: 0,
+        totalLaps: 0, bestLapTime: null, bestLapDriver: '', bestLapCar: '', bestLapClass: '', bestS1: null, bestS2: null, bestS3: null,
+        theoreticalBest: null, carsUsed: [], lastSessionTimestamp: 0 },
+      { trackVenue: 'Monza', identityVenue: 'Monza', trackCourse: 'GP', layoutKey: 'monza_gp', sessionsCount: 2, totalLaps: 2,
+        bestLapTime: 90, bestLapDriver: 'Driver', bestLapCar: 'Ferrari 499P', bestLapClass: 'Hyper', bestS1: 30, bestS2: 30, bestS3: 30,
+        theoreticalBest: 90, carsUsed: ['Ferrari 499P'], lastSessionTimestamp: 3 },
+    ]);
     expect(queryTrackDetailSummary(db, 'Monza', 'Hyper', 'Porsche 911 GT3')).toBeUndefined();
     expect(queryTrackDetailSummary(db, 'Monza', 'GT3')?.sessionsCount).toBe(1);
     db.close();
