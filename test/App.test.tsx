@@ -163,7 +163,7 @@ describe('App component', () => {
     fireEvent.click(tracksTab);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /^Tracks \(/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
     });
 
     const settingsTab = screen.getByRole('link', { name: /^Settings$/ });
@@ -232,7 +232,7 @@ describe('App component', () => {
     fireEvent.click(backBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /^Tracks \(/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
     });
   });
 

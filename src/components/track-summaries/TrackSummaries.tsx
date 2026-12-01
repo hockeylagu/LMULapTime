@@ -106,7 +106,6 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
     <div className="space-y-6">
       {trackError && <p role="alert" className="text-lmu-warn">{trackError}</p>}
       <TrackSummariesHeader
-        totalTracks={sortedTrackList.length}
         benchmarkSortAvailable={benchmarkSortAvailable}
         sortBy={sortBy}
         onSortByChange={setSortBy}

@@ -3,6 +3,7 @@ import { rivalEntryOf } from '../../../shared/domain/rivals.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Trophy } from 'lucide-react';
+import { PageHeader } from '../common/layout/PageHeader.js';
 import type { LeaderboardLayout, LeaderboardScope } from '../../../shared/types/leaderboard.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
@@ -94,16 +95,13 @@ export const LeaderboardPage: React.FC<CompareLapsProps> = (props) => {
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        icon={Trophy}
+        title="Leaderboard"
+        subtitle="Where you stand among the drivers you raced online, track by track and class by class."
+      />
+
       <section className="bg-lmu-card border border-lmu-border p-6 rounded-2xl space-y-4">
-        <div>
-          <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
-            <Trophy className="w-6 h-6 text-lmu-gold" />
-            Leaderboard
-          </h2>
-          <p className="text-xs text-lmu-muted mt-0.5">
-            Where you stand among the drivers you raced online, track by track and class by class.
-          </p>
-        </div>
         <TrackRibbon
           layouts={layouts}
           selectedLayoutKey={selectedLayout?.layoutKey ?? null}

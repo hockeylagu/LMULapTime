@@ -45,7 +45,7 @@ describe('TrackSummaries component', () => {
     const onSelectTrack = vi.fn();
     render(<TrackSummaries onSelectTrack={onSelectTrack} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
-    expect(await screen.findByRole('heading', { level: 2, name: 'Tracks (2)' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
     expect(screen.getByText('Spa')).toBeInTheDocument();
     expect(screen.getByText('Monza')).toBeInTheDocument();
 
@@ -96,7 +96,7 @@ describe('TrackSummaries component', () => {
     render(<TrackSummaries onSelectTrack={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
     await waitFor(() => expect(screen.queryByText('Loading benchmark targets…')).not.toBeInTheDocument());
-    expect(screen.getByRole('heading', { level: 2, name: 'Tracks (0)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
     expect(screen.getByText('No track records yet')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Check the results folder in Settings' })).toHaveAttribute('href', '/settings');
   });

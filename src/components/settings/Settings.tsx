@@ -1,8 +1,9 @@
 import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { AlertCircle, Search } from 'lucide-react';
+import { AlertCircle, Search, Settings as SettingsIcon } from 'lucide-react';
 import { AppStatus, ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { PageHeader } from '../common/layout/PageHeader.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
 import { OverviewCard } from './OverviewCard.js';
 import { ReferenceLaptimesCard } from './ReferenceLaptimesCard.js';
@@ -144,12 +145,11 @@ export const Settings: React.FC<SettingsProps> = ({ status, onUpdatePaths, repla
 
   return (
     <div className="w-full max-w-[1500px] mx-auto space-y-6">
-      <div>
-        <h2 className="text-lg font-extrabold tracking-tight text-lmu-text">Application Settings</h2>
-        <p className="text-xs text-lmu-muted mt-1">
-          What the app has stored, reference benchmarks, cached replays and folder paths
-        </p>
-      </div>
+      <PageHeader
+        icon={SettingsIcon}
+        title="Application Settings"
+        subtitle="What the app has stored, reference benchmarks, cached replays and folder paths"
+      />
 
       {setupNeeded && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-lmu-border bg-lmu-card px-4 py-3 text-xs text-lmu-text-soft">

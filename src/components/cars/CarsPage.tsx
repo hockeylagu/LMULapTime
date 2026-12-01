@@ -5,6 +5,7 @@ import type { CarsOverview } from '../../../shared/types/cars/carsOverview.js';
 import { apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { LoadingState } from '../common/LoadingState.js';
+import { PageHeader } from '../common/layout/PageHeader.js';
 import { VehicleClassPills } from '../common/VehicleClassPills.js';
 import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { SortDropdown } from '../common/dropdown/SortDropdown.js';
@@ -49,24 +50,22 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-lmu-text flex items-center gap-2">
-            <Car className="w-4 h-4 text-lmu-muted" />
-            Cars
-          </h2>
-          <p className="text-xs text-lmu-muted mt-1 tabular-nums">
-            {totals && totals.laps > 0
-              ? `${totals.carsDriven} of ${totals.cars} driven · ${totals.laps.toLocaleString()} laps · ${formatKm(totals.km)} km · ${totals.sessions.toLocaleString()} sessions`
-              : 'Your driving by car and class'}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 flex-wrap shrink-0">
-          <SortDropdown value={sortBy} onChange={setSortBy} options={CARS_SORT_OPTIONS} />
-          <SessionViewModeToggle viewMode={viewMode} onViewModeChange={setViewMode} />
-          <VehicleClassPills selectedClass={selectedCarClass} onSelectClass={setSelectedCarClass} className="shrink-0 text-xs" />
-        </div>
-      </div>
+      <PageHeader
+        icon={Car}
+        title="Cars"
+        subtitle={
+          totals && totals.laps > 0
+            ? `${totals.carsDriven} of ${totals.cars} driven · ${totals.laps.toLocaleString()} laps · ${formatKm(totals.km)} km · ${totals.sessions.toLocaleString()} sessions`
+            : 'Your driving by car and class'
+        }
+        actions={(
+          <>
+            <SortDropdown value={sortBy} onChange={setSortBy} options={CARS_SORT_OPTIONS} />
+            <SessionViewModeToggle viewMode={viewMode} onViewModeChange={setViewMode} />
+            <VehicleClassPills selectedClass={selectedCarClass} onSelectClass={setSelectedCarClass} className="shrink-0 text-xs" />
+          </>
+        )}
+      />
 
       {error && (
         <div role="alert" className="flex items-center justify-between gap-4 border border-lmu-border rounded-xl p-4 text-xs">
