@@ -26,10 +26,10 @@ describe('GpsTrackSurfaceLayers', () => {
     const layers = DEFAULT_MAP_LAYERS;
     const { container, rerender } = render(<svg><GpsTrackSurfaceLayers {...props} layers={layers} /></svg>);
     expect(container.querySelector('[data-surface="otherRoadKerb"]')).toBeNull();
-    rerender(<svg><GpsTrackSurfaceLayers {...props} layers={{ ...layers, otherRoad: true }} /></svg>);
+    rerender(<svg><GpsTrackSurfaceLayers {...props} layers={{ ...layers, runoff: true }} /></svg>);
     const other = container.querySelector('[data-surface="otherRoadKerb"]');
     expect(other?.getAttribute('fill')).toBe(container.querySelector('[data-surface="kerb"]')?.getAttribute('fill'));
-    rerender(<svg><GpsTrackSurfaceLayers {...props} layers={{ ...layers, otherRoad: true, kerb: false }} /></svg>);
+    rerender(<svg><GpsTrackSurfaceLayers {...props} layers={{ ...layers, runoff: true, kerb: false }} /></svg>);
     expect(container.querySelector('[data-surface="otherRoadKerb"]')).toBeNull();
   });
 

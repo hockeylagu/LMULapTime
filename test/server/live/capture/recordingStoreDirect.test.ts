@@ -127,19 +127,12 @@ describe('LiveCaptureRecordingStore in process', () => {
     });
   });
 
-  it('retains the version-1 catalog and masks unverified wheel input instead of relabeling older recordings', async () => {
+  it('refuses a recording older than normalization version 3', async () => {
     const store = createStore();
     const batch = makeBatch();
-    batch.manifest.normalizationVersion = 1;
-    batch.samples = Float64Array.from([1, 1, 0, ...Array<number>(11).fill(1), 1.02, 1, 0, ...Array<number>(11).fill(2)]);
-    await store.write(batch);
+    batch.manifest.normalizationVersion = 2;
+    await expect(store.write(batch)).rejects.toThrow('schema signature');
     await store.close();
-    await withDatabase(batch.manifest.filename, true, async connection => {
-      expect((await connection.runAndReadAll(`SELECT fl_patch_longitudinal_mps IS NULL AND fr_patch_longitudinal_mps IS NULL AS "wheelNull",
-        (SELECT CAST(manifest_json AS VARCHAR) FROM capture_manifest WHERE singleton = TRUE) AS manifest FROM capture_samples ORDER BY sample_index LIMIT 1`))
-        .getRowObjectsJson().map(row => ({ wheelNull: row.wheelNull, manifest: JSON.parse(row.manifest as string) as unknown })))
-        .toEqual([{ wheelNull: true, manifest: expect.objectContaining({ normalizationVersion: 1 }) as unknown }]);
-    });
   });
 
   it('refuses a different manifest for an already active recording ID', async () => {

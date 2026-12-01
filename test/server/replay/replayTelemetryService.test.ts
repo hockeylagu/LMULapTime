@@ -290,18 +290,6 @@ describe('ReplayTelemetryService', () => {
       expect(result.fused).toBe(true);
       expect(db.getTelemetryLapCache(file.filename, 1)?.lapTimeSec).toBe(96);
     });
-
-    it('is still served once the file is deleted: it is the only copy left', async () => {
-      db.upsertTelemetryMetadata(mockDuckFile, 'session-456');
-      db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
-      ageCachedLaps();
-      expect(db.getTelemetryLapCache(mockDuckFile.filename, 1)).toBeNull();
-
-      const result = await request({ matchedSession: session });
-
-      expect(result.fused).toBe(true);
-      expect(result.trajectory.duckdbFilename).toBe(mockDuckFile.filename);
-    });
   });
 
   it('reports a lap that was never read before the DuckDB file was deleted', async () => {

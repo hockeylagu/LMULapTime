@@ -26,7 +26,7 @@ const geometry: TrackBoundaryGeometry = {
 
 describe('GpsMapBackground surfaces', () => {
   it('draws each surface layer once', () => {
-    const layers = { ...DEFAULT_MAP_LAYERS, runoff: true, apron: true, gravel: true, grass: true };
+    const layers = { ...DEFAULT_MAP_LAYERS, runoff: true };
     const { container } = render(<svg><GpsMapBackground geometry={geometry} bounds={geometry.bounds} layers={layers}
       left={[]} right={[]} center={[]} pathD="" /></svg>);
     const drawn = [...container.querySelectorAll('[data-surface]')].map(path => path.getAttribute('data-surface'));

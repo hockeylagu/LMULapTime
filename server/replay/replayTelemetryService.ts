@@ -35,10 +35,10 @@ export class ReplayTelemetryService {
 
   public constructor(private readonly sessionDb: SessionDatabase) {}
 
-  /** A lap cached from any of the session's files (by an older reader too, with `anyVersion`). */
-  private cachedLap(files: TelemetryMetadataRecord[], lapNumber: number, anyVersion = false): FoundLap | null {
+  /** A lap cached from any of the session's files. */
+  private cachedLap(files: TelemetryMetadataRecord[], lapNumber: number): FoundLap | null {
     for (const file of files) {
-      const lap = this.sessionDb.getTelemetryLapCache(file.filename, lapNumber, { anyVersion });
+      const lap = this.sessionDb.getTelemetryLapCache(file.filename, lapNumber);
       if (lap) return { file, lap };
     }
     return null;
@@ -151,8 +151,6 @@ export class ReplayTelemetryService {
           if (onDisk.length > 0) {
             found = await this.readLap(session.id, onDisk, chosenLapNumber, targetLapTimeSec);
           }
-          // A lap cached by an older reader is the only copy left once its file is deleted.
-          found ??= this.cachedLap(files.filter(file => !links.isOnDisk(file.filename)), chosenLapNumber, true);
           if (!found && onDisk.length === 0) {
             duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
           }

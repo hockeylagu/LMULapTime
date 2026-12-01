@@ -37,7 +37,7 @@ const NavigationBridge: React.FC = () => {
 };
 
 const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <MemoryRouter initialEntries={['/compare']}>
+  <MemoryRouter initialEntries={['/leaderboard']}>
     <NavigationBridge />
     {children}
   </MemoryRouter>
@@ -127,7 +127,7 @@ describe('useCompareLapsData selection fallbacks', () => {
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => navigateTo('/compare?track=Monza&carClass=LMP2'));
+    act(() => navigateTo('/leaderboard?track=Monza&carClass=LMP2'));
 
     await waitFor(() => {
       expect(result.current.selectedTrack).toBe('Monza');
@@ -149,7 +149,7 @@ describe('useCompareLapsData selection fallbacks', () => {
       { wrapper }
     );
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => navigateTo('/compare?sessionId=session-1&driverOrdinal=0&lapOrdinal=1'));
+    act(() => navigateTo('/leaderboard?sessionId=session-1&driverOrdinal=0&lapOrdinal=1'));
     await waitFor(() => expect(urls.some(url => url.includes('driverOrdinal=0') && url.includes('lapOrdinal=1') && url.includes('pageSize=1'))).toBe(true));
     expect(urls.some(url => url.includes('sessionId=session-1') && url.includes('driverOrdinal=0') && url.includes('lapOrdinal=1') && !url.includes('lapNumber='))).toBe(true);
     vi.unstubAllGlobals();
@@ -168,7 +168,7 @@ describe('useCompareLapsData selection fallbacks', () => {
     await waitFor(() => expect(result.current.apiData.laps).toHaveLength(3));
     expect(result.current.loadError).toBeNull();
 
-    act(() => navigateTo('/compare?track=Monza&carClass=GT3'));
+    act(() => navigateTo('/leaderboard?track=Monza&carClass=GT3'));
 
     await waitFor(() => expect(result.current.loadError).toBe('database is locked'));
     expect(result.current.loading).toBe(false);
@@ -188,7 +188,7 @@ describe('useCompareLapsData selection fallbacks', () => {
     );
     await waitFor(() => expect(result.current.selectedLaps.map(lap => lap.id)).toEqual(['fast-player']));
 
-    act(() => navigateTo('/compare?track=Monza&carClass=GT3'));
+    act(() => navigateTo('/leaderboard?track=Monza&carClass=GT3'));
 
     await waitFor(() => expect(result.current.apiData.laps.map(lap => lap.id)).toEqual(['monza-player']));
     expect(result.current.selectedLaps.map(lap => lap.id)).toEqual(['monza-player']);

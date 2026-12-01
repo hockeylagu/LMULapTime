@@ -102,28 +102,6 @@ describe('ReplayRecordingService', () => {
     expect(db.getStoredReplayTrajectory(replayName, 1, -1)).toBeNull();
   });
 
-  it('invalidates legacy default-slot blobs and pointers while preserving explicit slot trajectories', async () => {
-    const trajectory = {
-      replayName: 'Legacy_P1.Vcr', driverSlot: -1, currentLap: 1,
-      bounds: { minX: 0, maxX: 1, minZ: 0, maxZ: 1, spanX: 1, spanZ: 1 },
-      points: [{ x: 0, y: 0, z: 0, timeSec: 0 }, { x: 1, y: 0, z: 1, timeSec: 1 }],
-    } as const;
-    db.upsertReplayTrajectoryCache('Legacy_P1.Vcr', -1, -1, 100, 200, trajectory as never);
-    db.upsertReplayTrajectoryCache('Legacy_P1.Vcr', 1, -1, 100, 200, { ...trajectory, driverSlot: 1 } as never);
-    db.upsertReplayMetadataCache('Legacy_P1.Vcr', 'C:/replays/Legacy_P1.Vcr', 100, 200, {
-      filename: 'Legacy_P1.Vcr', filePath: 'C:/replays/Legacy_P1.Vcr', fileSizeBytes: 200, mtimeMs: 100,
-      timeSliceCount: 2, totalEvents: 1, durationSec: 1, drivers: [{ slot: 1, name: 'Player', isPlayer: true }],
-    });
-    db.setReplayTrajectoryDefaults('Legacy_P1.Vcr', -1, 1, 1);
-
-    db.invalidateUnresolvedReplayDefaults();
-
-    expect(db.getReplayTrajectoryCache('Legacy_P1.Vcr', -1, -1, 100, 200)).toBeNull();
-    expect(db.getReplayTrajectoryCache('Legacy_P1.Vcr', 1, -1, 100, 200)?.driverSlot).toBe(1);
-    await expect(service.getFullTrajectory('C:/missing/Legacy_P1.Vcr', 'Legacy_P1.Vcr', {}).then(result => result.driverSlot))
-      .resolves.toBe(1);
-  });
-
   it('does not treat an empty explicit driver name as a default-player request', async () => {
     const filePath = path.join(tempDir, 'Empty_Name_P1.Vcr');
     fs.writeFileSync(filePath, createSliceVcrBuffer({ drivers: [{ name: 'Cache Driver', vehicleId: '21_26_AFCO95641716', team: 'Test Team', carNumber: '21' }] }));
@@ -195,7 +173,7 @@ describe('ReplayRecordingService', () => {
       // 10 s laps sampled every second at 5 m/s, back to back.
       points: Array.from({ length: 11 }, (_, i) => ({ x: (n * 10 + i) * 5, y: 0, z: 0, timeSec: n * 10 + i })),
     });
-    for (const n of [3, 4, 5]) db.upsertReplayTrajectoryCache(replayName, 3, n, 1000, 5000, lap(n));
+    db.replaceReplayDriverLaps(replayName, path.join(tempDir, replayName), 1000, 5000, 3, { ...lap(4), allLapsData: [3, 4, 5].map(lap) }, false);
 
     const trajectory = await service.getFullTrajectory(path.join(tempDir, replayName), replayName, { driverSlot: 3, lapNumber: 4 });
 

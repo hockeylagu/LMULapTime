@@ -186,7 +186,7 @@ describe('session telemetry routes', () => {
     const retained = { points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData;
     vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory').mockResolvedValue(retained);
     const capture: LiveCaptureManifest = { recordingId: 'capture', filename: 'capture.live.duckdb', source: 'live-capture',
-      schemaVersion: 1, normalizationVersion: 1, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
+      schemaVersion: 1, normalizationVersion: 3, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
       driverName: 'Route Driver', vehicleName: 'Test Car', vehicleModel: null, carClass: 'GT3', sessionCode: 1,
       sessionKind: 'practice', startedAt: 0, updatedAt: 1000, firstElapsedSeconds: 0, lastElapsedSeconds: 100,
       endedAt: 1000, status: 'completed', samples: 1, droppedSamples: 0, anchors: [], sessionId: null, gameVersion: null };

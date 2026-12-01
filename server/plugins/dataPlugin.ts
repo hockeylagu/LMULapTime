@@ -1,10 +1,11 @@
+import type { VehicleRecord } from '../../shared/packageContract/index.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
 import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseRenderingIndex, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, type TrackCatalogRow } from '../../shared/packageContract/index.js';
-import type { TrackBoundaryGeometry } from '../../shared/types/trackGeometry.js';
-import type { DataPluginStatus, VehicleDataRecord } from '../../shared/types/dataPlugin.js';
+import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js';
+import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
 import { loadScenePackage, type SceneryStore } from './scenePackage.js';
 import { loadBodyPackage, type BodyStore } from './bodyPackage.js';
 import type { SceneryLayoutPayload } from '../../shared/types/scenes/scenery.js';
@@ -32,8 +33,8 @@ function readPackageJson(base: string, relative: string, max: number): Buffer {
 export class DataPlugin {
   public readonly status: DataPluginStatus;
   /** By layout key: the catalog row, and the geometry once read (null when its file could not be read or names another layout). */
-  private readonly tracks = new Map<string, {row:TrackCatalogRow; geometry?:TrackBoundaryGeometry|null}>();
-  private readonly records: VehicleDataRecord[] = [];
+  private readonly tracks = new Map<string, {row:TrackCatalogRow; geometry?:PackagedTrackGeometry|null}>();
+  private readonly records: VehicleRecord[] = [];
   private readonly logoRecords = new Map<string, string>();
   private scenery: SceneryStore | null = null;
   private bodies: BodyStore | null = null;
@@ -104,12 +105,12 @@ export class DataPlugin {
    * The shared geometry, read only by convention (not frozen: freezing every point cost a quarter second at startup); API callers get the track() copy.
    * Read on first use and kept; a file that cannot be read or names another layout leaves the layout without geometry.
    */
-  public trackGeometry(key: string): TrackBoundaryGeometry | null {
+  public trackGeometry(key: string): PackagedTrackGeometry | null {
     const entry=this.tracks.get(key);
     if (!entry) return null;
     if (entry.geometry===undefined) {
       try {
-        const geometry=JSON.parse(readPackageJson(this.root,trackLayoutPath(key),16_000_000).toString('utf8')) as TrackBoundaryGeometry;
+        const geometry=JSON.parse(readPackageJson(this.root,trackLayoutPath(key),16_000_000).toString('utf8')) as PackagedTrackGeometry;
         const {row}=entry;
         entry.geometry=geometry.layoutKey===key && geometry.circuitId===row.circuitId && geometry.layoutId===row.layoutId ? geometry : null;
       } catch { entry.geometry=null; }
@@ -117,10 +118,10 @@ export class DataPlugin {
     }
     return entry.geometry;
   }
-  public vehicles(): VehicleDataRecord[] {return structuredClone(this.records);}
+  public vehicles(): VehicleRecord[] {return structuredClone(this.records);}
   public logos(): Record<string, string> {return Object.fromEntries(this.logoRecords);}
   public logo(brand: string): string|null {return this.logoRecords.get(brand) ?? null;}
-  public vehicle(identity: {vehicleId?:string;carType?:string;carClass?:string}): VehicleDataRecord|null {
+  public vehicle(identity: {vehicleId?:string;carType?:string;carClass?:string}): VehicleRecord|null {
     const alias=identity.vehicleId?.trim().replace(/\.veh$/i,'').toUpperCase();
     if (alias) {const match=this.records.find(r=>r.vehicleIds.includes(alias));if(match)return structuredClone(match);}
     const matches=this.records.filter(r=>r.model===identity.carType && (!identity.carClass || r.carClass===identity.carClass));

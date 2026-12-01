@@ -45,7 +45,6 @@ import {
   getReplayLapEdges,
   hasValidReplayTrajectoryCache,
   setTrajectoryDefaults,
-  upsertReplayTrajectoryCache,
 } from './replay/dbReplayTrajectoryStore.js';
 import {
   ReplayLapRow,
@@ -79,6 +78,7 @@ import {
   getReplaysCount,
   getReplayCacheList,
   reconcileReplayPlayerOwnership,
+  refreshReplayMatchingFacts,
 } from './replay/dbReplayMetadataStore.js';
 import {
   getMetadata,
@@ -196,6 +196,7 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     this.db.pragma('busy_timeout = 5000');
     initDbSchema(this.db);
     backfillReplayDriverRosters(this.db);
+    refreshReplayMatchingFacts(this.db);
   }
 
   public getDb(): DatabaseType {
@@ -405,21 +406,10 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return listCornerTrendPasses(this.db, scope);
   }
 
-  public upsertReplayTrajectoryCache(filename: string, driverSlot: number, lapKey: number, mtimeMs: number, fileSizeBytes: number, trajectory: ReplayTrajectoryData, filePath?: string): void {
-    upsertReplayTrajectoryCache(this.db, filename, driverSlot, lapKey, mtimeMs, fileSizeBytes, trajectory, filePath);
-  }
-
   public setReplayTrajectoryDefaults(filename: string, driverSlot: number, defaultLapKey: number | null, resolvedDriverSlot?: number | null): void {
     setTrajectoryDefaults(this.db, filename, driverSlot, defaultLapKey, resolvedDriverSlot);
   }
 
-  /** Drops only legacy player-alias pointers; explicit slot trajectories remain intact. */
-  public invalidateUnresolvedReplayDefaults(): void {
-    this.db.transaction(() => {
-      this.db.prepare('DELETE FROM replay_trajectory_defaults WHERE driver_slot = -1').run();
-      this.db.prepare('DELETE FROM replay_trajectories WHERE driver_slot = -1').run();
-    })();
-  }
 
   /**
    * Replaces a driver's whole lap set in one transaction: a crash never leaves half a set, and laps
@@ -514,8 +504,8 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getTelemetryMetadata(this.db, sessionId);
   }
 
-  public getTelemetryLapCache(filename: string, lapNumber: number, options: { anyVersion?: boolean } = {}): DuckDbLapTelemetry | null {
-    return getTelemetryLapCache(this.db, filename, lapNumber, options.anyVersion);
+  public getTelemetryLapCache(filename: string, lapNumber: number): DuckDbLapTelemetry | null {
+    return getTelemetryLapCache(this.db, filename, lapNumber);
   }
 
   public upsertTelemetryLapCache(filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): void {

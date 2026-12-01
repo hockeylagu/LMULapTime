@@ -30,7 +30,6 @@ import { refreshReplayCorners } from '../corners/sequenceMapService.js';
 const REPLAY_LINKS_RECONCILED_AT = 'replay_links_reconciled_at';
 const REPLAY_LINKS_RULE_VERSION = 'replay_links_rule_version';
 const REPLAY_LINKS_RULE = 'exact-layout-type-time-v2';
-const REPLAY_DEFAULTS_RULE_VERSION = 'replay_default_owner_rule_version';
 
 export interface ServerContextOptions {
   resultsDir: string;
@@ -110,10 +109,6 @@ export class ServerContext {
     this.parser = options.parser;
     this.replayLinks = new SessionReplayLinks(options.sessionDb);
     options.sessionDb.reconcileReplayPlayerOwnership(this.parser.configuredPlayerName);
-    if (options.sessionDb.getMetadata(REPLAY_DEFAULTS_RULE_VERSION) !== 'exact-player-slot-v1') {
-      options.sessionDb.invalidateUnresolvedReplayDefaults();
-      options.sessionDb.setMetadata(REPLAY_DEFAULTS_RULE_VERSION, 'exact-player-slot-v1');
-    }
     this.configureReplayLookup();
   }
 
@@ -262,7 +257,7 @@ export class ServerContext {
   }
 
   private startSessionProjectionBackfill(): void {
-    if (this.projectionBackfillStarted || typeof this.sessionDb.backfillSessionSummaryBatch !== 'function' || typeof this.sessionDb.getSessionsCount !== 'function') return;
+    if (this.projectionBackfillStarted) return;
     this.projectionBackfillStarted = true;
     const status = this.sessionProjectionBackfill;
     status.running = true;
@@ -304,7 +299,6 @@ export class ServerContext {
    * first run after an upgrade or a cache clear has no stamp and checks every session once.
    */
   public reconcileSessionReplayLinks(): Promise<void> {
-    if (typeof this.sessionDb.getReplayReconciliationCandidateIds !== 'function') return Promise.resolve();
     if (this.sessionReplayReconciliation) return this.sessionReplayReconciliation;
     this.sessionReplayReconciliationRunning = true;
     const task = (async () => {
@@ -584,14 +578,12 @@ export class ServerContext {
    * (BENCHMARK_IMPACT_RULE), in the history row, its metadata copy and the in-memory latest update.
    */
   public refreshBenchmarkDiffImpacts(): void {
-    if (typeof this.sessionDb.getBenchmarkDiffIdsWithImpactRuleOtherThan !== 'function') return;
     try {
       const ids = this.sessionDb.getBenchmarkDiffIdsWithImpactRuleOtherThan(BENCHMARK_IMPACT_RULE);
       if (ids.length === 0) return;
       for (const id of ids) {
         const diff = this.sessionDb.getBenchmarkDiffById(id);
         if (!diff) continue;
-        if (typeof this.sessionDb.getDb !== 'function') continue;
         const enriched = { ...enrichBenchmarkDiffWithCompactImpact(diff, this.sessionDb.getDb()), id };
         this.sessionDb.updateBenchmarkDiffImpact(id, enriched);
         replaceCachedLastUpdateDiff(enriched);

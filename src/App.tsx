@@ -53,12 +53,6 @@ interface LeaderboardRouteProps {
   onSelectSession: (id: string) => void;
 }
 
-/** The page was Compare Laps: its links still open the leaderboard, on the same track and laps. */
-function CompareRedirect() {
-  const { search } = useLocation();
-  return <Navigate to={{ pathname: '/leaderboard', search }} replace />;
-}
-
 function LeaderboardRoute({ onSelectSession }: LeaderboardRouteProps) {
   const [searchParams] = useSearchParams();
   return (
@@ -193,7 +187,6 @@ function AnalysisApp() {
                 onSelectSession={handleSelectSession}
               />
             } />
-            <Route path="/compare" element={<CompareRedirect />} />
             <Route path="/settings" element={
               <Settings
                 status={status}

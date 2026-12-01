@@ -31,3 +31,6 @@ export interface TrackBoundaryGeometry extends Omit<PackageTrackGeometry, 'geome
   /** Brake-board markers of the 2D map. Not part of `geometryRevision`. */
   brakeMarkers?: TrackBrakeMarker[];
 }
+
+/** A layout file as the package serves it: the package contract requires both revisions. */
+export type PackagedTrackGeometry = TrackBoundaryGeometry & Pick<PackageTrackGeometry, 'geometryRevision' | 'projectionRevision'>;

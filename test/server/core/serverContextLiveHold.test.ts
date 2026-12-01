@@ -10,7 +10,6 @@ function createContext() {
   const sessionDb = {
     getMetadata: vi.fn((key: string) => metadata.get(key) ?? null),
     setMetadata: vi.fn((key: string, value: string) => { metadata.set(key, value); }),
-    invalidateUnresolvedReplayDefaults: vi.fn(),
     reconcileReplayPlayerOwnership: vi.fn(),
     getAllStoredReplayFiles: vi.fn(() => []),
     resetTelemetryLinksForRule: vi.fn(() => false),

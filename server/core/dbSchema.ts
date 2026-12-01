@@ -1,7 +1,6 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import { initSessionSummarySchema } from './sessionSummaries/schema.js';
 import { initSessionRowsSchema } from './sessionRows/schema.js';
-import { initReplayMatchingSchema } from './replay/replayMatchingSchema.js';
 
 /** Durable identity/provenance survives manual deletion of a raw recording. */
 const LIVE_CAPTURE_INDEX_SCHEMA = `
@@ -189,8 +188,14 @@ export function initDbSchema(db: DatabaseType): void {
       file_size_bytes INTEGER NOT NULL,
       parser_version TEXT NOT NULL,
       metadata_br BLOB NOT NULL,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL,
+      matching_json TEXT,
+      recording_start_ms INTEGER,
+      matching_version INTEGER NOT NULL DEFAULT 0
     );
+    CREATE INDEX IF NOT EXISTS idx_replay_matching_end ON replay_metadata(file_mtime_ms);
+    CREATE INDEX IF NOT EXISTS idx_replay_matching_start ON replay_metadata(recording_start_ms);
+    CREATE INDEX IF NOT EXISTS idx_replay_metadata_updated ON replay_metadata(updated_at);
 
     CREATE TABLE IF NOT EXISTS replay_trajectories (
       filename TEXT NOT NULL,
@@ -563,8 +568,5 @@ export function initDbSchema(db: DatabaseType): void {
   initSessionSummarySchema(db);
   const replayColumns = db.prepare('PRAGMA table_info(replay_metadata)').all() as Array<{ name: string }>;
   if (!replayColumns.some(column => column.name === 'roster_version')) db.exec('ALTER TABLE replay_metadata ADD COLUMN roster_version INTEGER NOT NULL DEFAULT 0');
-  const radioColumns = db.prepare('PRAGMA table_info(live_radio_calls)').all() as Array<{ name: string }>;
-  if (!radioColumns.some(column => column.name === 'detail')) db.exec('ALTER TABLE live_radio_calls ADD COLUMN detail TEXT');
   initSessionRowsSchema(db);
-  initReplayMatchingSchema(db);
 }

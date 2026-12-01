@@ -67,8 +67,8 @@ describe('GPS map display layers', () => {
     expect(container.querySelector('[data-surface="otherRoad"]')).not.toBeInTheDocument();
   });
 
-  it('preserves an enabled legacy other-road preference in the combined toggle', () => {
-    localStorage.setItem(MAP_LAYERS_STORAGE_KEY, JSON.stringify({ runoff: false, otherRoad: true }));
+  it('shows every runoff surface kind from one stored runoff preference', () => {
+    localStorage.setItem(MAP_LAYERS_STORAGE_KEY, JSON.stringify({ runoff: true }));
     const { container } = renderMap();
     openLayers();
     expect(screen.getByRole('checkbox', { name: 'Runoff and other roads' })).toBeChecked();
@@ -243,14 +243,6 @@ describe('GPS map display layers', () => {
     openLayers();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Runoff and other roads' }));
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(['Paved runoff', 'Gravel', 'Other roads']);
-  });
-
-  it('migrates a stored gravel, grass or apron preference into the combined runoff toggle', () => {
-    localStorage.setItem(MAP_LAYERS_STORAGE_KEY, JSON.stringify({ runoff: false, grass: true }));
-    const { container } = renderMap(mapDisplay({ apron: [polygon(150)] }));
-    openLayers();
-    expect(screen.getByRole('checkbox', { name: 'Runoff and other roads' })).toBeChecked();
-    expect(container.querySelector('[data-surface="apron"]')).toBeInTheDocument();
   });
 
   it('toggles native runoff and pit layers independently without changing the SVG camera', () => {

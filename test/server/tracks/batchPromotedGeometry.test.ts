@@ -2,8 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
+import type { PackagedTrackGeometry, TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
 import { TrackGeometryStore } from '../../../server/tracks/trackGeometryStore.js';
+import { parseTrackBoundaryGeometry } from '../../../shared/domain/trackGeometry.js';
 
 const PROMOTED_LAYOUTS = [
   'monza_gp',
@@ -41,10 +42,11 @@ const PROMOTED_LAYOUTS = [
 ] as const;
 
 describe.skipIf(!process.env.LMU_PERSONAL_REGRESSION_ROOT)('Promoted native surface geometry across all 32 canonical layouts', () => {
-  const store = new TrackGeometryStore(path.resolve(path.join(process.env.LMU_PERSONAL_REGRESSION_ROOT || '.missing-private-fixture', 'tracks')));
+  const tracksDirectory = path.resolve(path.join(process.env.LMU_PERSONAL_REGRESSION_ROOT || '.missing-private-fixture', 'tracks'));
+  const store = new TrackGeometryStore(key => parseTrackBoundaryGeometry(JSON.parse(fs.readFileSync(path.join(tracksDirectory, `${key}.json`), 'utf8')) as unknown, key) as PackagedTrackGeometry);
 
   it.each(PROMOTED_LAYOUTS)('%s satisfies runtime contracts', (layoutKey) => {
-    const publicPath = path.resolve(path.join(process.env.LMU_PERSONAL_REGRESSION_ROOT || '.missing-private-fixture', 'tracks'), `${layoutKey}.json`);
+    const publicPath = path.join(tracksDirectory, `${layoutKey}.json`);
     const publicRaw = fs.readFileSync(publicPath, 'utf8');
 
     const data = JSON.parse(publicRaw) as TrackBoundaryGeometry;

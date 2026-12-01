@@ -213,7 +213,7 @@ describe('SessionDatabase replay cache', () => {
     const metadata = buildMetadata();
     const trajectory = buildTrajectory();
     db.upsertReplayMetadataCache('Deleted_Replay_P1.Vcr', metadata.filePath, 1000, 12345, metadata);
-    db.upsertReplayTrajectoryCache('Deleted_Replay_P1.Vcr', -1, -1, 1000, 12345, trajectory);
+    db.replaceReplayDriverLaps('Deleted_Replay_P1.Vcr', '', 1000, 12345, -1, trajectory, false);
 
     expect(db.getStoredReplayMetadata('Deleted_Replay_P1.Vcr')?.filename).toBe(metadata.filename);
     expect(db.getStoredReplayTrajectory('Deleted_Replay_P1.Vcr', -1, -1)?.points).toHaveLength(3);
@@ -248,7 +248,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('falls back to the same driver\'s default lap when the requested lap is missing if allowFallback is enabled', () => {
     const trajectory = buildTrajectory();
-    db.upsertReplayTrajectoryCache('Fallback_Replay_P1.Vcr', 2, -1, 1000, 12345, trajectory);
+    db.replaceReplayDriverLaps('Fallback_Replay_P1.Vcr', '', 1000, 12345, 2, trajectory, false);
 
     expect(db.getStoredReplayTrajectory('Fallback_Replay_P1.Vcr', 2, 4)).toBeNull();
     const fallbackResult = db.getStoredReplayTrajectory('Fallback_Replay_P1.Vcr', 2, 4, { allowFallback: true });
@@ -257,7 +257,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('never falls back to another driver\'s laps', () => {
     // Only the player's laps are stored: an opponent's request must not get them.
-    db.upsertReplayTrajectoryCache('Fallback_Replay_P1.Vcr', -1, -1, 1000, 12345, buildTrajectory());
+    db.replaceReplayDriverLaps('Fallback_Replay_P1.Vcr', '', 1000, 12345, -1, buildTrajectory(), false);
 
     expect(db.getStoredReplayTrajectory('Fallback_Replay_P1.Vcr', 2, 4, { allowFallback: true })).toBeNull();
     expect(db.getStoredReplayTrajectory('Fallback_Replay_P1.Vcr', 2, -1, { allowFallback: true })).toBeNull();
@@ -282,7 +282,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('does not reuse live trajectory data for the same filename from another source path', () => {
     const trajectory = buildTrajectory();
-    db.upsertReplayTrajectoryCache('Same_Name_P1.Vcr', -1, -1, 1000, 12345, trajectory, 'C:\\replays-a\\Same_Name_P1.Vcr');
+    db.replaceReplayDriverLaps('Same_Name_P1.Vcr', 'C:\\replays-a\\Same_Name_P1.Vcr', 1000, 12345, -1, trajectory, false);
 
     expect(db.getReplayTrajectoryCache('Same_Name_P1.Vcr', -1, -1, 1000, 12345, 'C:\\replays-a\\Same_Name_P1.Vcr')).not.toBeNull();
     expect(db.getReplayTrajectoryCache('Same_Name_P1.Vcr', -1, -1, 1000, 12345, 'C:\\replays-b\\Same_Name_P1.Vcr')).toBeNull();
@@ -290,7 +290,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('round-trips a full-resolution trajectory keyed by driver slot and lap', () => {
     const trajectory = buildTrajectory();
-    db.upsertReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345, trajectory);
+    db.replaceReplayDriverLaps('Test_Replay_P1.Vcr', '', 1000, 12345, -1, trajectory, false);
 
     const cached = db.getReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345);
     expect(cached).not.toBeNull();
@@ -303,7 +303,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('hasValidReplayTrajectoryCache matches getReplayTrajectoryCache without decompressing the blob', () => {
     const trajectory = buildTrajectory();
-    db.upsertReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345, trajectory);
+    db.replaceReplayDriverLaps('Test_Replay_P1.Vcr', '', 1000, 12345, -1, trajectory, false);
 
     expect(db.hasValidReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345)).toBe(true);
     expect(db.hasValidReplayTrajectoryCache('Test_Replay_P1.Vcr', 2, -1, 1000, 12345)).toBe(false);
@@ -313,7 +313,7 @@ describe('SessionDatabase replay cache', () => {
 
   it('invalidates trajectory cache when the underlying file changes', () => {
     const trajectory = buildTrajectory();
-    db.upsertReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345, trajectory);
+    db.replaceReplayDriverLaps('Test_Replay_P1.Vcr', '', 1000, 12345, -1, trajectory, false);
 
     expect(db.getReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345)).not.toBeNull();
     expect(db.getReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 2000, 12345)).toBeNull();
@@ -323,8 +323,8 @@ describe('SessionDatabase replay cache', () => {
   it('lists cached replays with a trajectory count from the joined table', () => {
     db.upsertReplayMetadataCache('Test_Replay_P1.Vcr', 'C:\\replays\\Test_Replay_P1.Vcr', 1000, 12345, buildMetadata());
     db.upsertReplayMetadataCache('Other_Replay_P2.Vcr', 'C:\\replays\\Other_Replay_P2.Vcr', 2000, 500, buildMetadata({ displayTrack: 'Spa', drivers: [{ slot: 1, name: 'Solo Driver' }] }));
-    db.upsertReplayTrajectoryCache('Test_Replay_P1.Vcr', -1, -1, 1000, 12345, buildTrajectory());
-    db.upsertReplayTrajectoryCache('Test_Replay_P1.Vcr', 2, -1, 1000, 12345, buildTrajectory());
+    db.replaceReplayDriverLaps('Test_Replay_P1.Vcr', '', 1000, 12345, -1, buildTrajectory(), false);
+    db.replaceReplayDriverLaps('Test_Replay_P1.Vcr', '', 1000, 12345, 2, buildTrajectory(), false);
 
     const list = db.getReplayCacheList();
     expect(list).toHaveLength(2);

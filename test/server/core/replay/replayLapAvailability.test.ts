@@ -4,7 +4,7 @@ import type { ReplayMetadata } from '../../../../shared/types/index.js';
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { upsertReplayMetadataCache } from '../../../../server/core/replay/dbReplayMetadataStore.js';
 import { deleteReplayDriverLaps } from '../../../../server/core/replay/dbReplayIngestStore.js';
-import { upsertReplayTrajectoryCache } from '../../../../server/core/replay/dbReplayTrajectoryStore.js';
+import { replaceReplayDriverLaps } from '../../../../server/core/replay/dbReplayDriverStore.js';
 import { availableReplayLapSql, backfillReplayDriverRosters } from '../../../../server/core/replay/replayLapAvailability.js';
 
 const filename = 'retained.Vcr';
@@ -22,7 +22,7 @@ describe('persisted replay lap availability', () => {
   const available = (name = 'Élodie', lapNumber = 20, replayName = filename): boolean =>
     Boolean((db.prepare(availabilitySql).get(replayName, name.trim().toLowerCase(), lapNumber) as { available: number }).available);
   const storeLap = (points = 1, slot = 7, lapNumber = 20): void => {
-    upsertReplayTrajectoryCache(db, filename, slot, lapNumber, 1, 1, {
+    replaceReplayDriverLaps(db, { filename, filePath: metadata.filePath, mtimeMs: 1, fileSizeBytes: 1, driverSlotKey: slot, isPrimary: false }, {
       replayName: filename, currentLap: lapNumber, driverSlot: slot,
       pointsCount: points, points: Array.from({ length: points }, () => ({ x: 0, y: 0, z: 0 })),
       bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 },

@@ -66,7 +66,7 @@ describe('replay rain on the laps of a linked session', () => {
 
   it('refreshes shared session facts when replay rain changes lap classification', () => {
     db.reclassifyStoredSessions({ ids: [session.id] });
-    const read = () => rawDb(db).prepare('SELECT clean_laps_count,driving_time_seconds,distance_km FROM session_summary_facts WHERE session_id=?').get(session.id);
+    const read = () => rawDb(db).prepare('SELECT clean_laps_count,driving_time_seconds FROM session_summary_facts WHERE session_id=?').get(session.id);
     const before = read();
     db.updateSessionMatchingReplay(session.id, replayLink);
     const after = read();

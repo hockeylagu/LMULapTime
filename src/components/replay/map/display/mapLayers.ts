@@ -4,15 +4,16 @@ import { MAP_COLORS } from '../../../../utils/themeColors.js';
 export const DEFAULT_MAP_LAYERS = {
   road: true, kerb: true, brakeMarkers: false,
   brakeDistance: true, brakeAds: true, brakeDigi: true,
-  pit: false, centerline: false, runoff: false, otherRoad: false,
-  apron: false, gravel: false, grass: false,
+  // `runoff` shows every surface outside the track: paved runoff, painted apron, gravel, grass and other roads.
+  pit: false, centerline: false, runoff: false,
   // `turns` shows the Corners layer; `officialTurns` switches it from the class's sequences to the official turns.
   sectors: true, turns: true, officialTurns: false, startFinish: true,
 };
 export type MapLayers = typeof DEFAULT_MAP_LAYERS;
 export type MapLayerKey = keyof MapLayers;
-/** Layers switched together by the runoff toggle; colour tells them apart, so they share one checkbox. */
-export const RUNOFF_GROUP = ['runoff', 'otherRoad', 'apron', 'gravel', 'grass'] as const;
+/** Surface kinds shown by the runoff toggle; colour tells them apart, so they share one checkbox. */
+export const RUNOFF_SURFACES = ['runoff', 'otherRoad', 'apron', 'gravel', 'grass'] as const;
+export type RunoffSurface = typeof RUNOFF_SURFACES[number];
 /** Colour key shown under the runoff toggle for the kinds a layout has. */
 export const RUNOFF_LEGEND = [
   { key: 'runoff', label: 'Paved runoff', color: MAP_COLORS.runoffSurface },
@@ -20,8 +21,8 @@ export const RUNOFF_LEGEND = [
   { key: 'gravel', label: 'Gravel', color: MAP_COLORS.gravelSurface },
   { key: 'grass', label: 'Grass', color: MAP_COLORS.grassSurface },
   { key: 'otherRoad', label: 'Other roads', color: MAP_COLORS.outerRoadSurface },
-] as const satisfies ReadonlyArray<{ key: typeof RUNOFF_GROUP[number]; label: string; color: string }>;
-export const MAP_LAYER_LABELS: Record<Exclude<MapLayerKey, typeof RUNOFF_GROUP[number] | 'brakeDistance' | 'brakeAds' | 'brakeDigi' | 'officialTurns'> | 'runoff', string> = {
+] as const satisfies ReadonlyArray<{ key: RunoffSurface; label: string; color: string }>;
+export const MAP_LAYER_LABELS: Record<Exclude<MapLayerKey, 'brakeDistance' | 'brakeAds' | 'brakeDigi' | 'officialTurns'>, string> = {
   road: 'Active track', kerb: 'Kerbs', runoff: 'Runoff and other roads', pit: 'Pit lane',
   startFinish: 'Start / finish line', sectors: 'Sector markers', turns: 'Corners', centerline: 'Centerline guide',
   brakeMarkers: 'Braking markers',
@@ -51,9 +52,6 @@ export function readMapLayers(): MapLayers {
         result[key] = value[key as keyof typeof value] as boolean;
       }
     }
-    // Migrate either previously enabled outer-surface layer into the shared toggle.
-    const runoffGroup = RUNOFF_GROUP.some(key => result[key]);
-    for (const key of RUNOFF_GROUP) result[key] = runoffGroup;
     return result;
   } catch { return { ...DEFAULT_MAP_LAYERS }; }
 }
@@ -68,11 +66,14 @@ export function activeTrackBounds(geometry: TrackBoundaryGeometry | null | undef
   return { minX, minZ, maxX, maxZ, spanX: maxX - minX, spanZ: maxZ - minZ };
 }
 
-/** Raised kerbs follow the Kerbs toggle; other roads' kerbs also need other roads to be shown. */
+/** Raised kerbs follow the Kerbs toggle; other roads' kerbs also need the runoff layer, which shows other roads. */
 export function surfaceLayerVisible(kind: keyof TrackMapSurfaces, layers: MapLayers): boolean {
-  if (kind === 'raisedKerb') return layers.kerb;
-  if (kind === 'otherRoadKerb') return layers.kerb && layers.otherRoad;
-  return layers[kind];
+  switch (kind) {
+    case 'road': case 'kerb': case 'pit': return layers[kind];
+    case 'raisedKerb': return layers.kerb;
+    case 'otherRoadKerb': return layers.kerb && layers.runoff;
+    case 'runoff': case 'otherRoad': case 'apron': case 'gravel': case 'grass': return layers.runoff;
+  }
 }
 
 export function visibleSurfacePoints(surfaces: TrackMapSurfaces | undefined, layers: MapLayers): Array<[number, number]> {

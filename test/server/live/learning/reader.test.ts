@@ -20,7 +20,7 @@ async function recording(invalid = false) {
   const id = '83b74549-3e4c-4471-99ec-a6a4dca178b5';
   const manifest: LiveCaptureManifest = {
     recordingId: id, filename: `${id}.live.duckdb`, source: 'live-capture', schemaVersion: 1,
-    normalizationVersion: 1, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
+    normalizationVersion: 3, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
     driverName: 'Driver', vehicleName: 'Ferrari 296 GT3', vehicleModel: 'Ferrari 296 GT3', carClass: 'GT3',
     sessionCode: 10, sessionKind: 'race', startedAt: 1800000000000, updatedAt: 1800000010000,
     firstElapsedSeconds: 100, lastElapsedSeconds: 200, endedAt: 1800000010000, status: 'completed',

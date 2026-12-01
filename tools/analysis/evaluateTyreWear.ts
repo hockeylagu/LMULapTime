@@ -6,7 +6,6 @@ import { readSessionLapStates } from '../../server/sessions/sessionStrategy.js';
 import type { SessionStrategySource } from '../../server/sessions/sessionStrategy.js';
 import { readTyreWearLaps } from '../../server/sessions/sessionTyreWear.js';
 import { fitTyreWear } from '../../shared/domain/strategy/tyreWear.js';
-import { NEW_TYRE_RISE } from '../../shared/domain/strategy/sessionStrategy.js';
 import { resolveVehicle } from '../../shared/domain/vehicleMapping.js';
 import type { TyreWearLap } from '../../shared/types/liveStrategy.js';
 
@@ -57,26 +56,14 @@ try {
     for (const session of sessionsInCohort) for (const lap of session.laps) if (lap.exclusions.length) {
       console.log(`  DROP ${session.id} lap ${lap.lapNumber}: ${lap.exclusions.join(', ')}`);
     }
-    // The live plan's rule before the race: the preceding session's worst tread from its first crossing to its
-    // last, per lap (the tyre tracker's stint), every lap included.
-    const before = training[0] ? await readSessionLapStates(source, training[0].id) : [];
-    const first = before.find(state => state.lap === 1)?.tread;
-    const lastBefore = before.length ? before.reduce((a, b) => (b.lap > a.lap ? b : a)) : null;
-    // A tyre change restarts the tracker's stint: no single rate to compare with then.
-    const changed = before.some((state, index) => index > 0 && state.tread && before[index - 1].tread
-      && state.tread.some((tread, wheel) => tread > before[index - 1].tread![wheel] + NEW_TYRE_RISE));
-    const old = !changed && first && lastBefore?.tread && lastBefore.lap > 1
-      ? Math.max(0, (Math.min(...first) - Math.min(...lastBefore.tread)) / (lastBefore.lap - 1)) : null;
-    console.log(`Old rule (preceding session's worst-tread stint): ${old === null ? 'unknown' : old.toFixed(5)} (source ${training[0]?.id ?? 'none'})`);
     const kept = held.laps.filter(lap => lap.exclusions.length === 0);
     if (!profile || !kept.length) { console.log('Insufficient training or held-out laps.'); continue; }
     profile.wheels.forEach((wheel, index) => {
       // Forecast: the plan's wear against each kept lap (negative bias = less wear planned than run, the unsafe side).
       const forecast = kept.map(lap => wheel.wearPerLap - lap.loss[index]);
       const fit = kept.map(lap => wheel.cleanWear + (wheel.perSlipSecond ?? 0) * lap.slip[index] - lap.loss[index]);
-      const oldErrors = old === null ? null : kept.map(lap => old - lap.loss[index]);
       console.log(`  ${wheel.corner}: wear ${wheel.wearPerLap} (slope ${wheel.perSlipSecond?.toFixed(5) ?? 'none'}, usual slip ${wheel.usualSlip}s);`
-        + ` new ${metrics(forecast)}; old ${oldErrors ? metrics(oldErrors) : 'unknown'}; fit with actual slip ${metrics(fit)}`);
+        + ` forecast ${metrics(forecast)}; fit with actual slip ${metrics(fit)}`);
     });
 
     const states = await readSessionLapStates(source, held.id);
@@ -90,8 +77,8 @@ try {
     else if (start?.tread && last?.tread) {
       const horizon = last.lap;
       const project = (wear: number[]) => Math.min(...start.tread!.map((tread, i) => Math.max(0, tread - horizon * wear[i])));
-      console.log(`  Garage projection, ${horizon} laps, no tyre change: new ${project(profile.wheels.map(wheel => wheel.wearPerLap)).toFixed(4)};`
-        + ` old ${old === null ? 'unknown' : project([old, old, old, old]).toFixed(4)}; actual ${Math.min(...last.tread).toFixed(4)}`);
+      console.log(`  Garage projection, ${horizon} laps, no tyre change: model ${project(profile.wheels.map(wheel => wheel.wearPerLap)).toFixed(4)};`
+        + ` actual ${Math.min(...last.tread).toFixed(4)}`);
     }
   }
 } finally { db.close(); }

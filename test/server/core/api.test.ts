@@ -126,7 +126,7 @@ describe('Server API wiring', () => {
       const metadataRes = await request(app).get('/api/replays/Api_Cache_Test_P1.Vcr/metadata');
       expect(metadataRes.status).toBe(404);
       const trajectoryRes = await request(app)
-        .get('/api/replays/Api_Cache_Test_P1.Vcr/trajectory?driverSlot=1&source=vcr&maxPoints=10');
+        .get('/api/replays/Api_Cache_Test_P1.Vcr/trajectory?driverSlot=1&source=vcr');
       expect(trajectoryRes.status).toBe(404);
     } finally {
       fs.rmSync(tempReplaysDir, { recursive: true, force: true });

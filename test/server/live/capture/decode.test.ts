@@ -33,7 +33,7 @@ describe('writeLiveCaptureRow', () => {
     expect(sample!.values.every((value: number) => value === 0)).toBe(true);
     expect(LIVE_CAPTURE_CHANNELS.some(channel => channel.frame === 'iso8855-vehicle')).toBe(false);
     // Older recordings keep the motion channels they captured.
-    for (const version of [1, 2, 3, 4]) {
+    for (const version of [3, 4]) {
       expect(liveCaptureChannels(version).slice(0, 3).map(channel => channel.name)).toEqual(['velocity_forward_mps', 'velocity_left_mps', 'yaw_rate_radps']);
     }
   });
@@ -85,7 +85,7 @@ describe('writeLiveCaptureRow', () => {
     // A valid stationary zero is available, unlike nonfinite input.
     expect(decodeRow(vehicleSlot())!.values.every((value: number) => value === 0)).toBe(true);
     expect(LIVE_CAPTURE_CHANNELS.every(channel => channel.verified)).toBe(true);
-    expect(liveCaptureChannels(1).slice(3).every(channel => !channel.verified)).toBe(true);
+    expect(() => liveCaptureChannels(2)).toThrow('Unsupported');
     expect(() => liveCaptureChannels(999)).toThrow('Unsupported');
   });
 
@@ -100,8 +100,8 @@ describe('writeLiveCaptureRow', () => {
       ['battery_charge_fraction', 'batteryChargeFraction', 'raw'], ['soc_raw', 'soc', 'raw'], ['motor_map', 'motorMap', 'raw'],
       ['motor_map_max', 'motorMapMax', 'raw'], ['electric_motor_state', 'electricBoostMotorState', 'raw'], ['regen_raw', 'regen', 'raw'],
     ]);
-    // Older recordings keep their own 11-channel catalogs.
-    for (const version of [1, 2, 3]) expect(liveCaptureChannels(version).some(channel => channel.frame === 'raw')).toBe(false);
+    // Version 3 recordings keep their own 11-channel catalog.
+    expect(liveCaptureChannels(3).some(channel => channel.frame === 'raw')).toBe(false);
   });
 
   it('rejects invalid elapsed time and truncated slots', () => {

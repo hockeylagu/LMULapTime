@@ -61,10 +61,7 @@ describe('replay identity', () => {
   });
 
   it('keeps the stored recording, with everything that points at it, when another recording takes its name', () => {
-    db.upsertReplayTrajectoryCache(name, 0, 1, savedAt, 6863306, lap(1), replayPath);
-    db.upsertReplayTrajectoryCache(name, 0, 2, savedAt, 6863306, lap(2), replayPath);
-    db.setReplayTrajectoryDefaults(name, -1, 2, 0);
-    db.recordReplayDriverIngest(name, 0, savedAt, 6863306, 'stored');
+    db.replaceReplayDriverLaps(name, replayPath, savedAt, 6863306, 0, { ...lap(2), allLapsData: [lap(1), lap(2)] }, true);
     replaceReplayDriverLapFacts(db.getDb(), name, 0, [emptyLapFact(1), emptyLapFact(2)], 'v7');
     replaceReplayWideFacts(db.getDb(), name, { endSec: 1, sessionRunningOrder: null, conditions: [], runningOrder: [], driverEvents: [] }, 'v7');
     db.upsertSession(session('owner'), 'C:\\results\\owner.xml', 1, 1);

@@ -659,9 +659,7 @@ export class LmuParser {
     let tireWear: TireWear | undefined = undefined;
     if (fl !== null || fr !== null || rl !== null || rr !== null) {
       const validWearVals = [fl, fr, rl, rr].filter((v): v is number => v !== null);
-      const avg = validWearVals.length > 0
-        ? parseFloat((validWearVals.reduce((a, b) => a + b, 0) / validWearVals.length).toFixed(1))
-        : 100;
+      const avg = parseFloat((validWearVals.reduce((a, b) => a + b, 0) / validWearVals.length).toFixed(1));
       tireWear = {
         fl: fl ?? avg,
         fr: fr ?? avg,

@@ -24,7 +24,6 @@ export interface ComposeReplayMetadataOptions {
   metadata: ReplayMetadata;
   replayName: string;
   matchedSession?: ReplaySessionContext;
-  fallbackTrajectoryLaps?: () => ReplayLapSummary[] | undefined;
   /** The stored DuckDB match of the replay (TelemetryLinks.forReplay). */
   duckdbFilename?: string;
 }
@@ -79,17 +78,6 @@ export function composeReplayMetadata(options: ComposeReplayMetadataOptions): Re
       metadata.trackCourse = filenameTrack;
       metadata.displayTrack = filenameTrack;
       metadata.trackName = filenameTrack;
-    }
-  }
-
-  if (!metadata.laps?.length && options.fallbackTrajectoryLaps) {
-    try {
-      const fallbackLaps = options.fallbackTrajectoryLaps();
-      if (fallbackLaps?.length) {
-        metadata.laps = fallbackLaps.map(lap => ({ ...lap }));
-      }
-    } catch {
-      // Ignore trajectory fallback errors
     }
   }
 

@@ -180,7 +180,7 @@ describe('LiveCaptureController', () => {
     ]);
   });
 
-  it.each([1, 2])('starts a new attempt instead of appending current values to a version-%i interrupted recording', version => {
+  it.each([3, 4])('starts a new attempt instead of appending current values to a version-%i interrupted recording', version => {
     const previous = priorManifest({ normalizationVersion: version });
     const { controller, writer } = makeController({ existing: [previous] });
     start(controller);

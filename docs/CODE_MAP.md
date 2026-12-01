@@ -23,8 +23,8 @@ what**. Keep it current (section 9).
 | Native 100 Hz telemetry | `UserData/Telemetry/*.duckdb` | `server/telemetry/telemetryCatalog.ts` → `duckdbReader.ts` | `telemetry_metadata`, `telemetry_lap_cache` |
 
 ### SQLite storage
-- **DDL**: `server/core/dbSchema.ts`; projections `server/core/sessionSummaries/schema.ts`; replay matching
-  `server/core/replay/replayMatchingSchema.ts`; cache versions and compression `server/core/dbCache.ts`.
+- **DDL**: `server/core/dbSchema.ts`; projections `server/core/sessionSummaries/schema.ts`; replay matching facts
+  rebuilt at startup by `refreshReplayMatchingFacts` (`server/core/replay/dbReplayMetadataStore.ts`); cache versions and compression `server/core/dbCache.ts`.
 - **Session rows** (`server/core/sessionRows/`): `specs.ts`/`fields.ts` column contracts, `schema.ts` DDL and
   indexes, `writer.ts` (`writeSessionRows`, `updateDerivedColumns`), `reader.ts` (`readSession`), `access.ts`
   (`loadSessions`, `readStoredLinkState`), `targeted.ts` (link/name/telemetry/condition updates),
@@ -197,7 +197,7 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, cloud maps, road height grid 
 
 | Feature | Server | Shared domain | Client |
 |---|---|---|---|
-| Dashboard | `/api/dashboard` (`sessionSummaries/dashboardQueries.ts`) | `trackSummaryUtils.ts`, `paceCategory.ts` | `components/dashboard/` |
+| Dashboard | `/api/dashboard` (`sessionSummaries/dashboardQueries.ts`; distance = track length × laps in SQL) | `paceCategory.ts` | `components/dashboard/` |
 | Session list | `/api/dashboard` (`pageQueries.ts`, `cards.ts`) | | `components/session-list/` |
 | Tracks | `/api/tracks`, `/api/track/:trackName` (`trackQueries.ts`) | `circuitSpecs.ts`, `circuitDefinitions.ts` | `components/track-summaries/`, `track-detail/` |
 | Leaderboard & rivals | `leaderboardRoutes.ts`, `dbRivalStore.ts` | `leaderboard.ts`, `rivals.ts`, `sessions/sessionRivals.ts` | `src/api/leaderboardApi.ts`, `components/leaderboard/` |
@@ -205,7 +205,7 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, cloud maps, road height grid 
 | Rival debrief | | `rankDebriefCorners` (`src/utils/sessionDebrief.ts`) | `components/leaderboard/debrief/loadLapDebrief.ts` |
 | Benchmarks | `referenceRoutes.ts`, `server/benchmarks/`, `dbReferenceLaptimeStore.ts` | `paceCategory.ts` | `src/api/referenceApi.ts`, `common/BenchmarkLadder.tsx` |
 | Settings & scans | `systemRoutes.ts` (`/settings/folders`, `/scan`, `/sessions/clear`), `/replays/cache` | `folderPath.ts` | `components/settings/` |
-| Track geometry & logos | `dataPluginRoutes.ts` (`/api/data-plugin/...`), `server/tracks/trackGeometryStore.ts` | `trackGeometry.ts` (`hasCompatibleTrackStations`), `resolveCarManufacturer` | `src/api/vehicles/vehicleLogosApi.ts`, `CarLogo.tsx`, `CarIdentity.tsx` |
+| Track geometry & logos | `dataPluginRoutes.ts` (`/api/data-plugin/...`), `server/tracks/trackGeometryStore.ts` (package only, `PackagedTrackGeometry`) | `trackGeometry.ts` (`hasCompatibleTrackStations`), `resolveCarManufacturer` | `src/api/vehicles/vehicleLogosApi.ts`, `CarLogo.tsx`, `CarIdentity.tsx` |
 
 ### Cross-cutting
 - Routing and code splitting: `src/App.tsx`, `src/routePages.ts` (custom preload, idle prefetch in production).
@@ -291,7 +291,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 | `LIVE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Live plan behaviour changes | New audit cohort |
 | `LIVE_BASELINE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Uncorrected fuel/VE formula changes | Learning cohorts restart |
 | `CALIBRATION_POLICY.version` | `shared/domain/learning/calibration.ts` | Learning gates change | Models re-evaluated |
-| `LIVE_CAPTURE_NORMALIZATION_VERSION` | `shared/types/liveCapture.ts` | Recorded channels or units change | New recordings only; old stay readable |
+| `LIVE_CAPTURE_NORMALIZATION_VERSION` | `shared/types/liveCapture.ts` | Recorded channels or units change | New recordings only; versions 3 and newer stay readable |
 
 ---
 

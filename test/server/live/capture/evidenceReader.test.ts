@@ -23,7 +23,7 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
-async function recording(largeObservations = false, normalizationVersion = 1): Promise<LiveEvidenceReadRequest> {
+async function recording(largeObservations = false, normalizationVersion = 3): Promise<LiveEvidenceReadRequest> {
   const directory = await mkdtemp(path.join(tmpdir(), 'lmu-evidence-reader-'));
   folders.push(directory);
   const id = '83b74549-3e4c-4471-99ec-a6a4dca178b5';
@@ -61,7 +61,7 @@ async function recording(largeObservations = false, normalizationVersion = 1): P
 }
 
 describe('live evidence reader', () => {
-  it.each([2, 3])('reads version-%i wheel recordings with the vehicle channels plus longitudinal wheel velocities', async version => {
+  it.each([3, 4])('reads version-%i wheel recordings with the vehicle channels plus longitudinal wheel velocities', async version => {
     const evidence = await readLiveRecording(await recording(false, version));
     expect(evidence.normalizationVersion).toBe(3);
     expect(evidence.channels.filter(channel => channel.frame === 'iso8855-vehicle')).toHaveLength(3);
@@ -74,13 +74,13 @@ describe('live evidence reader', () => {
   it('reads the exact anchored lap through the worker, retains ISO values and gaps, and keeps untimed REST evidence at session scope', async () => {
     const request = await recording();
     const evidence = await new LiveEvidenceReader().read(request);
-    expect(evidence.channels).toHaveLength(3);
+    expect(evidence.channels).toHaveLength(11);
     expect(evidence.points.map(point => point.elapsedSeconds)).toEqual([100.02, 100.04, 100.5, 101]);
     expect(evidence.points[0].lapSeconds).toBeCloseTo(0.02, 10);
-    expect(evidence.points[0].values).toEqual([0, 1, -0.25]);
-    expect(evidence).toMatchObject({ normalizationVersion: 3, sourceNormalizationVersion: 1 });
+    expect(evidence.points[0].values.slice(0, 3)).toEqual([0, -1, 0.25]); // Stored ISO values, no flip on read.
+    expect(evidence.normalizationVersion).toBe(3);
     const repeated = await readLiveRecording(request);
-    expect(repeated.points).toEqual(evidence.points); // No stored rewrite or second sign flip on a later read.
+    expect(repeated.points).toEqual(evidence.points);
     expect(evidence.coverage.gaps).toHaveLength(2);
     expect(evidence.coverage).toMatchObject({ recordingDroppedSamples: 3, lastLapSeconds: 1 });
     expect(evidence.observations.map(item => item.kind)).toEqual(['scoring']);

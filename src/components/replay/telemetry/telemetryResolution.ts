@@ -17,7 +17,7 @@ export const TELEMETRY_POINT_SPACING_M: Record<Exclude<TelemetryResolution, 'ful
   high: 2,
 };
 
-/** The `/trajectory` query parameter for a resolution. */
+/** The `/trajectory` query parameter for a resolution; the full lap is the default and needs none. */
 export function trajectoryResolutionQuery(resolution: TelemetryResolution): string {
-  return resolution === 'full' ? 'maxPoints=0' : `pointSpacingM=${TELEMETRY_POINT_SPACING_M[resolution]}`;
+  return resolution === 'full' ? '' : `pointSpacingM=${TELEMETRY_POINT_SPACING_M[resolution]}`;
 }

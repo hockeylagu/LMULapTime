@@ -22,8 +22,7 @@ export async function readTyreWearLaps(sessionDb: SessionStrategySource, session
   const player = session?.playerDriver ?? session?.drivers.find(driver => driver.isPlayer);
   if (!session || !player) return null;
   const entries = getLiveCaptureIndexRows(sessionDb.getDb()).filter(entry => entry.manifest.sessionId === sessionId);
-  const entry = entries.find(item => item.available && item.manifest.normalizationVersion >= 2
-    && item.manifest.driverName === player.name
+  const entry = entries.find(item => item.available && item.manifest.driverName === player.name
     && learningProjectionInputs(sessionDb.getDb(), item) !== null);
   if (!entry) return null;
   const states = new Map((await readSessionLapStates(sessionDb, sessionId, signal)).map(state => [state.lap, state]));

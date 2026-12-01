@@ -16,7 +16,7 @@ const corner = (cornerNumber: number, timeLossSec: number): DebriefCorner => ({
 describe('LapDebriefPanel', () => {
   beforeEach(() => {
     loader.load.mockReset();
-    window.location.hash = '#/compare?track=Monza';
+    window.location.hash = '#/leaderboard?track=Monza';
   });
 
   it('builds the debrief when asked, and opens a corner in telemetry against the rival', async () => {

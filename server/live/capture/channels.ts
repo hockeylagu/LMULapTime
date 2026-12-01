@@ -32,18 +32,26 @@ const MOTION_CHANNELS: readonly LiveCaptureChannel[] = [
   { name: 'yaw_rate_radps', unit: 'rad/s', sourceField: 'localRot.y', frame: 'iso8855-vehicle', verified: true },
 ];
 
-/** Per-recording catalog: old recordings must not acquire verification for values they never captured. */
+/** Oldest normalization version still read: every older recording was rewritten offline to version 3 on 2026-10-21. */
+const MIN_LIVE_CAPTURE_NORMALIZATION_VERSION = 3;
+
+/** True for a normalization version this build reads (3 up to the current version). */
+export function isSupportedLiveCaptureNormalizationVersion(normalizationVersion: number): boolean {
+  return Number.isInteger(normalizationVersion) && normalizationVersion >= MIN_LIVE_CAPTURE_NORMALIZATION_VERSION
+    && normalizationVersion <= LIVE_CAPTURE_NORMALIZATION_VERSION;
+}
+
+/** Per-recording catalog: each version lists exactly the channels its recordings hold. */
 export function liveCaptureChannels(normalizationVersion: number): readonly LiveCaptureChannel[] {
-  if (!Number.isInteger(normalizationVersion) || normalizationVersion < 1 || normalizationVersion > LIVE_CAPTURE_NORMALIZATION_VERSION) {
+  if (!isSupportedLiveCaptureNormalizationVersion(normalizationVersion)) {
     throw new Error(`Unsupported live capture normalization version ${normalizationVersion}`);
   }
-  const wheelsVerified = normalizationVersion >= 2;
   // Only channels the app reads; dropped source fields and their conventions are listed in docs/LIVE_CAPTURE_FORMAT.md.
   return [
     ...(normalizationVersion < 5 ? MOTION_CHANNELS : []),
     ...(['patch', 'ground'] as const).flatMap(kind => ['fl', 'fr', 'rl', 'rr'].map(corner => ({
       name: `${corner}_${kind}_longitudinal_mps`, unit: 'm/s', sourceField: `longitudinal${kind === 'patch' ? 'Patch' : 'Ground'}Vel`,
-      frame: 'iso8855-wheel' as const, verified: wheelsVerified,
+      frame: 'iso8855-wheel' as const, verified: true,
     }))),
     ...(normalizationVersion >= 4 ? HYBRID_CHANNELS : []),
   ];

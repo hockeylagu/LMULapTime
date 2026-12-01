@@ -19,7 +19,7 @@ vi.mock('recharts', () => ({
 describe('ReplayInspectorContent - Comparison & Source Modes', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    window.location.hash = '#/compare';
+    window.location.hash = '#/leaderboard';
   });
 
   const mockMeta = {
@@ -273,7 +273,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
   });
 
   it('stores and clears the selected comparison session, driver, and lap in the URL', async () => {
-    window.location.hash = '#/compare';
+    window.location.hash = '#/leaderboard';
     const comparisonLap = {
       id: 'comparison-lap',
       sessionId: 'comparison-session',

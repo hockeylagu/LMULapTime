@@ -6,7 +6,7 @@ import { ReplayMetadata, ReplayCacheSummary } from '../../../shared/types/index.
 import { ReplayDriverIngestStatus, settledReplayFailure } from './dbReplayIngestStore.js';
 import { resolveRosterVehicles } from '../../../shared/domain/vehicleMapping.js';
 import { REPLAY_CACHE_VERSION, compressJson, decompressJson } from '../dbCache.js';
-import { writeReplayMatchingFacts } from './dbReplayMatchingStore.js';
+import { REPLAY_MATCHING_PROJECTION_VERSION, writeReplayMatchingFacts } from './dbReplayMatchingStore.js';
 import { getMetadata, setMetadata } from '../dbMetadataStore.js';
 import { writeReplayDriverRoster } from './replayLapAvailability.js';
 
@@ -236,3 +236,17 @@ export function getReplayCacheList(db: DatabaseType, replaysDir?: string): Repla
   return list;
 }
 
+/** Rebuilds the facts of rows written before the current projection version, from the stored metadata (never the source VCR). */
+export function refreshReplayMatchingFacts(db: DatabaseType): void {
+  const pending = db.prepare('SELECT filename FROM replay_metadata WHERE matching_json IS NULL OR matching_version != ? LIMIT 50');
+  while (true) {
+    const batch = pending.all(REPLAY_MATCHING_PROJECTION_VERSION) as Array<{ filename: string }>;
+    if (!batch.length) break;
+    db.transaction(() => {
+      for (const { filename } of batch) {
+        const stored = getStoredReplayFileInfo(db, filename)!;
+        writeReplayMatchingFacts(db, filename, stored.file_path, stored.file_mtime_ms, stored.file_size_bytes, stored.metadata);
+      }
+    })();
+  }
+}

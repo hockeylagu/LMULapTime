@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
+import type { PackagedTrackGeometry } from '../../../shared/types/trackGeometry.js';
 import type { DetailedSession, DriverData } from '../../../shared/types/index.js';
 import type { ReplayTrajectoryData } from '../../../shared/types/replay.js';
 import { TrackGeometryStore } from '../../../server/tracks/trackGeometryStore.js';
@@ -26,7 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function fixture(): TrackBoundaryGeometry {
+function fixture(): PackagedTrackGeometry {
   return {
     layoutKey: 'monza_gp', circuitId: 'monza', layoutId: 'gp',
     trackVenue: 'Autodromo Nazionale Monza', trackCourse: 'Monza GP',
@@ -46,11 +46,7 @@ function fixture(): TrackBoundaryGeometry {
 }
 
 function storeFor(geometry = fixture()) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-geometry-'));
-  directories.push(directory);
-  const filename = path.join(directory, 'monza_gp.json');
-  fs.writeFileSync(filename, JSON.stringify(geometry));
-  return { filename, store: new TrackGeometryStore(directory) };
+  return new TrackGeometryStore(key => key === geometry.layoutKey ? geometry : null);
 }
 
 function archivedLap(): ReplayTrajectoryData {
@@ -71,8 +67,8 @@ function archivedLap(): ReplayTrajectoryData {
 
 describe('geometry revision migration', () => {
   it('serves an archived cached replay through the normal service without its original file', async () => {
-    const { filename } = storeFor();
-    const directory = path.dirname(filename);
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-geometry-'));
+    directories.push(directory);
     const lap = archivedLap();
     lap.driverSlot = 0;
     const sourcePath = path.join(directory, lap.replayName);
@@ -84,7 +80,7 @@ describe('geometry revision migration', () => {
         timeSliceCount: 3, totalEvents: 0, durationSec: 90,
         drivers: [{ slot: 0, name: 'Archived Driver' }],
       });
-      db.upsertReplayTrajectoryCache(lap.replayName, 0, 1, 1, 100, lap, sourcePath);
+      db.replaceReplayDriverLaps(lap.replayName, sourcePath, 1, 100, 0, lap, false);
       const retained = db.getStoredReplayTrajectory(lap.replayName, 0, 1);
       const service = new ReplayTrajectoryService(directory, new ReplayRecordingService(db),
         { configuredPlayerName: 'Archived Driver' }, new ReplayTelemetryService(db));
@@ -109,7 +105,7 @@ describe('geometry revision migration', () => {
   });
 
   it('reprojects retained samples without recutting a deleted-source lap or changing facts/channels', () => {
-    const { store } = storeFor();
+    const store = storeFor();
     const definition = store.get('monza_gp');
     expect(definition).not.toBeNull();
     const lap = archivedLap();
@@ -130,7 +126,7 @@ describe('geometry revision migration', () => {
   });
 
   it('does not invent a timing endpoint when an archived lap has no seam context', () => {
-    const { store } = storeFor();
+    const store = storeFor();
     const lap = archivedLap();
     delete lap.lineCut;
     delete lap.stationSource;
@@ -142,7 +138,7 @@ describe('geometry revision migration', () => {
   });
 
   it('retains station continuity when an uncut archived slice extends beyond the line', () => {
-    const { store } = storeFor();
+    const store = storeFor();
     const lap = archivedLap();
     lap.lineCut = { start: 'none', end: 'none' };
     lap.points = [[0, 0], [0, 100], [100, 100], [100, 0], [10, 0], [0, 0], [0, 2]]
@@ -155,26 +151,14 @@ describe('geometry revision migration', () => {
     expect(lap.points.map(point => point.stationM)).toEqual([0, 100, 200, 300, 390, 400, 400]);
   });
 
-  it('revalidates replacements, preserves profiles, and recovers after missing or invalid files', () => {
-    const { store, filename } = storeFor();
-    const old = store.get('monza_gp');
-    expect(store.get('monza_gp')).toBe(old);
-    const next = fixture();
-    next.geometryRevision = 'geometry-two';
-    next.surfaceProfile!.elevationM = [30, 30, 30, 30];
-    fs.writeFileSync(`${filename}.next`, JSON.stringify(next));
-    fs.renameSync(`${filename}.next`, filename);
-    expect(store.get('monza_gp')?.geometryRevision).toBe('geometry-two');
-    expect(store.get('monza_gp')?.projectionRevision).toBe('projection-one');
-    expect(store.get('monza_gp')?.surfaceProfile?.elevationM).toEqual([30, 30, 30, 30]);
-    fs.unlinkSync(filename);
-    expect(store.get('monza_gp')).toBeNull();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    fs.writeFileSync(filename, JSON.stringify({ ...next, layoutKey: 'monza_curva_grande' }));
-    expect(store.get('monza_gp')).toBeNull();
-    expect(warn).toHaveBeenCalledOnce();
-    fs.writeFileSync(filename, JSON.stringify(next));
-    expect(store.get('monza_gp')?.geometryRevision).toBe('geometry-two');
+  it('loads a layout once and serves the same definition after', () => {
+    const loadGeometry = vi.fn((key: string) => key === 'monza_gp' ? fixture() : null);
+    const store = new TrackGeometryStore(loadGeometry);
+    const first = store.get('monza_gp');
+    expect(first?.surfaceProfile?.elevationM).toEqual([20, 20, 20, 20]);
+    expect(store.get('monza_gp')).toBe(first);
+    expect(loadGeometry).toHaveBeenCalledOnce();
+    expect(store.get('monza_curva_grande')).toBeNull();
   });
 
   it('reports null for unavailable physical measurements and keeps cache objects isolated', () => {
@@ -182,7 +166,7 @@ describe('geometry revision migration', () => {
     for (const key of ['leftWidthM', 'rightWidthM'] as const) {
       geometry.surfaceProfile![key] = [null, null, null, null];
     }
-    const { store } = storeFor(geometry);
+    const store = storeFor(geometry);
     const lap = archivedLap();
     applyCanonicalProjection(lap, store.get('monza_gp')!);
     expect(lap.points[1]).toMatchObject({ leftRoadDistanceM: null, rightRoadDistanceM: null });
@@ -216,7 +200,7 @@ describe('geometry revision migration', () => {
   it('removes stale physical measurements when a legacy geometry has no profile', () => {
     const geometry = fixture();
     delete geometry.surfaceProfile;
-    const { store } = storeFor(geometry);
+    const store = storeFor(geometry);
     const lap = archivedLap();
     Object.assign(lap.points[1], { leftRoadDistanceM: 9, rightRoadDistanceM: 9 });
     applyCanonicalProjection(lap, store.get('monza_gp')!);

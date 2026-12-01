@@ -44,7 +44,7 @@ function addSession(db: SessionDatabase, values: {
 
 function manifest(overrides: Partial<LiveCaptureManifest> = {}): LiveCaptureManifest {
   return {
-    recordingId: 'recording-a', source: 'live-capture', schemaVersion: 1, normalizationVersion: 1,
+    recordingId: 'recording-a', source: 'live-capture', schemaVersion: 1, normalizationVersion: 3,
     signConvention: 'iso8855', filename: 'recording-a.duckdb', layoutKey: 'monza_gp', trackName: 'Monza',
     driverName: 'Player One', vehicleName: 'Ferrari 296 LMGT3', vehicleModel: 'Ferrari 296 LMGT3', carClass: 'GT3',
     sessionCode: 3, sessionKind: 'race', startedAt: Date.parse('2026-10-10T11:00:00Z'),

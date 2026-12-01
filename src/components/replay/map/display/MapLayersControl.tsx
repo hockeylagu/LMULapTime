@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import { MAP_COLORS } from '../../../../utils/themeColors.js';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import { DROPDOWN_CONTENT_INSET, DROPDOWN_PANEL } from '../../../common/dropdown/dropdownStyles.js';
-import { DEFAULT_MAP_LAYERS, MAP_LAYER_LABELS, RUNOFF_GROUP, RUNOFF_LEGEND, cornerLayerKind, type MapLayers, type MapLayerKey } from './mapLayers.js';
+import { DEFAULT_MAP_LAYERS, MAP_LAYER_LABELS, RUNOFF_LEGEND, cornerLayerKind, type MapLayers, type MapLayerKey, type RunoffSurface } from './mapLayers.js';
 import { EMPTY_ARRAY } from '../../../../utils/emptyDefaults.js';
 
 export interface PedalPointsControl {
@@ -17,7 +17,7 @@ interface Props {
   onChange: (layers: MapLayers) => void;
   available: Partial<Record<MapLayerKey, boolean>>;
   /** Runoff kinds this layout has, keyed for the colour legend. */
-  runoffKinds?: readonly MapLayerKey[];
+  runoffKinds?: readonly RunoffSurface[];
   hasRaisedKerbs?: boolean;
   onFitTrack: () => void;
   onFitVisible: () => void;
@@ -86,9 +86,7 @@ export const MapLayersControl: React.FC<Props> = ({ layers, onChange, available,
           <label
             className={`flex gap-2 items-center text-xs select-none ${key === 'startFinish' || key === 'brakeMarkers' ? 'mt-2 border-t border-lmu-border pt-3 pb-1.5' : 'py-1.5'} ${unavailable(key) ? 'text-lmu-faint cursor-not-allowed' : 'text-lmu-text-soft cursor-pointer hover:text-lmu-text'}`}>
             <input type="checkbox" checked={!unavailable(key) && layers[key]} disabled={unavailable(key)}
-              onChange={e => onChange(key === 'runoff'
-                ? { ...layers, ...Object.fromEntries(RUNOFF_GROUP.map(layer => [layer, e.target.checked])) }
-                : { ...layers, [key]: e.target.checked })}
+              onChange={e => onChange({ ...layers, [key]: e.target.checked })}
               className={`accent-lmu-accent w-3.5 h-3.5 cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`} />{MAP_LAYER_LABELS[key]}
           </label>
           {key === 'turns' && layers.turns && cornerKind && (

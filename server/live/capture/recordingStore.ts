@@ -1,17 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from '@duckdb/node-api';
-import {
-  LIVE_CAPTURE_NORMALIZATION_VERSION,
-  LIVE_CAPTURE_SCHEMA_VERSION,
-  LIVE_CAPTURE_SOURCE,
-} from '../../../shared/types/liveCapture.js';
+import { LIVE_CAPTURE_SCHEMA_VERSION, LIVE_CAPTURE_SOURCE } from '../../../shared/types/liveCapture.js';
 import type {
   LiveCaptureBatch,
   LiveCaptureManifest,
   LiveCaptureObservation,
 } from '../../../shared/types/liveCapture.js';
-import { liveCaptureChannels } from './channels.js';
+import { isSupportedLiveCaptureNormalizationVersion, liveCaptureChannels } from './channels.js';
 import { internTerrainObservations, readTerrainDictionary } from './terrain.js';
 import { finalizeCaptureFilename, resolvedCaptureFilename } from './maintenance/filenames.js';
 
@@ -133,8 +129,7 @@ function validateManifest(manifest: LiveCaptureManifest): void {
   if (!validCaptureFilename(manifest.filename, manifest.recordingId)) throw new Error('Live capture filename must be a safe basename ending with its UUID and .live.duckdb');
   if (manifest.source !== LIVE_CAPTURE_SOURCE
     || manifest.schemaVersion !== LIVE_CAPTURE_SCHEMA_VERSION
-    || !Number.isInteger(manifest.normalizationVersion) || manifest.normalizationVersion < 1
-    || manifest.normalizationVersion > LIVE_CAPTURE_NORMALIZATION_VERSION
+    || !isSupportedLiveCaptureNormalizationVersion(manifest.normalizationVersion)
     || manifest.signConvention !== 'iso8855') throw new Error('Live capture schema signature does not match this build');
   requiredText(manifest.trackName, 'trackName');
   if (typeof manifest.driverName !== 'string') throw new Error('Invalid live capture driverName');
@@ -679,7 +674,7 @@ export class LiveCaptureRecordingStore {
         values[parameter++] = Number.isNaN(batch.samples[offset + 2]) ? null : batch.samples[offset + 2];
         for (let channel = 0; channel < channels.length; channel++) {
           const value = batch.samples[offset + 3 + channel];
-          values[parameter++] = !channels[channel].verified || Number.isNaN(value) ? null : value;
+          values[parameter++] = Number.isNaN(value) ? null : value;
         }
       }
       // oxlint-disable-next-line eslint/no-await-in-loop -- Rows are already batched; chunks stay under the per-statement parameter limit on one connection.

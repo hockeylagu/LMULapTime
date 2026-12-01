@@ -135,13 +135,11 @@ is `-z`, left velocity is `x` and yaw rate is the axial `-y`. Wheel longitudinal
 forward-positive. Patch velocity is not relabelled as wheel speed; the slip ratio is derived on read
 (below). Nonfinite input becomes SQL NULL; valid finite zero remains zero. Batch rows have three
 clocks/counters followed by the 14 values (17 float64 entries; 20 entries and 17 values in version 4 recordings, 14
-entries and 11 values in version 3 and older).
+entries and 11 values in version 3).
 
-Version 1 had incorrect lateral/yaw signs: evidence reads correct those signs once without rewriting
-the source and disclose `sourceNormalizationVersion: 1` alongside response normalization version 3.
-Its wheel catalog stays unverified and its wheel columns unavailable. Versions 2 and 3 share the
-verified catalog. Older versions remain readable; new attempts use the current version and do not resume an
-older-version file. On 2026-10-21 every existing recording was rewritten offline to the version 3 catalog.
+Version 3 is the oldest version read; older versions are rejected like unknown ones. On 2026-10-21 every existing
+recording was rewritten offline to the version 3 catalog. Versions 3 to 5 remain readable; new attempts use the
+current version and do not resume an older-version file.
 
 Version 5 (2026-11-10) drops the three vehicle channels: replay laps carry the same measured velocity and yaw rate for
 every car (cache v10; on the 2026-11-10 Le Mans race r >= 0.9995 against the capture, the yaw gap within the replay's
@@ -165,7 +163,7 @@ system records zeros (non-finite floats are NULL):
 The live app maps them best effort (hybrid when `motor_map_max > 0` or the motor state is not 0; charge percent
 is `battery_charge_fraction * 100` when finite and in (0, 1], else `soc_raw`, x100 when at most 1). Raw hybrid channels are not part of the evidence reads:
 the evidence contract stays at normalization version 3 (the app's `readRecording` keeps its own constant), so it
-lists only the ISO channels. Version 1 to 3 catalogs are unchanged.
+lists only the ISO channels. The version 3 catalog is unchanged.
 
 ### Dropped channels (available for future analysis or coaching)
 

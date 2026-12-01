@@ -18,8 +18,7 @@ for (const filename of fs.readdirSync(directory).filter(name => name.endsWith('.
   const connection = await instance.connect();
   try {
     const raw = (await connection.runAndReadAll('SELECT CAST(manifest_json AS VARCHAR) AS manifest FROM capture_manifest')).getRowObjectsJson()[0]?.manifest;
-    const parsed = (typeof raw === 'string' ? JSON.parse(raw) : {}) as { normalizationVersion?: number; vehicleName?: string };
-    if ((parsed.normalizationVersion ?? 1) < 2) continue; // Version 1 has no verified wheel catalog.
+    const parsed = (typeof raw === 'string' ? JSON.parse(raw) : {}) as { vehicleName?: string };
     const rows = (await connection.runAndReadAll(`SELECT lap_number, elapsed_seconds, ${channels.map(channel => `"${channel.name}"`).join(', ')}
       FROM capture_samples ORDER BY sample_index`)).getRowsJson() as Array<Array<number | string | null>>;
     if (!rows.length) continue;

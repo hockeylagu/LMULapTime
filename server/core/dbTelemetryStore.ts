@@ -98,15 +98,12 @@ export function getTelemetryMetadata(db: DatabaseType, sessionId?: string): Tele
   }));
 }
 
-/**
- * A cached lap at the current version. `anyVersion` also returns a lap cached by an older reader:
- * for a file no longer on disk it is the only copy left.
- */
-export function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, anyVersion = false): DuckDbLapTelemetry | null {
+/** A cached lap at the current version. */
+export function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number): DuckDbLapTelemetry | null {
   const row = db.prepare(
     'SELECT telemetry_br, cache_version FROM telemetry_lap_cache WHERE filename = ? AND lap_number = ?'
   ).get(filename, lapNumber) as { telemetry_br: Buffer; cache_version: string } | undefined;
-  if (!row || (!anyVersion && row.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION)) return null;
+  if (!row || row.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION) return null;
   return decompressJson(row.telemetry_br) as DuckDbLapTelemetry;
 }
 

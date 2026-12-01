@@ -23,13 +23,13 @@ function fixture() {
     INSERT INTO session_laps (session_id,driver_ordinal,lap_ordinal,lap_number,lap_time,is_valid)
       VALUES ('session',0,0,2,90,1),('session',1,0,2,90,1),('session',0,1,3,91,1),('session',0,2,4,NULL,0);`);
   const manifest: LiveCaptureManifest = { recordingId: 'capture', filename: 'capture.live.duckdb', source: 'live-capture',
-    schemaVersion: 1, normalizationVersion: 1, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
+    schemaVersion: 1, normalizationVersion: 3, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
     driverName: 'Player', vehicleName: 'Ferrari 296 GT3', vehicleModel: 'Ferrari 296 GT3', carClass: 'GT3',
     sessionCode: 10, sessionKind: 'race', startedAt: 0, updatedAt: 1000, firstElapsedSeconds: 0, lastElapsedSeconds: 190,
     endedAt: 1000, status: 'completed', samples: 100, droppedSamples: 0,
     anchors: [{ lapNumber: 2, startSeconds: 100, lapSeconds: 90 }, { lapNumber: 3, startSeconds: 190, lapSeconds: 91 }], sessionId: null, gameVersion: null };
   const evidence: LiveLapEvidence = { source: 'live-capture', recordingId: 'capture', schemaVersion: 1,
-    normalizationVersion: 1, signConvention: 'iso8855', gameVersion: 'Build-42', lapNumber: 2, startSeconds: 100,
+    normalizationVersion: 3, signConvention: 'iso8855', gameVersion: 'Build-42', lapNumber: 2, startSeconds: 100,
     durationSeconds: 90, channels: [], points: [], observations: [], sessionObservations: [], observationsTruncated: false,
     coverage: { firstLapSeconds: null, lastLapSeconds: null, gaps: [], recordingDroppedSamples: 0 } };
   const read = vi.fn(async () => evidence);

@@ -4,7 +4,7 @@ import type { StoredLearningEvent } from '../../../shared/types/liveLearning.js'
 import { buildLearningExamples, type LearningLap } from '../../../shared/domain/learning/examples.js';
 
 const manifest: LiveCaptureManifest = {
-  recordingId: 'recording-1', source: 'live-capture', schemaVersion: 1, normalizationVersion: 1,
+  recordingId: 'recording-1', source: 'live-capture', schemaVersion: 1, normalizationVersion: 3,
   signConvention: 'iso8855', filename: 'capture.json', layoutKey: 'track-layout', trackName: 'Track',
   driverName: 'Driver', vehicleName: 'Car', vehicleModel: 'car-model', carClass: 'GT3', sessionCode: 1,
   sessionKind: 'race', startedAt: 1000, updatedAt: 2000, firstElapsedSeconds: 0, lastElapsedSeconds: 200,

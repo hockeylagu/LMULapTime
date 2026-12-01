@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { memoryDatabase } from '../../../helpers/memoryDatabase.js';
-import { initReplayMatchingSchema } from '../../../../server/core/replay/replayMatchingSchema.js';
+import { refreshReplayMatchingFacts } from '../../../../server/core/replay/dbReplayMetadataStore.js';
 import type { ReplayMetadata, ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { resolveReplayPrimarySlot } from '../../../../server/replay/decode/replayParser.js';
 
@@ -33,7 +33,7 @@ describe('retained replay identity reconciliation', () => {
     db.upsertReplayMetadataCache(meta.filename, meta.filePath, meta.mtimeMs, meta.fileSizeBytes, meta);
     const trajectory: ReplayTrajectoryData = { replayName: meta.filename, driverSlot: 1, currentLap: 1,
       pointsCount: 0, points: [], bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 } };
-    db.upsertReplayTrajectoryCache(meta.filename, 1, 1, meta.mtimeMs, meta.fileSizeBytes, trajectory);
+    db.replaceReplayDriverLaps(meta.filename, meta.filePath, meta.mtimeMs, meta.fileSizeBytes, 1, trajectory, false);
     db.reconcileReplayPlayerOwnership('Ann');
     const stored = db.getAllStoredReplayFiles()[0].metadata;
     expect(stored.drivers.map(driver => driver.isPlayer)).toEqual([false, true]);
@@ -68,10 +68,10 @@ describe('retained replay identity reconciliation', () => {
     const meta = metadata();
     db.upsertReplayMetadataCache(meta.filename, meta.filePath, meta.mtimeMs, meta.fileSizeBytes, meta);
     db.getDb().exec("UPDATE replay_metadata SET matching_version=1,matching_json='{}'");
-    initReplayMatchingSchema(db.getDb());
+    refreshReplayMatchingFacts(db.getDb());
     expect(db.getReplayMatchingEntry(meta.filename)).toMatchObject({ trackVenue: 'Custom', trackCourse: 'Short' });
     const changes = db.getDb().prepare('SELECT total_changes() AS count').get();
-    initReplayMatchingSchema(db.getDb());
+    refreshReplayMatchingFacts(db.getDb());
     expect(db.getDb().prepare('SELECT total_changes() AS count').get()).toEqual(changes);
   });
 });

@@ -13,7 +13,6 @@ export function withSessionDbDefaults<T extends object>(mock: T, parser?: LmuPar
   const defaults = {
     getMetadata: vi.fn((key: string) => metadata.get(key) ?? null),
     setMetadata: vi.fn((key: string, value: string) => { metadata.set(key, value); }),
-    invalidateUnresolvedReplayDefaults: vi.fn(),
     reconcileReplayPlayerOwnership: vi.fn(),
     getReplayMatchingEntries: vi.fn(() => replays()),
     getReplayMatchingEntry: vi.fn((name: string) => replays().find(replay => replay.name === name)),
@@ -27,6 +26,10 @@ export function withSessionDbDefaults<T extends object>(mock: T, parser?: LmuPar
     getSessionRevision: vi.fn(() => 0),
     getReplayMetadataRevision: vi.fn(() => 0),
     getTelemetryMetadataRevision: vi.fn(() => 0),
+    getSessionsCount: vi.fn(() => 0),
+    backfillSessionSummaryBatch: vi.fn(() => ({ processed: 0, failed: [] })),
+    getReplayReconciliationCandidateIds: vi.fn((): string[] => []),
+    getBenchmarkDiffIdsWithImpactRuleOtherThan: vi.fn((): number[] => []),
   };
   return Object.assign(mock, Object.fromEntries(Object.entries(defaults).filter(([key]) => !(key in mock)))) as T & SessionDatabase;
 }

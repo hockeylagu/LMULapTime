@@ -3,7 +3,7 @@ import type { LiveEvidenceResponse } from '../../shared/types/liveEvidence.js';
 
 export function liveEvidenceFixture(): Extract<LiveEvidenceResponse, { state: 'available' }> {
   return { state: 'available', sessionId: 'session', driverOrdinal: 0, lapOrdinal: 1,
-    evidence: { source: 'live-capture', recordingId: 'recording', schemaVersion: 1, normalizationVersion: 1,
+    evidence: { source: 'live-capture', recordingId: 'recording', schemaVersion: 1, normalizationVersion: 3,
       signConvention: 'iso8855', gameVersion: 'Build-42', lapNumber: 2, startSeconds: 100, durationSeconds: 90,
       channels: [
         { name: 'velocity_forward_mps', unit: 'm/s', frame: 'iso8855-vehicle', sourceField: 'localVel.z' },

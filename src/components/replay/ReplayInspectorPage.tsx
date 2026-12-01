@@ -24,7 +24,7 @@ export const ReplayInspectorPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const sessionId = searchParams.get('sessionId');
-  const fullscreen = searchParams.get('fullscreen') ?? searchParams.get('fullScreen');
+  const fullscreen = searchParams.get('fullscreen');
   const viewParam = searchParams.get('view');
   const view: '2d' | '3d' = viewParam === '3d' ? '3d' : '2d';
   // The race and lap views share one 3D scene per circuit: switching keeps its renderer, scenery and car models.

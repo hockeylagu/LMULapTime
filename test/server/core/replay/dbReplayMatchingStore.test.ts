@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SessionDatabase } from '../../../../server/core/db.js';
 import { memoryDatabase } from '../../../helpers/memoryDatabase.js';
-import { initReplayMatchingSchema } from '../../../../server/core/replay/replayMatchingSchema.js';
+import { refreshReplayMatchingFacts } from '../../../../server/core/replay/dbReplayMetadataStore.js';
 import { findMatchingReplay, replayIndexEntryFromStored, type ReplayMatchTarget } from '../../../../server/sessions/replayMatching.js';
 import type { ReplayMetadata } from '../../../../shared/types/index.js';
 
@@ -50,13 +50,13 @@ describe('persistent replay matching facts', () => {
     expect(findMatchingReplay(db.getReplayMatchingEntries(target), target)?.name).toBe(archive.name);
   });
 
-  it('backfills old rows from retained metadata once and resumes only missing projections', () => {
+  it('rebuilds stale rows from retained metadata', () => {
     const db = memoryDatabase();
     save(db, 'Monza R1.Vcr');
     db.getDb().exec('UPDATE replay_metadata SET matching_json=NULL,recording_start_ms=NULL');
-    initReplayMatchingSchema(db.getDb());
+    refreshReplayMatchingFacts(db.getDb());
     expect(findMatchingReplay(db.getReplayMatchingEntries(target), target)?.name).toBe('Monza R1.Vcr');
     db.getDb().prepare('UPDATE replay_metadata SET metadata_br=?').run(Buffer.from('unreadable roster'));
-    expect(() => initReplayMatchingSchema(db.getDb())).not.toThrow();
+    expect(() => refreshReplayMatchingFacts(db.getDb())).not.toThrow();
   });
 });

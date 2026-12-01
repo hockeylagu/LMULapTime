@@ -130,11 +130,7 @@ export function createReplayRouter(context: ServerContext): Router {
     } catch (error: unknown) {
       return res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid telemetry locator' });
     }
-    // A lap is served in full unless a point spacing is asked for; maxPoints=0 says so explicitly.
-    const maxPoints = queryString(req.query.maxPoints);
-    if (maxPoints !== undefined && maxPoints !== '0') {
-      return res.status(400).json({ error: 'maxPoints accepts only 0 (the full lap); use pointSpacingM for fewer points' });
-    }
+    // A lap is served in full unless a point spacing is asked for.
     let pointSpacingM: number | undefined;
     const spacing = queryString(req.query.pointSpacingM);
     if (spacing !== undefined) {

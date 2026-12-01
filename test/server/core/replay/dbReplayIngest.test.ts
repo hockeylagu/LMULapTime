@@ -122,12 +122,6 @@ describe('replay ingest', () => {
         expect(storedBlob(-1).laps).toEqual([lapSummary]);
         expect(db.getStoredReplayTrajectory(name, -1, 1)?.laps).toEqual([lapSummary]);
       });
-
-      it('written directly stay whole', () => {
-        db.upsertReplayTrajectoryCache(name, 2, 1, 1, 1, withFacts(2));
-
-        expect(storedBlob(2).pitEvents).toHaveLength(2);
-      });
     });
   });
 
