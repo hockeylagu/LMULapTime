@@ -13,6 +13,7 @@
 | App-owned recording, clocks and learning | [Live capture format](LIVE_CAPTURE_FORMAT.md) |
 | Game HTTP API | [REST reference](LMU_REST_API.md), [captured Swagger schema](swagger-schema.json) |
 | Optional data and peripheral plugins | [Plugin setup](PLUGINS.md) |
+| A new game version arrives | [Game updates](GAME_UPDATES.md) |
 | Measure performance | [Benchmark guidance](performance/ENDPOINT_BENCHMARKS.md) |
 | Review recurring race observations | [Race review log](evidence/RACE_REVIEW_LOG.md) |
 | Maintain this documentation | [Retention rules](DOCUMENTATION.md), [doc-keeping skill](../.agents/skills/doc-keeping/SKILL.md) |
