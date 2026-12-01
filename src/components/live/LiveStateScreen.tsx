@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { LiveGarageChecklist } from './LiveGarageChecklist.js';
 import { LiveRaceStrategy } from './LiveRaceStrategy.js';
 import { syncOnReturnToDashboard, type LiveScreen } from './liveScreens.js';
@@ -32,11 +33,10 @@ export function LiveStateScreen({ screen, quali }: { screen: LiveScreen; quali?:
       {/* On the grid the pedal trace shares the screen: the checklist sits closer under the title. */}
       {checklist && <LiveGarageChecklist checks={screen.checks} compact={screen.showTrace || screen.raceStrategy !== undefined} />}
       {screen.raceStrategy && <LiveRaceStrategy strategies={screen.raceStrategy} quali={quali} />}
-      {/* A plain hash link: the dashboard page renders without a router of its own (HashRouter follows the hash). */}
       {screen.dashboardLink && (
-        <a href="#/dashboard" onClick={syncOnReturnToDashboard} className="mt-8 self-start rounded-2xl border-2 border-lmu-border bg-lmu-card px-14 py-7 text-[56px] font-semibold text-lmu-text transition-colors hover:border-lmu-accent hover:bg-lmu-raised">
+        <Link to="/dashboard" onClick={syncOnReturnToDashboard} className="mt-8 self-start rounded-2xl border-2 border-lmu-border bg-lmu-card px-14 py-7 text-[56px] font-semibold text-lmu-text transition-colors hover:border-lmu-accent hover:bg-lmu-raised">
           OPEN THE DASHBOARD
-        </a>
+        </Link>
       )}
     </section>
   );

@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { SessionList } from '../../../src/components/session-list/SessionList.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
+import { currentUrl } from '../../helpers/location.js';
 
 describe('SessionList component', () => {
   const mockSessions = [
@@ -159,7 +160,7 @@ describe('SessionList component', () => {
 
   it('prefers the query view over the saved view', () => {
     localStorage.setItem('lmu_dashboard_view', 'grid');
-    window.location.hash = '#/?view=table';
+    window.history.replaceState(null, '', '/?view=table');
 
     render(<SessionList sessions={mockSessions} onSelectSession={vi.fn()} />);
 
@@ -174,7 +175,7 @@ describe('SessionList component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Cards view/i }));
 
-    await waitFor(() => expect(window.location.hash).not.toContain('view='));
+    await waitFor(() => expect(currentUrl()).not.toContain('view='));
     expect(localStorage.getItem('lmu_dashboard_view')).toBe('grid');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -182,7 +183,7 @@ describe('SessionList component', () => {
   it('delegates view changes when controlled without writing its own preference', () => {
     const onViewModeChange = vi.fn();
     localStorage.setItem('lmu_dashboard_view', 'grid');
-    window.location.hash = '#/?view=table';
+    window.history.replaceState(null, '', '/?view=table');
 
     render(
       <SessionList

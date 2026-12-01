@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CircuitsSummaryCard } from '../../../src/components/dashboard/CircuitsSummaryCard.js';
+import { currentUrl } from '../../helpers/location.js';
 
 describe('CircuitsSummaryCard', () => {
   const rankedTracks = [
@@ -10,7 +11,7 @@ describe('CircuitsSummaryCard', () => {
   ];
 
   beforeEach(() => {
-    window.location.hash = '#/dashboard';
+    window.history.replaceState(null, '', '/dashboard');
   });
 
   it('defaults to showing lap counts', () => {
@@ -67,7 +68,7 @@ describe('CircuitsSummaryCard', () => {
 
     fireEvent.click(screen.getByText('Fuji Speedway'));
 
-    expect(window.location.hash).toBe('#/track/Fuji%20Speedway?carClass=Hyper&track=Fuji+Speedway');
+    expect(currentUrl()).toBe('/track/Fuji%20Speedway?carClass=Hyper&track=Fuji+Speedway');
   });
 
   it('navigates without a carClass param when no filter is selected', () => {
@@ -82,7 +83,7 @@ describe('CircuitsSummaryCard', () => {
 
     fireEvent.click(screen.getByText('Fuji Speedway'));
 
-    expect(window.location.hash).toBe('#/track/Fuji%20Speedway?track=Fuji+Speedway');
+    expect(currentUrl()).toBe('/track/Fuji%20Speedway?track=Fuji+Speedway');
   });
 
   it('reorders rows by distance when the Km toggle is active', () => {

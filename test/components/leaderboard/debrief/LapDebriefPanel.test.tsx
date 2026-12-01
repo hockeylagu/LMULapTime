@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LapDebriefPanel } from '../../../../src/components/leaderboard/debrief/LapDebriefPanel.js';
 import { LapDebriefUnavailableError } from '../../../../src/components/leaderboard/debrief/loadLapDebrief.js';
 import type { DebriefCorner } from '../../../../src/utils/sessionDebrief.js';
+import { currentUrl } from '../../../helpers/location.js';
 
 const loader = { load: vi.fn() };
 const renderPanel = () => render(<LapDebriefPanel pairKey="me|rival" againstLabel="Rival" load={loader.load} />);
@@ -16,7 +17,7 @@ const corner = (cornerNumber: number, timeLossSec: number): DebriefCorner => ({
 describe('LapDebriefPanel', () => {
   beforeEach(() => {
     loader.load.mockReset();
-    window.location.hash = '#/leaderboard?track=Monza';
+    window.history.replaceState(null, '', '/leaderboard?track=Monza');
   });
 
   it('builds the debrief when asked, and opens a corner in telemetry against the rival', async () => {
@@ -36,8 +37,8 @@ describe('LapDebriefPanel', () => {
 
     const openT5 = screen.getByTestId('debrief-corner-Corner 5').querySelector('a, button') as HTMLElement;
     fireEvent.click(openT5);
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/telemetry\?/));
-    const params = new URLSearchParams(window.location.hash.split('?')[1]);
+    await waitFor(() => expect(currentUrl()).toMatch(/^\/telemetry\?/));
+    const params = new URLSearchParams(window.location.search);
     expect(params.get('corner')).toBe('5');
     expect(params.get('baselineSessionId')).toBe('s-Rival');
     expect(params.get('baselineDriverOrdinal')).toBe('1');

@@ -47,7 +47,7 @@ const renameDriver = (value = 'Edited Driver') => fireEvent.change(screen.getByL
 
 describe('Settings folder paths as people paste them', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
@@ -122,7 +122,7 @@ const noop = () => {};
 
 describe('Settings save concurrency', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
@@ -164,7 +164,7 @@ describe('Settings save concurrency', () => {
 
 describe('Settings save and discard', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
@@ -199,7 +199,7 @@ describe('Settings save and discard', () => {
 
 describe('Settings driver name', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 

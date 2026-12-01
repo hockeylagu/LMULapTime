@@ -16,7 +16,7 @@ import { cornerTrendRow, cornerTrendTone, graphTopSec, missingSessionsText, sess
 /** The section reads the page's query (its telemetry links keep it). */
 const renderInRouter = (element: ReactElement) => {
   // The test setup's router starts at the hash.
-  window.location.hash = '#/track/Spa?carClass=GT3';
+  window.history.replaceState(null, '', '/track/Spa?carClass=GT3');
   return render(element);
 };
 

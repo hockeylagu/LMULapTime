@@ -25,7 +25,7 @@ describe('LivePage', () => {
     render(<LivePage />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CONNECTING');
     expect(screen.getByTestId('live-status')).toHaveTextContent('CONNECTING');
-    expect(screen.getByRole('link', { name: 'LMU' })).toHaveAttribute('href', '#/dashboard');
+    expect(screen.getByRole('link', { name: 'LMU' })).toHaveAttribute('href', '/dashboard');
   });
 
   it('hands a radio call to the voice, which reports it failed without a browser voice', async () => {
@@ -48,7 +48,7 @@ describe('LivePage', () => {
     if (note) expect(within(region).getByText(note)).toBeInTheDocument();
     else expect(region.querySelector('p')).not.toBeInTheDocument();
     // Only with the game closed is there a way back to the dashboard.
-    expect(within(region).queryByRole('link', { name: 'OPEN THE DASHBOARD' })?.getAttribute('href') ?? null).toBe(lifecycle === 'offline' ? '#/dashboard' : null);
+    expect(within(region).queryByRole('link', { name: 'OPEN THE DASHBOARD' })?.getAttribute('href') ?? null).toBe(lifecycle === 'offline' ? '/dashboard' : null);
     expect(screen.queryByTestId('pedal-trace')).not.toBeInTheDocument();
     expect(screen.getByTestId('live-status')).toHaveTextContent('LIVE');
   });
@@ -133,11 +133,11 @@ describe('the /live route', () => {
 
   beforeEach(() => {
     FakeEventSource.install();
-    window.location.hash = '#/live';
+    window.history.replaceState(null, '', '/live');
     // The app data never answers: the live page must not wait for it.
     global.fetch = vi.fn(() => new Promise<Response>(() => undefined));
   });
-  afterEach(() => { vi.unstubAllGlobals(); window.location.hash = ''; });
+  afterEach(() => { vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 
   it('renders at once without the navbar, footer, loading gate or analysis event stream', async () => {
     render(<App />);

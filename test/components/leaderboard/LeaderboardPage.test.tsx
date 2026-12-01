@@ -4,6 +4,7 @@ import { LeaderboardPage, findLayoutForTrack } from '../../../src/components/lea
 import type { LeaderboardLayout } from '../../../shared/types/leaderboard.js';
 import { board } from './board/leaderboardFixtures.js';
 import { requestUrl, requestBody } from '../../fixtures/requestUrl.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const layout = (layoutKey: string, trackName: string, lastDriven: number, classes: Array<[string, number]>): LeaderboardLayout => ({
   layoutKey,
@@ -39,11 +40,11 @@ const EMPTY_RIVAL = {
   rival: null, rivalEntry: null, gap: null, progress: null, theoreticalGap: null, beaten: [], nextUp: [], trend: [],
 };
 
-const urlParams = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+const urlParams = () => new URLSearchParams(window.location.search);
 
 describe('LeaderboardPage', () => {
   beforeEach(() => {
-    window.location.hash = '#/leaderboard';
+    window.history.replaceState(null, '', '/leaderboard');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.startsWith('/api/leaderboard/layouts')) return Promise.resolve({ ok: true, json: () => Promise.resolve(LAYOUTS) });
       if (url.startsWith('/api/compare/laps')) return Promise.resolve({ ok: true, json: () => Promise.resolve(EMPTY_LAPS) });
@@ -78,7 +79,7 @@ describe('LeaderboardPage', () => {
   });
 
   it.each(['', '&carClass=All'])('selects the chosen track default class when the class is missing or All (%s)', async classQuery => {
-    window.location.hash = `#/leaderboard?track=Bahrain%20International%20Circuit${classQuery}`;
+    window.history.replaceState(null, '', `/leaderboard?track=Bahrain%20International%20Circuit${classQuery}`);
     render(<LeaderboardPage sessions={[]} />);
 
     expect(await screen.findByRole('heading', { name: /LMP3 board/ })).toBeInTheDocument();
@@ -88,13 +89,13 @@ describe('LeaderboardPage', () => {
   });
 
   it('defaults an explicit All track sentinel and preserves a valid track/class deep link', async () => {
-    window.location.hash = '#/leaderboard?track=All';
+    window.history.replaceState(null, '', '/leaderboard?track=All');
     const { unmount } = render(<LeaderboardPage sessions={[]} />);
     await waitFor(() => expect(urlParams().get('track')).toBe(LAYOUTS[0].trackName));
     expect(urlParams().get('carClass')).toBe('Hyper');
     unmount();
 
-    window.location.hash = '#/leaderboard?track=Bahrain%20International%20Circuit&carClass=Hyper&sessionId=s1';
+    window.history.replaceState(null, '', '/leaderboard?track=Bahrain%20International%20Circuit&carClass=Hyper&sessionId=s1');
     render(<LeaderboardPage sessions={[]} />);
     expect(await screen.findByRole('heading', { name: /Hypercar board/ })).toBeInTheDocument();
     expect(urlParams().get('carClass')).toBe('Hyper');
@@ -102,7 +103,7 @@ describe('LeaderboardPage', () => {
   });
 
   it('uses the bundled layout SVG and falls back if it cannot load', async () => {
-    window.location.hash = '#/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3';
+    window.history.replaceState(null, '', '/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3');
     render(<LeaderboardPage sessions={[]} />);
     const monza = await screen.findByRole('link', { name: /Monza layout/ });
     const thumbnail = monza.querySelector('img');
@@ -114,7 +115,7 @@ describe('LeaderboardPage', () => {
   });
 
   it('switches track and class from the ribbon, dropping the lap the link asked for', async () => {
-    window.location.hash = '#/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3&sessionId=s1&lapNumber=4';
+    window.history.replaceState(null, '', '/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3&sessionId=s1&lapNumber=4');
     render(<LeaderboardPage sessions={[]} />);
 
     const daytona = await screen.findByRole('link', { name: /Daytona International Speedway \(Road Course\)/ });
@@ -154,7 +155,7 @@ describe('LeaderboardPage', () => {
     expect(screen.getByRole('button', { name: "Pick Driver 2's lap to compare" })).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(screen.getByRole('link', { name: 'Telemetry against Driver 1' }));
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/telemetry\?/));
+    await waitFor(() => expect(currentUrl()).toMatch(/^\/telemetry\?/));
     expect(urlParams().get('sessionId')).toBe('s-Me');
     expect(urlParams().get('driverOrdinal')).toBe('2');
     expect(urlParams().get('lapOrdinal')).toBe('4');
@@ -179,7 +180,7 @@ describe('LeaderboardPage', () => {
     expect(onSelectSession).toHaveBeenCalledWith('s-Me');
 
     fireEvent.click(screen.getByRole('link', { name: 'Telemetry of your best lap' }));
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/telemetry\?/));
+    await waitFor(() => expect(currentUrl()).toMatch(/^\/telemetry\?/));
     expect(urlParams().get('sessionId')).toBe('s-Me');
     expect(urlParams().get('driverOrdinal')).toBe('2');
     expect(urlParams().get('lapOrdinal')).toBe('4');

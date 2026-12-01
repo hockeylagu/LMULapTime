@@ -5,6 +5,7 @@ import { ReplayCacheCard } from '../../../src/components/settings/ReplayCacheCar
 import { useReplayCache } from '../../../src/components/settings/replays/useReplayCache.js';
 import { formatDateTime } from '../../../src/components/settings/settingsFormat.js';
 import type { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const Harness: React.FC<{ scan?: ScanStatus | ReplayScanStatus | null }> = ({ scan }) => {
   const replay = useReplayCache(scan);
@@ -48,7 +49,7 @@ const rowNames = () => screen.getAllByRole('row').slice(1).map((row) => row.quer
 describe('ReplayCacheCard', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
   });
 
   it('shows an empty state when no replays are cached', async () => {
@@ -189,13 +190,13 @@ describe('ReplayCacheCard', () => {
       fireEvent.click(within(group).getByRole('button', { name: /^Archived/ }));
       expect(rowNames()).toEqual(['Alpha R1 1.Vcr', 'Spa R1 3.Vcr']);
       expect(screen.getByText('2 of 3 replays')).toBeInTheDocument();
-      await waitFor(() => expect(window.location.hash).toContain('replayView=archived'));
+      await waitFor(() => expect(currentUrl()).toContain('replayView=archived'));
 
       fireEvent.click(within(group).getByRole('button', { name: /^On disk/ }));
       expect(rowNames()).toEqual(['Monza R1 2.Vcr']);
 
       fireEvent.click(within(group).getByRole('button', { name: /^All/ }));
-      await waitFor(() => expect(window.location.hash).not.toContain('replayView'));
+      await waitFor(() => expect(currentUrl()).not.toContain('replayView'));
     });
 
     it('filters by name and keeps the text in replayFilter', async () => {
@@ -203,13 +204,13 @@ describe('ReplayCacheCard', () => {
       await screen.findByText('Monza');
       fireEvent.change(screen.getByLabelText(/filter replays by name/i), { target: { value: 'spa' } });
       expect(rowNames()).toEqual(['Spa R1 3.Vcr']);
-      await waitFor(() => expect(window.location.hash).toContain('replayFilter=spa'));
+      await waitFor(() => expect(currentUrl()).toContain('replayFilter=spa'));
 
       fireEvent.change(screen.getByLabelText(/filter replays by name/i), { target: { value: 'zzz' } });
       expect(screen.getByText(/no replay matches these filters/i)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
       expect(rowNames()).toHaveLength(3);
-      await waitFor(() => expect(window.location.hash).not.toContain('replayFilter'));
+      await waitFor(() => expect(currentUrl()).not.toContain('replayFilter'));
     });
 
     it('sorts by a column, reports aria-sort and writes replaySort', async () => {
@@ -218,21 +219,21 @@ describe('ReplayCacheCard', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Drivers/ }));
       expect(rowNames()).toEqual(['Spa R1 3.Vcr', 'Monza R1 2.Vcr', 'Alpha R1 1.Vcr']);
       expect(screen.getByRole('columnheader', { name: /Drivers/ })).toHaveAttribute('aria-sort', 'ascending');
-      await waitFor(() => expect(window.location.hash).toContain('replaySort=drivers-asc'));
+      await waitFor(() => expect(currentUrl()).toContain('replaySort=drivers-asc'));
 
       fireEvent.click(screen.getByRole('button', { name: /^Drivers/ }));
       expect(rowNames()).toEqual(['Alpha R1 1.Vcr', 'Monza R1 2.Vcr', 'Spa R1 3.Vcr']);
-      await waitFor(() => expect(window.location.hash).toContain('replaySort=drivers-desc'));
+      await waitFor(() => expect(currentUrl()).toContain('replaySort=drivers-desc'));
     });
 
     it('restores the view from the URL and keeps ?section= intact', async () => {
-      window.location.hash = '#/settings?section=replay-cache&replayView=archived&replaySort=drivers-asc';
+      window.history.replaceState(null, '', '/settings?section=replay-cache&replayView=archived&replaySort=drivers-asc');
       render(<Harness />);
       await screen.findByText('Spa');
       expect(rowNames()).toEqual(['Spa R1 3.Vcr', 'Alpha R1 1.Vcr']);
       fireEvent.change(screen.getByLabelText(/filter replays by name/i), { target: { value: 'alpha' } });
-      await waitFor(() => expect(window.location.hash).toContain('replayFilter=alpha'));
-      expect(window.location.hash).toContain('section=replay-cache');
+      await waitFor(() => expect(currentUrl()).toContain('replayFilter=alpha'));
+      expect(currentUrl()).toContain('section=replay-cache');
     });
 
     it('scrolls inside a labelled region without an extra tab stop', async () => {

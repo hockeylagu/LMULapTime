@@ -1,6 +1,6 @@
 /**
  * Live dashboard contracts: the server's live service (`server/live/`) streams these to the
- * `#/live` page. Source: the rF2 shared memory plugin read in a worker thread
+ * `/live` page. Source: the rF2 shared memory plugin read in a worker thread
  * (docs/LIVE_CAPTURE_FORMAT.md). Unknown values are null, never zero-filled.
  */
 
@@ -244,7 +244,7 @@ export const APP_EVENTS = {
   scanStarted: 'scan-started',
   /** `{ at: number }`: every scan step finished; the app reloads its data. */
   scanFinished: 'scan-finished',
-  /** `{ at: number }`: LMU started, and the auto-open setting is on with no dashboard page connected: the page goes to `#/live`. */
+  /** `{ at: number }`: LMU started, and the auto-open setting is on with no dashboard page connected: the page goes to `/live`. */
   gameStarted: 'game-started',
   /** `{ running: boolean }`: whether LMU is running, sent on connect and whenever it starts or closes. */
   gameRunning: 'game-running',

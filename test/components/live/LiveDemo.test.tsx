@@ -7,6 +7,7 @@ import { racePlanView } from '../../../src/components/live/race/raceAction.js';
 import { FakeEventSource } from '../../helpers/fakeEventSource.js';
 import { DEMO_CLASS_OPTIONS } from '../../../src/components/live/demo/demoClasses.js';
 import { liveResourceKind } from '../../../shared/domain/live/liveResourcePlan.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const picker = (name: RegExp | string) => screen.getByRole('combobox', { name });
 /** Opens the shared dropdown and clicks the option with that value. */
@@ -26,7 +27,7 @@ describe('offline live dashboard demo', () => {
     FakeEventSource.install();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     vi.mocked(global.fetch).mockClear();
-    window.location.hash = '#/live?demo=1';
+    window.history.replaceState(null, '', '/live?demo=1');
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -44,7 +45,7 @@ describe('offline live dashboard demo', () => {
 
   // One test per scenario keeps each render under the 1 s test budget.
   it.each(DEMO_SCENARIOS.map(s => s.id))('renders the %s scenario through the shared dashboard', id => {
-    window.location.hash = `#/live?demo=1&scenario=${id}`;
+    window.history.replaceState(null, '', `/live?demo=1&scenario=${id}`);
     render(<LiveDemoPage />);
     expect(picker(/Scenario/)).toHaveAttribute('data-value', id);
     expect(screen.getByTestId('live-frame')).toBeInTheDocument();
@@ -99,7 +100,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it.each(['garage-qualifying', 'garage-sprint', 'garage-race'])('keeps the fuel ratio visible in %s', id => {
-    window.location.hash = `#/live?demo=1&scenario=${id}`;
+    window.history.replaceState(null, '', `/live?demo=1&scenario=${id}`);
     render(<LiveDemoPage />);
     expect(screen.getByText('FUEL RATIO')).toBeInTheDocument();
     expect(screen.getByText('0.95')).toBeInTheDocument();
@@ -109,12 +110,12 @@ describe('offline live dashboard demo', () => {
   });
 
   it('selects, deep-links, wraps and preserves unrelated query parameters', () => {
-    window.location.hash = '#/live?demo=1&keep=yes';
+    window.history.replaceState(null, '', '/live?demo=1&keep=yes');
     render(<LiveDemoPage />);
     pick(/Scenario/, 'damage-flat');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PIT NOW');
-    expect(window.location.hash).toContain('scenario=damage-flat');
-    expect(window.location.hash).toContain('keep=yes');
+    expect(currentUrl()).toContain('scenario=damage-flat');
+    expect(currentUrl()).toContain('keep=yes');
     pick(/Scenario/, 'disconnected');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('DATA LOST');
     pick(/Scenario/, 'corners');
@@ -141,7 +142,7 @@ describe('offline live dashboard demo', () => {
 
   it('animates the pedals on track until turned off', () => {
     vi.useFakeTimers();
-    window.location.hash = '#/live?demo=1&scenario=race';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=race');
     render(<LiveDemoPage />);
     const before = vi.getTimerCount();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Animate pedals' }));
@@ -152,14 +153,14 @@ describe('offline live dashboard demo', () => {
   });
 
   it('falls back for an unknown scenario and keeps a visible demo label when controls are hidden', () => {
-    window.location.hash = '#/live?demo=1&scenario=invalid';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=invalid');
     render(<LiveDemoPage />);
     expect(screen.getByRole('status')).toHaveTextContent('Unknown scenario');
     fireEvent.click(screen.getByRole('button', { name: 'Hide controls' }));
     expect(screen.getByText('DEMO · SAMPLE DATA')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show controls' }));
-    expect(screen.getByRole('link', { name: 'Exit demo' })).toHaveAttribute('href', '#/live');
+    expect(screen.getByRole('link', { name: 'Exit demo' })).toHaveAttribute('href', '/live');
   });
 
   it('steps through session preparation, out laps, qualifying results and race start in weekend order', () => {
@@ -184,7 +185,7 @@ describe('offline live dashboard demo', () => {
     expect(screen.getByLabelText('Reference speed 92 kilometres per hour')).toHaveTextContent('92');
     expect(screen.getByLabelText('Lost 0.24 seconds')).toBeInTheDocument();
     expect(screen.getAllByTestId('live-frame')).toHaveLength(1);
-    expect(window.location.hash).toContain('scenario=corners');
+    expect(currentUrl()).toContain('scenario=corners');
     expect(document.title).toBe('LMU Live · Demo');
     pick(/Scenario/, 'race');
     expect(screen.getByTestId('live-race-plan')).toBeInTheDocument();
@@ -192,7 +193,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('plans the race before qualifying (stops, VE, race tyres), qualifying on soft only for a car that has it', () => {
-    window.location.hash = '#/live?demo=1&scenario=tyre-strategy-quali&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=tyre-strategy-quali&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(strategyPanel()).toHaveTextContent('RACE STRATEGY · NO TYRE CHANGE60 MIN · ~38 LAPS');
     expect(strategyPanel()).toHaveTextContent('STOPS1· LAP 24VE START100%VE TO FINISH58%');
@@ -201,14 +202,14 @@ describe('offline live dashboard demo', () => {
     expect(screen.getByText('FIT SOFT')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QUALIFYING · 10 MIN · ~7 LAPS');
     cleanup();
-    window.location.hash = '#/live?demo=1&scenario=tyre-strategy-quali';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=tyre-strategy-quali');
     render(<LiveDemoPage />);
     expect(screen.queryByText('FIT SOFT')).toBeNull();
     expect(strategyPanel()).toHaveTextContent('TYRES STARTNEW MED');
   });
 
   it('plans a sprint with no stop: only the VE to load, no next best', () => {
-    window.location.hash = '#/live?demo=1&scenario=garage-qualifying-sprint&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=garage-qualifying-sprint&carClass=Hyper');
     render(<LiveDemoPage />);
     const strategy = screen.getByTestId('live-race-strategy');
     expect(strategy).toHaveTextContent('RACE STRATEGY20 MIN · ~13 LAPS · FROM YOUR LAST 3 RACES');
@@ -219,7 +220,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('shows the race strategy in the real garage before the race too', () => {
-    window.location.hash = '#/live?demo=1&scenario=garage-race&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=garage-race&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('RACE · 60 MIN · ~39 LAPS');
     expect(screen.getByTestId('live-race-strategy')).toHaveTextContent('RACE STRATEGY · NO TYRE CHANGE');
@@ -227,7 +228,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('carries the call for the next stop on the tyre cell, and says when the plan changed and why', () => {
-    window.location.hash = '#/live?demo=1&scenario=strategy-changed&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=strategy-changed&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(cells()).toHaveTextContent('MFD · NEW MEDIUMPLAN CHANGED');
     // The demo stops on the straight after the line: the strip has the pedal trace's place.
@@ -262,7 +263,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('calls the whole stop when the VE plan changes, the tyres standing', () => {
-    window.location.hash = '#/live?demo=1&scenario=strategy-changed-ve&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=strategy-changed-ve&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('PIT IN8LAPSMFD · VE 58%PLAN CHANGED');
     expect(screen.getByTestId('live-race-plan')).toHaveTextContent('MFD · NO CHANGE');
@@ -270,7 +271,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('plans the race in the practice garage, no practice lap needed', () => {
-    window.location.hash = '#/live?demo=1&scenario=garage-practice&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=garage-practice&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PRACTICE · 60 MIN');
     expect(screen.getByTestId('live-race-strategy')).toHaveTextContent('RACE STRATEGY · NO TYRE CHANGE');
@@ -326,21 +327,21 @@ describe('offline live dashboard demo', () => {
   });
 
   it('deep-links a class, keeps it across scenarios and switches fuel and VE preparation', () => {
-    window.location.hash = '#/live?demo=1&scenario=garage-qualifying&carClass=LMP3';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=garage-qualifying&carClass=LMP3');
     render(<LiveDemoPage />);
     expect(picker('Car class')).toHaveAttribute('data-value', 'LMP3');
     expect(screen.getByTestId('car-class-badge')).toHaveTextContent('LMP3');
     expect(screen.getByText('FUEL')).toBeInTheDocument();
     expect(screen.queryByText('FUEL RATIO')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(window.location.hash).toContain('carClass=LMP3');
+    expect(currentUrl()).toContain('carClass=LMP3');
     pick(/Scenario/, 'qualifying-out-lap');
     expect(screen.getByTestId('live-estimated-lap')).toHaveTextContent('OUT LAP');
     pick(/Scenario/, 'garage-sprint');
     pick('Car class', 'GT3');
     expect(screen.getByText('VE')).toBeInTheDocument();
     expect(screen.getByText('FUEL RATIO')).toBeInTheDocument();
-    expect(window.location.hash).not.toContain('carClass=');
+    expect(currentUrl()).not.toContain('carClass=');
     pick(/Scenario/, 'corners');
     expect(screen.getByTestId('car-class-badge')).toHaveTextContent('GT3');
     expect(FakeEventSource.instances).toHaveLength(0);
@@ -348,7 +349,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('defaults to GT3 for absent or invalid class parameters', () => {
-    window.location.hash = '#/live?demo=1&carClass=spaceship';
+    window.history.replaceState(null, '', '/live?demo=1&carClass=spaceship');
     render(<LiveDemoPage />);
     expect(screen.getByRole('status')).toHaveTextContent('Unknown car class');
     expect(screen.getByTestId('car-class-badge')).toHaveTextContent('GT3');
@@ -356,14 +357,14 @@ describe('offline live dashboard demo', () => {
     expect(createDemoState('garage-practice').snapshot?.identity?.carClass).toBe('GT3');
     pick('Car class', 'LMP2');
     pick('Car class', 'GT3');
-    expect(window.location.hash).not.toContain('carClass=');
+    expect(currentUrl()).not.toContain('carClass=');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('uses the saved trace duration in the corner demo and refreshes settings on focus', async () => {
     let seconds = 60;
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ autoOpen: true, reserveSeconds: 90, pedalTraceSeconds: seconds }) })));
-    window.location.hash = '#/live?demo=1&scenario=corners';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=corners');
     render(<LiveDemoPage />);
     await waitFor(() => expect(screen.getByTestId('pedal-trace')).toHaveAttribute('data-window-seconds', '60'));
     seconds = 10;
@@ -383,7 +384,7 @@ describe('offline live dashboard demo', () => {
   });
 
   it('keeps the normal live stream when demo is explicitly disabled', () => {
-    window.location.hash = '#/live?demo=false';
+    window.history.replaceState(null, '', '/live?demo=false');
     render(<LivePage />);
     expect(FakeEventSource.instances.map(s => s.url)).toEqual(['/api/live/stream']);
     expect(screen.queryByText('DEMO · SAMPLE DATA')).not.toBeInTheDocument();

@@ -9,7 +9,7 @@ Architectural standards, domain rules, and coding conventions for AI agents.
 
 Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ultimate (LMU)** (rFactor 2 engine lineage). Ingests 100 Hz DuckDB telemetry, binary `.Vcr` replays, XML session logs, and live app capture streams (`*.live.duckdb`).
 
-- **Frontend**: React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, Recharts, Lucide React, Hash routing (`HashRouter`).
+- **Frontend**: React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, Recharts, Lucide React, path routing (`BrowserRouter`).
 - **Backend**: Node.js + Express 5 (port 3001), Better-SQLite3 (WAL mode), DuckDB Node reader, Fast-XML-Parser, Koffi (rFactor 2 shared memory FFI), worker threads (VCR decoding, live recording, learning), Server-Sent Events (SSE).
 - **Tools**: TSX telemetry recorder (`tools/telemetryRecorder.ts`), TSX analysis scripts (`tools/analysis/`), benchmark suites (`tools/benchmarks/`), data guard scripts (`tools/release/checkLocalData.mjs`).
 
@@ -103,7 +103,7 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 ### API & Routing
 - Call the backend through `src/api/apiClient.ts` (`fetchJson`, `postJson`) or domain API modules, with relative `/api/...` paths.
 - Handle `ApiError` by displaying its message; ignore `isAbortError`.
-- Navigation uses `HashRouter`. Manage query parameters with React Router's `useSearchParams` and `updateSearchParams` from `src/utils/urlParams.ts`.
+- Navigation uses `BrowserRouter` (real paths; Vite serves `index.html` for every page path). Manage query parameters with React Router's `useSearchParams` and `updateSearchParams` from `src/utils/urlParams.ts`.
 
 ---
 

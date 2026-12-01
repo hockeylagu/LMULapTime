@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within, act } from '@testing-librar
 import { Settings } from '../../../src/components/settings/Settings.js';
 import { SETTINGS_SECTIONS } from '../../../src/components/settings/settingsSections.js';
 import type { AppStatus } from '../../../shared/types/index.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const okStatus: AppStatus = {
   resultsDir: 'C:\\LMU\\Results',
@@ -24,7 +25,7 @@ const settled = () =>
 
 describe('Settings navigation', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     global.fetch = vi.fn().mockImplementation((url: string, options?: RequestInit) => {
       if ((url.includes('/api/settings/folders') || url.includes('/api/scan')) && options?.method === 'POST') {
@@ -88,12 +89,12 @@ describe('Settings navigation', () => {
 
     expect(screen.getByRole('heading', { name: 'Cached Replays' })).toHaveFocus();
     expect(within(toc()).getByRole('button', { name: 'Cached Replays' })).toHaveAttribute('aria-current', 'location');
-    await waitFor(() => expect(window.location.hash).toContain('section=replay-cache'));
+    await waitFor(() => expect(currentUrl()).toContain('section=replay-cache'));
     await settled();
   });
 
   it('scrolls to the section named by ?section= on load', async () => {
-    window.location.hash = '#/settings?section=reference-benchmarks';
+    window.history.replaceState(null, '', '/settings?section=reference-benchmarks');
     const scrollMock = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollMock;
     render(<Settings status={okStatus} onUpdatePaths={vi.fn()} />);
@@ -105,7 +106,7 @@ describe('Settings navigation', () => {
   });
 
   it('ignores an unknown ?section= value', async () => {
-    window.location.hash = '#/settings?section=unknown-section';
+    window.history.replaceState(null, '', '/settings?section=unknown-section');
     const scrollMock = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollMock;
     render(<Settings status={okStatus} onUpdatePaths={vi.fn()} />);

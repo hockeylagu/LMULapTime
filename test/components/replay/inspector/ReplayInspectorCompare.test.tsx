@@ -19,7 +19,7 @@ vi.mock('recharts', () => ({
 describe('ReplayInspectorContent - Comparison & Source Modes', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    window.location.hash = '#/leaderboard';
+    window.history.replaceState(null, '', '/leaderboard');
   });
 
   const mockMeta = {
@@ -273,7 +273,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
   });
 
   it('stores and clears the selected comparison session, driver, and lap in the URL', async () => {
-    window.location.hash = '#/leaderboard';
+    window.history.replaceState(null, '', '/leaderboard');
     const comparisonLap = {
       id: 'comparison-lap',
       sessionId: 'comparison-session',
@@ -318,7 +318,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     fireEvent.click(screen.getByText('Rival Racer'));
 
     await waitFor(() => {
-      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      const params = new URLSearchParams(window.location.search);
       expect(params.get('baselineSessionId')).toBe('comparison-session');
       expect(params.get('compareDriver')).toBe('Rival Racer');
       expect(params.get('baselineDriverOrdinal')).toBe('1');
@@ -326,7 +326,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     });
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Remove comparison lap/i })); });
-    const params = new URLSearchParams(window.location.hash.split('?')[1]);
+    const params = new URLSearchParams(window.location.search);
     expect(params.has('baselineSessionId')).toBe(false);
     expect(params.has('compareDriver')).toBe(false);
     expect(params.has('baselineLapOrdinal')).toBe(false);
@@ -474,7 +474,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
   });
   it('changes both fullscreen laps using their own session and driver locators', async () => {
     localStorage.clear();
-    window.location.hash = '#/telemetry?sessionId=session-1&driverOrdinal=0&lapOrdinal=0';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&driverOrdinal=0&lapOrdinal=0');
     const primaryLaps = [1, 2, 3].map(lapNumber => ({ lapNumber, lapTimeSec: 134 + lapNumber,
       s1Sec: 40, s2Sec: 50, s3Sec: 44 + lapNumber }));
     const referenceLaps = [7, 9].map(lapNumber => ({ lapNumber, lapTimeSec: 133 + lapNumber,
@@ -522,7 +522,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     expect(screen.queryByRole('dialog', { name: 'Choose comparison lap' })).not.toBeInTheDocument();
     expect(requests.some(request => request.pathname.includes('/session-2/') && request.searchParams.get('driverOrdinal') === '1'
       && request.searchParams.get('lapOrdinal') === '6')).toBe(true);
-    const params = new URLSearchParams(window.location.hash.split('?')[1]);
+    const params = new URLSearchParams(window.location.search);
     expect(params.get('baselineSessionId')).toBe('session-2');
     expect(params.get('baselineDriverOrdinal')).toBe('1');
     expect(params.get('baselineLapOrdinal')).toBe('6');

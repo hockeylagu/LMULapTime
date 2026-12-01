@@ -66,9 +66,9 @@ Open each of these and check: the ghost sits on the S/F line at the first frame;
 channel; the first and last segments' Δ; the final Δ vs the lap times; corner flags stay put
 when toggling the comparison lap.
 
-- Daytona: `http://localhost:5173/#/telemetry?replayName=Daytona+International+Speedway+Road+Course+R1+10.Vcr&lap=2&baselineReplay=Daytona+International+Speedway+Road+Course+R1+10.Vcr&compareDriver=Mack+Pearmain&compareLapNum=9`
-- Le Mans: `http://localhost:5173/#/telemetry?replayName=Circuit+de+la+Sarthe+R1+41.Vcr&lap=4&baselineReplay=Circuit+de+la+Sarthe+R1+41.Vcr&compareDriver=Richard+Faber&compareLapNum=3`
-- Le Mans, cross-session baseline (the original selector bug): `http://localhost:5173/#/telemetry?replayName=Circuit+de+la+Sarthe+R1+41.Vcr&lap=4&baselineReplay=Circuit+de+la+Sarthe+R1+27.Vcr&compareSessionId=2026_09_03_14_41_14-69R1&compareDriver=Andrzej+Nycz&compareLapNum=4`
+- Daytona: `http://localhost:5173/telemetry?replayName=Daytona+International+Speedway+Road+Course+R1+10.Vcr&lap=2&baselineReplay=Daytona+International+Speedway+Road+Course+R1+10.Vcr&compareDriver=Mack+Pearmain&compareLapNum=9`
+- Le Mans: `http://localhost:5173/telemetry?replayName=Circuit+de+la+Sarthe+R1+41.Vcr&lap=4&baselineReplay=Circuit+de+la+Sarthe+R1+41.Vcr&compareDriver=Richard+Faber&compareLapNum=3`
+- Le Mans, cross-session baseline (the original selector bug): `http://localhost:5173/telemetry?replayName=Circuit+de+la+Sarthe+R1+41.Vcr&lap=4&baselineReplay=Circuit+de+la+Sarthe+R1+27.Vcr&compareSessionId=2026_09_03_14_41_14-69R1&compareDriver=Andrzej+Nycz&compareLapNum=4`
 - Also switch the telemetry resolution between Standard (4 m), High (2 m) and Full Raw on one of them,
   and scrub and pan the map at Full Raw on Le Mans: it should stay smooth.
 

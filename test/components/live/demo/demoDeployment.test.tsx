@@ -11,7 +11,7 @@ describe('demo deployment advice', () => {
   beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); });
 
   it('shows the advice in the real race view when the Hypercar class is selected', () => {
-    window.location.hash = '#/live?demo=1&scenario=race&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=race&carClass=Hyper');
     render(<LiveDemoPage />);
     const cell = screen.getByTestId('live-race-cell-3');
     expect(cell).toHaveTextContent('DEPLOYMENT');
@@ -37,7 +37,7 @@ describe('demo deployment advice', () => {
   });
 
   it('keeps the ratio with the refuel setup as the next pit approaches', () => {
-    window.location.hash = '#/live?demo=1&scenario=pit-one&carClass=Hyper';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=pit-one&carClass=Hyper');
     render(<LiveDemoPage />);
     expect(screen.queryByText('DEPLOYMENT')).not.toBeInTheDocument();
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD');

@@ -47,10 +47,8 @@ function hashString(str: string): number {
 
 export function isDemoMode(): boolean {
   if (typeof window === 'undefined') return false;
-  const queries = [window.location.search, window.location.hash.split('?')[1] ?? ''];
-  return queries.some(query => [...new URLSearchParams(query)].some(([key, value]) =>
-    /^(demo|anonymize)$/i.test(key) && /^(1|true)?$/i.test(value),
-  ));
+  return [...new URLSearchParams(window.location.search)].some(([key, value]) =>
+    /^(demo|anonymize)$/i.test(key) && /^(1|true)?$/i.test(value));
 }
 
 export function setDemoPlayerName(name: string): void {

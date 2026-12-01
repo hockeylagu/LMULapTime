@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { CompareLaps, telemetryPair } from '../../../src/components/leaderboard/CompareLaps.js';
 import type { ComparableLap } from '../../../shared/types/index.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const lap = (lapNumber: number, lapTime: number, sectors: [number, number, number]) => ({
   id: `sess1_driver_0_lap_${lapNumber - 1}`,
@@ -80,7 +81,7 @@ describe('CompareLaps component', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    window.location.hash = '#compare';
+    window.history.replaceState(null, '', '/compare');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.includes('/api/compare/laps')) {
         expect(url).toContain('playerOnly=true');
@@ -241,10 +242,10 @@ describe('CompareLaps component', () => {
     fireEvent.click(screen.getByRole('link', { name: /Compare Telemetry/i }));
 
     await waitFor(() => {
-      expect(window.location.hash).toContain('/telemetry?');
-      expect(window.location.hash).toContain('sessionId=sess1');
-      expect(window.location.hash).toContain('driverOrdinal=0');
-      expect(window.location.hash).toContain('lapOrdinal=');
+      expect(currentUrl()).toContain('/telemetry?');
+      expect(currentUrl()).toContain('sessionId=sess1');
+      expect(currentUrl()).toContain('driverOrdinal=0');
+      expect(currentUrl()).toContain('lapOrdinal=');
     });
   });
 
@@ -269,7 +270,7 @@ describe('CompareLaps component', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Compare Telemetry/i }));
     await waitFor(() => {
-      expect(window.location.hash).toContain('/telemetry?sessionId=sess1');
+      expect(currentUrl()).toContain('/telemetry?sessionId=sess1');
     });
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/replays'))).toBe(false);
   });
@@ -278,7 +279,7 @@ describe('CompareLaps component', () => {
     const fetchMock = global.fetch as ReturnType<typeof vi.fn>;
     render(<CompareLaps sessions={mockSessions} initialTrack="Spa GP" initialCarClass="GT3" initialSessionId="sess1" initialLapNumber={1} />);
     await waitFor(() => expect(screen.queryAllByTitle('Remove from comparison')).toHaveLength(2));
-    expect(window.location.hash).not.toContain('replayName=');
+    expect(currentUrl()).not.toContain('replayName=');
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/replays'))).toBe(false);
   });
 });

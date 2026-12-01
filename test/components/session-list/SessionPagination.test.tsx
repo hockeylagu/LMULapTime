@@ -39,7 +39,7 @@ describe('pageWindow', () => {
 
 describe('SessionList pagination', () => {
   beforeEach(() => {
-    window.location.hash = '#/';
+    window.history.replaceState(null, '', '/');
   });
 
   it('shows 25 sessions per page and moves between pages', () => {
@@ -68,7 +68,7 @@ describe('SessionList pagination', () => {
   });
 
   it('opens on the page in the URL and goes back to page 1 when a filter changes', () => {
-    window.location.hash = '#/?page=2';
+    window.history.replaceState(null, '', '/?page=2');
     render(
       <>
         <FilterButton />

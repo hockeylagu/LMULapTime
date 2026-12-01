@@ -1,9 +1,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { HashRouter } from 'react-router';
+import { BrowserRouter } from 'react-router';
 import App from '../src/App.js';
 import { prefetchRoutePages } from '../src/routePages.js';
+import { currentUrl } from './helpers/location.js';
 
 function mockApi() {
   global.fetch = vi.fn().mockImplementation((url: string) => {
@@ -34,7 +35,7 @@ function mockApi() {
   });
 }
 
-describe('HashRouter integration', () => {
+describe('BrowserRouter integration', () => {
   // Pages load lazily; resolve their modules once so the first render of each is not a cold transform.
   beforeAll(() => prefetchRoutePages(), 30000);
 
@@ -43,7 +44,7 @@ describe('HashRouter integration', () => {
 
   beforeEach(() => {
     mockApi();
-    window.location.hash = '#/dashboard';
+    window.history.replaceState(null, '', '/dashboard');
   });
 
   afterEach(() => {
@@ -53,16 +54,16 @@ describe('HashRouter integration', () => {
     host = null;
   });
 
-  it('mounts the real HashRouter and navigates between app routes', async () => {
+  it('mounts the real BrowserRouter and navigates between app routes', async () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
 
     await act(async () => {
       root?.render(
-        <HashRouter>
+        <BrowserRouter>
           <App />
-        </HashRouter>,
+        </BrowserRouter>,
       );
     });
 
@@ -74,14 +75,14 @@ describe('HashRouter integration', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: /^Tracks \(/ })).toBeInTheDocument();
-      expect(window.location.hash).toContain('#/tracks');
+      expect(currentUrl()).toContain('/tracks');
     });
 
     fireEvent.click(screen.getByRole('link', { name: /dashboard/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: /dashboard/i })).toHaveAttribute('aria-current', 'page');
-      expect(window.location.hash).toContain('#/dashboard');
+      expect(currentUrl()).toContain('/dashboard');
     });
   });
 });

@@ -5,6 +5,7 @@ import type { ScanStatus } from '../../../../shared/types/index.js';
 import { ReplayIndicator } from '../../../../src/components/common/replay/ReplayIndicator.js';
 import { ReplayLaunchButton } from '../../../../src/components/common/replay/ReplayLaunchButton.js';
 import { modifierClick } from '../../../helpers/modifierClick.js';
+import { currentUrl } from '../../../helpers/location.js';
 
 
 const scanWith = (status: 'queued' | 'processing' | 'failed'): ScanStatus =>
@@ -20,7 +21,7 @@ describe('ReplayLaunchButton link clicks', () => {
     const notCancelled = fireEvent.click(link);
     expect(notCancelled).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(window.location.hash).not.toContain('telemetry');
+    expect(currentUrl()).not.toContain('telemetry');
   });
 
   it('leaves ctrl and meta clicks to the browser without calling onClick', () => {
@@ -29,7 +30,7 @@ describe('ReplayLaunchButton link clicks', () => {
     modifierClick(screen.getByTestId('launch'), { ctrlKey: true });
     modifierClick(screen.getByTestId('launch'), { metaKey: true });
     expect(onClick).not.toHaveBeenCalled();
-    expect(window.location.hash).not.toContain('telemetry');
+    expect(currentUrl()).not.toContain('telemetry');
   });
 
   it('renders a disabled button, not a link, while the replay is blocked', () => {
@@ -65,7 +66,7 @@ describe('ReplayIndicator link clicks', () => {
     expect(fireEvent.click(link)).toBe(false);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onParentClick).not.toHaveBeenCalled();
-    expect(window.location.hash).not.toContain('telemetry');
+    expect(currentUrl()).not.toContain('telemetry');
   });
 
   it('leaves ctrl-clicks to the browser: no onClick and no bubbling', () => {

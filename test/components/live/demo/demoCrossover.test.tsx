@@ -7,7 +7,7 @@ import { racePlanView } from '../../../../src/components/live/race/raceAction.js
 describe('demo tyre crossover', () => {
   beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); });
   it('renders the urgent wet stop and red MFD mismatch in the real page', () => {
-    window.location.hash = '#/live?demo=1&scenario=crossover-wets';
+    window.history.replaceState(null, '', '/live?demo=1&scenario=crossover-wets');
     render(<LiveDemoPage />);
     expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('SET NEW WET');
     expect(racePlanView(createDemoState('crossover-wets').snapshot!).cells[1].tone).toBe('loss');

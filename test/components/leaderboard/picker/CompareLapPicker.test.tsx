@@ -35,7 +35,7 @@ const sessions = [makeSessionCard({ id: 'race', trackVenue: 'Spa', trackCourse: 
 describe('CompareLapPicker in the compare card', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    window.location.hash = '#leaderboard';
+    window.history.replaceState(null, '', '/leaderboard');
     global.fetch = vi.fn().mockImplementation(() => Promise.resolve({
       ok: true,
       json: () => Promise.resolve({

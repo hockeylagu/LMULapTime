@@ -131,7 +131,7 @@ export async function measureLap(options: LapOptions) {
     if (profileLoad) await startProfile();
     const started = Date.now();
     const query = new URLSearchParams({sessionId: session, driverOrdinal: String(driver), lapOrdinal: String(lap), view: '3d', fullscreen: '1', ...(options.race ? {mode: 'race'} : {}), ...(options.race && options.raceTime !== undefined ? {t: String(options.raceTime)} : {})});
-    await page.goto(`${base}/#/telemetry?${query.toString()}`);
+    await page.goto(`${base}/telemetry?${query.toString()}`);
     // The renderer's canvas joins the page only once the first view is resident and warmed; a failed scene shows an alert instead.
     await page.waitForFunction(`document.querySelector('[data-replay-view="3d"] [role="alert"]')
       || (document.querySelector('[data-replay-view="3d"] canvas') && !document.querySelector('[data-testid="replay-3d-loading"]'))`, null, {timeout: 600_000, polling: 100});

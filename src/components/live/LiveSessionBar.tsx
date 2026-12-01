@@ -5,6 +5,7 @@ import { formatLapTime, UNKNOWN } from './liveFormat.js';
 import { garagePreparation, liveCarClass, liveTrackName, sessionKindLabel, syncOnReturnToDashboard } from './liveScreens.js';
 import { forecastText } from './race/raceAction.js';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 const STATUS: Record<LiveConnection, { label: string; className: string }> = {
   live: { label: 'LIVE', className: 'text-lmu-gain' },
@@ -54,12 +55,11 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
   return (
     <header className="flex h-[88px] shrink-0 items-center justify-between whitespace-nowrap border-b border-lmu-border pb-5 text-[48px] font-semibold">
       <div className="flex min-w-0 items-center gap-7">
-        {/* A plain hash link: the dashboard page renders without a router of its own (HashRouter follows the hash). */}
         {/* The bar stands on the baseline at the capitals' height (0.71em), so it lines up with the letters. */}
-        <a href="#/dashboard" title="Back to the dashboard" onClick={syncOnReturnToDashboard} className="flex items-baseline gap-5 font-black tracking-tight text-lmu-text hover:text-lmu-text-soft">
+        <Link to="/dashboard" title="Back to the dashboard" onClick={syncOnReturnToDashboard} className="flex items-baseline gap-5 font-black tracking-tight text-lmu-text hover:text-lmu-text-soft">
           <span aria-hidden="true" className="block h-[0.71em] w-1.5 bg-lmu-accent" />
           LMU
-        </a>
+        </Link>
         {showSession && (
           <>
             <span>{snapshot.lifecycle === 'garage' ? 'GARAGE' : sessionKindLabel(session.kind)}</span>

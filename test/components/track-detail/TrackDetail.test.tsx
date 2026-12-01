@@ -622,7 +622,7 @@ describe('TrackDetail component', () => {
   });
 
   it('provides Reset All Filters button when car model is the sole active filter and clears it on click', async () => {
-    window.location.hash = '#/track/Spa?model=NonExistentModel';
+    window.history.replaceState(null, '', '/track/Spa?model=NonExistentModel');
     render(
       <TrackDetail
         trackName="Spa"

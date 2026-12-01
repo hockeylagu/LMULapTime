@@ -44,11 +44,11 @@ describe('app scan freshness', () => {
     fetchMock.mockImplementation((url: string) => url === '/api/status'
       ? reply({ playerName: 'Samuel Lague' })
       : url === '/api/scan/status' ? reply(idle()) : reply([]));
-    window.history.replaceState(null, '', '/#/live?demo=1');
+    window.history.replaceState(null, '', '/live?demo=1');
     const { result, rerender, unmount } = await mount();
     try {
       expect(result.current.status?.playerName).toBe('Ricky Bobby');
-      window.history.replaceState(null, '', '/#/settings');
+      window.history.replaceState(null, '', '/settings');
       rerender();
       await act(async () => {});
       expect(result.current.status?.playerName).toBe('Samuel Lague');

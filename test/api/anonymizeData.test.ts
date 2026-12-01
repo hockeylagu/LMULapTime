@@ -19,15 +19,15 @@ describe('anonymizeData', () => {
 
   it('limits anonymization to explicit demo URLs even after a previous demo visit', () => {
     window.localStorage.setItem('lmu_demo_mode', 'true');
-    window.history.replaceState(null, '', '/#/settings');
+    window.history.replaceState(null, '', '/settings');
     expect(isDemoMode()).toBe(false);
-    window.history.replaceState(null, '', '/#/live?demo=1');
+    window.history.replaceState(null, '', '/live?demo=1');
     expect(isDemoMode()).toBe(true);
-    window.history.replaceState(null, '', '/#/settings');
+    window.history.replaceState(null, '', '/settings');
     expect(isDemoMode()).toBe(false);
   });
 
-  it.each(['/?demo=1', '/?anonymize=true', '/?other=1#/live?demo=1'])('recognizes explicit demo URL %s', url => {
+  it.each(['/?demo=1', '/?anonymize=true', '/live?other=1&demo=1'])('recognizes explicit demo URL %s', url => {
     window.history.replaceState(null, '', url);
     expect(isDemoMode()).toBe(true);
   });
@@ -41,9 +41,9 @@ describe('anonymizeData', () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(async () =>
       new Response(JSON.stringify({ playerName: 'Samuel Lague' }), { status: 200 }),
     ));
-    window.history.replaceState(null, '', '/#/live?demo=1');
+    window.history.replaceState(null, '', '/live?demo=1');
     await expect(fetchJson('/api/status')).resolves.toEqual({ playerName: 'Ricky Bobby' });
-    window.history.replaceState(null, '', '/#/settings');
+    window.history.replaceState(null, '', '/settings');
     await expect(fetchJson('/api/status')).resolves.toEqual({ playerName: 'Samuel Lague' });
   });
 

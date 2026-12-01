@@ -26,7 +26,7 @@ describe('LiveDashboardCard', () => {
     render(<LiveDashboardCard />);
     const toggle = await screen.findByRole('checkbox', { name: 'Switch the open app to the live dashboard when LMU starts' });
     await waitFor(() => expect(toggle).toBeChecked());
-    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', '#/live?demo=1');
+    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', '/live?demo=1');
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).not.toBeChecked());
     expect(fetchMock).toHaveBeenLastCalledWith('/api/live/settings', expect.objectContaining({ method: 'POST', body: '{"autoOpen":false}' }));
@@ -105,6 +105,6 @@ describe('LiveDashboardCard', () => {
     render(<LiveDashboardCard />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Live service is down');
     for (const checkbox of screen.getAllByRole('checkbox')) expect(checkbox).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', '#/live?demo=1');
+    expect(screen.getByRole('link', { name: 'Open demo' })).toHaveAttribute('href', '/live?demo=1');
   });
 });

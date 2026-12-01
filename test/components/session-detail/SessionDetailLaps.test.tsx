@@ -4,6 +4,7 @@ import { SessionDetail } from '../../../src/components/session-detail/SessionDet
 import { DriverData } from '../../../shared/types/index.js';
 import { mockDetailedSession } from './mockSessionDetail.js';
 import { requestUrl } from '../../fixtures/requestUrl.js';
+import { currentUrl } from '../../helpers/location.js';
 
 function responseFor(url: string, fallback: unknown): Response {
   const body = url.includes('/personal-best/') ? { ready: true, bestLapTime: null } : fallback;
@@ -645,7 +646,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
   });
 
   it('opens replay with lap number when clicking row Replay button and updates URL params', async () => {
-    window.location.hash = '#/session/sess123';
+    window.history.replaceState(null, '', '/session/sess123');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({
@@ -684,13 +685,13 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     // Click replay for Lap 2
     await act(async () => { fireEvent.click(replayButtons[1]); });
 
-    expect(window.location.hash).toContain('sessionId=sess123');
-    expect(window.location.hash).toContain('driverOrdinal=0');
-    expect(window.location.hash).toContain('lapOrdinal=1');
+    expect(currentUrl()).toContain('sessionId=sess123');
+    expect(currentUrl()).toContain('driverOrdinal=0');
+    expect(currentUrl()).toContain('lapOrdinal=1');
   });
 
   it('does not open replay UI from legacy session URL parameters', async () => {
-    window.location.hash = '#/session/sess123?lap=3';
+    window.history.replaceState(null, '', '/session/sess123?lap=3');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({
@@ -727,7 +728,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
   });
 
   it('expands a lap row and opens telemetry from the best lap time in the summary', async () => {
-    window.location.hash = '#/session/sess123';
+    window.history.replaceState(null, '', '/session/sess123');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({
@@ -766,13 +767,13 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     await act(async () => { fireEvent.click(screen.getByTitle('Details for Lap 3')); });
 
     expect(screen.getByTestId('lap-details-3')).toBeInTheDocument();
-    expect(window.location.hash).toBe('#/session/sess123');
+    expect(currentUrl()).toBe('/session/sess123');
 
     // 2. Click the best lap time in the summary (best lap is Lap 2 with time 122.0)
     await act(async () => { fireEvent.click(screen.getByTitle('Open telemetry for Lap 2')); });
 
-    expect(window.location.hash).toContain('sessionId=sess123');
-    expect(window.location.hash).toContain('driverOrdinal=0');
-    expect(window.location.hash).toContain('lapOrdinal=1');
+    expect(currentUrl()).toContain('sessionId=sess123');
+    expect(currentUrl()).toContain('driverOrdinal=0');
+    expect(currentUrl()).toContain('lapOrdinal=1');
   });
 });

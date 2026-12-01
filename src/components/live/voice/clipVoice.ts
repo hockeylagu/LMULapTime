@@ -5,7 +5,7 @@ import { callSentences } from './callPieces.js';
 /** `public/voice/george/manifest.json`, written by `tools/dev/prepareVoiceClips.ts`. */
 interface ClipManifest { clips: Record<string, string> }
 
-const BASE = 'voice/george/';
+const BASE = '/voice/george/';
 
 /**
  * Prepared engineer clips: a call plays from its own clip (`whole`) or joined from the clips of its sentences, with

@@ -58,7 +58,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Wet & dry tyre crossover**: advises slick-to-wet and wet-to-slick pit stops from track wetness, and flags tyre changes from per-wheel wear forecasts.
 - **Race engineer radio calls**: speaks concise pit, traffic, fuel/VE, and deployment calls on the live dashboard (with a voice sampler in the offline demo) and logs them in the session debrief.
 - **Lap timing**: current lap and sector splits against your best, track conditions, and a live throttle & brake trace.
-- **Offline demo**: practice, qualifying and race scenarios to try it without driving (`#/live?demo=1`).
+- **Offline demo**: practice, qualifying and race scenarios to try it without driving (`/live?demo=1`).
 - **Live capture & learning**: each session is recorded to its own DuckDB file, reconciled with the results XML, and feeds validated fuel/VE forecast corrections (`LMU_LIVE_LEARNING=0` disables them). See [live capture storage](docs/LIVE_CAPTURE_FORMAT.md).
 
 ### 🎯 Coaching & Corner Trends

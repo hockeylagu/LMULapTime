@@ -4,6 +4,7 @@ import type { DetailedSession, DriverData } from '../../../shared/types/index.js
 import { SessionLapTable } from '../../../src/components/session-detail/table/SessionLapTable.js';
 import { mockDetailedSession } from './mockSessionDetail.js';
 import * as lapPositions from '../../../shared/domain/lapPlaces.js';
+import { currentUrl } from '../../helpers/location.js';
 
 describe('SessionLapTable optimal delta', () => {
   it('reuses rank calculations on sort and expansion, and refreshes them for changed session data', () => {
@@ -158,7 +159,7 @@ describe('SessionLapTable traffic', () => {
     expect(details).toHaveTextContent('Around youOther classes: passed Rui Paiva (GT3)');
     expect(details).not.toHaveTextContent('start of the lap');
     // Expanding does not open the telemetry.
-    expect(window.location.hash).not.toContain('telemetry');
+    expect(currentUrl()).not.toContain('telemetry');
 
     fireEvent.click(screen.getByRole('button', { name: 'Hide what happened on lap 2' }));
     expect(screen.queryByTestId('lap-details-2')).not.toBeInTheDocument();

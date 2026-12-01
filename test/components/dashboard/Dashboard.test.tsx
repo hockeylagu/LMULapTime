@@ -4,10 +4,11 @@ import { Dashboard } from '../../../src/components/dashboard/Dashboard.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
 import { makeDashboardData, makeDashboardMetrics, makeDashboardTrends, makeLatestOuting, mockDashboardApi } from '../../helpers/dashboardDataFixture.js';
 import { chooseValue } from '../../helpers/selectControl.js';
+import { currentUrl } from '../../helpers/location.js';
 
 vi.mock('../../../src/components/track-detail/TrackCircuitLayout.js', () => ({ TrackCircuitLayout: () => null }));
 
-const urlParams = () => new URLSearchParams(window.location.hash.split('?')[1]);
+const urlParams = () => new URLSearchParams(window.location.search);
 const lastDashboardQuery = (fetchMock: ReturnType<typeof mockDashboardApi>) =>
   new URLSearchParams(fetchMock.mock.calls.map(([url]) => url).findLast(url => url.startsWith('/api/dashboard'))?.split('?')[1]);
 
@@ -29,7 +30,7 @@ describe('Dashboard component', () => {
   const tracks = ['Spa', 'Monza'].map(track => ({ track, trackVenue: track, trackCourse: '' }));
   const data = makeDashboardData({ sessions, metrics, tracks, replayCount: 1 });
 
-  beforeEach(() => { window.location.hash = '#/dashboard'; });
+  beforeEach(() => { window.history.replaceState(null, '', '/dashboard'); });
 
   it('renders the server summaries and sessions and selects a session', async () => {
     mockDashboardApi(data);
@@ -79,7 +80,7 @@ describe('Dashboard component', () => {
   });
 
   it('requests the URL-backed filters on mount and shows the table view', async () => {
-    window.location.hash = '#/dashboard?track=Monza&type=Qualifying&q=Porsche&sort=date-asc&view=table';
+    window.history.replaceState(null, '', '/dashboard?track=Monza&type=Qualifying&q=Porsche&sort=date-asc&view=table');
     const fetchMock = mockDashboardApi(makeDashboardData({ ...data, sessions: [sessions[1]], total: 1 }));
     render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
@@ -93,7 +94,7 @@ describe('Dashboard component', () => {
 
   it('keeps the full layout name selected when arriving from the leaderboard', async () => {
     const venue = 'Bahrain International Circuit', outer = `${venue} (Outer Circuit)`;
-    window.location.hash = `#/dashboard?${new URLSearchParams({ track: outer, carClass: 'GT3' })}`;
+    window.history.replaceState(null, '', `/dashboard?${new URLSearchParams({ track: outer, carClass: 'GT3' })}`);
     mockDashboardApi(makeDashboardData({ ...data, tracks: [
       { track: venue, trackVenue: venue, trackCourse: venue }, { track: outer, trackVenue: venue, trackCourse: 'Outer Circuit' },
     ] }));
@@ -113,7 +114,7 @@ describe('Dashboard component', () => {
   });
 
   it('resets every filter in one URL update', async () => {
-    window.location.hash = '#/dashboard?track=Spa&carClass=GT3&type=Race&q=None&hasReplay=true';
+    window.history.replaceState(null, '', '/dashboard?track=Spa&carClass=GT3&type=Race&q=None&hasReplay=true');
     mockDashboardApi(makeDashboardData({ ...data, sessions: [], total: 0 }));
     const setSelectedCarClass = vi.fn();
     render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={setSelectedCarClass} />);
@@ -183,9 +184,9 @@ describe('Dashboard component', () => {
     render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
     fireEvent.click(await screen.findByTestId('hero-launch-replay-btn'));
-    expect(window.location.hash).toContain('/telemetry?');
-    expect(window.location.hash).toContain('sessionId=sess-hero-replay');
-    expect(window.location.hash).toContain('driverOrdinal=0');
-    expect(window.location.hash).toContain('lapOrdinal=2');
+    expect(currentUrl()).toContain('/telemetry?');
+    expect(currentUrl()).toContain('sessionId=sess-hero-replay');
+    expect(currentUrl()).toContain('driverOrdinal=0');
+    expect(currentUrl()).toContain('lapOrdinal=2');
   });
 });

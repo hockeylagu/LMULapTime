@@ -3,6 +3,7 @@ import type { LiveSettings } from '../../../shared/types/live.js';
 import { DEFAULT_LIVE_SETTINGS, PEDAL_TRACE_SECONDS_CHOICES, RESERVE_SECONDS_CHOICES, VOICE_VOLUME_CHOICES } from '../../../shared/types/live.js';
 import { apiErrorMessage, isAbortError } from '../../api/apiClient.js';
 import { fetchLiveSettings, saveLiveSettings } from '../../api/liveStream.js';
+import { Link } from 'react-router';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { Select } from '../common/dropdown/Select.js';
 import { FeedbackMessage, SettingsPanel, type SettingsFeedback } from './SettingsPanel.js';
@@ -32,7 +33,7 @@ function playSample(clips: ClipVoice, output: string | null, volume: number): vo
   void clips.say(VOICE_SAMPLE, true, 0, volume).then(heard => { if (!heard) browserVoice(); }, browserVoice);
 }
 
-/** The live dashboard options: the page itself lives at `#/live`. */
+/** The live dashboard options: the page itself lives at `/live`. */
 export const LiveDashboardCard: React.FC = () => {
   const [settings, setSettings] = useState<LiveSettings | null>(null);
   const [message, setMessage] = useState<SettingsFeedback | null>(null);
@@ -70,10 +71,10 @@ export const LiveDashboardCard: React.FC = () => {
   return (
     <SettingsPanel sectionId="live-dashboard">
       <p className="text-xs leading-relaxed text-lmu-muted">
-        A fullscreen page for a second screen or an overlay, at <span className="font-mono">/#/live</span>. It follows the game while LMU runs.
+        A fullscreen page for a second screen or an overlay, at <span className="font-mono">/live</span>. It follows the game while LMU runs.
       </p>
       <div>
-        <a href="#/live?demo=1" className={`text-sm font-medium text-lmu-accent-text underline underline-offset-4 ${FOCUS_RING}`}>Open demo</a>
+        <Link to="/live?demo=1" className={`text-sm font-medium text-lmu-accent-text underline underline-offset-4 ${FOCUS_RING}`}>Open demo</Link>
         <p className="mt-1 text-xs leading-relaxed text-lmu-muted">Preview dashboard scenarios with sample data, without running LMU.</p>
       </div>
       {settings === null && !message ? (

@@ -23,7 +23,7 @@ const fail = (message: string) => Promise.resolve({ ok: false, status: 500, json
 
 describe('Settings overview card', () => {
   beforeEach(() => {
-    window.location.hash = '#/settings';
+    window.history.replaceState(null, '', '/settings');
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.includes('/api/replays/cache')) {

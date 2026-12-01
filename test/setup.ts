@@ -8,7 +8,8 @@ const RouterMirror: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const location = useLocation();
 
   useEffect(() => {
-    window.location.hash = `#${location.pathname}${location.search}${location.hash}`;
+    // Keeps the history state: pages read its index to tell whether there is a page to go back to.
+    window.history.replaceState(window.history.state, '', `${location.pathname}${location.search}${location.hash}`);
   }, [location]);
 
   return React.createElement(React.Fragment, null, children);
@@ -18,12 +19,11 @@ vi.mock('@testing-library/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@testing-library/react')>();
 
   const render = (ui: React.ReactElement, options?: Parameters<typeof actual.render>[1]) => {
-    const rawHash = window.location.hash.replace(/^#/, '');
-    const initialEntry = rawHash.startsWith('/') ? rawHash : `/${rawHash}`;
+    const { pathname, search, hash } = window.location;
     const RouterWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       React.createElement(
         MemoryRouter,
-        { initialEntries: [initialEntry || '/'] },
+        { initialEntries: [`${pathname}${search}${hash}`] },
         React.createElement(RouterMirror, null, children),
       );
 
@@ -149,7 +149,7 @@ if (typeof window !== 'undefined') {
   // Automatically clean up React DOM after each test
   afterEach(() => {
     cleanup();
-    window.location.hash = '#/';
+    window.history.replaceState(null, '', '/');
     setCachedVehicleLogos({});
   });
 

@@ -43,7 +43,7 @@ interface TargetScreenshot {
 const TARGETS: TargetScreenshot[] = [
   {
     name: 'Telemetry Studio (Bahrain LMP3 Competitive Dry Lap)',
-    url: 'http://localhost:5173/?demo=1#/telemetry?sessionId=2026_09_30_23_37_59-24R1&driverOrdinal=1&lapOrdinal=7&baselineSessionId=2026_09_30_23_37_59-24R1&baselineDriverOrdinal=0&baselineLapOrdinal=10',
+    url: 'http://localhost:5173/telemetry?demo=1&sessionId=2026_09_30_23_37_59-24R1&driverOrdinal=1&lapOrdinal=7&baselineSessionId=2026_09_30_23_37_59-24R1&baselineDriverOrdinal=0&baselineLapOrdinal=10',
     outputPath: path.join(process.cwd(), 'assets', 'telemetry_studio.png'),
     waitMs: 6000,
     evalBeforeCapture: `
@@ -53,7 +53,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Fullscreen GPS Map (Bahrain 2x & Telemetry Dock)',
-    url: 'http://localhost:5173/?demo=1#/telemetry?sessionId=2026_09_30_23_37_59-24R1&driverOrdinal=1&lapOrdinal=7&baselineSessionId=2026_09_30_23_37_59-24R1&baselineDriverOrdinal=0&baselineLapOrdinal=10',
+    url: 'http://localhost:5173/telemetry?demo=1&sessionId=2026_09_30_23_37_59-24R1&driverOrdinal=1&lapOrdinal=7&baselineSessionId=2026_09_30_23_37_59-24R1&baselineDriverOrdinal=0&baselineLapOrdinal=10',
     outputPath: path.join(process.cwd(), 'assets', 'fullscreen_gps_map.png'),
     waitMs: 6000,
     evalBeforeNavigate: `
@@ -98,7 +98,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Fullscreen GPS Map (Portimão Layout 0.6x Centered, Pit & Runoff)',
-    url: 'http://localhost:5173/?demo=1#/telemetry?sessionId=2026_09_23_15_49_06-37R1&driverOrdinal=11&lapOrdinal=3&baselineSessionId=2026_09_23_15_49_06-37R1&baselineDriverOrdinal=7&baselineLapOrdinal=7',
+    url: 'http://localhost:5173/telemetry?demo=1&sessionId=2026_09_23_15_49_06-37R1&driverOrdinal=11&lapOrdinal=3&baselineSessionId=2026_09_23_15_49_06-37R1&baselineDriverOrdinal=7&baselineLapOrdinal=7',
     outputPath: path.join(process.cwd(), 'assets', 'fullscreen_gps_map_portimao.png'),
     waitMs: 6000,
     evalBeforeNavigate: `
@@ -154,7 +154,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Race Mode Replay (Bahrain LMP3 Race & Standings Tower)',
-    url: 'http://localhost:5173/?demo=1#/telemetry?sessionId=2026_09_30_23_37_59-24R1&mode=race&t=180',
+    url: 'http://localhost:5173/telemetry?demo=1&sessionId=2026_09_30_23_37_59-24R1&mode=race&t=180',
     outputPath: path.join(process.cwd(), 'assets', 'race_replay.png'),
     waitMs: 5000,
     evalBeforeCapture: `
@@ -164,7 +164,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Session Detail (Bahrain LMP3 Race Stint)',
-    url: 'http://localhost:5173/?demo=1#/session/2026_09_30_23_37_59-24R1',
+    url: 'http://localhost:5173/session/2026_09_30_23_37_59-24R1?demo=1',
     outputPath: path.join(process.cwd(), 'assets', 'session_detail.png'),
     waitMs: 4000,
     evalBeforeCapture: `
@@ -174,7 +174,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Leaderboard & Rivals (Bahrain LMP3 Board)',
-    url: 'http://localhost:5173/?demo=1#/leaderboard?track=Bahrain+International+Circuit&carClass=LMP3',
+    url: 'http://localhost:5173/leaderboard?demo=1&track=Bahrain+International+Circuit&carClass=LMP3',
     outputPath: path.join(process.cwd(), 'assets', 'leaderboard_rivals.png'),
     waitMs: 4000,
     evalBeforeCapture: `
@@ -184,7 +184,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Dashboard Overview (Ricky Bobby Profile & Fleet Totals)',
-    url: 'http://localhost:5173/?demo=1&carClass=LMP3#/dashboard?carClass=LMP3',
+    url: 'http://localhost:5173/dashboard?demo=1&carClass=LMP3',
     outputPath: path.join(process.cwd(), 'assets', 'dashboard.png'),
     waitMs: 4000,
     evalBeforeCapture: `
@@ -194,7 +194,7 @@ const TARGETS: TargetScreenshot[] = [
   },
   {
     name: 'Live Cockpit Dashboard (Monza Hypercar Race Mid-Stint & Live Pedals)',
-    url: 'http://localhost:5173/?demo=1#/live?demo=1&scenario=race&carClass=Hyper&controls=hidden',
+    url: 'http://localhost:5173/live?demo=1&scenario=race&carClass=Hyper&controls=hidden',
     outputPath: path.join(process.cwd(), 'assets', 'live_dashboard.png'),
     waitMs: 4000,
     evalBeforeCapture: `

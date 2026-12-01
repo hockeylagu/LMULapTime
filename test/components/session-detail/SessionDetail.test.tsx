@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { SessionDetail } from '../../../src/components/session-detail/SessionDetail.js';
 import { mockDetailedSession } from './mockSessionDetail.js';
+import { currentUrl } from '../../helpers/location.js';
 
 const getLapTitles = () => screen
   .getAllByTitle(/Details for Lap/)
@@ -97,7 +98,7 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
     await screen.findByRole('heading', { level: 2, name: /Spa/i });
 
     fireEvent.click(screen.getByRole('link', { name: 'Spa' }));
-    expect(window.location.hash).toBe('#/track/Spa?track=Spa&carClass=Hyper');
+    expect(currentUrl()).toBe('/track/Spa?track=Spa&carClass=Hyper');
   });
 
   it('keeps race-only metrics out of practice when optional race fields are absent', async () => {
@@ -120,17 +121,17 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
     fireEvent.click(compareButtons[0]);
 
     // Verify hash changed to full comparison studio with session & lap parameters
-    expect(window.location.hash).toContain('#/leaderboard?');
-    expect(window.location.hash).toContain('sessionId=sess123');
-    expect(window.location.hash).toContain('lapNumber=1');
+    expect(currentUrl()).toContain('/leaderboard?');
+    expect(currentUrl()).toContain('sessionId=sess123');
+    expect(currentUrl()).toContain('lapNumber=1');
 
     // Click Compare Laps in the header: it should target the driver's best lap of this
     // session, not an arbitrary lap.
     const openStudioBtn = screen.getByRole('link', { name: /Compare Laps/i });
     fireEvent.click(openStudioBtn);
-    expect(window.location.hash).toContain('#/leaderboard?');
-    expect(window.location.hash).toContain('sessionId=sess123');
-    expect(window.location.hash).toContain('lapNumber=2');
+    expect(currentUrl()).toContain('/leaderboard?');
+    expect(currentUrl()).toContain('sessionId=sess123');
+    expect(currentUrl()).toContain('lapNumber=2');
   });
 
   it('switches to Tire Wear chart metric and displays tire wear in table', async () => {

@@ -222,7 +222,7 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 - Client: `src/api/liveStream.ts` (SSE), `LiveTimingStore` (5 Hz), views `LiveRaceView`, `LivePracticeView`,
   `LiveRacePlan.tsx` (`raceColumns.ts`, `raceAction.ts`), `LiveRaceStrategy.tsx`, `LiveGarageChecklist.tsx`,
   `LiveDamageRow.tsx`, `LiveSessionReview.tsx`, `liveScreens.ts`, `LivePedalTrace`.
-- Demo: `demo/LiveDemoPage.tsx` (`#/live?demo=1`, `demoScenarios.ts`, `demoGarage.ts`, `demoDeployment.ts`)
+- Demo: `demo/LiveDemoPage.tsx` (`/live?demo=1`, `demoScenarios.ts`, `demoGarage.ts`, `demoDeployment.ts`)
   runs the real page on sample data. Anonymization: `src/api/anonymizeData.ts` (URL flags only).
 - Server (`server/live/`): `rf2Layout.ts`, `rf2Decode.ts`, `sharedMemory.ts`, `liveReader.ts`, `gameProcess.ts`,
   `livePitPoller.ts` + `lmuHttp.ts` ([REST reference](LMU_REST_API.md)), `lmuNavigation.ts`,

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useContext, type ReactNode } from 'react';
 import { ReplayInspectorPage } from '../../../../src/components/replay/ReplayInspectorPage.js';
 import { RaceModeContext } from '../../../../src/components/replay/race/raceModeContext.js';
+import { currentUrl } from '../../../helpers/location.js';
 
 interface MockInspectorProps {
   sessionId: string;
@@ -64,16 +65,16 @@ vi.mock('../../../../src/components/replay/race/RaceReplayView.js', () => ({
 }));
 
 describe('ReplayInspectorPage', () => {
-  beforeEach(() => { window.location.hash = '#/replay'; sessionStorage.clear(); });
+  beforeEach(() => { window.history.replaceState(null, '', '/replay'); sessionStorage.clear(); });
 
   it('redirects to the dashboard when no session is selected', async () => {
     render(<ReplayInspectorPage />);
-    await waitFor(() => expect(window.location.hash).toContain('/dashboard'));
+    await waitFor(() => expect(currentUrl()).toContain('/dashboard'));
     expect(screen.queryByTestId('mock-inspector')).not.toBeInTheDocument();
   });
 
   it('forwards session locators and updates only the locator query fields', async () => {
-    window.location.hash = '#/replay?sessionId=session%2F1&driverOrdinal=1&lapOrdinal=4&corner=5&keep=here';
+    window.history.replaceState(null, '', '/replay?sessionId=session%2F1&driverOrdinal=1&lapOrdinal=4&corner=5&keep=here');
     render(<ReplayInspectorPage />);
 
     expect(screen.getByTestId('session-id')).toHaveTextContent('session/1');
@@ -83,7 +84,7 @@ describe('ReplayInspectorPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Change locator' }));
     await waitFor(() => {
-      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      const params = new URLSearchParams(window.location.search);
       expect(params.get('driverOrdinal')).toBe('2');
       expect(params.get('lapOrdinal')).toBe('8');
       expect(params.get('sessionId')).toBe('session/1');
@@ -92,7 +93,7 @@ describe('ReplayInspectorPage', () => {
   });
 
   it('forwards baseline session locators and the linked corner', () => {
-    window.location.hash = '#/telemetry?sessionId=primary&driverOrdinal=0&lapOrdinal=3&baselineSessionId=baseline&baselineDriverOrdinal=2&baselineLapOrdinal=5&corner=7';
+    window.history.replaceState(null, '', '/telemetry?sessionId=primary&driverOrdinal=0&lapOrdinal=3&baselineSessionId=baseline&baselineDriverOrdinal=2&baselineLapOrdinal=5&corner=7');
     render(<ReplayInspectorPage />);
 
     expect(screen.getByTestId('compare-mode')).toHaveTextContent('true');
@@ -103,86 +104,86 @@ describe('ReplayInspectorPage', () => {
   });
 
   it('defaults to 2d view and sets view in URL when missing', async () => {
-    window.location.hash = '#/telemetry?sessionId=session-1';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1');
     render(<ReplayInspectorPage />);
 
     expect(screen.getByTestId('view-mode')).toHaveTextContent('2d');
     await waitFor(() => {
-      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      const params = new URLSearchParams(window.location.search);
       expect(params.get('view')).toBe('2d');
     });
   });
 
   it('reads 3d view from the URL and allows switching views via onViewChange', async () => {
-    window.location.hash = '#/telemetry?sessionId=session-1&view=3d';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&view=3d');
     render(<ReplayInspectorPage />);
 
     expect(screen.getByTestId('view-mode')).toHaveTextContent('3d');
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D' }));
     await waitFor(() => {
-      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      const params = new URLSearchParams(window.location.search);
       expect(params.get('view')).toBe('2d');
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch to 3D' }));
     await waitFor(() => {
-      const params = new URLSearchParams(window.location.hash.split('?')[1]);
+      const params = new URLSearchParams(window.location.search);
       expect(params.get('view')).toBe('3d');
     });
   });
 
   it('restores fullscreen from the URL and keeps it independent of the view', async () => {
-    window.location.hash = '#/telemetry?sessionId=session-1&view=3d&fullscreen=true';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&view=3d&fullscreen=true');
     render(<ReplayInspectorPage />);
 
     const fullscreen = screen.getByRole('button', { name: 'Fullscreen' });
     expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Switch to 2D' }));
-    await waitFor(() => expect(window.location.hash).toContain('view=2d&fullscreen=true'));
+    await waitFor(() => expect(currentUrl()).toContain('view=2d&fullscreen=true'));
     expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(fullscreen);
-    await waitFor(() => expect(window.location.hash).toBe('#/telemetry?sessionId=session-1&view=2d'));
+    await waitFor(() => expect(currentUrl()).toBe('/telemetry?sessionId=session-1&view=2d'));
     expect(fullscreen).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(fullscreen);
-    await waitFor(() => expect(window.location.hash).toContain('view=2d&fullscreen=true'));
+    await waitFor(() => expect(currentUrl()).toContain('view=2d&fullscreen=true'));
     expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('navigates back when the inspector closes', async () => {
-    window.location.hash = '#/replay?sessionId=session-1';
+    window.history.replaceState(null, '', '/replay?sessionId=session-1');
     render(<ReplayInspectorPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(window.location.hash).toContain('/'));
+    await waitFor(() => expect(currentUrl()).toContain('/'));
   });
 
   it('returns from race view to lap view on Race Back when the lap view opened it', async () => {
-    window.location.hash = '#/telemetry?sessionId=session-1&view=2d';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&view=2d');
     render(<ReplayInspectorPage />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Race' }));
     await waitFor(() => expect(screen.getByTestId('mock-race')).toBeInTheDocument());
-    expect(window.location.hash).toContain('mode=race');
+    expect(currentUrl()).toContain('mode=race');
 
     fireEvent.click(screen.getByRole('button', { name: 'Race Back' }));
     await waitFor(() => expect(screen.getByTestId('mock-inspector')).toBeInTheDocument());
-    expect(window.location.hash).not.toContain('mode=race');
+    expect(currentUrl()).not.toContain('mode=race');
   });
 
   it('leaves for the page before on Race Back when the race was opened directly, not into a lap view', async () => {
     // The test router has one entry, so going back stays; the old Back turned this race into the lap view.
-    window.location.hash = '#/telemetry?sessionId=session-1&view=2d&mode=race';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&view=2d&mode=race');
     render(<ReplayInspectorPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Race Back' }));
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(screen.queryByTestId('mock-inspector')).not.toBeInTheDocument();
-    expect(window.location.hash).toContain('mode=race');
+    expect(currentUrl()).toContain('mode=race');
   });
 
   it('keeps the 3D view and the moment between the lap view and the race, both ways', async () => {
-    window.location.hash = '#/telemetry?sessionId=session-1&view=3d&driverOrdinal=1&lapOrdinal=4';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session-1&view=3d&driverOrdinal=1&lapOrdinal=4');
     render(<ReplayInspectorPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Open Race at cursor' }));
     await waitFor(() => expect(screen.getByTestId('mock-race')).toBeInTheDocument());
@@ -198,17 +199,17 @@ describe('ReplayInspectorPage', () => {
     await waitFor(() => expect(screen.getByTestId('mock-race')).toBeInTheDocument());
     expect(screen.getByTestId('race-lap-sec')).toHaveTextContent('none');
     fireEvent.click(screen.getByRole('button', { name: 'Race 2D' }));
-    await waitFor(() => expect(window.location.hash).toContain('view=2d'));
+    await waitFor(() => expect(currentUrl()).toContain('view=2d'));
   });
 
   it('falls back to the session page when Telemetry is opened with no prior history', async () => {
     const previousState = window.history.state as unknown;
-    window.location.hash = '#/telemetry?sessionId=session%2F1&view=2d';
+    window.history.replaceState(null, '', '/telemetry?sessionId=session%2F1&view=2d');
     window.history.replaceState({ idx: 0 }, '');
     try {
       render(<ReplayInspectorPage />);
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-      await waitFor(() => expect(window.location.hash).toContain('/session/session%2F1'));
+      await waitFor(() => expect(currentUrl()).toContain('/session/session%2F1'));
     } finally {
       window.history.replaceState(previousState, '');
     }

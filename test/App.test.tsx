@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import App from '../src/App.js';
 import { prefetchRoutePages } from '../src/routePages.js';
 import { makeTrackSummary } from './helpers/trackSummaryFixture.js';
+import { currentUrl } from './helpers/location.js';
 
 const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
@@ -50,7 +51,7 @@ describe('App component', () => {
   ];
 
   beforeEach(() => {
-    window.location.hash = '#dashboard';
+    window.history.replaceState(null, '', '/dashboard');
     startupScanStatus = {
       running: false,
       sessionScan: { running: false },
@@ -192,16 +193,16 @@ describe('App component', () => {
       if (url.startsWith('/api/compare/laps')) return reply({ laps: [], benchmarks: [] });
       return defaultAnswer(url);
     });
-    window.location.hash = '#/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1';
+    window.history.replaceState(null, '', '/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1');
     render(<App />);
 
-    await waitFor(() => expect(window.location.hash).toBe('#/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1'));
+    await waitFor(() => expect(currentUrl()).toBe('/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1'));
     expect(await screen.findByRole('heading', { level: 2, name: 'Leaderboard' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Leaderboard/ })).toHaveAttribute('href', expect.stringMatching(/^\/leaderboard\?/));
   });
 
   it('navigates to session detail when hash is set to session/:id and handles back navigation', async () => {
-    window.location.hash = '#session/sess1';
+    window.history.replaceState(null, '', '/session/sess1');
     render(<App />);
 
     await waitFor(() => {
@@ -218,7 +219,7 @@ describe('App component', () => {
   });
 
   it('navigates to track detail when hash is set to track/:trackName', async () => {
-    window.location.hash = '#track/Spa';
+    window.history.replaceState(null, '', '/track/Spa');
     render(<App />);
 
     await waitFor(() => {

@@ -6,6 +6,7 @@ import type { LegendPayload } from 'recharts';
 import type { DetailedSession, DriverData } from '../../../shared/types/index.js';
 import { SessionTelemetryChart } from '../../../src/components/session-detail/chart/SessionTelemetryChart.js';
 import { mockDetailedSession } from './mockSessionDetail.js';
+import { currentUrl } from '../../helpers/location.js';
 
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -61,7 +62,7 @@ describe('SessionTelemetryChart navigation', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select lap 2' }));
 
-    expect(window.location.hash).toBe('#/telemetry?sessionId=sess123&driverOrdinal=0&lapOrdinal=1');
+    expect(currentUrl()).toBe('/telemetry?sessionId=sess123&driverOrdinal=0&lapOrdinal=1');
   });
 
   it('opens lap comparison with the session context when no replay is available', () => {
@@ -69,6 +70,6 @@ describe('SessionTelemetryChart navigation', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select lap 2' }));
 
-    expect(window.location.hash).toBe('#/leaderboard?track=Spa&carClass=Hyper&sessionId=sess123&lapNumber=2&driverOrdinal=0&lapOrdinal=1');
+    expect(currentUrl()).toBe('/leaderboard?track=Spa&carClass=Hyper&sessionId=sess123&lapNumber=2&driverOrdinal=0&lapOrdinal=1');
   });
 });

@@ -101,7 +101,7 @@ multiclass traffic, rejoin and clock calls from every car in shared memory; the 
 
 ### Offline preview
 
-Open Settings -> Live Dashboard -> Open demo, or `#/live?demo=1` after the URL hash. It uses production
+Open Settings -> Live Dashboard -> Open demo, or `/live?demo=1`. It uses production
 components with labeled sample data; it checks presentation, not ingestion or strategy validity.
 Inspect normal, pit, damage, unavailable, session-transition and finish states through the scenario
 selector. Keep cockpit feedback authoritative over screenshot approval.

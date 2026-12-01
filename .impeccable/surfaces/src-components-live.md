@@ -5,11 +5,11 @@ primary_target: "src/components/live"
 related_targets: ["src/components/live/LivePage.tsx"]
 ---
 
-# Live dashboard (`#/live`)
+# Live dashboard (`/live`)
 
 ## Scope and mode
 
-The second-screen page read while driving: `src/components/live/`, routed at `#/live`, opened by itself when LMU
+The second-screen page read while driving: `src/components/live/`, routed at `/live`, opened by itself when LMU
 starts. Mode: **Operate, read-only.** The visitor's task is to take one fact in a glance between corners and look
 back at the road. It is a display, not an app: success is that the driver never has to touch it, search it or read
 it twice.
@@ -33,7 +33,7 @@ claims what it cannot measure (unknown is `—`, estimates are `~` or labelled `
 - **No input while a session is loaded.** No buttons, toggles, menus, hover-only content, scrolling, tabs or
   pagination. The page changes state by itself from the game's lifecycle (waiting, menu, loading, garage, grid,
   driving, finished) and the session kind (race vs practice, qualifying, warmup).
-- The only controls are exits. The `LMU` wordmark (back to `#/dashboard`) is the one exit present in every state,
+- The only controls are exits. The `LMU` wordmark (back to `/dashboard`) is the one exit present in every state,
   driving included; it looks like the wordmark and only reacts on hover. While LMU is closed (`WAITING FOR LMU`)
   nobody is driving, so a visible exit is fine there: `OPEN THE DASHBOARD` is that screen's button. Once LMU is
   running, add no other exit or control. Peripheral status is a passive chip, never a launch or apply
