@@ -98,7 +98,7 @@ describe('CarsPage', () => {
     // The car's pace level, with the best lap behind it on hover; with no level yet its best rated lap, muted.
     expect(within(cards[0]).getByTestId('car-pace')).toHaveTextContent('Good102.2%');
     expect(within(cards[0]).getByTestId('car-pace').firstElementChild).toHaveAttribute('title', 'Benchmark Pace: Good (102.2%). Best benchmark pace: 2:17.250 at Spa');
-    expect(within(cards[1]).getByTestId('car-pace')).toHaveTextContent(/^103\.0%$/);
+    expect(within(cards[1]).getByTestId('car-pace')).toHaveTextContent(/^Best103\.0%$/);
     expect(within(cards[1]).getByTestId('car-pace').getAttribute('title')).toMatch(/needs 3 sessions on one circuit/);
     expect(within(cards[0]).getByText('Records').parentElement).toHaveTextContent('Records3');
     expect(within(cards[1]).getByText('Records').parentElement).toHaveTextContent('Records—');
@@ -184,8 +184,8 @@ describe('CarsPage', () => {
       .toEqual(['Car', 'Laps', 'Distance', 'Sessions', 'Circuits', 'Records', 'Pace', 'Last driven']);
     const classRows = within(table).getAllByTestId('cars-class-row');
     expect(classRows).toHaveLength(3);
-    expect(classRows[0]).toHaveTextContent('GT3GT34 cars · 1,520 laps · 16,400 km · 152 sessions');
-    expect(classRows[2]).toHaveTextContent(/1 car$/);
+    expect(classRows[0]).toHaveTextContent('GT3GT32 of 4 driven · 1,520 laps · 16,400 km · 152 sessions');
+    expect(classRows[2]).toHaveTextContent(/0 of 1 driven$/);
 
     const rows = body.filter(row => !classRows.includes(row));
     expect(rows.map(row => within(row).getByRole('rowheader').textContent)).toEqual(['BMW M4 LMGT3', 'Lexus RCF LMGT3',
@@ -193,7 +193,7 @@ describe('CarsPage', () => {
     expect(within(rows[0]).getAllByRole('cell').slice(0, 5).map(cell => cell.textContent)).toEqual(['1,200', '7,000 km', '120', '2', '3']);
     expect(within(rows[0]).getAllByRole('cell')[5]).toHaveTextContent('Good102.2%');
     expect(within(rows[1]).getAllByRole('cell')[4]).toHaveTextContent(/^—$/);
-    expect(within(rows[1]).getAllByRole('cell')[5]).toHaveTextContent(/^103\.0%$/);
+    expect(within(rows[1]).getAllByRole('cell')[5]).toHaveTextContent(/^Best103\.0%$/);
     expect(within(rows[4]).getAllByRole('cell')[5]).toHaveTextContent(/^—$/);
     expect(within(rows[2]).getByRole('cell')).toHaveTextContent('Not driven yet');
     // The laps bars share one scale: the most driven car on the page is the longest.
@@ -210,6 +210,9 @@ describe('CarsPage', () => {
     global.fetch = vi.fn((path: string) => ({ ok: true, json: () => (path.includes('carClass=GT3') ? pending : Promise.resolve(all)) } as unknown as Promise<Response>)) as unknown as typeof fetch;
     const view = render(page('All'));
     await loaded();
+    expect(screen.getByTestId('pace-level-Hyper')).toBeInTheDocument();
+    expect(screen.queryByText(/100% is the target/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Dots are the best lap of each driving day/)).not.toBeInTheDocument();
 
     view.rerender(page('GT3'));
     // The laps card answers the click at once; the data panels still show the class they were loaded for.

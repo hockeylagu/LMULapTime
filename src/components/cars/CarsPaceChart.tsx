@@ -78,10 +78,6 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
           </p>
         ) : (
           <>
-            <p className="text-xs text-lmu-muted">
-              Your level in each class as a share of the benchmark lap: 100% is the target, lower is faster.
-              {detailClass ? ' Dots are the best lap of each driving day.' : ''}
-            </p>
             <div className={`w-full flex-1 min-h-[280px] mt-2 ${detailClass ? 'cursor-pointer' : ''}`} data-testid="cars-pace-chart">
               <ResponsiveContainer width="100%" height="100%" minHeight={240}>
                 <LineChart
@@ -117,10 +113,13 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            {/* The line keeps its height when empty, so the figures below hold still from one class or period to the next. */}
-            <p className="h-4 text-[11px] leading-4 text-lmu-muted text-right">
-              {scale.offScale > 0 ? `${scale.offScale} slower ${scale.offScale === 1 ? 'day is' : 'days are'} above the scale` : ''}
-            </p>
+            {/* The row keeps its height when both ends are empty, so the figures below hold still from one class or period to the next. */}
+            <div className="flex h-4 justify-between gap-4 text-[11px] leading-4 text-lmu-muted">
+              <span className="whitespace-nowrap">{detailClass ? 'Dots are the best lap of each driving day' : ''}</span>
+              <span className="ml-auto whitespace-nowrap">
+                {scale.offScale > 0 ? `${scale.offScale} slower ${scale.offScale === 1 ? 'day is' : 'days are'} above the scale` : ''}
+              </span>
+            </div>
           </>
         )}
         {pace.length > 0 && <CarsPaceLevels pace={pace} rows={rows} period={period} onSelectSession={onSelectSession} />}

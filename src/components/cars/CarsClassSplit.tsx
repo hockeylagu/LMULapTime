@@ -31,7 +31,7 @@ const ClassRow: React.FC<{ share: CarClassShare; maxLaps: number; quiet: boolean
       <span className={`text-xs font-mono font-bold tabular-nums text-right transition-colors ${quiet ? 'text-lmu-muted group-hover:text-white' : 'text-white'}`}>
         {share.laps.toLocaleString()}<span className="sr-only"> laps</span>
       </span>
-      <span className="text-[11px] text-lmu-muted tabular-nums text-right whitespace-nowrap">
+      <span className="text-[11px] font-mono text-lmu-muted tabular-nums text-right whitespace-nowrap">
         {share.carsDriven} of {share.cars}<span className="sr-only"> cars driven</span>
       </span>
     </button>
@@ -63,10 +63,10 @@ export const CarsClassSplit: React.FC<{ classSplit: readonly CarClassShare[]; se
             onSelect={() => onSelectClass(current ? 'All' : share.carClass)} />;
         })}
       </ul>
-      </div>
       {undriven > 0 && (
         <p className="text-[11px] text-lmu-muted mt-2.5">{undriven} {undriven === 1 ? 'class' : 'classes'} not driven yet</p>
       )}
+      </div>
     </SummaryCard>
   );
 };

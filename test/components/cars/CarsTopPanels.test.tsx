@@ -31,7 +31,8 @@ describe('CarsClassSplit', () => {
     expect(rows.map(row => within(row).getByTestId('class-split-bar').style.width)).toEqual(['100%', '25%', '5%']);
     expect(within(rows[1]).getByTestId('badge-orange-corner')).toBeInTheDocument();
     expect(screen.getAllByRole('button').every(button => button.getAttribute('aria-pressed') === 'false')).toBe(true);
-    expect(screen.getByText('2 classes not driven yet')).toBeInTheDocument();
+    expect(screen.getByText('2 classes not driven yet').parentElement).toHaveClass(PANEL_BODY);
+    expect(within(rows[0]).getByText('3 of 9').closest('span')).toHaveClass('font-mono');
     // One header line over the columns, presentational; the cell reads "3 of 9" on screen.
     expect(screen.getByText('Cars driven').parentElement).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Cars driven').parentElement).toHaveTextContent('ClassLapsCars driven');
@@ -121,10 +122,18 @@ describe('CarsCircuitStrengths', () => {
     expect(texts('Weakest')).toEqual(['1M113.0%', '2L112.0%', '3K111.0%', '4J110.0%', '5I109.0%', '6H108.0%']);
     second.unmount();
 
-    // A single circuit has no weakest.
+    // A single circuit has no weakest list: the column stays and says why.
     render(<CarsCircuitStrengths pace={[lmp3]} selectedCarClass="LMP3" classOrder={[]} />);
     expect(screen.getByRole('list', { name: 'Strongest' })).toHaveTextContent('1Portimao103.0%');
     expect(screen.queryByRole('list', { name: 'Weakest' })).not.toBeInTheDocument();
+    expect(screen.getByText('Weakest')).toBeInTheDocument();
+    expect(screen.getByText('Needs a second circuit')).toHaveClass('h-7');
+    expect(screen.getByText('Needs a second circuit')).toHaveAttribute('title', 'Needs a second circuit with 3 rated sessions');
+  });
+
+  it('explains the dash of a one-circuit class in the all-classes table', () => {
+    render(<CarsCircuitStrengths pace={[lmp3]} selectedCarClass="All" classOrder={[]} />);
+    expect(screen.getByText('—')).toHaveAttribute('title', 'Needs a second circuit with 3 rated sessions');
   });
 
   it('says so when no circuit counts yet', () => {

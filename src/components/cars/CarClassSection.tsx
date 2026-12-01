@@ -8,6 +8,12 @@ import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 
 export const classLabel = (carClass: string): string => VEHICLE_CLASS_OPTIONS.find(option => option.id === carClass)?.label ?? carClass;
 
+/** A class's totals line: its cars driven, then (once it has laps) its laps, distance and sessions. */
+export const classTotals = (group: CarClassGroup): string => {
+  const driven = `${group.carsDriven} of ${group.cars.length} driven`;
+  return group.laps > 0 ? `${driven} · ${group.laps.toLocaleString()} laps · ${formatKm(group.km)} km · ${group.sessions.toLocaleString()} sessions` : driven;
+};
+
 export interface CarClassSectionProps {
   group: CarClassGroup;
   sortBy: CarsSortOption;
@@ -31,8 +37,7 @@ export const CarClassSection: React.FC<CarClassSectionProps> = ({ group, sortBy,
         </h3>
         {showTotals && (
           <p className="text-xs text-lmu-muted tabular-nums">
-            {group.carsDriven} of {group.cars.length} driven
-            {group.laps > 0 && <> · {group.laps.toLocaleString()} laps · {formatKm(group.km)} km · {group.sessions.toLocaleString()} sessions</>}
+            {classTotals(group)}
           </p>
         )}
       </div>

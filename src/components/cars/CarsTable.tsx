@@ -4,20 +4,13 @@ import { CarClassBadge } from '../common/CarClassBadge.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarPace, formatKm, LastDriven } from './CarCard.js';
-import { classLabel } from './CarClassSection.js';
+import { classLabel, classTotals } from './CarClassSection.js';
 import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 
 /** The longest laps bar, in pixels: the car with the most laps on the page. */
 const BAR_MAX_PX = 240;
 const COLUMNS = 8;
 const CELL = 'px-3 py-2.5 text-right font-mono tabular-nums text-lmu-text-soft';
-
-const groupTotals = (group: CarClassGroup): string => {
-  const cars = `${group.cars.length} ${group.cars.length === 1 ? 'car' : 'cars'}`;
-  return group.laps > 0
-    ? `${cars} · ${group.laps.toLocaleString()} laps · ${formatKm(group.km)} km · ${group.sessions.toLocaleString()} sessions`
-    : cars;
-};
 
 const DrivenRow: React.FC<{ car: CarSummary; maxLaps: number }> = ({ car, maxLaps }) => (
   <tr>
@@ -77,7 +70,7 @@ export const CarsTable: React.FC<CarsTableProps> = ({ groups, sortBy, showTotals
                   <CarClassBadge carClass={group.carClass} isElms={group.carClass === 'LMP2_ELMS'} hasOrangeCorner={group.carClass === 'LMP2_ELMS'}
                     size="sm" ariaHidden />
                   <span className="sr-only">{classLabel(group.carClass)}</span>
-                  {showTotals && <span className="text-xs text-lmu-muted tabular-nums">{groupTotals(group)}</span>}
+                  {showTotals && <span className="text-xs text-lmu-muted tabular-nums">{classTotals(group)}</span>}
                 </span>
               </th>
             </tr>

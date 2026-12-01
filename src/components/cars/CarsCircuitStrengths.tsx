@@ -50,6 +50,9 @@ const ClassBadge: React.FC<{ carClass: string }> = ({ carClass }) => (
   </>
 );
 
+/** Why a class lists no weakest circuit: one circuit is both its strongest and its weakest. */
+const NO_WEAKEST = `Needs a second circuit with ${MIN_BENCHMARK_PACE_SESSIONS} rated sessions`;
+
 const STRENGTH_COLUMNS = 'grid grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)] gap-x-3';
 
 /**
@@ -70,7 +73,7 @@ const StrengthsTable: React.FC<{ pace: readonly CarClassPace[] }> = ({ pace }) =
           <div key={series.carClass} role="row" data-testid="strengths-row" className={`${STRENGTH_COLUMNS} ${PANEL_ROW}`}>
             <span role="rowheader" className="flex"><ClassBadge carClass={series.carClass} /></span>
             <span role="cell" className="min-w-0"><Circuit circuit={strongest[0]} carClass={series.carClass} /></span>
-            <span role="cell" className="min-w-0">{weakest[0] ? <Circuit circuit={weakest[0]} carClass={series.carClass} /> : <span className="text-lmu-muted">—</span>}</span>
+            <span role="cell" className="min-w-0">{weakest[0] ? <Circuit circuit={weakest[0]} carClass={series.carClass} /> : <span className="text-lmu-muted" title={NO_WEAKEST}>—</span>}</span>
           </div>
         );
       })}
@@ -81,14 +84,15 @@ const StrengthsTable: React.FC<{ pace: readonly CarClassPace[] }> = ({ pace }) =
 const RankedCircuits: React.FC<{ label: string; circuits: readonly CarClassCircuit[]; carClass: string }> = ({ label, circuits, carClass }) => (
   <div className="min-w-0">
     <p className={PANEL_HEADER} id={`circuit-strengths-${label}`}>{label}</p>
-    <ol aria-labelledby={`circuit-strengths-${label}`} className={`${PANEL_ROWS} text-xs`}>
+    {circuits.length === 0 && <p className={`flex ${PANEL_ROW} text-xs text-lmu-muted whitespace-nowrap`} title={NO_WEAKEST}>Needs a second circuit</p>}
+    {circuits.length > 0 && <ol aria-labelledby={`circuit-strengths-${label}`} className={`${PANEL_ROWS} text-xs`}>
       {circuits.map((circuit, index) => (
         <li key={circuit.best.track} className={`flex ${PANEL_ROW} gap-2`}>
           <span className="w-3 shrink-0 font-mono text-[11px] text-lmu-faint tabular-nums">{index + 1}</span>
           <span className="flex-1 min-w-0"><Circuit circuit={circuit} carClass={carClass} /></span>
         </li>
       ))}
-    </ol>
+    </ol>}
   </div>
 );
 
@@ -115,7 +119,7 @@ export const CarsCircuitStrengths: React.FC<{ pace: readonly CarClassPace[]; sel
       {selected && split && (
         <div className="grid grid-cols-2 gap-5">
           <RankedCircuits label="Strongest" circuits={split.strongest} carClass={selected.carClass} />
-          {split.weakest.length > 0 && <RankedCircuits label="Weakest" circuits={split.weakest} carClass={selected.carClass} />}
+          <RankedCircuits label="Weakest" circuits={split.weakest} carClass={selected.carClass} />
         </div>
       )}
       </div>

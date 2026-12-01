@@ -34,9 +34,10 @@ export const CarPace: React.FC<{ car: CarSummary }> = ({ car }) => {
   }
   if (best) {
     return (
-      <span className="font-mono tabular-nums text-lmu-muted" data-testid="car-pace"
+      <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-lmu-muted" data-testid="car-pace"
         title={`${bestPaceTitle(best)}. A pace level needs ${MIN_BENCHMARK_PACE_SESSIONS} sessions on one circuit.`}>
-        {formatPacePercentage(best.percentage)}
+        <span className="text-[11px]">Best</span>
+        <span className="font-mono tabular-nums">{formatPacePercentage(best.percentage)}</span>
       </span>
     );
   }
