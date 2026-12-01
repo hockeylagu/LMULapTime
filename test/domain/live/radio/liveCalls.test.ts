@@ -93,6 +93,29 @@ describe('radio calls', () => {
   it('says the saving in whole percent, rounded up', () => {
     const saving = snapshot();
     saving.strategy!.resource!.saving = { targetPerLap: 2.4, savePerLap: 0.1, savePercent: 0.1, shortfall: 1, source: 'measured' };
+  it('makes no wheel call leaving the pits, where the refitted wheel still read flat (Road Atlanta race 2026-12-01)', () => {
+    const damaged = snapshot();
+    damaged.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: null, partsDetached: false,
+      impactLap: 10, lapsSinceImpact: 2, paceLossPerLap: null, lossToFinish: null, repairSeconds: null, significant: true };
+    expect(texts(damaged)).toEqual(['Front right puncture. Box this lap.']);
+    damaged.strategy!.pit!.state = 'exiting';
+    expect(texts(damaged)).toEqual([]);
+  });
+
+  it('makes no damage call on the last lap, where no stop is possible (Road Atlanta race 2026-12-01)', () => {
+    const damaged = snapshot();
+    damaged.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: 0.7, partsDetached: false,
+      impactLap: 10, lapsSinceImpact: 2, paceLossPerLap: 1, lossToFinish: 5, repairSeconds: 30, significant: true };
+    expect(texts({ ...damaged, lapsLeft: { laps: 3, estimated: false } })).toEqual([
+      'Front right puncture. Box this lap.', 'Suspension damage. Repair 30 seconds. Costs 5 seconds to the flag. Stay out.']);
+    expect(texts({ ...damaged, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+    const fresh = snapshot();
+    fresh.strategy!.damage = { ...damaged.strategy!.damage, wheel: null, lossToFinish: null, paceLossPerLap: null };
+    fresh.strategy!.pit = { ...fresh.strategy!.pit!, serviceSeconds: 87 };
+    expect(texts({ ...fresh, lapsLeft: { laps: 3, estimated: false } })).toEqual(['Damage. Stop 85 seconds.']);
+    expect(texts({ ...fresh, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+  });
+
     expect(texts(saving)).toEqual(['Save 1 percent to finish.']);
     saving.strategy!.resource!.saving.savePercent = 3.2;
     expect(texts(saving)).toEqual(['Save 4 percent to finish.']);

@@ -120,9 +120,9 @@ would ask it? Silence is an answer too: no call means "on plan".
 | When do I pit, and what do I set? | "Box in 2 laps." "Box this lap. Energy 62 percent. New medium." / "Fuel 46 litres." | After the line; last straight before pit entry |
 | Hypercar: should I change the deployment? | Silence = keep it; "Set deployment 40." | Next straight, when the advice changes |
 | Is my pit menu right? | "Pit menu energy too low. Set 62." | When a stop is planned and the MFD is wrong |
-| Puncture, wheel gone? | "Front right puncture. Box this lap." | At once |
+| Puncture, wheel gone? | "Front right puncture. Box this lap." | At once; never in the pit lane, leaving it included, nor on the last lap (Road Atlanta 2026-12-01) |
 | Where do I rejoin after the stop? | "Rejoin P6. Behind the BMW. Ahead of two Hypers." | With "Box in 2 laps" and on the box lap |
-| Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read |
+| Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read; never on the last lap, where no stop is possible (Road Atlanta 2026-12-01) |
 | Will my tyres last? | "Tyres won't reach the flag. Plan a change." | After the line, once |
 | Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." | When the track reaches Slightly wet / Dry |
 | Is rain coming, is the track changing? | "Rain expected around lap 14." "Track now damp." | When it changes |

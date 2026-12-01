@@ -142,14 +142,23 @@ export class LiveDamageTracker {
   private isDamaged(): boolean {
     const { car, condition } = this;
     if (car && (car.detached || car.dentSeverity.some(dent => dent > 0) || car.wheels.some(wheel => wheel.flat || wheel.detached))) return true;
+    if (CORNERS.some((_, i) => this.flatTread(i))) return true;
     if (!condition) return false;
-    return condition.body > DAMAGE_EPSILON || condition.suspension.some(value => value > DAMAGE_EPSILON) || condition.tires.some(tread => tread <= 0);
+    return condition.body > DAMAGE_EPSILON || condition.suspension.some(value => value > DAMAGE_EPSILON);
+  }
+
+  /**
+   * Wheel i's tread is 0 (flat or destroyed): the live tread when the car reading has it, else the condition reply's.
+   * That reply is polled every 300 s or after an impact: it still read 0 for the wheel refitted in the pits, and
+   * "Front right puncture." came as the car left them (Road Atlanta race 2026-12-01).
+   */
+  private flatTread(i: number): boolean {
+    return (this.car?.tread?.[i] ?? this.condition?.tires[i] ?? 1) <= 0;
   }
 
   private severity(): DamageSeverity {
     const wheels = this.car?.wheels ?? [];
-    const tires = this.condition?.tires ?? [];
-    const corners = CORNERS.filter((_, i) => wheels[i]?.flat || wheels[i]?.detached || (tires[i] ?? 1) <= 0).length;
+    const corners = CORNERS.filter((_, i) => wheels[i]?.flat || wheels[i]?.detached || this.flatTread(i)).length;
     const suspension = this.condition?.suspension ?? [];
     return { suspension: suspension.length > 0 ? Math.max(...suspension) : 0, lost: corners + (this.car?.detached ? 1 : 0) };
   }
@@ -178,7 +187,7 @@ export class LiveDamageTracker {
     const lost = wheels.findIndex(wheel => wheel.detached);
     if (lost >= 0) return { problem: 'detached', corner: CORNERS[lost] };
     const flatInCar = wheels.findIndex(wheel => wheel.flat);
-    const flat = flatInCar >= 0 ? flatInCar : (this.condition?.tires ?? []).findIndex(tread => tread <= 0);
+    const flat = flatInCar >= 0 ? flatInCar : CORNERS.findIndex((_, i) => this.flatTread(i));
     return flat >= 0 && flat < 4 ? { problem: 'flat', corner: CORNERS[flat] } : null;
   }
 

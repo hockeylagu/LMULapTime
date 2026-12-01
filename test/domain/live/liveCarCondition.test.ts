@@ -83,6 +83,25 @@ describe('LiveDamageTracker', () => {
     expect(damage.damage(1, null)).toBeNull();
   });
 
+  it('takes a refitted wheel from the live tread, not the stale condition reply (Road Atlanta race 2026-12-01)', () => {
+    // The reply still read 0 for the front right refitted in the pits; the car reading's tread was fresh.
+    const damage = new LiveDamageTracker();
+    damage.updateCar(car({ tread: [0.95, 1, 0.94, 0.95] }), 9);
+    damage.updateCondition(condition({ tires: [0.95, 0, 0.94, 0.95] }));
+    expect(damage.damage(9, 12)).toBeNull();
+  });
+
+  it('reads a flat from the live tread when the car reading has it, the condition reply only without it', () => {
+    const live = new LiveDamageTracker();
+    live.updateCondition(condition());
+    live.updateCar(car({ tread: [0.95, 0, 0.94, 0.95] }), 5);
+    expect(live.damage(5, 10)?.wheel).toEqual({ problem: 'flat', corner: 'FR' });
+    const rest = new LiveDamageTracker();
+    rest.updateCar(car(), 5);
+    rest.updateCondition(condition({ tires: [0.95, 0.9, 0, 0.95] }));
+    expect(rest.damage(5, 10)?.wheel).toEqual({ problem: 'flat', corner: 'RL' });
+  });
+
   it('reports a lost wheel before a flat one, and minor damage as not significant', () => {
     const damage = new LiveDamageTracker();
     damage.updateCar(car({ wheels: [wheel, { flat: true, detached: false }, wheel, { flat: false, detached: true }] }), 2);
