@@ -1,6 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, CloudRain, CloudSun, Info } from 'lucide-react';
 import { ReplayDriverEntry, ReplayMetadata, ReplayTrajectoryData } from '../../../../shared/types/index.js';
+import { CIRCUIT_SPECIFICATIONS } from '../../../../shared/domain/circuitDefinitions.js';
+import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.js';
 import { formatRain } from '../../../../shared/domain/lapConditions.js';
 import { resolveDriverCarClass } from '../../../../shared/domain/vehicleMapping.js';
 import { CarIdentity } from '../../vehicle/CarIdentity.js';
@@ -29,6 +31,9 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
   const closeInfo = useCallback(() => { if (detailsRef.current) detailsRef.current.open = false; }, []);
   useOutsidePress(infoOpen, [detailsRef], closeInfo);
   const track = metadata?.displayTrack || metadata?.trackCourse || metadata?.trackName || 'Telemetry';
+  // A defined layout by its short name; anything else (a mod, a test layout) as the replay names it.
+  const spec = getCircuitSpecification(metadata?.trackVenue, metadata?.trackCourse, metadata?.sceneDesc, null, trajectory?.layoutKey);
+  const heading = Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, spec.layoutKey) ? spec.shortName : track;
   const eventTitle = metadata?.eventInfo?.eventTitle;
   const weather = trajectory?.weatherCondition || metadata?.weatherCondition;
   const rain = trajectory?.maxRainIntensity ?? metadata?.maxRainIntensity;
@@ -67,7 +72,7 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
       <div className="min-w-0">
-        <h1 className="text-sm font-bold text-white truncate" title={track}>{track}</h1>
+        <h1 className="text-sm font-bold text-white truncate" title={track}>{heading}</h1>
         {hasSubline && (
           <div className="flex items-center gap-2 mt-0.5 text-xs min-w-0 leading-4">
             <CarIdentity carType={carType} carClass={carClass} nameClassName="text-white font-medium" className="shrink" />

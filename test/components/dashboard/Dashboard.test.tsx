@@ -92,19 +92,26 @@ describe('Dashboard component', () => {
     });
   });
 
-  it('keeps the full layout name selected when arriving from the leaderboard', async () => {
+  it('keeps the full layout name as the filter value from the leaderboard, showing short names in short-name order', async () => {
     const venue = 'Bahrain International Circuit', outer = `${venue} (Outer Circuit)`;
     window.history.replaceState(null, '', `/dashboard?${new URLSearchParams({ track: outer, carClass: 'GT3' })}`);
     mockDashboardApi(makeDashboardData({ ...data, tracks: [
+      { track: 'Autodromo Nazionale Monza', trackVenue: 'Autodromo Nazionale Monza', trackCourse: '' },
       { track: venue, trackVenue: venue, trackCourse: venue }, { track: outer, trackVenue: venue, trackCourse: 'Outer Circuit' },
+      { track: 'Circuit de la Sarthe', trackVenue: 'Circuit de la Sarthe', trackCourse: '' },
     ] }));
     render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
     await screen.findByText('Totals');
 
     const trackSelect = screen.getByRole('combobox', { name: 'Filter by track' });
-    expect(trackSelect).toHaveTextContent(outer);
+    expect(trackSelect).toHaveTextContent('Bahrain Outer');
+    expect(trackSelect).toHaveAttribute('title', outer);
+    fireEvent.click(trackSelect);
+    const options = within(screen.getByRole('listbox', { name: 'Filter by track' })).getAllByRole('option');
+    expect(options.map(option => option.textContent)).toEqual(['All Tracks (4)', 'Bahrain', 'Bahrain Outer', 'Le Mans', 'Monza']);
+    expect(options[3]).toHaveAttribute('title', 'Circuit de la Sarthe');
     chooseValue(trackSelect, venue);
-    expect(trackSelect).toHaveTextContent(venue);
+    expect(trackSelect).toHaveTextContent('Bahrain');
     expect(urlParams().get('track')).toBe(venue);
     expect(urlParams().get('carClass')).toBe('GT3');
 

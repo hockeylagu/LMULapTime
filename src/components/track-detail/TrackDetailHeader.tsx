@@ -2,6 +2,8 @@ import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, ArrowLeftRight, Car, Info } from 'lucide-react';
+import { CIRCUIT_SPECIFICATIONS } from '../../../shared/domain/circuitDefinitions.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { TrackCircuitLayout } from './TrackCircuitLayout.js';
 import { VehicleClassPills } from '../common/VehicleClassPills.js';
 import { BenchmarkLadder } from '../common/BenchmarkLadder.js';
@@ -40,6 +42,9 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
   trackGeometry,
 }) => {
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const spec = getCircuitSpecification(trackName, trackCourse);
+  // A mod's fallback specification is not one of the definitions: it has no short name of its own to show.
+  const definedLayout = Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, spec.layoutKey);
   const backUrl = selectedClass !== 'All' ? `/tracks?carClass=${encodeURIComponent(selectedClass)}` : '/tracks';
   const compareUrl = `/leaderboard?${new URLSearchParams({
     track: trackName,
@@ -88,13 +93,19 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
                     type="button"
                     onClick={() => setIsInfoModalOpen(true)}
                     className="p-1 rounded-md bg-lmu-raised/80 border border-lmu-rule/60 text-lmu-muted hover:text-lmu-accent-text hover:border-lmu-accent/40 hover:bg-lmu-raised transition-all shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
-                    title={`View circuit info for ${trackName}`}
-                    aria-label={`View circuit info for ${trackName}`}
+                    title={`View circuit info for ${spec.shortName}`}
+                    aria-label={`View circuit info for ${spec.shortName}`}
                   >
                     <Info className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 <p className="text-xs text-lmu-muted mt-0.5 truncate">
+                  {definedLayout && (
+                    <>
+                      <span className="text-lmu-text-soft font-semibold" title="Short name used everywhere else in the app">{spec.shortName}</span>
+                      <span aria-hidden="true"> · </span>
+                    </>
+                  )}
                   Benchmark Target Lap Times & Personal Telemetry per Vehicle Category
                 </p>
               </div>

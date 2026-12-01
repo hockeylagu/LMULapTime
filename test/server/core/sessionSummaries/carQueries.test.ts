@@ -90,7 +90,7 @@ describe('car overview queries', () => {
     expect(gt3).toMatchObject({ carClass: 'GT3', level: 103 });
     // The circuits the level counts: Monza with its best lap; Spa has one session only.
     expect(gt3.circuits).toEqual([{ sessions: 4, trackVenue: 'Monza', trackCourse: 'GP',
-      best: { sessionId: 'm4', percentage: 103, lapTime: 103, track: 'Monza', car: 'BMW M4 LMGT3' } }]);
+      best: { sessionId: 'm4', percentage: 103, lapTime: 103, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' } }]);
     // Two sessions on the first day: its best is the quicker one, and Monza has too few sessions for a level.
     expect(gt3.days.map(day => [day.day, day.sessions, day.best.percentage, day.level])).toEqual([
       ['2026/06/01', 2, 104, null],
@@ -102,7 +102,7 @@ describe('car overview queries', () => {
 
     // Each car keeps its best rated dry lap on any circuit; a wet lap and an unrated car have none.
     const cars = queryCarsOverview(db, { referenceEntries: entries, carClass: 'GT3' }).classes[0].cars;
-    expect(cars.find(car => car.model === 'BMW M4 LMGT3')?.bestPace).toEqual({ sessionId: 's1', percentage: 102, lapTime: 102, track: 'Spa', car: 'BMW M4 LMGT3' });
+    expect(cars.find(car => car.model === 'BMW M4 LMGT3')?.bestPace).toEqual({ sessionId: 's1', percentage: 102, lapTime: 102, track: 'Spa', layoutKey: 'spa_gp', car: 'BMW M4 LMGT3' });
     expect(cars.find(car => car.model === 'Lexus RCF LMGT3')?.bestPace).toMatchObject({ sessionId: 'm2', percentage: 104 });
     expect(cars.filter(car => car.laps === 0).every(car => car.bestPace === null)).toBe(true);
     expect(queryCarsOverview(db, { carClass: 'GT3' }).classes[0].cars.every(car => car.bestPace === null)).toBe(true);

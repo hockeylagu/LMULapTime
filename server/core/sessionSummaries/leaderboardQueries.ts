@@ -141,7 +141,7 @@ export function queryCompactLeaderboardLayouts(db: DatabaseType): LeaderboardLay
     classes.sort((a, b) => b.lastDriven - a.lastDriven);
     const spec = getCircuitSpecification(layoutKey);
     result.push({ layoutKey, layoutName: spec.layoutName || spec.officialName, trackName: layout.trackName,
-      circuitName: spec.officialName || layout.trackName, countryCode: spec.countryCode, flagEmoji: spec.flagEmoji,
+      countryCode: spec.countryCode, flagEmoji: spec.flagEmoji,
       lastDriven: layout.last, lastCarClass: layout.lastClass, classes });
   }
   return result.sort((a, b) => b.lastDriven - a.lastDriven);

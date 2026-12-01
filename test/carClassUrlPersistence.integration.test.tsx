@@ -111,7 +111,7 @@ describe('carClass URL persistence across track navigation', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Algarve International Circuit')).toBeInTheDocument();
+      expect(screen.getByText('Portimão')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Hypercar' }));
@@ -120,7 +120,7 @@ describe('carClass URL persistence across track navigation', () => {
       expect(currentUrl()).toContain('carClass=Hyper');
     });
 
-    fireEvent.click(screen.getByText('Algarve International Circuit'));
+    fireEvent.click(screen.getByText('Portimão'));
 
     await waitFor(() => {
       expect(currentUrl()).toContain('/track/Algarve%20International%20Circuit');

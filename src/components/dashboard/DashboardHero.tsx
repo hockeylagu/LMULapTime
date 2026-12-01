@@ -14,6 +14,7 @@ import { FOCUS_RING } from '../common/buttonStyles.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
 import type { DashboardTrends } from '../../../shared/types/dashboard.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 
 export interface DashboardHeroProps {
   trends?: DashboardTrends;
@@ -103,7 +104,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                       className="text-xl font-bold text-white tracking-tight truncate hover:text-lmu-accent-text transition-colors"
                       title={`View ${latestOuting.trackName} session`}
                     >
-                      {latestOuting.trackName}
+                      {latestOuting.trackVenue ? getCircuitSpecification(latestOuting.trackVenue, latestOuting.trackCourse).shortName : latestOuting.trackName}
                     </Link>
                     <span
                       data-testid="hero-session-type-badge"

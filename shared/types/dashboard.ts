@@ -8,14 +8,14 @@ export interface DashboardBestPaceLap { sessionId?: string; percentage: number; 
 
 export interface DashboardMetrics {
   sessionsCount: number; totalLaps: number; cleanLaps: number; cleanLapsPercentage: number; totalDistanceKm: number; totalDrivingSeconds: number;
-  maxTopSpeed: number; maxTopSpeedTrack: string; maxTopSpeedCar: string; averageBenchmarkPacePercentage: number | null;
+  maxTopSpeed: number; maxTopSpeedTrack: string; maxTopSpeedTrackVenue?: string; maxTopSpeedTrackCourse?: string; maxTopSpeedCar: string; averageBenchmarkPacePercentage: number | null;
   averageBenchmarkPaceCategory: PaceCategory | null; practiceSessionsCount: number; qualifyingSessionsCount: number;
   raceSessionsCount: number; raceWinsCount: number; racePodiumsCount: number; totalPitStops: number;
   rankedTracks: DashboardRankedTrack[]; rankedCars: DashboardRankedCar[]; bestTrackRefLaps: DashboardBestPaceLap[];
 }
 
 export interface DashboardRecentPacePoint {
-  id: string; trackName: string; carType: string; timeString: string; bestLapTime: number | null;
+  id: string; trackVenue: string; trackCourse: string; carType: string; timeString: string; bestLapTime: number | null;
   pacePercentage: number; paceCategory?: PaceCategory | null;
 }
 

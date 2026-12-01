@@ -309,7 +309,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 - **API endpoint**: `server/routes/<domain>Routes.ts` (mount in `server/index.ts`) → supertest in
   `test/server/routes/` → fetcher in `src/api/`.
 - **SQLite table**: DDL in `dbSchema.ts` → `server/core/db<Name>Store.ts` taking `Database`.
-- **Circuit layout**: `shared/domain/circuitDefinitions.ts` + basic SVG in `public/track-outlines/`.
+- **Circuit layout**: `shared/domain/circuitDefinitions.ts` (incl. its `shortName`, the name every page shows; only the circuit's own page shows the full name: rule in `DESIGN.md`, Circuit names) + basic SVG in `public/track-outlines/`.
 - **Vehicle**: `VEHICLE_MODELS` row in `shared/domain/vehicleMapping.ts`, then
   `node tools/release/updateVehicleKeys.mjs <getAllVehicles.json> <.veh folder>`; dimensions in
   `vehicleDimensions.ts`.

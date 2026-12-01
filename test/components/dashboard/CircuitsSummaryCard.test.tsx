@@ -134,6 +134,16 @@ describe('CircuitsSummaryCard', () => {
     expect(rowNames[0]).toContain('Circuit de la Sarthe');
     expect(screen.getByText('954')).toBeInTheDocument();
   });
+
+  it('names each circuit by its short name, the full name on hover', () => {
+    const bahrain = [
+      { track: 'Bahrain International Circuit (Outer Circuit)', trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', laps: 50, km: 180 },
+      { track: 'Bahrain International Circuit (Paddock Circuit)', trackVenue: 'Bahrain International Circuit', trackCourse: 'Paddock Circuit', laps: 40, km: 150 },
+    ];
+    render(<CircuitsSummaryCard rankedTracks={bahrain} visibleTracks={bahrain} showMoreTracks={false} setShowMoreTracks={vi.fn()} />);
+
+    expect(screen.getByText('Bahrain Outer').closest('[title]')).toHaveAttribute('title', 'Bahrain International Circuit (Outer Circuit)');
+    expect(screen.getByText('Bahrain Paddock').closest('[title]')).toHaveAttribute('title', 'Bahrain International Circuit (Paddock Circuit)');
+    expect(screen.getByTitle('View Bahrain International Circuit (Outer Circuit) Track Details')).toBeInTheDocument();
+  });
 });
-
-

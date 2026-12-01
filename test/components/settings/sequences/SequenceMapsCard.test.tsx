@@ -28,7 +28,7 @@ async function regenerate(failed: SequenceMapsResponse['failed']) {
   const changed = vi.fn();
   const unsubscribe = onSequenceMapsChanged(changed);
   render(<SequenceMapsCard />);
-  const [spa] = await screen.findAllByTestId('sequence-map-row');
+  const [, spa] = await screen.findAllByTestId('sequence-map-row');
   fireEvent.click(within(spa).getByRole('button', { name: /Regenerate the GT3 map/ }));
   await screen.findByText('Regenerating…');
   expect(fetchMock).toHaveBeenCalledWith('/api/corner-sequences/maps/regenerate',
@@ -54,14 +54,18 @@ describe('SequenceMapsCard', () => {
   it('lists each map with its checks and flags the one that differs', async () => {
     vi.stubGlobal('fetch', vi.fn(() => reply({ maps: MAPS, regenerating: null, failed: null } satisfies SequenceMapsResponse)));
     render(<SequenceMapsCard />);
-    const rows = await screen.findAllByTestId('sequence-map-row');
+    // Ordered by the shown name: Monza before Spa, whatever order the server sent.
+    const [monza, spa] = await screen.findAllByTestId('sequence-map-row');
     expect(screen.getByText('1 map flagged')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Differs')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('T18–T19: start 18 m later')).toBeInTheDocument();
-    expect(within(rows[0]).getByText(/8\/9 alike/)).toHaveTextContent('8/9 alike · 2 starts >10 m');
-    expect(within(rows[1]).getByText('6 of 10')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Not yet')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Hypercar')).toBeInTheDocument();
+    expect(within(spa).getByText('Differs')).toBeInTheDocument();
+    expect(within(spa).getByText('T18–T19: start 18 m later')).toBeInTheDocument();
+    expect(within(spa).getByText(/8\/9 alike/)).toHaveTextContent('8/9 alike · 2 starts >10 m');
+    expect(within(monza).getByText('6 of 10')).toBeInTheDocument();
+    expect(within(monza).getByText('Not yet')).toBeInTheDocument();
+    expect(within(monza).getByText('Hypercar')).toBeInTheDocument();
+    // The circuit by its short name, the full name on hover.
+    expect(within(spa).getByText('Spa')).toHaveAttribute('title', 'Circuit de Spa-Francorchamps · Grand Prix Circuit');
+    expect(within(monza).getByRole('button', { name: 'Regenerate the Hypercar map of Monza' })).toBeInTheDocument();
   });
 
   it('regenerates a map, shows it working, says when it is done and drops the answers built on the old map', async () => {
@@ -80,7 +84,7 @@ describe('SequenceMapsCard', () => {
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) =>
       init?.method === 'POST' ? reply({ error: 'Wait for the replay scan to finish' }, 409) : reply({ maps: MAPS, regenerating: null })));
     render(<SequenceMapsCard />);
-    const [spa] = await screen.findAllByTestId('sequence-map-row');
+    const [, spa] = await screen.findAllByTestId('sequence-map-row');
     fireEvent.click(within(spa).getByRole('button', { name: /Regenerate the GT3 map/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Wait for the replay scan to finish');
   });

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ArrowLeft, ChevronRight, Sliders } from 'lucide-react';
 import { DetailedSession, DriverData, ReferenceLaptimeEntry } from '../../../../shared/types/index.js';
 import { getDisplayTrackName } from '../../../../shared/domain/sessions/trackDisplayName.js';
+import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.js';
 import { SessionRulesModal } from '../standings/SessionRulesModal.js';
 import { getSessionTypeStyle } from '../../common/sessionTypeStyles.js';
 import { ReplayLaunchButton } from '../../common/replay/ReplayLaunchButton.js';
@@ -85,12 +86,14 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
   const hasConditions = hasSessionConditions(session.matchingReplayFile);
   const hasDuckDb = Boolean(session.duckdbFilename);
 
-  // The course and event lines often just repeat the display name; keep only what adds to it.
+  // The course and event lines often just repeat the circuit (its display name, or a label that starts with the
+  // short name, "Bahrain Outer Circuit"); keep only what adds to it ("6 Hours of Fuji").
   const trackName = getDisplayTrackName(session.trackVenue, session.trackCourse);
+  const { shortName } = getCircuitSpecification(session.trackVenue, session.trackCourse, null, null, null, session.trackLengthMeters);
   const trackParams = new URLSearchParams({ track: trackName });
   if (session.playerDriver?.carClass) trackParams.set('carClass', session.playerDriver.carClass);
   const subtitle = [...new Set([session.trackCourse, session.trackEvent].filter((t): t is string => Boolean(t)))]
-    .filter((part) => !squash(trackName).includes(squash(part)))
+    .filter((part) => !squash(trackName).includes(squash(part)) && !squash(part).startsWith(squash(shortName)))
     .join(' • ');
 
   return (
@@ -130,7 +133,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
                 key={targetId}
                 to={`/session/${encodeURIComponent(targetId)}`}
                 onClick={linkClickHandler(() => handleNavigateToSession(targetId))}
-                title={`View ${button.style} session: ${name} (${rel.target.trackVenue})`}
+                title={`View ${button.style} session: ${name} (${shortName})`}
                 className={`${JUMP_BUTTON} ${FOCUS_RING}`}
               >
                 <span
@@ -172,7 +175,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
                 <Link to={`/track/${encodeURIComponent(trackName)}?${trackParams}`}
                   className="inline-flex items-center gap-2 group max-w-full min-w-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent"
                   title={`View ${trackName} Track Details`}>
-                  <span className="truncate">{trackName}</span>
+                  <span className="truncate">{shortName}</span>
                   <ChevronRight className="w-5 h-5 text-lmu-muted group-hover:text-white transition-colors shrink-0" />
                 </Link>
               </h2>

@@ -1,4 +1,5 @@
 import type { LiveConnection } from '../../api/liveStream.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import type { LiveSnapshot, LiveWeather } from '../../../shared/types/live.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { formatLapTime, UNKNOWN } from './liveFormat.js';
@@ -43,6 +44,8 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
   const identity = snapshot?.identity ?? null;
   const carClass = showSession ? (identity?.carClass ?? liveCarClass(session.vehicleName, session.vehicleClass)) : null;
   const layout = snapshot ? liveTrackName(snapshot) : '';
+  // The resolved layout's short name; an unresolved one keeps the game's name.
+  const layoutLabel = identity?.layoutKey ? getCircuitSpecification(layout, null, null, null, identity.layoutKey).shortName : layout;
   // Before the green flag the race clock is not running yet: the garage plan's race laps stand in.
   const garage = snapshot?.strategy?.garage ?? null;
   const plannedLaps = snapshot?.lifecycle === 'starting' && garage ? garagePreparation(session?.kind, garage).laps : null;
@@ -64,7 +67,7 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
           <>
             <span>{snapshot.lifecycle === 'garage' ? 'GARAGE' : sessionKindLabel(session.kind)}</span>
             {/* A long track name gives way, so the status on the right is never cut off. */}
-            {layout && <span className="min-w-0 truncate font-normal text-lmu-muted">{layout}</span>}
+            {layout && <span className="min-w-0 truncate font-normal text-lmu-muted" title={layout}>{layoutLabel}</span>}
             {carClass && (
               // The badge is sized for a dense page; zoom brings it to cockpit scale without a second copy of it.
               <span className="flex shrink-0 items-center" style={{ zoom: 2.75 }}>

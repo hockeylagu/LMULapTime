@@ -27,8 +27,8 @@ describe('DashboardHero', () => {
   const trends = makeDashboardTrends({
     hasData: true, driverName: 'Samuel Lague', latestOuting, recentCleanRate: 100, recentConsistency: 98, recentNetPositions: 7,
     recentPaceTrend: [
-      { id: 'session-old', trackName: 'Spa', carType: 'BMW M4 LMGT3', timeString: '2026/09/20 14:00:00', bestLapTime: 138.5, pacePercentage: 103.5, paceCategory: 'Good' },
-      { id: 'session-new', trackName: 'Circuit de la Sarthe', carType: 'Chevrolet Corvette Z06 LMGT3.R', timeString: '2026/09/23 22:30:00', bestLapTime: 240.47, pacePercentage: 102.4, paceCategory: 'Good' },
+      { id: 'session-old', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW M4 LMGT3', timeString: '2026/09/20 14:00:00', bestLapTime: 138.5, pacePercentage: 103.5, paceCategory: 'Good' },
+      { id: 'session-new', trackVenue: 'Circuit de la Sarthe', trackCourse: '', carType: 'Chevrolet Corvette Z06 LMGT3.R', timeString: '2026/09/23 22:30:00', bestLapTime: 240.47, pacePercentage: 102.4, paceCategory: 'Good' },
     ],
     paceDelta: -1.1, paceTrendDirection: 'improving', paceTrendClass: 'GT3',
   });
@@ -46,7 +46,8 @@ describe('DashboardHero', () => {
     const onSelectSession = vi.fn();
     render(<DashboardHero trends={trends} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
 
-    expect(screen.getByText('Circuit de la Sarthe')).toBeInTheDocument();
+    // The short name, the full one on hover.
+    expect(screen.getByText('Le Mans')).toHaveAttribute('title', 'View Circuit de la Sarthe session');
     expect(screen.getByText(/Chevrolet Corvette Z06 LMGT3.R/)).toBeInTheDocument();
     expect(screen.getByText('4:00.470')).toBeInTheDocument();
     expect(screen.getByText('P8')).toBeInTheDocument();

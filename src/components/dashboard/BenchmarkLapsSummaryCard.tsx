@@ -4,6 +4,7 @@ import { SummaryCard, RankedList } from './DashboardSummaryParts.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { PaceCategory } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 
 export interface BestRefLapInfo {
   sessionId?: string;
@@ -11,6 +12,8 @@ export interface BestRefLapInfo {
   category: PaceCategory;
   lapTime: number;
   track: string;
+  trackVenue?: string;
+  trackCourse?: string;
   car: string;
 }
 
@@ -42,7 +45,8 @@ export const BenchmarkLapsSummaryCard: React.FC<BenchmarkLapsSummaryCardProps> =
         const sessionId = item.sessionId;
         return {
           key: item.sessionId || item.track,
-          name: item.track,
+          name: item.trackVenue ? getCircuitSpecification(item.trackVenue, item.trackCourse).shortName : item.track,
+          fullName: item.track,
           detail: `${item.car} · ${formatTime(item.lapTime)}`,
           value: `${item.percentage.toFixed(1)}%`,
           marker: { className: pace.textClass, label: pace.label },

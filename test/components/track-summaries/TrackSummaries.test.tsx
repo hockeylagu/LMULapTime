@@ -27,6 +27,9 @@ function mockApi(tracks: TrackSummary[] | ((carClass: string) => TrackSummary[])
   return fetchMock;
 }
 
+/** The circuit names of the cards, in page order. */
+const cardNames = () => screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent);
+
 const noSessions = (track: TrackSummary): TrackSummary => ({ ...track, sessionsCount: 0, totalLaps: 0, bestLapTime: null, bestLapDriver: '',
   bestLapCar: '', bestLapClass: '', bestS1: null, bestS2: null, bestS3: null, theoreticalBest: null, carsUsed: [] });
 
@@ -66,6 +69,19 @@ describe('TrackSummaries component', () => {
     chooseValue(sortSelect, 'name-desc');
     chooseValue(sortSelect, 'pace-asc');
     chooseValue(sortSelect, 'last-session-desc');
+  });
+
+  const circuit = (trackVenue: string, layoutKey: string) => ({ ...spa, trackVenue, identityVenue: trackVenue, layoutKey });
+
+  it('names each circuit by its short name, the full one on hover, and sorts by the short name', async () => {
+    mockApi([circuit('Autodromo Nazionale Monza', 'monza_gp'), circuit('Algarve International Circuit', 'portimao_wec'),
+      circuit('Circuit de la Sarthe', 'sarthe_full')]);
+    render(<TrackSummaries onSelectTrack={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
+    expect(await screen.findByRole('heading', { level: 3, name: 'Le Mans' })).toHaveAttribute('title', 'Circuit de la Sarthe');
+    expect(screen.getByRole('link', { name: 'View Portimão records' })).toBeInTheDocument();
+    expect(cardNames()).toEqual(['Le Mans', 'Monza', 'Portimão']);
+    chooseValue(screen.getByRole('combobox'), 'name-desc');
+    expect(cardNames()).toEqual(['Portimão', 'Monza', 'Le Mans']);
   });
 
   it('loads the summaries of the selected class', async () => {

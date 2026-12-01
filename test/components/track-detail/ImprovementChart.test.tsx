@@ -102,6 +102,20 @@ describe('ImprovementChart component', () => {
     fireEvent.click(lapPaceBtn);
   });
 
+  it('offers its tracks by short name in short-name order, each full name on hover', () => {
+    render(
+      <ImprovementChart progression={[]} tracks={['Circuit de la Sarthe', 'Autodromo Nazionale Monza', 'Algarve International Circuit']}
+        selectedTrack="Circuit de la Sarthe" setSelectedTrack={vi.fn()} selectedCarClass="Hyper" setSelectedCarClass={vi.fn()} />
+    );
+    const select = screen.getByRole('combobox', { name: 'Track' });
+    expect(select).toHaveTextContent('Le Mans');
+    expect(select).toHaveAttribute('title', 'Circuit de la Sarthe');
+    fireEvent.click(select);
+    const options = screen.getAllByRole('option');
+    expect(options.map(option => option.textContent)).toEqual(['Le Mans', 'Monza', 'Portimão']);
+    expect(options[2]).toHaveAttribute('title', 'Algarve International Circuit');
+  });
+
   it('filters by time range when selected', () => {
     render(
       <ImprovementChart

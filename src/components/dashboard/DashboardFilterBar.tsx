@@ -11,6 +11,7 @@ import { DASHBOARD_SORT_OPTIONS } from './dashboardSortOptions.js';
 import type { DashboardSortOption } from './dashboardSortOptions.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import type { DashboardTrackFilter } from '../../../shared/types/dashboard.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 
 export interface DashboardFilterBarProps {
   tracks: DashboardTrackFilter[];
@@ -59,10 +60,11 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
   onClearFilters,
 }) => {
   const isNarrowed = Boolean(selectedTrack) && selectedTrack !== 'All';
-  // Use the same full layout name as circuit links and the leaderboard.
+  // The value stays the full layout name the links use; the option shows the short name, ordered by it.
   const trackOptions = [
     { value: 'All', label: `All Tracks (${tracks.length})` },
-    ...tracks.map((t) => ({ value: t.track, label: t.track })),
+    ...tracks.map((t) => ({ value: t.track, label: getCircuitSpecification(t.trackVenue, t.trackCourse).shortName, title: t.track }))
+      .toSorted((a, b) => a.label.localeCompare(b.label)),
   ];
 
   return (

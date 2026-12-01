@@ -51,7 +51,8 @@ describe('SessionTableRow', () => {
       </table>
     );
 
-    expect(screen.getByText('Autodromo Nazionale Monza')).toBeInTheDocument();
+    // The short name, the full one on hover.
+    expect(screen.getByText('Monza')).toHaveAttribute('title', 'Autodromo Nazionale Monza');
     expect(screen.getByText('Race 1')).toBeInTheDocument();
     expect(screen.getByText(/P1/)).toBeInTheDocument();
     expect(screen.getByText('+2')).toHaveClass('text-lmu-gain');
@@ -62,7 +63,7 @@ describe('SessionTableRow', () => {
     expect(screen.getByText('Alien')).toBeInTheDocument();
 
     // Click analyze button (with stop propagation)
-    const analyzeBtn = screen.getByRole('link', { name: /Analyze Autodromo Nazionale Monza/ });
+    const analyzeBtn = screen.getByRole('link', { name: /^Analyze Monza$/ });
     fireEvent.click(analyzeBtn);
     expect(onSelectSession).toHaveBeenCalledWith('session-race-1');
 
@@ -111,7 +112,7 @@ describe('SessionTableRow', () => {
     );
 
     // Track column hidden
-    expect(screen.queryByText('Autodromo Nazionale Monza')).not.toBeInTheDocument();
+    expect(screen.queryByText('Monza')).not.toBeInTheDocument();
     expect(screen.getByText('Qualifying')).toBeInTheDocument();
     expect(screen.getByText('P2')).toBeInTheDocument();
     expect(screen.getByText('BMW M Hybrid V8')).toBeInTheDocument();
@@ -163,7 +164,7 @@ describe('SessionTableRow', () => {
     render(
       <table><tbody><SessionTableRow session={baseSession} onSelectSession={onSelectSession} /></tbody></table>
     );
-    const row = screen.getByRole('row', { name: 'Open session: Race, Autodromo Nazionale Monza, 2026-07-20 15:30' });
+    const row = screen.getByRole('row', { name: 'Open session: Race, Monza, 2026-07-20 15:30' });
     row.focus();
     await user.keyboard('{Enter}');
     expect(onSelectSession).toHaveBeenCalledTimes(1);
@@ -190,7 +191,7 @@ describe('SessionTableRow', () => {
 
     it('opens the session once on a plain click of the track link or chevron', () => {
       const { onSelectSession } = setup();
-      fireEvent.click(screen.getByText('Autodromo Nazionale Monza'));
+      fireEvent.click(screen.getByText('Monza'));
       expect(onSelectSession).toHaveBeenCalledTimes(1);
       fireEvent.click(screen.getByRole('link', { name: /Analyze/ }));
       expect(onSelectSession).toHaveBeenCalledTimes(2);
@@ -198,7 +199,7 @@ describe('SessionTableRow', () => {
 
     it('leaves ctrl-clicks to the browser: no in-app handler, no row handler', () => {
       const { onSelectSession, onOpenReplay } = setup();
-      modifierClick(screen.getByText('Autodromo Nazionale Monza'), { ctrlKey: true });
+      modifierClick(screen.getByText('Monza'), { ctrlKey: true });
       modifierClick(screen.getByRole('link', { name: /Analyze/ }), { metaKey: true });
       modifierClick(screen.getByRole('link', { name: /Open replay telemetry/ }), { ctrlKey: true });
       expect(onSelectSession).not.toHaveBeenCalled();

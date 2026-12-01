@@ -524,6 +524,14 @@ Modals (Rules & Config, circuit information) mount on the body with `animate-fad
 - **Track header:** a 160px outline column (128px minimum height) spanning the full height beside the 30px title, the car-class selection top right, an optional car-model selection beneath, then the benchmark ladder. Summary cards below are 20px semibold mono values without icons.
 - **Session header:** one meta line (session type chip, date, mode, duration, conditions as quiet text, a hue only for wet and rain) over the circuit title, which hovers without gold, then the ladder. Rules & Config and the driver picker sit on the right as one row of 32px controls.
 
+### Circuit names
+- **Short name everywhere:** any text that names a circuit layout shows its short name ("Bahrain Outer", "Le Mans", "Portimão"): cards, tables, lists, dropdown options and their chosen value, chips, chart tooltips and legends, session, lap, replay and comparison headers, notes, sentences, `aria-label`s and the tab title. Lists and dropdowns ordered by circuit sort by the short name, and search finds a circuit by it.
+- **Full name in one place:** the circuit's own page. The track header shows the full name with the short name on the line under it, and the circuit info modal lists the short name among its facts.
+- **Hover:** an element showing a short name carries the full name in its `title`; one whose `title` is already a sentence keeps the full name in it. Hover text anywhere else uses the short name.
+- **Not circuit names:** benchmark sheet names shown as data in Settings, file names and paths, URL paths and query values (links keep the full name), the game's own track name on the live bar until the layout is identified, official corner names, and anything the server stores.
+- **Mods:** a track the definitions do not know reads as its display name, and its page shows no short-name line or fact.
+- **Source:** always `getCircuitSpecification(...).shortName` (`shared/domain/circuitDefinitions.ts`), from a layout key when the data has one, else venue and course; never a cut display string.
+
 ## Do's and Don'ts
 
 ### Do:

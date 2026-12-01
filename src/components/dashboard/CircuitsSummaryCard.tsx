@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { MapPin } from 'lucide-react';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { SummaryCard, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
 
 export interface CircuitsSummaryCardProps {
@@ -43,7 +44,8 @@ export const CircuitsSummaryCard: React.FC<CircuitsSummaryCardProps> = ({
         empty="No track data"
         items={displayTracks.map((item, i) => ({
           key: item.track,
-          name: item.track,
+          name: item.trackVenue ? getCircuitSpecification(item.trackVenue, item.trackCourse).shortName : item.track,
+          fullName: item.track,
           value: unit === 'km' ? Math.round(item.km).toLocaleString() : item.laps.toLocaleString(),
           unit: unit === 'km' ? 'km' : 'laps',
           detail: i === 0 ? shareOf(unit === 'km' ? item.km : item.laps, total, unit === 'km' ? 'distance' : 'laps') : undefined,

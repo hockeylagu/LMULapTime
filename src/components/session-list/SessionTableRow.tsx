@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 import { driverLapsCount, isSessionEmpty } from '../../../shared/domain/sessions/sessionLaps.js';
 import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDisplayName.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../common/PaceBadge.js';
 import { ReplayIndicator } from '../common/replay/ReplayIndicator.js';
@@ -33,8 +34,9 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
   const p = s.playerDriver;
   const empty = isSessionEmpty(s);
   const displayTrack = s.trackVenue ? getDisplayTrackName(s.trackVenue, s.trackCourse) : '';
+  const shortTrack = s.trackVenue ? getCircuitSpecification(s.trackVenue, s.trackCourse, null, null, null, s.trackLengthMeters).shortName : '';
 
-  const label = [s.sessionType, displayTrack, s.timeString].filter(Boolean).join(', ');
+  const label = [s.sessionType, shortTrack, s.timeString].filter(Boolean).join(', ');
   const sessionUrl = `/session/${encodeURIComponent(s.id)}`;
   const replayUrl = sessionReplayUrl(s);
 
@@ -60,8 +62,9 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
             to={sessionUrl}
             onClick={linkClickHandler(() => onSelectSession(s.id), { stop: true })}
             className="hover:text-lmu-accent-text transition-colors"
+            title={displayTrack || undefined}
           >
-            {displayTrack || 'Circuit'}
+            {shortTrack || 'Circuit'}
           </Link>
         </td>
       )}
@@ -127,8 +130,8 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
             to={sessionUrl}
             onClick={linkClickHandler(() => onSelectSession(s.id), { stop: true })}
             className={`p-1.5 rounded-lg ${FOCUS_RING} text-lmu-muted group-hover:text-white hover:bg-lmu-raised transition-colors cursor-pointer shrink-0 flex items-center justify-center group/btn`}
-            title={`Analyze ${displayTrack || 'Session'} Details`}
-            aria-label={`Analyze ${displayTrack || 'Session'}`}
+            title={`Analyze ${shortTrack || 'Session'} Details`}
+            aria-label={`Analyze ${shortTrack || 'Session'}`}
           >
             <ChevronRight className="w-4 h-4 transform group-hover/btn:translate-x-0.5 transition-transform" />
           </Link>

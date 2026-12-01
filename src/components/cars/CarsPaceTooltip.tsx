@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatPacePercentage } from '../../../shared/domain/paceCategory.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { getCarClassBadgeConfig } from '../common/CarClassBadge.js';
@@ -61,7 +62,9 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
       </table>
       {detail && (
         <div className="border-t border-lmu-border/60 pt-2 space-y-0.5">
-          <p className="text-lmu-text-soft font-medium truncate max-w-[240px]">{detail.best.track}</p>
+          <p className="text-lmu-text-soft font-medium truncate max-w-[240px]" title={detail.best.track}>
+            {getCircuitSpecification(null, null, null, null, detail.best.layoutKey).shortName}
+          </p>
           <p className="text-lmu-muted truncate max-w-[240px]">{detail.best.car}</p>
           <p className="font-mono text-white font-bold tabular-nums">{formatTime(detail.best.lapTime)}</p>
           <p className="text-[11px] text-lmu-muted pt-1">

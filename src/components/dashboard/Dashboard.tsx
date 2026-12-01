@@ -132,6 +132,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             cleanLaps={metrics.cleanLaps} cleanLapsPercentage={metrics.cleanLapsPercentage}
             totalDistanceKm={metrics.totalDistanceKm} totalDrivingSeconds={metrics.totalDrivingSeconds}
             maxTopSpeed={metrics.maxTopSpeed} maxTopSpeedTrack={metrics.maxTopSpeedTrack}
+            maxTopSpeedTrackVenue={metrics.maxTopSpeedTrackVenue} maxTopSpeedTrackCourse={metrics.maxTopSpeedTrackCourse}
             maxTopSpeedCar={metrics.maxTopSpeedCar}
             averageBenchmarkPacePercentage={metrics.averageBenchmarkPacePercentage}
             averageBenchmarkPaceCategory={metrics.averageBenchmarkPaceCategory}

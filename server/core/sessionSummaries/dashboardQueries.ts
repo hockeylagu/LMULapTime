@@ -99,7 +99,8 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
   return {
     sessionsCount: totals.sessions_count,
     totalLaps: totals.total_laps, cleanLaps: totals.clean_laps, cleanLapsPercentage: cleanPercentage,
-    totalDistanceKm: totals.distance_km, totalDrivingSeconds: totals.driving_seconds, maxTopSpeed, maxTopSpeedTrack, maxTopSpeedCar,
+    totalDistanceKm: totals.distance_km, totalDrivingSeconds: totals.driving_seconds, maxTopSpeed, maxTopSpeedTrack,
+    maxTopSpeedTrackVenue: fastest?.track_venue ?? '', maxTopSpeedTrackCourse: fastest?.track_course ?? '', maxTopSpeedCar,
     averageBenchmarkPacePercentage: average, averageBenchmarkPaceCategory: average === null ? null : getPaceCategoryFromPercentage(average),
     practiceSessionsCount, qualifyingSessionsCount, raceSessionsCount, raceWinsCount, racePodiumsCount, totalPitStops: totals.pit_stops,
     rankedTracks: [...trackMap.values()].sort((a, b) => b.laps - a.laps), rankedCars: carRows.sort((a, b) => b.laps - a.laps),
@@ -173,7 +174,7 @@ function dashboardTrends(db: DatabaseType, entries: Record<string, ReferenceLapt
     .iterate(trendClass) as IterableIterator<DashboardSummaryRow>;
   for (const row of trendRows) {
     const pace = paceFor(row, entries, findTrackEntries); if (!pace) continue;
-    recentPaceTrend.push({ id: row.id, trackName: getDisplayTrackName(row.track_venue, row.track_course), carType: row.car_type,
+    recentPaceTrend.push({ id: row.id, trackVenue: row.track_venue, trackCourse: row.track_course, carType: row.car_type,
       timeString: row.time_string, bestLapTime: row.best_lap_time, pacePercentage: pace.percentage, paceCategory: pace.category });
     if (recentPaceTrend.length === 6) break;
   }

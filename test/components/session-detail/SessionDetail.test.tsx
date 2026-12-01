@@ -101,6 +101,29 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
     expect(currentUrl()).toBe('/track/Spa?track=Spa&carClass=Hyper');
   });
 
+  it('names the circuit by its short name in the header, the full name on hover and in the link', async () => {
+    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({
+      ...mockDetailedSession, trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', trackLengthMeters: 3543 }) });
+    render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
+
+    const link = await screen.findByRole('link', { name: 'Bahrain Outer' });
+    expect(link).toHaveAttribute('title', 'View Bahrain International Circuit (Outer Circuit) Track Details');
+    expect(link).toHaveAttribute('href', expect.stringContaining(`/track/${encodeURIComponent('Bahrain International Circuit (Outer Circuit)')}`));
+  });
+
+  it('keeps an event name under the circuit and drops a label that only repeats it', async () => {
+    const outer = { ...mockDetailedSession, trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', trackLengthMeters: 3543 };
+    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...outer, trackEvent: 'Bahrain Outer Circuit' }) });
+    const repeated = render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
+    await screen.findByRole('link', { name: 'Bahrain Outer' });
+    expect(screen.queryByText('Bahrain Outer Circuit')).not.toBeInTheDocument();
+    repeated.unmount();
+
+    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...outer, trackEvent: '8 Hours of Bahrain' }) });
+    render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
+    expect(await screen.findByText('8 Hours of Bahrain')).toBeInTheDocument();
+  });
+
   it('keeps race-only metrics out of practice when optional race fields are absent', async () => {
     render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
     await screen.findByText('True pace');

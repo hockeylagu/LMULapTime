@@ -12,8 +12,10 @@ const render = (ui: ReactNode) => renderComponent(ui, { wrapper: MemoryRouter })
 const share = (carClass: string, laps: number, cars = 4, carsDriven = 1): CarClassShare => ({ carClass, cars, carsDriven, sessions: laps / 10, laps, km: laps * 5.5 });
 const split = [share('GT3', 1200, 9, 3), share('LMP2_ELMS', 300, 1, 1), share('Hyper', 60), share('LMP3', 0, 1, 0), share('GTE', 0, 5, 0)];
 
+/** The fixtures' circuits by their layout keys; a letter stands for a track the definitions do not know. */
+const LAYOUT_KEYS: Record<string, string> = { Spa: 'spa_gp', Monza: 'monza_gp', Imola: 'imola_gp', Portimao: 'portimao_wec' };
 const circuit = (track: string, percentage: number, sessions = 3): CarClassCircuit => ({ sessions, trackVenue: track, trackCourse: '',
-  best: { sessionId: `${track}-best`, percentage, lapTime: 137.25, track, car: 'Oreca 07' } });
+  best: { sessionId: `${track}-best`, percentage, lapTime: 137.25, track, layoutKey: LAYOUT_KEYS[track] ?? 'unknown', car: 'Oreca 07' } });
 const pace = (carClass: string, circuits: CarClassCircuit[]): CarClassPace => ({ carClass, level: null, circuits, days: [] });
 
 describe('CarsClassSplit', () => {
@@ -82,12 +84,12 @@ describe('CarsCircuitStrengths', () => {
     const rows = screen.getAllByTestId('strengths-row');
     expect(rows.map(row => within(row).getAllByRole('cell').map(cell => cell.textContent))).toEqual([
       ['Spa101.2%', 'Imola104.1%'],
-      ['Portimao103.0%', '—'],
+      ['Portimão103.0%', '—'],
     ]);
     const spa = within(rows[0]).getByRole('link', { name: 'Spa' });
     expect(spa).toHaveAttribute('href', '/track/Spa?carClass=GT3&track=Spa');
     expect(spa).toHaveAttribute('title', 'Best benchmark pace: 2:17.250 at Spa in the Oreca 07. 3 rated sessions');
-    expect(within(rows[1]).getByRole('link', { name: 'Portimao' })).toHaveAttribute('href', '/track/Portimao?carClass=LMP3&track=Portimao');
+    expect(within(rows[1]).getByRole('link', { name: 'Portimão' })).toHaveAttribute('href', '/track/Portimao?carClass=LMP3&track=Portimao');
     // The figure takes its pace band's colour.
     expect(within(rows[0]).getByText('101.2%')).toHaveClass('text-lmu-warn');
   });
@@ -105,7 +107,7 @@ describe('CarsCircuitStrengths', () => {
 
   it('lists the classes in the order of the laps card', () => {
     render(<CarsCircuitStrengths pace={[gt3, lmp3]} selectedCarClass="All" classOrder={['LMP3', 'GT3']} />);
-    expect(screen.getAllByTestId('strengths-row').map(row => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Portimao103.0%', 'Spa101.2%']);
+    expect(screen.getAllByTestId('strengths-row').map(row => within(row).getAllByRole('cell')[0].textContent)).toEqual(['Portimão103.0%', 'Spa101.2%']);
   });
 
   it('ranks the strongest and weakest of one class without overlap', () => {
@@ -124,11 +126,19 @@ describe('CarsCircuitStrengths', () => {
 
     // A single circuit has no weakest list: the column stays and says why.
     render(<CarsCircuitStrengths pace={[lmp3]} selectedCarClass="LMP3" classOrder={[]} />);
-    expect(screen.getByRole('list', { name: 'Strongest' })).toHaveTextContent('1Portimao103.0%');
+    expect(screen.getByRole('list', { name: 'Strongest' })).toHaveTextContent('1Portimão103.0%');
     expect(screen.queryByRole('list', { name: 'Weakest' })).not.toBeInTheDocument();
     expect(screen.getByText('Weakest')).toBeInTheDocument();
     expect(screen.getByText('Needs a second circuit')).toHaveClass('h-7');
     expect(screen.getByText('Needs a second circuit')).toHaveAttribute('title', 'Needs a second circuit with 3 rated sessions');
+  });
+
+  it('names a circuit by its short name, the full name on hover', () => {
+    const outer: CarClassCircuit = { sessions: 3, trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', best: {
+      sessionId: 'outer', percentage: 102, lapTime: 61.5, track: 'Bahrain International Circuit (Outer Circuit)', layoutKey: 'bahrain_outer', car: 'Oreca 07' } };
+    render(<CarsCircuitStrengths pace={[pace('LMP2', [outer])]} selectedCarClass="LMP2" classOrder={[]} />);
+    const link = screen.getByRole('link', { name: 'Bahrain Outer' });
+    expect(link.getAttribute('title')).toContain('at Bahrain International Circuit (Outer Circuit) in the Oreca 07');
   });
 
   it('explains the dash of a one-circuit class in the all-classes table', () => {

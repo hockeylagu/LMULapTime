@@ -8,7 +8,9 @@ import {
   Flag,
   Award,
   Mountain,
+  Tag,
 } from 'lucide-react';
+import { CIRCUIT_SPECIFICATIONS } from '../../../shared/domain/circuitDefinitions.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { TrackCircuitLayout } from './TrackCircuitLayout.js';
 import { TrackSurfaceProfiles } from './TrackSurfaceProfiles.js';
@@ -34,6 +36,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
   xmlTrackLengthMeters,
 }) => {
   const specs = getCircuitSpecification(trackName, trackCourse);
+  const definedLayout = Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, specs.layoutKey);
   const shouldFetch = isOpen && propGeometry === undefined;
   const { trackGeometry: fetchedGeometry } = useTrackBoundaryGeometry(
     shouldFetch
@@ -108,7 +111,23 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
         {/* Scrollable Content */}
         <div role="region" aria-label="Circuit specifications and sources" tabIndex={0} className="space-y-4 overflow-y-auto pr-1 min-h-0 flex-1 custom-scrollbar text-xs [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2">
           {/* Key Circuit Specifications Grid */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className={`grid gap-4 ${definedLayout ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            {/* Short name: a mod's fallback specification has none of its own */}
+            {definedLayout && <div className="py-1 flex flex-col justify-between">
+              <div className="flex items-center gap-1.5 text-lmu-muted text-[11px] font-semibold">
+                <Tag className="w-3.5 h-3.5 text-lmu-cyan" />
+                <span>Short name</span>
+              </div>
+              <div className="mt-1">
+                <div className="text-sm font-semibold text-white">
+                  {specs.shortName}
+                </div>
+                <div className="text-[11px] text-lmu-muted">
+                  Used everywhere else in the app
+                </div>
+              </div>
+            </div>}
+
             {/* Length */}
             <div className="py-1 flex flex-col justify-between">
               <div className="flex items-center gap-1.5 text-lmu-muted text-[11px] font-semibold">

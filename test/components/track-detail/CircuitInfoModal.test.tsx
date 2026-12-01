@@ -69,6 +69,20 @@ describe('CircuitInfoModal', () => {
     expect(screen.queryByText(/0\.0 m \(Loop Finish\)/i)).not.toBeInTheDocument();
   });
 
+  it('lists the short name among the circuit facts of a defined layout only', () => {
+    const { rerender } = render(
+      <CircuitInfoModal isOpen onClose={vi.fn()} trackName="Circuit de la Sarthe" trackGeometry={null} />
+    );
+    expect(screen.getByText('Short name')).toBeInTheDocument();
+    expect(screen.getByText('Le Mans')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Circuit des 24 Heures du Mans');
+
+    // A mod's fallback specification has no short name of its own, even when its name differs from the page's.
+    rerender(<CircuitInfoModal isOpen onClose={vi.fn()} trackName="Mod Ring" trackCourse="Club Loop" trackGeometry={null} />);
+    expect(screen.queryByText('Short name')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Mod Ring');
+  });
+
   it('closes when clicking the close button or pressing Escape', () => {
     const onClose = vi.fn();
     render(

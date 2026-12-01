@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { MapPin } from 'lucide-react';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import type { CarClassCircuit, CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
@@ -28,14 +29,14 @@ function splitStrengths(circuits: readonly CarClassCircuit[]): { strongest: CarC
 }
 
 const circuitTitle = (circuit: CarClassCircuit): string =>
-  `${bestPaceTitle(circuit.best)} in the ${circuit.best.car}. ${circuit.sessions} rated sessions`;
+  `${bestPaceTitle(circuit.best, circuit.best.track)} in the ${circuit.best.car}. ${circuit.sessions} rated sessions`;
 
-/** A counted circuit: its name as a link to its track page on the class, and the class's best figure there. */
+/** A counted circuit: its short name (the full one on hover) as a link to its track page on the class, and the class's best figure there. */
 const Circuit: React.FC<{ circuit: CarClassCircuit; carClass: string }> = ({ circuit, carClass }) => (
   <span className="flex items-baseline justify-between gap-2 min-w-0">
     <Link to={circuitHref(circuit.best.track, carClass)} title={circuitTitle(circuit)}
       className={`min-w-0 truncate rounded-sm text-lmu-text-soft hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`}>
-      {circuit.best.track}
+      {getCircuitSpecification(circuit.trackVenue, circuit.trackCourse, null, null, circuit.best.layoutKey).shortName}
     </Link>
     <span className={`shrink-0 font-mono tabular-nums ${getPaceCategoryStyle(getPaceCategoryFromPercentage(circuit.best.percentage)).textClass}`}>
       {formatPacePercentage(circuit.best.percentage)}

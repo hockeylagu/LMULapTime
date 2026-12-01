@@ -38,6 +38,33 @@ describe('ReplayInspectorTitle', () => {
     expect(screen.getByText(/Dry · 18\.0°C air/)).toBeInTheDocument();
   });
 
+  it('shows the layout short name with the full name as title for a known layout', () => {
+    const metadata = { ...baseMetadata, displayTrack: 'Circuit de la Sarthe', trackVenue: 'Circuit de la Sarthe', trackCourse: 'Circuit de la Sarthe' };
+    render(<ReplayInspectorTitle onClose={vi.fn()} metadata={metadata} trajectory={null} />);
+
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Le Mans');
+    expect(heading).toHaveAttribute('title', 'Circuit de la Sarthe');
+  });
+
+  it('prefers the trajectory layout key over the venue text', () => {
+    const metadata = { ...baseMetadata, displayTrack: 'Bahrain International Circuit', trackVenue: 'Bahrain International Circuit' };
+    const trajectory = { layoutKey: 'bahrain_outer' } as unknown as ReplayTrajectoryData;
+    render(<ReplayInspectorTitle onClose={vi.fn()} metadata={metadata} trajectory={trajectory} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bahrain Outer');
+  });
+
+  it('shows the text it showed before when there is no venue to resolve from', () => {
+    render(<ReplayInspectorTitle onClose={vi.fn()} metadata={baseMetadata} trajectory={null} />);
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Michelin Raceway Road Atlanta');
+    expect(heading).toHaveAttribute('title', 'Michelin Raceway Road Atlanta');
+
+    render(<ReplayInspectorTitle onClose={vi.fn()} metadata={null} trajectory={null} />);
+    expect(screen.getAllByRole('heading', { level: 1 })[1]).toHaveTextContent('Telemetry');
+  });
+
   it('renders car logo, car name, and car class badge under title and before dry conditions', () => {
     const selectedDriver: ReplayDriverEntry = {
       slot: 0,

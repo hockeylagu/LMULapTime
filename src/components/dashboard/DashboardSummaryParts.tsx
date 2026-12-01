@@ -64,6 +64,8 @@ export const shareOf = (value: number, total: number, noun: string): string | un
 export interface RankedItem {
   key: string;
   name: string;
+  /** The name's full form on hover, when `name` is a short one. */
+  fullName?: string;
   detail?: string;
   value: string;
   unit?: string;
@@ -99,7 +101,7 @@ export const RankedList: React.FC<{ items: RankedItem[]; expanded: boolean; empt
           <span className="text-xs font-sans font-semibold text-lmu-text-soft">{leader.marker.label}</span>
         )}
       </span>
-      <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold text-white truncate" title={leader.name}>
+      <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold text-white truncate" title={leader.fullName ?? leader.name}>
         {leader.icon}
         <span className="truncate">{leader.name}</span>
       </span>
@@ -134,7 +136,7 @@ export const RankedList: React.FC<{ items: RankedItem[]; expanded: boolean; empt
                 <span className="flex items-center gap-1.5 min-w-0">
                   <span className="w-4 shrink-0 font-mono text-[11px] text-lmu-faint">{i + 2}</span>
                   {item.icon}
-                  <span className="text-lmu-text-soft truncate" title={item.name}>{item.name}</span>
+                  <span className="text-lmu-text-soft truncate" title={item.fullName ?? item.name}>{item.name}</span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
                   <Marker marker={item.marker} />

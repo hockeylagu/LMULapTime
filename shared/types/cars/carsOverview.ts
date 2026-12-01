@@ -41,7 +41,10 @@ export interface CarPaceDayBest {
   /** Lap time as a percentage of the layout's benchmark target (100 = the target). */
   percentage: number;
   lapTime: number;
+  /** The layout's display name. */
   track: string;
+  /** The rated layout (always a known one: a rating needs its benchmark), for its short name. */
+  layoutKey: string;
   car: string;
 }
 

@@ -71,7 +71,7 @@ describe('SessionList component', () => {
     const user = userEvent.setup();
     const onSelectSession = vi.fn();
     render(<SessionList sessions={mockSessions} onSelectSession={onSelectSession} showTrackColumn={true} />);
-    const open = screen.getAllByRole('link', { name: /^Open session: .*Spa-Francorchamps/ })[0];
+    const open = screen.getAllByRole('link', { name: /^Open session: .*, Spa, / })[0];
     open.focus();
     await user.keyboard('{Enter}');
     expect(onSelectSession).toHaveBeenCalledWith('sess-1');
@@ -88,8 +88,9 @@ describe('SessionList component', () => {
       />
     );
 
-    expect(screen.getByText('Spa-Francorchamps')).toBeInTheDocument();
-    expect(screen.getByText('Circuit de la Sarthe')).toBeInTheDocument();
+    // Each card names its circuit short, the full name on hover.
+    expect(screen.getByText('Spa')).toHaveAttribute('title', 'Spa-Francorchamps');
+    expect(screen.getByText('Le Mans')).toHaveAttribute('title', 'Circuit de la Sarthe');
     expect(screen.getByText('Ferrari 499P')).toBeInTheDocument();
     expect(screen.getByText('2:02.345')).toBeInTheDocument();
     expect(screen.getByText('Alien')).toBeInTheDocument();
@@ -101,7 +102,7 @@ describe('SessionList component', () => {
     expect(screen.getByText('P2')).toBeInTheDocument();
     expect(screen.getByText('P3')).toBeInTheDocument();
 
-    const card = screen.getByText('Spa-Francorchamps').closest('div.cursor-pointer');
+    const card = screen.getByText('Spa').closest('div.cursor-pointer');
     expect(card).not.toBeNull();
     if (card) {
       fireEvent.click(card);
@@ -150,7 +151,7 @@ describe('SessionList component', () => {
     expect(within(table).getByText('Benchmark Pace')).toBeInTheDocument();
     expect(within(table).getByText('Actions')).toBeInTheDocument();
 
-    const row = within(table).getByText('Circuit de la Sarthe').closest('tr');
+    const row = within(table).getByText('Le Mans').closest('tr');
     expect(row).not.toBeNull();
     if (row) {
       fireEvent.click(row);
@@ -210,7 +211,7 @@ describe('SessionList component', () => {
       />
     );
 
-    expect(screen.queryByRole('heading', { name: 'Spa-Francorchamps' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spa' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Ferrari 499P/ })).toBeInTheDocument();
     expect(screen.getAllByText('Ferrari 499P')).toHaveLength(1);
     expect(document.querySelector('img[src^="/track-outlines/"]')).toBeNull();

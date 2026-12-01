@@ -21,19 +21,21 @@ const render = (ui: ReactNode) => renderComponent(ui, { wrapper: MemoryRouter })
 
 const car = (model: string, carClass: string, laps = 0, km = 0, pace: Partial<CarSummary> = {}): CarSummary => ({ model, carClass, sessions: laps ? Math.ceil(laps / 10) : 0, laps, km,
   layouts: laps ? 2 : 0, lastDrivenTimestamp: laps ? Date.UTC(2026, 10, 28, 12) : null, bestPace: null, paceLevel: null, records: 0, ...pace });
-const best = (percentage: number, model: string) => ({ sessionId: 'pb', percentage, lapTime: 137.25, track: 'Spa', car: model });
+const best = (percentage: number, model: string) => ({ sessionId: 'pb', percentage, lapTime: 137.25, track: 'Spa', layoutKey: 'spa_gp', car: model });
 const group = (carClass: string, cars: CarSummary[]): CarClassGroup => ({ carClass, cars, carsDriven: cars.filter(item => item.laps > 0).length,
   sessions: cars.reduce((sum, item) => sum + item.sessions, 0), laps: cars.reduce((sum, item) => sum + item.laps, 0), km: cars.reduce((sum, item) => sum + item.km, 0) });
 
+/** The fixtures' circuits by their layout keys. */
+const LAYOUT_KEYS: Record<string, string> = { Spa: 'spa_gp', Monza: 'monza_gp', Imola: 'imola_gp', Portimao: 'portimao_wec' };
 const circuit = (track: string, percentage: number): CarClassCircuit => ({ sessions: 3, trackVenue: track, trackCourse: '',
-  best: { sessionId: track, percentage, lapTime: 120, track, car: 'BMW M4 LMGT3' } });
+  best: { sessionId: track, percentage, lapTime: 120, track, layoutKey: LAYOUT_KEYS[track], car: 'BMW M4 LMGT3' } });
 const gt3Pace: CarClassPace = { carClass: 'GT3', level: 102.2,
   circuits: [circuit('Spa', 101.9), circuit('Monza', 102), circuit('Imola', 102.4), circuit('Portimao', 102.5)], days: [
-  { day: '2026/05/04', sessions: 1, level: 105.2, best: { sessionId: 'first', percentage: 105.2, lapTime: 110.4, track: 'Monza', car: 'BMW M4 LMGT3' } },
-  { day: '2026/11/28', sessions: 2, level: 102.2, best: { sessionId: 'latest', percentage: 101.9, lapTime: 137.25, track: 'Spa', car: 'Lexus RCF LMGT3' } },
+  { day: '2026/05/04', sessions: 1, level: 105.2, best: { sessionId: 'first', percentage: 105.2, lapTime: 110.4, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' } },
+  { day: '2026/11/28', sessions: 2, level: 102.2, best: { sessionId: 'latest', percentage: 101.9, lapTime: 137.25, track: 'Circuit de Spa-Francorchamps', layoutKey: 'spa_gp', car: 'Lexus RCF LMGT3' } },
 ] };
 const hyperPace: CarClassPace = { carClass: 'Hyper', level: null, circuits: [], days: [
-  { day: '2026/06/01', sessions: 1, level: null, best: { sessionId: 'hy', percentage: 104, lapTime: 100, track: 'Monza', car: 'Ferrari 499P' } },
+  { day: '2026/06/01', sessions: 1, level: null, best: { sessionId: 'hy', percentage: 104, lapTime: 100, track: 'Monza', layoutKey: 'monza_gp', car: 'Ferrari 499P' } },
 ] };
 
 function overviewOf(classes: CarClassGroup[], pace: CarClassPace[]): CarsOverview {
@@ -154,7 +156,9 @@ describe('CarsPage', () => {
     expect(screen.getByTestId('pace-level-GT3')).toHaveTextContent('3.0% closer in a week');
     expect(screen.getByText('Driving days').parentElement).toHaveTextContent('1');
     // The best day opens its session from the keyboard too.
-    fireEvent.click(within(screen.getByText('Best day').parentElement!).getByRole('button', { name: 'Spa' }));
+    const bestDay = within(screen.getByText('Best day').parentElement!).getByRole('button', { name: 'Spa' });
+    expect(bestDay).toHaveAttribute('title', 'Open the session at Circuit de Spa-Francorchamps');
+    fireEvent.click(bestDay);
     expect(onSelectSession).toHaveBeenCalledWith('latest');
     view.unmount();
 
@@ -299,7 +303,7 @@ describe('CarsPaceTooltip', () => {
 
   it('names the lap behind the day of the selected class', () => {
     render(<CarsPaceTooltip active payload={[{ payload: rows[2] }]} classes={['GT3']} detailClass="GT3" />);
-    expect(screen.getByText('Spa')).toBeInTheDocument();
+    expect(screen.getByText('Spa')).toHaveAttribute('title', 'Circuit de Spa-Francorchamps');
     expect(screen.getByText('Lexus RCF LMGT3')).toBeInTheDocument();
     expect(screen.getByText('2:17.250')).toBeInTheDocument();
     expect(screen.getByText('Best of 2 sessions that day. Click to open the session.')).toBeInTheDocument();

@@ -10,7 +10,6 @@ const layout = (layoutKey: string, trackName: string, lastDriven: number, classe
   layoutKey,
   layoutName: `${trackName} layout`,
   trackName,
-  circuitName: trackName.replace(/ \(.*\)$/, ''),
   countryCode: 'IT',
   flagEmoji: '🇮🇹',
   lastDriven,
@@ -65,10 +64,11 @@ describe('LeaderboardPage', () => {
 
     await waitFor(() => expect(urlParams().get('track')).toBe('Daytona International Speedway (Road Course)'));
     expect(urlParams().get('carClass')).toBe('Hyper');
-    const ribbonCard = screen.getByRole('link', { name: /Daytona International Speedway \(Road Course\)/ });
+    const ribbonCard = screen.getByRole('link', { name: /Daytona/ });
     expect(ribbonCard).toHaveAttribute('aria-current', 'true');
-    // The circuit, then the layout: never the layout twice, nor a flag.
-    expect(ribbonCard).toHaveTextContent('Daytona International SpeedwayDaytona International Speedway (Road Course) layout');
+    // The circuit's short name (the full one on hover), which names the layout: no second line repeating it, nor a flag.
+    expect(ribbonCard).not.toHaveTextContent('layout');
+    expect(within(ribbonCard).getByText('Daytona')).toHaveAttribute('title', 'Daytona International Speedway (Road Course)');
     expect(ribbonCard).not.toHaveTextContent('🇮🇹');
     expect(screen.getByRole('button', { name: /Hypercar\s*P7\/20/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /^GT3\s*P12\/20/ })).toHaveAttribute('aria-pressed', 'false');
@@ -105,7 +105,7 @@ describe('LeaderboardPage', () => {
   it('uses the bundled layout SVG and falls back if it cannot load', async () => {
     window.history.replaceState(null, '', '/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3');
     render(<LeaderboardPage sessions={[]} />);
-    const monza = await screen.findByRole('link', { name: /Monza layout/ });
+    const monza = await screen.findByRole('link', { name: /Monza/ });
     const thumbnail = monza.querySelector('img');
     expect(thumbnail).toHaveAttribute('src', '/track-outlines/monza_gp.svg');
     expect(thumbnail).toHaveAttribute('alt', '');
@@ -118,8 +118,8 @@ describe('LeaderboardPage', () => {
     window.history.replaceState(null, '', '/leaderboard?track=Autodromo%20Nazionale%20Monza&carClass=GT3&sessionId=s1&lapNumber=4');
     render(<LeaderboardPage sessions={[]} />);
 
-    const daytona = await screen.findByRole('link', { name: /Daytona International Speedway \(Road Course\)/ });
-    expect(screen.getByRole('link', { name: /Monza layout/ })).toHaveAttribute('aria-current', 'true');
+    const daytona = await screen.findByRole('link', { name: /Daytona/ });
+    expect(screen.getByRole('link', { name: /Monza/ })).toHaveAttribute('aria-current', 'true');
     expect(daytona).not.toHaveAttribute('aria-current');
     expect(daytona).not.toHaveAttribute('aria-pressed');
 

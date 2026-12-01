@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
@@ -33,20 +34,21 @@ function changeText(series: CarClassPace, rows: readonly PaceChartRow[], period:
   return `No change${span}`;
 }
 
-interface FactProps { label: string; value: string; note?: string; className?: string; onOpen?: () => void; }
+/** `noteTitle`: the note's full text on hover, when the note is a short form of it. */
+interface FactProps { label: string; value: string; note?: string; noteTitle?: string; className?: string; onOpen?: () => void; }
 
-const Fact: React.FC<FactProps> = ({ label, value, note, className = '', onOpen }) => (
+const Fact: React.FC<FactProps> = ({ label, value, note, noteTitle, className = '', onOpen }) => (
   <div className={`min-w-0 ${className}`}>
     <dt className="h-[19px] flex items-center text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{label}</dt>
     <dd className="mt-1.5">
       <span className="block text-xl leading-7 font-mono font-extrabold text-lmu-text-soft tabular-nums">{value}</span>
       {note && onOpen && (
-        <button type="button" onClick={onOpen} title="Open the session"
+        <button type="button" onClick={onOpen} title={noteTitle ? `Open the session at ${noteTitle}` : 'Open the session'}
           className={`block max-w-full truncate text-left text-[11px] leading-4 mt-1 rounded-sm cursor-pointer text-lmu-text-soft underline underline-offset-2 decoration-lmu-rule hover:text-white ${FOCUS_RING}`}>
           {note}
         </button>
       )}
-      {note && !onOpen && <span className="block text-[11px] leading-4 text-lmu-muted mt-1 truncate" title={note}>{note}</span>}
+      {note && !onOpen && <span className="block text-[11px] leading-4 text-lmu-muted mt-1 truncate" title={noteTitle ?? note}>{note}</span>}
     </dd>
   </div>
 );
@@ -59,7 +61,8 @@ const ClassFacts: React.FC<{ series: CarClassPace; rows: readonly PaceChartRow[]
     <>
       <Fact label="Circuits counted" value={String(series.circuits.length)} note={`${MIN_BENCHMARK_PACE_SESSIONS} sessions or more each`} />
       <Fact label="Driving days" value={String(days.length)} note="With a rated dry lap" />
-      <Fact label="Best day" value={best ? formatPacePercentage(best.percentage) : '—'} note={best?.track} className="col-span-3"
+      <Fact label="Best day" value={best ? formatPacePercentage(best.percentage) : '—'} note={best ? getCircuitSpecification(null, null, null, null, best.layoutKey).shortName : undefined}
+        noteTitle={best?.track} className="col-span-3"
         onOpen={best ? () => onSelectSession(best.sessionId) : undefined} />
     </>
   );

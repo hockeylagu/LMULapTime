@@ -91,8 +91,8 @@ describe('TrackCircuitLayout', () => {
 
     render(<TrackCircuitLayout trackName="Circuit de Spa-Francorchamps" trackGeometry={geometryWithSurfaces} onClick={onClick} />);
 
-    const layout = screen.getByRole('button', { name: 'Open Circuit de Spa-Francorchamps' });
-    expect(layout).toHaveAttribute('title', 'Circuit de Spa-Francorchamps Circuit Layout');
+    const layout = screen.getByRole('button', { name: 'Open Spa' });
+    expect(layout).toHaveAttribute('title', 'Spa Circuit Layout');
     expect(layout.querySelectorAll('[data-surface]')).toHaveLength(0);
     expect(layout.querySelectorAll('path')).toHaveLength(1);
     expect(layout.querySelector('path[stroke="#FFFFFF"]')).toBeInTheDocument();
@@ -194,6 +194,32 @@ describe('TrackCircuitLayout', () => {
 
     // Wait for any async geometry resolution to settle cleanly
     await screen.findByTestId(/track-circuit-layout/);
+  });
+
+  it('shows the full name as the heading and the short name under it, for a defined layout only', () => {
+    const props = {
+      onBack: vi.fn(),
+      selectedClass: 'All',
+      setSelectedClass: vi.fn(),
+      selectedCarModel: 'All',
+      setSelectedCarModel: vi.fn(),
+      availableCarTypes: [],
+    };
+    const { rerender } = render(<TrackDetailHeader trackName="Circuit de la Sarthe" {...props} />);
+    const short = screen.getByTitle('Short name used everywhere else in the app');
+    expect(short).toHaveTextContent('Le Mans');
+    expect(short).toHaveClass('text-lmu-text-soft', 'font-semibold');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Circuit de la Sarthe');
+    expect(screen.getByRole('button', { name: 'View circuit info for Le Mans' })).toBeInTheDocument();
+
+    rerender(<TrackDetailHeader trackName="Mod Ring" {...props} />);
+    expect(screen.queryByTitle('Short name used everywhere else in the app')).not.toBeInTheDocument();
+    expect(screen.getByText(/Benchmark Target Lap Times/)).toBeInTheDocument();
+
+    // A mod whose fallback name differs from the page's name (its course is not in it) still shows no short-name line.
+    rerender(<TrackDetailHeader trackName="Mod Ring" trackCourse="Club Loop" {...props} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mod Ring');
+    expect(screen.queryByTitle('Short name used everywhere else in the app')).not.toBeInTheDocument();
   });
 
   it('renders the larger square outline used beside track card information', () => {

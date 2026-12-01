@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { createBenchmarkLookup, getPaceCategoryFromPercentage } from '../../../shared/domain/paceCategory.js';
 import { ReferenceLaptimeEntry, PaceCategory, ReferenceLaptimesCache, TrackSummary } from '../../../shared/types/index.js';
 import { TrackSummariesHeader } from './TrackSummariesHeader.js';
@@ -82,11 +83,11 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
 
   const sortedTrackList = useMemo(() => {
     return [...trackList].sort((a, b) => {
-      if (sortBy === 'name-asc') {
-        return a.trackVenue.localeCompare(b.trackVenue);
-      }
-      if (sortBy === 'name-desc') {
-        return b.trackVenue.localeCompare(a.trackVenue);
+      if (sortBy === 'name-asc' || sortBy === 'name-desc') {
+        // Ordered by the name each card shows.
+        const nameA = getCircuitSpecification(a.identityVenue, a.trackCourse, null, null, a.layoutKey).shortName;
+        const nameB = getCircuitSpecification(b.identityVenue, b.trackCourse, null, null, b.layoutKey).shortName;
+        return sortBy === 'name-asc' ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
       }
       if (sortBy === 'last-session-desc') {
         const lastA = a.lastSessionTimestamp || 0;

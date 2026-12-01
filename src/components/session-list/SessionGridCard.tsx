@@ -35,13 +35,13 @@ export const SessionGridCard: React.FC<SessionGridCardProps> = ({
   const p = s.playerDriver;
   const empty = isSessionEmpty(s);
   const displayTrack = s.trackVenue ? getDisplayTrackName(s.trackVenue, s.trackCourse) : '';
-  const { layoutKey } = getCircuitSpecification(
+  const { layoutKey, shortName } = getCircuitSpecification(
     s.trackVenue, s.trackCourse, null, null, null, s.trackLengthMeters,
   );
   const [failedOutlineKey, setFailedOutlineKey] = React.useState<string | null>(null);
   const showOutline = Boolean(CIRCUIT_SPECIFICATIONS[layoutKey]) && failedOutlineKey !== layoutKey;
 
-  const label = [s.sessionType, displayTrack, s.timeString].filter(Boolean).join(', ');
+  const label = [s.sessionType, displayTrack && shortName, s.timeString].filter(Boolean).join(', ');
   const replayUrl = sessionReplayUrl(s);
 
   return (
@@ -71,7 +71,7 @@ export const SessionGridCard: React.FC<SessionGridCardProps> = ({
         <div className="min-w-0 flex-1">
           {showTrackColumn && displayTrack && (
             <h4 className="font-bold text-lmu-text text-base leading-tight line-clamp-2 break-words" title={displayTrack} dir="auto">
-              {displayTrack}
+              {shortName}
             </h4>
           )}
           {!showTrackColumn && (

@@ -15,6 +15,8 @@ export interface SelectOption<T extends SelectValue> {
   label: ReactNode;
   /** Typeahead and the closed field's title; defaults to a string label. */
   text?: string;
+  /** Hover of the option row and of the closed field while chosen, in place of `text` (a circuit's full name). */
+  title?: string;
   /** Trailing figure on the option row (a lap time, a count), in mono. */
   detail?: ReactNode;
   disabled?: boolean;
@@ -150,7 +152,7 @@ export function Select<T extends SelectValue>({
     const position = ++index;
     const isSelected = position === selectedIndex;
     return <div key={String(option.value)} id={`${baseId}-${position}`} data-value={String(option.value)} role="option" aria-selected={isSelected} aria-disabled={option.disabled || undefined}
-      className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${position === active ? 'bg-lmu-raised text-white' : ''} ${option.disabled ? 'text-lmu-faint hover:bg-transparent hover:text-lmu-faint cursor-not-allowed' : 'cursor-pointer'}`}
+      title={option.title} className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${position === active ? 'bg-lmu-raised text-white' : ''} ${option.disabled ? 'text-lmu-faint hover:bg-transparent hover:text-lmu-faint cursor-not-allowed' : 'cursor-pointer'}`}
       onPointerEnter={() => { if (!option.disabled) setActive(position); }}
       onClick={() => { if (!option.disabled) choose(position); }}>
       <Check aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-white' : 'invisible'}`} />
@@ -167,7 +169,7 @@ export function Select<T extends SelectValue>({
       assignRef(triggerRef, node);
     }} id={id} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
       aria-activedescendant={open && active >= 0 ? `${baseId}-${active}` : undefined} aria-busy={busy || undefined}
-      aria-label={aria['aria-label']} title={title ?? (selected ? textOf(selected) : undefined)} disabled={disabled} data-value={value ?? ''}
+      aria-label={aria['aria-label']} title={title ?? (selected ? selected.title ?? textOf(selected) : undefined)} disabled={disabled} data-value={value ?? ''}
       className={`${trigger} ${className}`} onClick={() => open ? setOpen(false) : openList()} onKeyDown={onKeyDown}
       onPointerDown={() => { pointerFocused.current = true; }} onBlur={() => { pointerFocused.current = false; }}>
       {icon}

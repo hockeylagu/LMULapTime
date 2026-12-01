@@ -112,9 +112,9 @@ export const TrackCircuitLayout: React.FC<TrackCircuitLayoutProps> = ({
         role={onClick ? 'button' : undefined}
         tabIndex={onClick ? 0 : undefined}
         onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
-        aria-label={onClick ? `Open ${trackName}` : undefined}
+        aria-label={onClick ? `Open ${spec.shortName}` : undefined}
         className={`${sizeClasses} shrink-0 flex items-center justify-center text-lmu-faint ${interactiveClasses} ${className}`}
-        title={trackName}
+        title={spec.shortName}
       >
         <svg
           viewBox="0 0 24 24"
@@ -138,9 +138,9 @@ export const TrackCircuitLayout: React.FC<TrackCircuitLayoutProps> = ({
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
-        aria-label={onClick ? `Open ${trackName}` : undefined}
+        aria-label={onClick ? `Open ${spec.shortName}` : undefined}
       className={`${sizeClasses} shrink-0 flex items-center justify-center relative ${interactiveClasses} ${className}`}
-      title={`${trackName} Circuit Layout`}
+      title={`${spec.shortName} Circuit Layout`}
     >
       {staticOutlineUrl ? (
         <img

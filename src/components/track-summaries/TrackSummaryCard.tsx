@@ -7,6 +7,7 @@ import { CarIdentity } from '../vehicle/CarIdentity.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { PaceCategory, TrackSummary } from '../../../shared/types/index.js';
 import { TrackCircuitLayout } from '../track-detail/TrackCircuitLayout.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 
 interface TrackSummaryCardProps {
   track: TrackSummary;
@@ -28,12 +29,13 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
   const lastDriven = t.lastSessionTimestamp && Number.isFinite(t.lastSessionTimestamp) && t.lastSessionTimestamp > 0
     ? new Date(t.lastSessionTimestamp) : null;
   const validLastDriven = lastDriven && Number.isFinite(lastDriven.getTime()) ? lastDriven : null;
+  const { shortName } = getCircuitSpecification(t.identityVenue, t.trackCourse, null, null, t.layoutKey);
   const params = new URLSearchParams({ track: t.trackVenue });
   if (selectedCarClass !== 'All') params.set('carClass', selectedCarClass);
   return (
     <Link
       to={`/track/${encodeURIComponent(t.trackVenue)}?${params}`}
-      aria-label={`View ${t.trackVenue} records`}
+      aria-label={`View ${shortName} records`}
       onClick={event => {
         if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
           event.preventDefault();
@@ -50,8 +52,8 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
             />
           <div className="min-w-0 space-y-4">
             <div>
-              <h3 className="text-base font-semibold text-lmu-text break-words" dir="auto">
-                {t.trackVenue}
+              <h3 className="text-base font-semibold text-lmu-text break-words" dir="auto" title={t.trackVenue}>
+                {shortName}
               </h3>
               <p className="text-xs text-lmu-muted mt-0.5 break-words">
                 {t.sessionsCount} {t.sessionsCount === 1 ? 'Session' : 'Sessions'} • {t.totalLaps} Total Laps

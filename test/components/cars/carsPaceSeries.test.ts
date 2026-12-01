@@ -4,7 +4,7 @@ import { buildPaceRows, daysBefore, levelMove, paceScale, paceTimeTicks, windowP
 import { sortDrivenCars } from '../../../src/components/cars/carsSortOptions.js';
 
 const day = (date: string, percentage: number, level: number | null, sessions = 1): CarPaceDay => ({
-  day: date, sessions, level, best: { sessionId: `${date}-${percentage}`, percentage, lapTime: percentage, track: 'Monza', car: 'BMW M4 LMGT3' },
+  day: date, sessions, level, best: { sessionId: `${date}-${percentage}`, percentage, lapTime: percentage, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' },
 });
 const series = (carClass: string, days: CarPaceDay[]): CarClassPace => ({ carClass, level: days.at(-1)?.level ?? null, circuits: [], days });
 const at = (year: number, month: number, date: number): number => new Date(year, month - 1, date).getTime();

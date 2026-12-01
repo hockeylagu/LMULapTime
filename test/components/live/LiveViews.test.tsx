@@ -49,18 +49,18 @@ describe('live driving views', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   describe('session bar', () => {
-    it('shows laps left (~ when estimated), the personal record, the track temperature with its trend and the game track name', () => {
+    it('shows laps left (~ when estimated), the personal record, the track temperature with its trend and the layout short name', () => {
       render(<LivePage />);
       send(liveSnapshot({
-        identity: IDENTITY,
+        identity: { ...IDENTITY, layoutKey: 'sarthe_full' },
         lapsLeft: { laps: 12, estimated: true },
         weather: { trackTempC: 34, trackTempTrend: 'falling', raining: 0, avgPathWetness: 0, wetnessTrend: 'steady' },
       }));
       expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~12');
       expect(screen.getByTestId('live-personal-best')).toHaveTextContent('PR 2:00.964');
       expect(screen.getByTestId('live-track-temp')).toHaveTextContent('TRACK 34° ↓');
-      // The game's own name, the same text as on every state screen (the layout key resolves the PR, not the label).
-      expect(screen.getByText('Circuit de la Sarthe')).toBeInTheDocument();
+      // The resolved layout's short name, the game's own name on hover.
+      expect(screen.getByText('Le Mans')).toHaveAttribute('title', 'Circuit de la Sarthe');
       expect(screen.getByTestId('car-class-badge')).toHaveTextContent('GT3');
       send(liveSnapshot({ sequence: 2, identity: IDENTITY, lapsLeft: { laps: 1, estimated: false } }));
       expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT 1');
@@ -69,7 +69,7 @@ describe('live driving views', () => {
 
     it('holds every slot with the unknown mark until known, and falls back to the game track name and class', () => {
       render(<LivePage />);
-      send(liveSnapshot({ identity: { ...IDENTITY, personalBestSeconds: null, layoutName: '' } }));
+      send(liveSnapshot({ identity: { ...IDENTITY, layoutKey: null, personalBestSeconds: null, layoutName: '' } }));
       expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT —');
       expect(screen.getByTestId('live-personal-best')).toHaveTextContent('PR —');
       expect(screen.getByTestId('live-track-temp')).toHaveTextContent('TRACK —');

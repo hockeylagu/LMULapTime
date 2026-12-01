@@ -13,7 +13,7 @@ describe('DashboardPaceSparkline component', () => {
     const singlePoint: DashboardRecentPacePoint[] = [
       {
         id: 'sess-1',
-        trackName: 'Spa',
+        trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '',
         carType: 'BMW M4',
         timeString: '2026/09/20 14:00',
         bestLapTime: 138.5,
@@ -30,7 +30,7 @@ describe('DashboardPaceSparkline component', () => {
     const points: DashboardRecentPacePoint[] = [
       {
         id: 'sess-1',
-        trackName: 'Spa',
+        trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '',
         carType: 'BMW M4',
         timeString: '2026/09/20 14:00',
         bestLapTime: 138.5,
@@ -38,7 +38,7 @@ describe('DashboardPaceSparkline component', () => {
       },
       {
         id: 'sess-2',
-        trackName: 'Monza',
+        trackVenue: 'Autodromo Nazionale Monza', trackCourse: '',
         carType: 'BMW M4',
         timeString: '2026/09/22 14:00',
         bestLapTime: 108.2,
@@ -46,7 +46,7 @@ describe('DashboardPaceSparkline component', () => {
       },
       {
         id: 'sess-3',
-        trackName: 'Le Mans',
+        trackVenue: 'Circuit de la Sarthe', trackCourse: '',
         carType: 'Corvette Z06',
         timeString: '2026/09/23 22:30',
         bestLapTime: 240.47,
@@ -80,7 +80,7 @@ describe('DashboardPaceSparkline component', () => {
     const dots = container.querySelectorAll('.aspect-square.rounded-full');
     expect(dots).toHaveLength(3);
 
-    // The latest dot should have the highlighted size and border styling
+    // The latest dot should have the highlighted size and border styling; its hover names the circuit by its short name
     const latestDot = dots[2];
     expect(latestDot).toHaveClass('w-2.5');
     expect(latestDot).toHaveClass('h-2.5');
@@ -89,8 +89,8 @@ describe('DashboardPaceSparkline component', () => {
 
   it('renders declining and steady badges correctly based on trend direction', () => {
     const points: DashboardRecentPacePoint[] = [
-      { id: '1', trackName: 'Spa', carType: 'BMW', timeString: '2026/09/20', bestLapTime: 120, pacePercentage: 102.0 },
-      { id: '2', trackName: 'Spa', carType: 'BMW', timeString: '2026/09/21', bestLapTime: 122, pacePercentage: 103.5 },
+      { id: '1', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW', timeString: '2026/09/20', bestLapTime: 120, pacePercentage: 102.0 },
+      { id: '2', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW', timeString: '2026/09/21', bestLapTime: 122, pacePercentage: 103.5 },
     ];
 
     const { rerender } = render(
@@ -107,8 +107,8 @@ describe('DashboardPaceSparkline component', () => {
 
   it('keeps small changes small', () => {
     const points: DashboardRecentPacePoint[] = [
-      { id: '1', trackName: 'Spa', carType: 'BMW', timeString: '2026/09/20', bestLapTime: 120, pacePercentage: 110.0 },
-      { id: '2', trackName: 'Spa', carType: 'BMW', timeString: '2026/09/21', bestLapTime: 120, pacePercentage: 110.2 },
+      { id: '1', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW', timeString: '2026/09/20', bestLapTime: 120, pacePercentage: 110.0 },
+      { id: '2', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW', timeString: '2026/09/21', bestLapTime: 120, pacePercentage: 110.2 },
     ];
     const { container } = render(<DashboardPaceSparkline points={points} paceDelta={-0.2} paceTrendDirection="steady" />);
 

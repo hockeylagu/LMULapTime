@@ -1,6 +1,7 @@
 import React from 'react';
 import { Car } from 'lucide-react';
 import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import type { CarPaceDayBest, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { PaceBadge, paceBadgeTitle } from '../common/PaceBadge.js';
@@ -8,8 +9,8 @@ import { CarLogo } from '../vehicle/CarLogo.js';
 
 export const formatKm = (km: number): string => Math.round(km).toLocaleString();
 
-/** Where and in what time a car's best pace was set, for the hover of its figure. */
-export const bestPaceTitle = (best: CarPaceDayBest): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${best.track}`;
+/** Where (`track`: the circuit's name as the hover's element calls for) and in what time a car's best pace was set. */
+export const bestPaceTitle = (best: CarPaceDayBest, track: string): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${track}`;
 
 export const LastDriven: React.FC<{ timestamp: number | null }> = ({ timestamp }) => {
   if (!timestamp) return <>—</>;
@@ -23,19 +24,20 @@ export const LastDriven: React.FC<{ timestamp: number | null }> = ({ timestamp }
  */
 export const CarPace: React.FC<{ car: CarSummary }> = ({ car }) => {
   const best = car.bestPace;
+  const track = best ? getCircuitSpecification(null, null, null, null, best.layoutKey).shortName : '';
   if (car.paceLevel !== null) {
     const category = getPaceCategoryFromPercentage(car.paceLevel);
     const badgeTitle = paceBadgeTitle(category, car.paceLevel);
     return (
       <span className="inline-flex" data-testid="car-pace">
-        <PaceBadge category={category} percentage={car.paceLevel} showPercentage title={best ? `${badgeTitle}. ${bestPaceTitle(best)}` : undefined} />
+        <PaceBadge category={category} percentage={car.paceLevel} showPercentage title={best ? `${badgeTitle}. ${bestPaceTitle(best, track)}` : undefined} />
       </span>
     );
   }
   if (best) {
     return (
       <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-lmu-muted" data-testid="car-pace"
-        title={`${bestPaceTitle(best)}. A pace level needs ${MIN_BENCHMARK_PACE_SESSIONS} sessions on one circuit.`}>
+        title={`${bestPaceTitle(best, track)}. A pace level needs ${MIN_BENCHMARK_PACE_SESSIONS} sessions on one circuit.`}>
         <span className="text-[11px]">Best</span>
         <span className="font-mono tabular-nums">{formatPacePercentage(best.percentage)}</span>
       </span>

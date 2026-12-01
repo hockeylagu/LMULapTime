@@ -57,7 +57,7 @@ interface RatedRow {
 }
 
 const dayBest = (row: RatedRow): CarPaceDayBest => ({ sessionId: row.id, percentage: row.percentage, lapTime: row.lap_time,
-  track: getDisplayTrackName(row.track_venue, row.track_course), car: row.car_type });
+  track: getDisplayTrackName(row.track_venue, row.track_course), layoutKey: row.layout_key, car: row.car_type });
 
 /** Adds a rated session to its layout's group: one more session, and the best percentage so far. */
 function addToLayout(layouts: Map<string, BenchmarkPaceGroup>, row: RatedRow): void {

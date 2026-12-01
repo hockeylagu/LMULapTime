@@ -56,10 +56,7 @@ const SequenceMapRow: React.FC<RowProps> = ({ map, regenerating, onRegenerate })
   const busy = regenerating === key;
   return (
     <tr className="border-b border-lmu-border/50 align-top hover:bg-lmu-card-hover/60" data-testid="sequence-map-row">
-      <td className="px-3 py-2 min-w-64">
-        <span className="block text-lmu-text font-medium">{spec.officialName}</span>
-        <span className="block text-[11px] text-lmu-muted">{spec.layoutName}</span>
-      </td>
+      <td className="px-3 py-2 whitespace-nowrap text-lmu-text font-medium" title={`${spec.officialName} · ${spec.layoutName}`}>{spec.shortName}</td>
       <td className="px-3 py-2 whitespace-nowrap text-lmu-text">{classLabel(map.carClass)}</td>
       <td className="px-3 py-2 text-right font-mono whitespace-nowrap text-lmu-text" title="Laps the map is built from: it grows to 10, then stays">
         {map.lapCount < MAP_LAPS ? `${map.lapCount} of ${MAP_LAPS}` : map.lapCount}
@@ -72,7 +69,7 @@ const SequenceMapRow: React.FC<RowProps> = ({ map, regenerating, onRegenerate })
           type="button"
           onClick={() => onRegenerate(map.layoutKey, map.carClass)}
           disabled={regenerating !== null}
-          aria-label={`Regenerate the ${classLabel(map.carClass)} map of ${spec.officialName} ${spec.layoutName}`}
+          aria-label={`Regenerate the ${classLabel(map.carClass)} map of ${spec.shortName}`}
           className={`${SECONDARY_BUTTON} disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -89,7 +86,9 @@ const SequenceMapRow: React.FC<RowProps> = ({ map, regenerating, onRegenerate })
  */
 export const SequenceMapsCard: React.FC = () => {
   const { data, error, loading, regenerating, regenerate, feedback } = useSequenceMaps();
-  const maps = data?.maps ?? [];
+  // The server orders by layout key; the table reads by the name it shows, each layout's classes in the server's order.
+  const maps = (data?.maps ?? []).toSorted((a, b) => getCircuitSpecification(null, null, null, null, a.layoutKey).shortName
+    .localeCompare(getCircuitSpecification(null, null, null, null, b.layoutKey).shortName));
   const flagged = maps.filter((map) => map.check && !map.check.agrees).length;
   const aside = data && (
     <span className={`text-xs font-semibold ${flagged ? 'text-lmu-warn' : 'text-lmu-muted'}`}>
