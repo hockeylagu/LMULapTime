@@ -16,7 +16,7 @@ const split = [share('GT3', 1200, 9, 3), share('LMP2_ELMS', 300, 1, 1), share('H
 const LAYOUT_KEYS: Record<string, string> = { Spa: 'spa_gp', Monza: 'monza_gp', Imola: 'imola_gp', Portimao: 'portimao_wec' };
 const circuit = (track: string, percentage: number, sessions = 3): CarClassCircuit => ({ sessions, trackVenue: track, trackCourse: '',
   best: { sessionId: `${track}-best`, percentage, lapTime: 137.25, track, layoutKey: LAYOUT_KEYS[track] ?? 'unknown', car: 'Oreca 07' } });
-const pace = (carClass: string, circuits: CarClassCircuit[]): CarClassPace => ({ carClass, level: null, circuits, days: [] });
+const pace = (carClass: string, circuits: CarClassCircuit[]): CarClassPace => ({ carClass, level: null, circuits, days: [], sessions: [] });
 
 describe('CarsClassSplit', () => {
   it('lists the driven classes by laps on one line each, each bar on the scale of the most driven', () => {

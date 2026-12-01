@@ -1,6 +1,6 @@
 import type { Database } from 'better-sqlite3';
 import type { ReferenceLaptimeEntry } from '../../../shared/types/index.js';
-import type { CarClassCircuit, CarClassGroup, CarClassPace, CarPaceDayBest, CarsOverview, CarSummary } from '../../../shared/types/cars/carsOverview.js';
+import type { CarClassCircuit, CarClassGroup, CarClassPace, CarPaceLap, CarsOverview, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { averageQualifiedBenchmarkPace, MIN_BENCHMARK_PACE_SESSIONS, type BenchmarkPaceGroup } from '../../../shared/domain/paceCategory.js';
 import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDisplayName.js';
 import { SAFETY_CAR_CLASS, VEHICLE_CLASS_OPTIONS, VEHICLE_MODELS } from '../../../shared/domain/vehicleMapping.js';
@@ -56,7 +56,7 @@ interface RatedRow {
   layout_key: string; car_class: string; lap_time: number; percentage: number;
 }
 
-const dayBest = (row: RatedRow): CarPaceDayBest => ({ sessionId: row.id, percentage: row.percentage, lapTime: row.lap_time,
+const ratedLap = (row: RatedRow): CarPaceLap => ({ sessionId: row.id, percentage: row.percentage, lapTime: row.lap_time,
   track: getDisplayTrackName(row.track_venue, row.track_course), layoutKey: row.layout_key, car: row.car_type });
 
 /** Adds a rated session to its layout's group: one more session, and the best percentage so far. */
@@ -76,27 +76,28 @@ function countedCircuits(layouts: Map<string, BenchmarkPaceGroup>, bests: Map<st
   for (const [key, layout] of layouts) {
     const row = bests.get(key);
     if (!row || layout.sessionCount < MIN_BENCHMARK_PACE_SESSIONS) continue;
-    circuits.push({ sessions: layout.sessionCount, best: dayBest(row), trackVenue: row.track_venue, trackCourse: row.track_course });
+    circuits.push({ sessions: layout.sessionCount, best: ratedLap(row), trackVenue: row.track_venue, trackCourse: row.track_course });
   }
   return circuits.sort((a, b) => a.best.percentage - b.best.percentage || a.best.track.localeCompare(b.best.track));
 }
 
-interface ClassPaceResult {
+export interface ClassPaceResult {
   pace: CarClassPace[];
   /** By `identity`: each car's best rated lap. */
-  bestByCar: Map<string, CarPaceDayBest>;
+  bestByCar: Map<string, CarPaceLap>;
   /** By `identity`: each car's rated sessions grouped by layout, for its own level. */
   layoutsByCar: Map<string, Map<string, BenchmarkPaceGroup>>;
 }
 
 /**
- * Each class's benchmark pace by driving day: the day's best rated lap, and the class level after it. The level is the
- * dashboard's average benchmark pace (`averageQualifiedBenchmarkPace`) over the sessions up to that day, so the last
- * one is today's figure. Layouts never mix: every session is rated against its own layout's target. The same rows
- * give each car its best rated lap and its layout groups (by `identity`), for the car's own level.
+ * Each class's benchmark pace by driving day and by rated session: the day's (or session's) best rated lap, and the
+ * class level after it. The level is the dashboard's average benchmark pace (`averageQualifiedBenchmarkPace`) over the
+ * sessions up to that day or session, so the last one is today's figure. Layouts never mix: every session is rated against its own layout's target. The same rows
+ * give each car its best rated lap and its layout groups (by `identity`), for the car's own level. Scoped to one car,
+ * the class's pace is that car's own.
  */
-function queryClassPace(db: Database, entries: Record<string, ReferenceLaptimeEntry>, scope: SqlFragment): ClassPaceResult {
-  const bestByCar = new Map<string, CarPaceDayBest>();
+export function queryClassPace(db: Database, entries: Record<string, ReferenceLaptimeEntry>, scope: SqlFragment): ClassPaceResult {
+  const bestByCar = new Map<string, CarPaceLap>();
   const layoutsByCar = new Map<string, Map<string, BenchmarkPaceGroup>>();
   const rated = ratedSessionsCte(entries);
   if (!rated) return { pace: [], bestByCar, layoutsByCar };
@@ -105,16 +106,18 @@ function queryClassPace(db: Database, entries: Record<string, ReferenceLaptimeEn
   const classes = new Map<string, { layouts: Map<string, BenchmarkPaceGroup>; bests: Map<string, RatedRow>; pace: CarClassPace }>();
   for (const row of rows) {
     let entry = classes.get(row.car_class);
-    if (!entry) classes.set(row.car_class, entry = { layouts: new Map(), bests: new Map(), pace: { carClass: row.car_class, level: null, circuits: [], days: [] } });
+    if (!entry) classes.set(row.car_class, entry = { layouts: new Map(), bests: new Map(), pace: { carClass: row.car_class, level: null, circuits: [], days: [], sessions: [] } });
     addToLayout(entry.layouts, row);
     if (row.percentage < (entry.bests.get(row.layout_key)?.percentage ?? Infinity)) entry.bests.set(row.layout_key, row);
+    const session = { timestamp: row.timestamp, best: ratedLap(row), level: averageQualifiedBenchmarkPace(entry.layouts.values()) };
+    entry.pace.sessions.push(session);
     let day = entry.pace.days.at(-1);
-    if (day?.day !== row.session_day) entry.pace.days.push(day = { day: row.session_day, sessions: 0, best: dayBest(row), level: null });
+    if (day?.day !== row.session_day) entry.pace.days.push(day = { day: row.session_day, sessions: 0, best: session.best, level: null });
     day.sessions++;
-    if (row.percentage < day.best.percentage) day.best = dayBest(row);
-    day.level = averageQualifiedBenchmarkPace(entry.layouts.values());
+    if (row.percentage < day.best.percentage) day.best = session.best;
+    day.level = session.level;
     const car = identity(row.car_class, row.car_type);
-    if (row.percentage < (bestByCar.get(car)?.percentage ?? Infinity)) bestByCar.set(car, dayBest(row));
+    if (row.percentage < (bestByCar.get(car)?.percentage ?? Infinity)) bestByCar.set(car, ratedLap(row));
     let carLayouts = layoutsByCar.get(car);
     if (!carLayouts) layoutsByCar.set(car, carLayouts = new Map<string, BenchmarkPaceGroup>());
     addToLayout(carLayouts, row);

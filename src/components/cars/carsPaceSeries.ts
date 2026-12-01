@@ -1,12 +1,20 @@
-import type { CarClassPace, CarPaceDayBest } from '../../../shared/types/cars/carsOverview.js';
+import type { CarClassPace, CarPaceLap } from '../../../shared/types/cars/carsOverview.js';
 
-/** One driving day of the chart: each class's level that day (held between its drives) and its own best lap of the day. */
+/**
+ * One step of the chart, a driving day or a rated session: each class's level then (held between its drives) and the
+ * best lap of the classes that drove in it.
+ */
 export interface PaceChartRow {
-  /** Local midnight of the day, in ms: the x value. */
+  /** By date: local midnight of the day; by session: the session's start. In ms. */
   time: number;
+  /** The row's place on the horizontal axis: `time` by date, the row's index by session. */
+  x: number;
   levels: Record<string, number | null>;
-  bests: Record<string, { best: CarPaceDayBest; sessions: number }>;
+  bests: Record<string, { best: CarPaceLap; sessions: number }>;
 }
+
+/** The chart's horizontal axis: calendar time, or the rated sessions evenly spaced. */
+export type PaceAxis = 'date' | 'session';
 
 /** Local midnight of a `YYYY/MM/DD` day, in ms. */
 export const paceDayTime = (day: string): number => {
@@ -14,23 +22,49 @@ export const paceDayTime = (day: string): number => {
   return new Date(year, month - 1, date).getTime();
 };
 
+/** Each class's level on the rows: held from the row of its own drive on, ended after its last one. */
+function holdLevels(rows: readonly PaceChartRow[], carClass: string, levelOf: ReadonlyMap<PaceChartRow, number | null>): void {
+  const last = rows.findLastIndex(row => levelOf.has(row));
+  let level: number | null = null;
+  rows.forEach((row, index) => {
+    if (levelOf.has(row)) level = levelOf.get(row) ?? null;
+    row.levels[carClass] = index <= last ? level : null;
+  });
+}
+
 /**
  * The classes' days on one time axis. A level holds between a class's drives and ends on its last one: a class not
  * driven since August stops there, so its line never reads as a plateau it did not drive.
  */
 export function buildPaceRows(pace: readonly CarClassPace[]): PaceChartRow[] {
   const days = [...new Set(pace.flatMap(series => series.days.map(day => day.day)))].sort();
-  const rows = days.map<PaceChartRow>(day => ({ time: paceDayTime(day), levels: {}, bests: {} }));
+  const rows = days.map<PaceChartRow>(day => ({ time: paceDayTime(day), x: paceDayTime(day), levels: {}, bests: {} }));
   const rowOf = new Map(days.map((day, index) => [day, rows[index]]));
   for (const series of pace) {
-    for (const day of series.days) rowOf.get(day.day)!.bests[series.carClass] = { best: day.best, sessions: day.sessions };
-    const levelOf = new Map(series.days.map(day => [day.day, day.level]));
-    const lastDay = series.days.at(-1)?.day ?? '';
-    let level: number | null = null;
-    days.forEach((day, index) => {
-      if (levelOf.has(day)) level = levelOf.get(day) ?? null;
-      rows[index].levels[series.carClass] = day <= lastDay ? level : null;
-    });
+    const levelOf = new Map<PaceChartRow, number | null>();
+    for (const day of series.days) {
+      const row = rowOf.get(day.day)!;
+      row.bests[series.carClass] = { best: day.best, sessions: day.sessions };
+      levelOf.set(row, day.level);
+    }
+    holdLevels(rows, series.carClass, levelOf);
+  }
+  return rows;
+}
+
+/**
+ * The classes' rated sessions in time order (ties by session id), evenly spaced: x is the row's index. Each row holds
+ * the lap of the one class that drove it; the levels hold and end as the days' do.
+ */
+export function buildSessionPaceRows(pace: readonly CarClassPace[]): PaceChartRow[] {
+  const sessions = pace.flatMap(series => series.sessions.map(session => ({ carClass: series.carClass, session })))
+    .sort((a, b) => a.session.timestamp - b.session.timestamp || a.session.best.sessionId.localeCompare(b.session.best.sessionId));
+  const rows = sessions.map<PaceChartRow>(({ carClass, session }, index) => ({ time: session.timestamp, x: index, levels: {},
+    bests: { [carClass]: { best: session.best, sessions: 1 } } }));
+  for (const series of pace) {
+    const levelOf = new Map<PaceChartRow, number | null>();
+    sessions.forEach((item, index) => { if (item.carClass === series.carClass) levelOf.set(rows[index], item.session.level); });
+    holdLevels(rows, series.carClass, levelOf);
   }
   return rows;
 }
@@ -73,14 +107,24 @@ export type PacePeriod = 'all' | 'year' | 'quarter' | 'month' | 'week';
 /** The same day counts as the track page's history ranges. */
 export const PACE_PERIOD_DAYS: Record<Exclude<PacePeriod, 'all'>, number> = { year: 365, quarter: 90, month: 30, week: 7 };
 
-/** The rows from `start` on. A class driven in the period opens on the level it brings into it. */
-export function windowPaceRows(rows: readonly PaceChartRow[], start: number): PaceChartRow[] {
-  const inside = rows.filter(row => row.time >= start);
+/** The opening row of a period from `start`: the levels the classes driven in it bring in; null when none brings one, or a drive falls on its first day. */
+function openingRow(rows: readonly PaceChartRow[], inside: readonly PaceChartRow[], start: number): PaceChartRow | null {
   const before = rows.findLast(row => row.time < start);
-  if (!inside.length || !before || inside[0].time === start) return inside;
+  if (!inside.length || !before || daysBefore(inside[0].time, 0) === start) return null;
   const levels = Object.fromEntries(Object.entries(before.levels)
     .map(([carClass, level]) => [carClass, inside[0].levels[carClass] != null ? level : null]));
-  return Object.values(levels).some(level => level !== null) ? [{ time: start, levels, bests: {} }, ...inside] : inside;
+  return Object.values(levels).some(level => level !== null) ? { time: start, x: start, levels, bests: {} } : null;
+}
+
+/**
+ * The rows from `start` on. A class driven in the period opens on the level it brings into it, on a row with no lap at
+ * the period's first day; by session that row takes x 0 and the sessions are spaced again after it.
+ */
+export function windowPaceRows(rows: readonly PaceChartRow[], start: number, axis: PaceAxis): PaceChartRow[] {
+  const inside = rows.filter(row => row.time >= start);
+  const opening = openingRow(rows, inside, start);
+  const shown = opening ? [opening, ...inside] : inside;
+  return axis === 'date' ? shown : shown.map((row, index) => ({ ...row, x: index }));
 }
 
 export interface PaceTimeTicks {
@@ -105,6 +149,25 @@ export function paceTimeTicks(first: number, last: number, max = 12): PaceTimeTi
   for (; cursor.getTime() <= last; cursor.setMonth(cursor.getMonth() + 1)) if (cursor.getTime() >= first) ticks.push(cursor.getTime());
   const step = Math.ceil(ticks.length / max);
   return { ticks: ticks.filter((_, index) => index % step === 0), byDay: false };
+}
+
+/**
+ * The session axis: a tick on the first session of each month, or of each day when the sessions span a few weeks (as
+ * `paceTimeTicks`); a period's opening row, with no session, gets none. A tick closer than a `max`-th of the rows to
+ * the one before it is dropped, so the labels never crowd one another and number `max` at most.
+ */
+export function paceSessionTicks(rows: readonly PaceChartRow[], max = 12): PaceTimeTicks {
+  const sessions = rows.filter(row => Object.keys(row.bests).length > 0);
+  if (!sessions.length) return { ticks: [], byDay: true };
+  const byDay = Math.round((sessions[sessions.length - 1].time - sessions[0].time) / DAY_MS) <= 45;
+  const key = (time: number) => { const date = new Date(time); return byDay ? date.toDateString() : `${date.getFullYear()}-${date.getMonth()}`; };
+  const gap = rows.length / max;
+  const ticks: number[] = [];
+  sessions.forEach((row, index) => {
+    const opens = index === 0 || key(sessions[index - 1].time) !== key(row.time);
+    if (opens && (!ticks.length || row.x - ticks[ticks.length - 1] >= gap)) ticks.push(row.x);
+  });
+  return { ticks, byDay };
 }
 
 /** How far a class's level moved over the rows, in percentage points (negative = closer to the target), and between which days. */

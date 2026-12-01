@@ -1,17 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { CarClassPace, CarPaceDay } from '../../../shared/types/cars/carsOverview.js';
-import { buildPaceRows, daysBefore, levelMove, paceScale, paceTimeTicks, windowPaceRows } from '../../../src/components/cars/carsPaceSeries.js';
+import type { CarClassPace, CarPaceDay, CarPaceLap, CarPaceSession } from '../../../shared/types/cars/carsOverview.js';
+import {
+  buildPaceRows, buildSessionPaceRows, daysBefore, levelMove, paceScale, paceSessionTicks, paceTimeTicks, windowPaceRows, type PaceChartRow,
+} from '../../../src/components/cars/carsPaceSeries.js';
 import { sortDrivenCars } from '../../../src/components/cars/carsSortOptions.js';
 
-const day = (date: string, percentage: number, level: number | null, sessions = 1): CarPaceDay => ({
-  day: date, sessions, level, best: { sessionId: `${date}-${percentage}`, percentage, lapTime: percentage, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' },
-});
-const series = (carClass: string, days: CarPaceDay[]): CarClassPace => ({ carClass, level: days.at(-1)?.level ?? null, circuits: [], days });
-const at = (year: number, month: number, date: number): number => new Date(year, month - 1, date).getTime();
+const lap = (sessionId: string, percentage: number): CarPaceLap => ({ sessionId, percentage, lapTime: percentage, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' });
+const day = (date: string, percentage: number, level: number | null, sessions = 1): CarPaceDay => ({ day: date, sessions, level, best: lap(`${date}-${percentage}`, percentage) });
+const series = (carClass: string, days: CarPaceDay[], sessions: CarPaceSession[] = []): CarClassPace => ({ carClass, level: days.at(-1)?.level ?? null, circuits: [], days, sessions });
+const at = (year: number, month: number, date: number, hour = 0): number => new Date(year, month - 1, date, hour).getTime();
+const session = (timestamp: number, id: string, percentage: number, level: number | null): CarPaceSession => ({ timestamp, level, best: lap(id, percentage) });
+/** One GT3 session at each time, on one level. */
+const rowsOf = (times: readonly number[]) => buildSessionPaceRows([series('GT3', [], times.map((time, index) => session(time, `s${String(index).padStart(3, '0')}`, 104, 104)))]);
 const dates = (times: readonly number[]): number[] => times.map(time => new Date(time).getDate());
 
-const gt3 = series('GT3', [day('2026/05/30', 106, null), day('2026/06/02', 105, 105), day('2026/07/10', 103.4, 103.4)]);
-const hyper = series('Hyper', [day('2026/06/02', 104, null), day('2026/06/20', 112, 104), day('2026/06/25', 104.5, 104)]);
+// One session a day at 10:00; g2 and h1 start together, and the session id settles their order.
+const gt3 = series('GT3', [day('2026/05/30', 106, null), day('2026/06/02', 105, 105), day('2026/07/10', 103.4, 103.4)],
+  [session(at(2026, 5, 30, 10), 'g1', 106, null), session(at(2026, 6, 2, 10), 'g2', 105, 105), session(at(2026, 7, 10, 10), 'g3', 103.4, 103.4)]);
+const hyper = series('Hyper', [day('2026/06/02', 104, null), day('2026/06/20', 112, 104), day('2026/06/25', 104.5, 104)],
+  [session(at(2026, 6, 2, 10), 'h1', 104, null), session(at(2026, 6, 20, 10), 'h2', 112, 104), session(at(2026, 6, 25, 10), 'h3', 104.5, 104)]);
+const sessionIds = (rows: readonly PaceChartRow[]) => rows.map(row => Object.values(row.bests)[0]?.best.sessionId ?? null);
 
 describe('cars pace series', () => {
   it('puts the classes on one day axis, each level held to its class\'s last drive', () => {
@@ -56,25 +64,84 @@ describe('cars pace series', () => {
   it('opens a period on the level a class brings into it', () => {
     const rows = buildPaceRows([hyper, gt3]);
     expect(daysBefore(new Date(2026, 6, 12, 15).getTime(), 30)).toBe(at(2026, 6, 12));
-    const month = windowPaceRows(rows, at(2026, 6, 12));
+    const month = windowPaceRows(rows, at(2026, 6, 12), 'date');
     expect(dates(month.map(row => row.time))).toEqual([12, 20, 25, 10]);
     expect(month.map(row => row.levels.GT3)).toEqual([105, 105, 105, 103.4]);
     expect(month.map(row => row.levels.Hyper)).toEqual([null, 104, 104, null]);
     // The opening row is no driving day.
     expect(month.map(row => Object.keys(row.bests))).toEqual([[], ['Hyper'], ['Hyper'], ['GT3']]);
     // A class not driven in the period brings nothing in: only GT3 opens the last two weeks.
-    expect(windowPaceRows(rows, at(2026, 6, 28)).map(row => row.levels)).toEqual([{ GT3: 105, Hyper: null }, { GT3: 103.4, Hyper: null }]);
+    expect(windowPaceRows(rows, at(2026, 6, 28), 'date').map(row => row.levels)).toEqual([{ GT3: 105, Hyper: null }, { GT3: 103.4, Hyper: null }]);
     // A drive on the period's first day needs no opening row; a period after the last drive is empty.
-    expect(dates(windowPaceRows(rows, at(2026, 6, 20)).map(row => row.time))).toEqual([20, 25, 10]);
-    expect(windowPaceRows(rows, at(2026, 7, 11))).toEqual([]);
-    expect(windowPaceRows(rows, at(2026, 1, 1))).toEqual(rows);
+    expect(dates(windowPaceRows(rows, at(2026, 6, 20), 'date').map(row => row.time))).toEqual([20, 25, 10]);
+    expect(windowPaceRows(rows, at(2026, 7, 11), 'date')).toEqual([]);
+    expect(windowPaceRows(rows, at(2026, 1, 1), 'date')).toEqual(rows);
+  });
+
+  it('spaces the classes\' sessions evenly in time order, each level held to its class\'s last session', () => {
+    const rows = buildSessionPaceRows([hyper, gt3]);
+    expect(rows.map(row => row.x)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(sessionIds(rows)).toEqual(['g1', 'g2', 'h1', 'h2', 'h3', 'g3']);
+    expect(rows[2].time).toBe(at(2026, 6, 2, 10));
+    expect(rows.map(row => row.levels.GT3)).toEqual([null, 105, 105, 105, 105, 103.4]);
+    // The Hypercar's last session is the 25th: its line ends there.
+    expect(rows.map(row => row.levels.Hyper)).toEqual([null, null, null, 104, 104, null]);
+    // A session's lap belongs to the one class that drove it.
+    expect(rows[2].bests).toEqual({ Hyper: { best: hyper.sessions[0].best, sessions: 1 } });
+    expect(buildSessionPaceRows([])).toEqual([]);
+  });
+
+  it('opens a period of sessions as a period of days: on the level brought in, at x 0, the sessions after it', () => {
+    const rows = buildSessionPaceRows([hyper, gt3]);
+    const month = windowPaceRows(rows, at(2026, 6, 12), 'session');
+    expect(month.map(row => row.x)).toEqual([0, 1, 2, 3]);
+    expect(sessionIds(month)).toEqual([null, 'h2', 'h3', 'g3']);
+    expect(month[0]).toEqual({ time: at(2026, 6, 12), x: 0, levels: { GT3: 105, Hyper: null }, bests: {} });
+    expect(month.map(row => row.levels.GT3)).toEqual([105, 105, 105, 103.4]);
+    expect(month.map(row => row.levels.Hyper)).toEqual([null, 104, 104, null]);
+    // The opening row has no tick: the ticks sit on the sessions.
+    expect(paceSessionTicks(month)).toEqual({ ticks: [1, 2, 3], byDay: true });
+    // The same rules as by date: only GT3 opens the last two weeks; a session on the first day needs no opening row.
+    expect(windowPaceRows(rows, at(2026, 6, 28), 'session').map(row => [row.x, row.levels])).toEqual([[0, { GT3: 105, Hyper: null }], [1, { GT3: 103.4, Hyper: null }]]);
+    expect(sessionIds(windowPaceRows(rows, at(2026, 6, 20), 'session'))).toEqual(['h2', 'h3', 'g3']);
+    expect(windowPaceRows(rows, at(2026, 7, 11), 'session')).toEqual([]);
+    // The window spaces copies: the all-time rows keep their places.
+    expect(rows[3].x).toBe(3);
+  });
+
+  it('moves a level by as much in a period by session as by date', () => {
+    expect(levelMove(windowPaceRows(buildSessionPaceRows([hyper, gt3]), at(2026, 6, 28), 'session'), 'GT3')).toMatchObject({ change: -1.6, since: at(2026, 6, 28) });
+    for (const start of [at(2026, 6, 12), at(2026, 6, 20), at(2026, 6, 28)]) {
+      for (const carClass of ['GT3', 'Hyper']) {
+        const byDate = levelMove(windowPaceRows(buildPaceRows([hyper, gt3]), start, 'date'), carClass);
+        const bySession = levelMove(windowPaceRows(buildSessionPaceRows([hyper, gt3]), start, 'session'), carClass);
+        expect(bySession?.change).toBe(byDate?.change);
+      }
+    }
+  });
+
+  it('ticks the first session of each month, or of each day over a few weeks, never crowded', () => {
+    // A year of three sessions a month: a tick on each month's first.
+    const year = rowsOf(Array.from({ length: 36 }, (_, index) => at(2026, Math.floor(index / 3) + 1, 5 + (index % 3) * 7)));
+    expect(paceSessionTicks(year)).toEqual({ ticks: [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33], byDay: false });
+    // A single February session sits right before March's first: March's tick would collide with it and is dropped.
+    const crowded = rowsOf([...Array.from({ length: 10 }, (_, index) => at(2026, 1, index + 1)), at(2026, 2, 15),
+      ...Array.from({ length: 10 }, (_, index) => at(2026, 3, index + 1))]);
+    expect(paceSessionTicks(crowded)).toEqual({ ticks: [0, 10], byDay: false });
+    // At most twelve labels over years of sessions.
+    const years = rowsOf(Array.from({ length: 300 }, (_, index) => at(2024, 1, 1 + index * 3)));
+    expect(paceSessionTicks(years).ticks.length).toBeLessThanOrEqual(12);
+    // Over a few weeks the ticks are days: two sessions on the 3rd make one tick.
+    const days = rowsOf([at(2026, 7, 1, 9), at(2026, 7, 3, 9), at(2026, 7, 3, 14), at(2026, 7, 8, 9)]);
+    expect(paceSessionTicks(days)).toEqual({ ticks: [0, 1, 3], byDay: true });
+    expect(paceSessionTicks([])).toEqual({ ticks: [], byDay: true });
   });
 
   it('measures the move of a level between its first and last days', () => {
     const rows = buildPaceRows([hyper, gt3]);
     expect(levelMove(rows, 'GT3')).toEqual({ change: -1.6, since: at(2026, 6, 2), until: at(2026, 7, 10) });
     expect(levelMove(rows, 'Hyper')).toEqual({ change: 0, since: at(2026, 6, 20), until: at(2026, 6, 25) });
-    expect(levelMove(windowPaceRows(rows, at(2026, 6, 28)), 'GT3')).toMatchObject({ change: -1.6, since: at(2026, 6, 28) });
+    expect(levelMove(windowPaceRows(rows, at(2026, 6, 28), 'date'), 'GT3')).toMatchObject({ change: -1.6, since: at(2026, 6, 28) });
     expect(levelMove(rows, 'LMP3')).toBeNull();
     // A level first reached on the last row has not moved yet.
     expect(levelMove(rows.slice(0, 2), 'GT3')).toBeNull();

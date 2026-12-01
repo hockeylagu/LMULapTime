@@ -11,7 +11,7 @@ export interface CarSummary {
   layouts: number;
   lastDrivenTimestamp: number | null;
   /** The car's best benchmark-rated dry lap on any circuit; null with no rated lap. */
-  bestPace: CarPaceDayBest | null;
+  bestPace: CarPaceLap | null;
   /**
    * The car's benchmark pace level: the dashboard's average benchmark pace (`averageQualifiedBenchmarkPace`) over its
    * rated dry sessions, for this car alone. A layout counts with `MIN_BENCHMARK_PACE_SESSIONS` or more rated sessions
@@ -35,8 +35,8 @@ export interface CarClassGroup {
   cars: CarSummary[];
 }
 
-/** A benchmark-rated dry lap: the best of a driving day in one class, or the best of a car. */
-export interface CarPaceDayBest {
+/** A benchmark-rated dry lap: the best of a session, of a driving day in one class, of a circuit or of a car. */
+export interface CarPaceLap {
   sessionId: string;
   /** Lap time as a percentage of the layout's benchmark target (100 = the target). */
   percentage: number;
@@ -53,11 +53,21 @@ export interface CarPaceDay {
   day: string;
   /** Rated sessions that day. */
   sessions: number;
-  best: CarPaceDayBest;
+  best: CarPaceLap;
   /**
    * The class's pace level after this day: the average, over the circuits with enough rated sessions so far, of the
    * best percentage on each. Null until one circuit has enough.
    */
+  level: number | null;
+}
+
+/** One rated session of a class. */
+export interface CarPaceSession {
+  /** The session's start, in ms. */
+  timestamp: number;
+  /** The session's best rated lap. */
+  best: CarPaceLap;
+  /** The class's pace level after this session, by the day's rule; after a day's last session it is that day's level. */
   level: number | null;
 }
 
@@ -66,12 +76,12 @@ export interface CarClassCircuit {
   /** Rated sessions of the class on the layout. */
   sessions: number;
   /** The class's best rated lap on the layout: `track` is its display name, `percentage` its figure. */
-  best: CarPaceDayBest;
+  best: CarPaceLap;
   trackVenue: string;
   trackCourse: string;
 }
 
-/** A class's benchmark pace over time, one entry per day with a rated session. */
+/** A class's benchmark pace over time: one entry per day with a rated session, and one per rated session. */
 export interface CarClassPace {
   carClass: string;
   /** The level after the last day; the dashboard's average benchmark pace, for this class alone. */
@@ -82,6 +92,8 @@ export interface CarClassPace {
    */
   circuits: CarClassCircuit[];
   days: CarPaceDay[];
+  /** The rated sessions in time order (ties by session id). */
+  sessions: CarPaceSession[];
 }
 
 /** A class of the game with the player's totals in it, whatever class the page shows. */

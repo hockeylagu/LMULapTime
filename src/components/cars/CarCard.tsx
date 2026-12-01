@@ -3,14 +3,14 @@ import { Car } from 'lucide-react';
 import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import type { CarPaceDayBest, CarSummary } from '../../../shared/types/cars/carsOverview.js';
+import type { CarPaceLap, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { PaceBadge, paceBadgeTitle } from '../common/PaceBadge.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 
 export const formatKm = (km: number): string => Math.round(km).toLocaleString();
 
 /** Where (`track`: the circuit's name as the hover's element calls for) and in what time a car's best pace was set. */
-export const bestPaceTitle = (best: CarPaceDayBest, track: string): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${track}`;
+export const bestPaceTitle = (best: CarPaceLap, track: string): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${track}`;
 
 export const LastDriven: React.FC<{ timestamp: number | null }> = ({ timestamp }) => {
   if (!timestamp) return <>—</>;

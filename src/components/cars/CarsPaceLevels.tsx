@@ -53,15 +53,17 @@ const Fact: React.FC<FactProps> = ({ label, value, note, noteTitle, className = 
   </div>
 );
 
-/** What stands behind one class's level: how many circuits count, and the rated days of the period with the best of them. */
-const ClassFacts: React.FC<{ series: CarClassPace; rows: readonly PaceChartRow[]; onSelectSession: (sessionId: string) => void }> = ({ series, rows, onSelectSession }) => {
-  const days = rows.flatMap(row => row.bests[series.carClass]?.best ?? []);
-  const best = days.length ? days.reduce((quickest, day) => (day.percentage < quickest.percentage ? day : quickest)) : null;
+interface ClassFactsProps { series: CarClassPace; rows: readonly PaceChartRow[]; bySession: boolean; onSelectSession: (sessionId: string) => void; }
+
+/** What stands behind one class's level: how many circuits count, and the rated days (or sessions) of the period with the best of them. */
+const ClassFacts: React.FC<ClassFactsProps> = ({ series, rows, bySession, onSelectSession }) => {
+  const laps = rows.flatMap(row => row.bests[series.carClass]?.best ?? []);
+  const best = laps.length ? laps.reduce((quickest, lap) => (lap.percentage < quickest.percentage ? lap : quickest)) : null;
   return (
     <>
       <Fact label="Circuits counted" value={String(series.circuits.length)} note={`${MIN_BENCHMARK_PACE_SESSIONS} sessions or more each`} />
-      <Fact label="Driving days" value={String(days.length)} note="With a rated dry lap" />
-      <Fact label="Best day" value={best ? formatPacePercentage(best.percentage) : '—'} note={best ? getCircuitSpecification(null, null, null, null, best.layoutKey).shortName : undefined}
+      <Fact label={bySession ? 'Sessions' : 'Driving days'} value={String(laps.length)} note="With a rated dry lap" />
+      <Fact label={bySession ? 'Best session' : 'Best day'} value={best ? formatPacePercentage(best.percentage) : '—'} note={best ? getCircuitSpecification(null, null, null, null, best.layoutKey).shortName : undefined}
         noteTitle={best?.track} className="col-span-3"
         onOpen={best ? () => onSelectSession(best.sessionId) : undefined} />
     </>
@@ -73,11 +75,13 @@ export interface CarsPaceLevelsProps {
   /** The chart's rows: the level's change and the days counted are those of the chosen period. */
   rows: readonly PaceChartRow[];
   period: PacePeriod;
+  /** The rows are rated sessions, not driving days. */
+  bySession?: boolean;
   onSelectSession: (sessionId: string) => void;
 }
 
 /** Today's level of each class under the chart, beside a sample of its line: the chart's key and its last figure. */
-export const CarsPaceLevels: React.FC<CarsPaceLevelsProps> = ({ pace, rows, period, onSelectSession }) => (
+export const CarsPaceLevels: React.FC<CarsPaceLevelsProps> = ({ pace, rows, period, bySession = false, onSelectSession }) => (
   <dl className="grid grid-cols-6 gap-x-4 gap-y-4 border-t border-lmu-border/60 pt-3.5 mt-2">
     {pace.map(series => (
       <div key={series.carClass} className="min-w-0" data-testid={`pace-level-${series.carClass}`}>
@@ -104,6 +108,6 @@ export const CarsPaceLevels: React.FC<CarsPaceLevelsProps> = ({ pace, rows, peri
         </dd>
       </div>
     ))}
-    {pace.length === 1 && <ClassFacts series={pace[0]} rows={rows} onSelectSession={onSelectSession} />}
+    {pace.length === 1 && <ClassFacts series={pace[0]} rows={rows} bySession={bySession} onSelectSession={onSelectSession} />}
   </dl>
 );

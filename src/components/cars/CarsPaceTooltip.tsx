@@ -7,6 +7,8 @@ import { raceClassTone } from '../replay/race/raceClassTone.js';
 import type { PaceChartRow } from './carsPaceSeries.js';
 
 export const formatPaceDay = (time: number): string => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(time);
+/** A session's start: its day and time of day, so two sessions of one day read apart. */
+const formatPaceSession = (time: number): string => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(time);
 
 /** The two LMP2 classes share one hue: the ELMS line is the dashed one, on the chart and in every key to it. */
 export const paceLineDash = (carClass: string): string | undefined => (carClass === 'LMP2_ELMS' ? '6 4' : undefined);
@@ -24,10 +26,12 @@ export interface CarsPaceTooltipProps {
   classes: readonly string[];
   /** The class whose day bests are drawn as dots, when one is selected. */
   detailClass?: string;
+  /** The rows are rated sessions, not driving days. */
+  bySession?: boolean;
 }
 
-/** A driving day: each class's level, and for the selected class the lap that was the day's best. */
-export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payload, classes, detailClass }) => {
+/** A driving day or a rated session: each class's level, and for the selected class the lap that was its best. */
+export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payload, classes, detailClass, bySession = false }) => {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   const shown = classes.filter(carClass => row.levels[carClass] != null || row.bests[carClass]);
@@ -36,13 +40,14 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
 
   return (
     <div className="bg-lmu-card border border-lmu-border p-3.5 rounded-xl space-y-2 text-xs min-w-[220px]">
-      <p className="font-bold text-white text-sm">{formatPaceDay(row.time)}</p>
+      {/* A period's opening row has no session: it reads as a day, as by date. */}
+      <p className="font-bold text-white text-sm">{bySession && Object.keys(row.bests).length ? formatPaceSession(row.time) : formatPaceDay(row.time)}</p>
       <table className="w-full font-mono tabular-nums">
         <thead>
           <tr className="text-[10px] font-sans font-bold uppercase tracking-wider text-lmu-muted">
             <th className="text-left font-bold">Class</th>
             <th className="text-right font-bold pl-4">Level</th>
-            <th className="text-right font-bold pl-4">Day best</th>
+            <th className="text-right font-bold pl-4">{bySession ? 'Session best' : 'Day best'}</th>
           </tr>
         </thead>
         <tbody>

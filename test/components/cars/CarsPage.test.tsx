@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import type { CarClassCircuit, CarClassGroup, CarClassPace, CarsOverview, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { CarsPage } from '../../../src/components/cars/CarsPage.js';
+import { CarsPaceChart } from '../../../src/components/cars/CarsPaceChart.js';
 import { CarsPaceTooltip } from '../../../src/components/cars/CarsPaceTooltip.js';
-import { buildPaceRows } from '../../../src/components/cars/carsPaceSeries.js';
+import { buildPaceRows, buildSessionPaceRows, windowPaceRows } from '../../../src/components/cars/carsPaceSeries.js';
 import { chooseValue } from '../../helpers/selectControl.js';
 
 // The page's chart, with a button standing for a click on the second driving day.
@@ -33,10 +34,17 @@ const gt3Pace: CarClassPace = { carClass: 'GT3', level: 102.2,
   circuits: [circuit('Spa', 101.9), circuit('Monza', 102), circuit('Imola', 102.4), circuit('Portimao', 102.5)], days: [
   { day: '2026/05/04', sessions: 1, level: 105.2, best: { sessionId: 'first', percentage: 105.2, lapTime: 110.4, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' } },
   { day: '2026/11/28', sessions: 2, level: 102.2, best: { sessionId: 'latest', percentage: 101.9, lapTime: 137.25, track: 'Circuit de Spa-Francorchamps', layoutKey: 'spa_gp', car: 'Lexus RCF LMGT3' } },
-] };
+], sessions: [] };
+// The rated sessions behind the days: one in May, two on the 28th of November.
+gt3Pace.sessions = [
+  { timestamp: new Date(2026, 4, 4, 18).getTime(), level: 105.2, best: gt3Pace.days[0].best },
+  { timestamp: new Date(2026, 10, 28, 10).getTime(), level: 102.6, best: { sessionId: 'mid', percentage: 103, lapTime: 112.3, track: 'Monza', layoutKey: 'monza_gp', car: 'BMW M4 LMGT3' } },
+  { timestamp: new Date(2026, 10, 28, 14).getTime(), level: 102.2, best: gt3Pace.days[1].best },
+];
 const hyperPace: CarClassPace = { carClass: 'Hyper', level: null, circuits: [], days: [
   { day: '2026/06/01', sessions: 1, level: null, best: { sessionId: 'hy', percentage: 104, lapTime: 100, track: 'Monza', layoutKey: 'monza_gp', car: 'Ferrari 499P' } },
-] };
+], sessions: [] };
+hyperPace.sessions = [{ timestamp: new Date(2026, 5, 1, 12).getTime(), level: null, best: hyperPace.days[0].best }];
 
 function overviewOf(classes: CarClassGroup[], pace: CarClassPace[]): CarsOverview {
   const totals = { cars: 0, carsDriven: 0, sessions: 0, laps: 0, km: 0 };
@@ -277,6 +285,46 @@ describe('CarsPage', () => {
     expect(screen.queryByText('Driving days')).not.toBeInTheDocument();
   });
 
+  it('spaces the rated sessions evenly on request, and opens the session of a dot', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 11, 1, 10).getTime());
+    mockApi(() => overviewOf([gt3], [gt3Pace]));
+    const onSelectSession = vi.fn();
+    renderPage('GT3', { onSelectSession });
+    await loaded();
+    const chart = screen.getByRole('region', { name: 'Benchmark pace over time' });
+    const axis = within(chart).getByRole('group', { name: 'Horizontal axis' });
+    const [byDate, bySession] = within(axis).getAllByRole('button');
+    expect(byDate).toHaveAccessibleName('By date: each driving day at its place in time');
+    expect(byDate).toHaveTextContent('Date');
+    expect(byDate).toHaveAttribute('aria-pressed', 'true');
+    expect(bySession).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(bySession);
+    expect(bySession).toHaveAttribute('aria-pressed', 'true');
+    expect(byDate).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Dots are the best lap of each session')).toBeInTheDocument();
+    expect(screen.queryByText('Driving days')).not.toBeInTheDocument();
+    expect(within(chart).getByText('Sessions', { selector: 'dt' }).parentElement).toHaveTextContent('3');
+    expect(within(chart).getByText('Best session', { selector: 'dt' }).parentElement).toHaveTextContent('101.9%Spa');
+    // The second row is the second session: Monza on the morning of the 28th, not the day's best.
+    fireEvent.click(screen.getByRole('button', { name: 'Second day' }));
+    expect(onSelectSession).toHaveBeenCalledWith('mid');
+
+    // The period still counts in days: the week opens on May's level and holds the two sessions of the 28th. The
+    // opening row is no session: the count leaves it out, and the second row is the first session.
+    fireEvent.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    expect(within(chart).getByText('Sessions', { selector: 'dt' }).parentElement).toHaveTextContent('2');
+    expect(bySession).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('pace-level-GT3')).toHaveTextContent('3.0% closer in a week');
+    fireEvent.click(screen.getByRole('button', { name: 'Second day' }));
+    expect(onSelectSession).toHaveBeenLastCalledWith('mid');
+
+    // The level moved by as much by date.
+    fireEvent.click(byDate);
+    expect(screen.getByText('Driving days').parentElement).toHaveTextContent('1');
+    expect(screen.getByTestId('pace-level-GT3')).toHaveTextContent('3.0% closer in a week');
+  });
+
   it('says so when there is no lap or no rated lap', async () => {
     mockApi(carClass => (carClass === 'LMP3' ? overviewOf([lmp3], []) : overviewOf([hyper], [])));
     const view = renderPage('LMP3');
@@ -324,6 +372,38 @@ describe('CarsPaceTooltip', () => {
     expect(screen.getByText('Lexus RCF LMGT3')).toBeInTheDocument();
     expect(screen.getByText('2:17.250')).toBeInTheDocument();
     expect(screen.getByText('Best of 2 sessions that day. Click to open the session.')).toBeInTheDocument();
+    // By date the heading is the day alone.
+    expect(screen.getByText(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(2026, 10, 28)))).toBeInTheDocument();
+  });
+
+  it('reads a period\'s opening row by session as a day with no lap', () => {
+    const [opening] = windowPaceRows(buildSessionPaceRows([gt3Pace]), new Date(2026, 10, 24).getTime(), 'session');
+    render(<CarsPaceTooltip active payload={[{ payload: opening }]} classes={['GT3']} detailClass="GT3" bySession />);
+    expect(screen.getByText(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(2026, 10, 24)))).toBeInTheDocument();
+    expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['105.2%', '—']);
+    expect(screen.queryByText(/Click to open/)).not.toBeInTheDocument();
+  });
+
+  it('names the session and its own lap by session', () => {
+    const sessionRows = buildSessionPaceRows([gt3Pace]);
+    render(<CarsPaceTooltip active payload={[{ payload: sessionRows[1] }]} classes={['GT3']} detailClass="GT3" bySession />);
+    expect(screen.getByRole('columnheader', { name: 'Session best' })).toBeInTheDocument();
+    // The heading tells the two sessions of the 28th apart by their time of day.
+    expect(screen.getByText(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(2026, 10, 28, 10)))).toBeInTheDocument();
+    expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['102.6%', '103.0%']);
+    expect(screen.getByText('Click to open the session.')).toBeInTheDocument();
+  });
+
+  it('counts the slow sessions above the scale by session', () => {
+    // Ten days of one session each; the last is far off the pace.
+    const laps = Array.from({ length: 10 }, (_, index) => ({ ...gt3Pace.days[0].best, sessionId: `s${index}`, percentage: index === 9 ? 118 : 102 + index * 0.1 }));
+    const slow: CarClassPace = { ...gt3Pace,
+      days: laps.map((lap, index) => ({ day: `2026/11/${String(index + 1).padStart(2, '0')}`, sessions: 1, level: 102, best: lap })),
+      sessions: laps.map((lap, index) => ({ timestamp: new Date(2026, 10, index + 1, 12).getTime(), level: 102, best: lap })) };
+    render(<CarsPaceChart pace={[slow]} selectedCarClass="GT3" onSelectSession={vi.fn()} />);
+    expect(screen.getByText('1 slower day is above the scale')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^By session/ }));
+    expect(screen.getByText('1 slower session is above the scale')).toBeInTheDocument();
   });
 
   it('stays hidden off a day and before any class has a figure', () => {
@@ -331,5 +411,14 @@ describe('CarsPaceTooltip', () => {
     expect(container).toBeEmptyDOMElement();
     render(<CarsPaceTooltip active payload={[{ payload: rows[0] }]} classes={['LMP3']} />);
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('gives the plot 280px at least, and 200px where the page asks for it', () => {
+    const { unmount } = render(<CarsPaceChart pace={[gt3Pace]} selectedCarClass="GT3" onSelectSession={vi.fn()} />);
+    expect(screen.getByTestId('cars-pace-chart')).toHaveClass('flex-1', 'min-h-[280px]');
+    unmount();
+    render(<CarsPaceChart pace={[gt3Pace]} selectedCarClass="GT3" plotMinHeight={200} onSelectSession={vi.fn()} />);
+    expect(screen.getByTestId('cars-pace-chart')).toHaveClass('flex-1', 'min-h-[200px]');
+    expect(screen.getByTestId('cars-pace-chart')).not.toHaveClass('min-h-[280px]');
   });
 });

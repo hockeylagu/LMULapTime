@@ -99,6 +99,16 @@ describe('car overview queries', () => {
       ['2026/06/05', 1, 103, 103],
     ]);
     expect(gt3.days[0].best).toMatchObject({ sessionId: 'm2', car: 'Lexus RCF LMGT3', track: 'Monza', lapTime: 104 });
+    // Every rated session in time order (m1 and m2 start together: the id settles it), each with the level after it.
+    expect(gt3.sessions.map(session => [session.best.sessionId, session.best.percentage, session.level])).toEqual([
+      ['m1', 106, null], ['m2', 104, null], ['m3', 105, 104], ['s1', 102, 104], ['m4', 103, 103],
+    ]);
+    expect(gt3.sessions.map(session => session.timestamp)).toEqual(gt3.sessions.map(session => session.timestamp).toSorted((a, b) => a - b));
+    expect(gt3.sessions[3].best).toEqual({ sessionId: 's1', percentage: 102, lapTime: 102, track: 'Spa', layoutKey: 'spa_gp', car: 'BMW M4 LMGT3' });
+    // The last session of a day leaves the class on that day's level.
+    const lastOfDay = new Map(gt3.sessions.map(session => [new Date(session.timestamp).toISOString().slice(0, 10).replace(/-/g, '/'), session.level]));
+    expect(gt3.days.map(day => lastOfDay.get(day.day))).toEqual(gt3.days.map(day => day.level));
+    expect(hyper.sessions.map(session => session.best.sessionId)).toEqual(['h1']);
 
     // Each car keeps its best rated dry lap on any circuit; a wet lap and an unrated car have none.
     const cars = queryCarsOverview(db, { referenceEntries: entries, carClass: 'GT3' }).classes[0].cars;
