@@ -86,6 +86,8 @@ Wording
   "clear of your line" were dropped for length (2026-11-25).
 - The turn comes first: "Turn 6. Car stopped, left. In your path.", "Turn 2. Two cars off right.",
   "Turn 6. Car rejoining, careful." (2026-11-23).
+- "Turn 6 clear." is said only if it ends before the player reaches the spot; never once the spot is behind
+  (driver, 2026-12-01).
 - Each number or name is a sentence of its own, never paired, so one clip per value covers it: "Energy 38 percent.
   No tyre change.", "GT3 Lexus ahead. 3 seconds." (2026-11-23).
 - Fuel in whole litres rounded up ("Fuel 46 litres. New medium.", "Set 46."); the rejoin as "Rejoin P4. Behind the

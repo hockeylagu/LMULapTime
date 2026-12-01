@@ -204,9 +204,13 @@ export class IncidentWatch {
       const blocked = [...track.cars.values()].some(motion => !motion.car.isPlayer && motion.slowSince !== null && motion.offSince === null
         && apart(entry.lapDist, motion.car.lapDist, track.length) <= CLUSTER_M);
       if (blocked) continue;
+      // Driver 2026-12-01: "the clear is important if forward to me, in the back we can drop it": said only if it ends
+      // before the player reaches the spot; otherwise unset, and the spot is dropped once the player passes it.
+      const text = `${sentence(entry.where)} clear.`;
+      const waitSeconds = inTime(text, track.secondsAhead(ahead));
+      if (waitSeconds === null) continue;
       entry.cleared = true;
-      calls.push({ key: key(`clear-${entry.key}`), text: `${sentence(entry.where)} clear.`, priority: 2, family: 'incident', immediate: true,
-        waitSeconds: Math.max(2, track.secondsAhead(ahead) - 1) });
+      calls.push({ key: key(`clear-${entry.key}`), text, priority: 2, family: 'incident', immediate: true, waitSeconds });
     }
     return calls;
   }

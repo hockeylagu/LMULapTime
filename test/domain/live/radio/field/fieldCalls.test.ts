@@ -72,6 +72,25 @@ const heardAt = (others: (entryM: number) => Driven[]) => {
 // A GT3 driver: flat out on the first half of the lap, 25 m/s through the second.
 const pace = (target: LiveFieldCar) => (target.lapDist < 1500 ? 50 : 25);
 
+// A car parked in Turn 6 and called from 10 s away; it drives off when the player is `secondsAway` from it.
+const heardAfterMovingOff = (secondsAway: number) => {
+  let stopped = false;
+  const player: Driven = { car: car(1, 100, { isPlayer: true, pathLateral: -1.5 }), speed: steady(50) };
+  const others = Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: steady(50) }));
+  const victim: Driven = { car: car(30, 400, { pathLateral: -2 }), speed: () => (stopped ? 0 : 50) };
+  const radio = race([player, ...others, victim]);
+  radio.step(130);
+  stopped = true;
+  victim.car = { ...victim.car, lapDist: 1500 };
+  player.car = { ...player.car, lapDist: 1500 - 50 * 12 };
+  radio.step(3);
+  expect(radio.texts()).toEqual(['Turn 6. Car stopped, left. In your path.']);
+  player.car = { ...player.car, lapDist: 1500 - 50 * secondsAway };
+  stopped = false;
+  radio.step(2);
+  return radio.texts();
+};
+
 describe('field calls', () => {
   it('calls the field in a public qualifying only, and in practice unless it is private', () => {
     const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
@@ -146,6 +165,12 @@ describe('field calls', () => {
     stopped = false;
     radio.step(2);
     expect(radio.texts()).toEqual(['Turn 6. Car stopped, left. In your path.', 'Turn 6 clear.']);
+  });
+
+  it('says the turn clear only while the spot is still ahead of the player', () => {
+    // Driver 2026-12-01: the clear is for the spot ahead; none once the player is about to pass it.
+    expect(heardAfterMovingOff(1.5)).toEqual(['Turn 6. Car stopped, left. In your path.']);
+    expect(heardAfterMovingOff(8)).toEqual(['Turn 6. Car stopped, left. In your path.', 'Turn 6 clear.']);
   });
 
   it('says cars stopped together as one call', () => {
@@ -381,6 +406,13 @@ describe('field calls', () => {
     expect(spokenCar(car(40, 0, PORSCHE), 'Hyper')).toBe('Porsche');
   });
 
+  it('says a car of a one-make class by its class alone, and a Hyper with its make', () => {
+    expect(spokenCar(car(40, 0, ORECA), 'GT3')).toBe('P2');
+    expect(spokenCar(car(40, 0, ORECA), 'LMP2')).toBe('P2');
+    expect(spokenCar(car(40, 0, PORSCHE), 'LMP2')).toBe('Hyper Porsche');
+    expect(spokenCar(car(40, 0, PORSCHE), 'Hyper')).toBe('Porsche');
+  });
+
   it('says where the player rejoins: the class place and the cars around the exit', () => {
     const track = new FieldTrack();
     const player = car(1, 0, { isPlayer: true, place: 5, totalLaps: 0, ...GENESIS });
@@ -406,13 +438,6 @@ describe('field calls', () => {
     // The Porsches at 10 and 20 s and the Genesis at 29 s pass during the stop; the car in the pits does not count.
     expect(rejoinText(track, 30)).toBe('Rejoin P4. Behind the Genesis. Ahead of two GT3s.');
     expect(rejoinText(new FieldTrack(), 30)).toBeNull();
-  it('says a car of a one-make class by its class alone, and a Hyper with its make', () => {
-    expect(spokenCar(car(40, 0, ORECA), 'GT3')).toBe('P2');
-    expect(spokenCar(car(40, 0, ORECA), 'LMP2')).toBe('P2');
-    expect(spokenCar(car(40, 0, PORSCHE), 'LMP2')).toBe('Hyper Porsche');
-    expect(spokenCar(car(40, 0, PORSCHE), 'Hyper')).toBe('Porsche');
-  });
-
   });
 
   it('stays silent off a green track, in the pits, and keeps traffic quiet on the race\'s first lap', () => {
