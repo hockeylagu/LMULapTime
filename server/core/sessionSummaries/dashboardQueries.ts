@@ -9,7 +9,7 @@ import { findLayoutBenchmark } from '../../../shared/domain/leaderboard.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { classResult } from '../../../shared/domain/classResult.js';
 import { querySessionPage, type SessionQuery } from './pageQueries.js';
-import { rateSessionCard } from './readTimePace.js';
+import { rateSessionCard, ratedSessionsCte } from './readTimePace.js';
 import { readSessionCards } from './cards.js';
 
 export interface DashboardQueryOptions extends SessionQuery { revision?: string; referenceEntries?: Record<string, ReferenceLaptimeEntry>; }
@@ -34,29 +34,14 @@ function paceFor(row: DashboardSummaryRow, entries: Record<string, ReferenceLapt
 
 /** Current targets are small lookup inputs; SQLite rates history and returns only grouped results. */
 function benchmarkMetrics(db: DatabaseType, entries: Record<string, ReferenceLaptimeEntry>) {
-  const targets = new Map<string, [string, string, number]>();
-  for (const entry of Object.values(entries)) {
-    const layout = getCircuitSpecification(entry.trackName).layoutKey;
-    const carClass = entry.carClass;
-    const key = `${layout}:${carClass}`;
-    if (!targets.has(key) && entry.targets.alienSec > 0) targets.set(key, [layout, carClass, entry.targets.alienSec]);
-  }
-  if (!targets.size) return { average: null, best: [] as DashboardMetrics['bestTrackRefLaps'] };
-  const values = [...targets.values()];
-  const cte = `WITH targets(layout,car_class,target) AS (VALUES ${values.map(() => '(?,?,?)').join(',')}), rated AS (
-    SELECT s.session_id id,s.timestamp,s.track_venue,s.track_course,s.car_type,s.layout_key,s.car_class,
-      s.best_lap_time lap_time,
-      round(s.best_lap_time*100.0/t.target,2) percentage
-    FROM session_summary_facts s
-    JOIN targets t ON t.layout=s.layout_key AND t.car_class=s.car_class
-    WHERE s.has_player=1 AND s.best_lap_wet=0 AND s.best_lap_time>0
-  )`;
-  const groups = db.prepare(`${cte}
+  const rated = ratedSessionsCte(entries);
+  if (!rated) return { average: null, best: [] as DashboardMetrics['bestTrackRefLaps'] };
+  const groups = db.prepare(`${rated.sql}
     SELECT count(*) sessionCount,min(percentage) bestPercentage FROM rated GROUP BY layout_key,car_class`)
-    .all(...values.flat()) as BenchmarkPaceGroup[];
-  const rows = db.prepare(`${cte}, ranked AS (
+    .all(...rated.values) as BenchmarkPaceGroup[];
+  const rows = db.prepare(`${rated.sql}, ranked AS (
     SELECT *,row_number() OVER(PARTITION BY track_venue,track_course ORDER BY percentage,timestamp,id) rank FROM rated
-  ) SELECT * FROM ranked WHERE rank=1`).all(...values.flat()) as Array<{
+  ) SELECT * FROM ranked WHERE rank=1`).all(...rated.values) as Array<{
     id:string;track_venue:string;track_course:string;car_type:string;lap_time:number;percentage:number;
   }>;
   const best = new Map<string, DashboardMetrics['bestTrackRefLaps'][number]>();
@@ -72,7 +57,7 @@ function benchmarkMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
 }
 
 /** Kilometres driven by the player: track length times laps; a session with no known track length adds none. */
-const DISTANCE_KM = 'coalesce(sum(s.track_length*s.laps_count),0)/1000.0';
+export const DISTANCE_KM = 'coalesce(sum(s.track_length*s.laps_count),0)/1000.0';
 
 function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLaptimeEntry>): DashboardMetrics {
   const totals = db.prepare(`
