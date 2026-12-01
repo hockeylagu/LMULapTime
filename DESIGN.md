@@ -408,6 +408,8 @@ The label-over-value stack, unboxed. `SummaryStat`: a 10px muted uppercase label
 
 **Ranked list** (`RankedList`): the first item is a headline (value in 28px mono extrabold, the name in white, one muted detail line); the rest are quiet numbered rows (`lmu-faint` numbers, `lmu-text-soft` names and values). A "most driven" order is not a podium, so ranks take no gold, silver or bronze. On a pace headline, the percentage carries the category color and the category name stays soft white.
 
+**Panel rows** (`carsPanelRows.ts`, the Cars page's Laps by class and Strongest and weakest circuits): two stacked compact cards read as one small table. Each has a 24px header line (10px muted uppercase) over 28px rows with `lmu-border/60` hairlines and a 64px class badge column, in the same class order, and each body holds the header plus six rows whatever it shows, so the cards stay equal and the row above the list keeps one height in every class. A row that selects (a class) is a full-row button with `aria-pressed`, a `lmu-cardHover` hover and the focus outline; unselected rows go quiet (muted figure, bar at 40%). Bars in these panels are neutral `lmu-muted`: the badge carries the class hue.
+
 ### Benchmark Ladder
 `common/BenchmarkLadder.tsx` is the one way the app shows a layout's benchmark pace, always under the circuit name (session header, track header): six equal rungs in an `lmu-bg` well split by hairlines, Alien to Offline. Each rung has a dot and label in its pace category color (the label muted unless it is the current band), the target time in white mono and the percent in `lmu-faint`. The band the best lap falls in takes the category's tint fill and `aria-current`. There are no other tiles or grids for benchmark targets.
 
@@ -424,6 +426,7 @@ Lap table, classification, standings, session list and leaderboard share one gra
 - **Row actions:** one visible action per row (a small outlined "Compare"); secondary icon actions appear on row hover or focus, always on coarse pointers, and a lap already in use keeps its ticked icon. Your own row shows its icons all the time. While other drivers' laps are in the comparison, a small bar sticks to the bottom of the board ("N laps from the board in the comparison · Go to compare").
 - **Collapse:** drivers a compact board hides fold into a quiet left-aligned "N more drivers" link.
 - **Pagination** (`SessionPagination.tsx`): 25 per page under a hairline, "1–25 of 219 sessions" in muted text with mono numbers, then prev/next and a page window in 28px mono steps.
+- **Class groups and laps bars** (car list): one table for every class, each class a group row (`lmu-bg/50`, its badge, then "N of M driven" and its totals in muted text). A car's laps lead its row as an 8px bar in the class color beside the bold mono figure, all bars on one scale, the most driven car of the page. Cars not driven follow the driven ones in muted text with one "Not driven yet" cell.
 
 ### Stored Records (Settings)
 What the app keeps (cached replays) reads as a log inside its panel. It follows the data table grammar, with no cards per item.

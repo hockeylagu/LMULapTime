@@ -35,7 +35,7 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 | `shared/domain/` | Deterministic domain engines (circuits, vehicles, laps, conditions, pace, pit stops, traffic, rivals, `learning/`, `live/`, `sessionSummaries/`) |
 | `shared/types/` | Canonical TypeScript contracts (`index.ts` barrel, plus domain-specific type files) |
 | `src/api/` | Frontend API client and domain fetchers (sole bridge to server) |
-| `src/components/<feature>/` | UI features: `dashboard`, `track-summaries`, `session-list`, `session-detail`, `track-detail`, `leaderboard`, `replay`, `live`, `settings`, `navbar`, `vehicle`, `common` |
+| `src/components/<feature>/` | UI features: `dashboard`, `track-summaries`, `cars`, `session-list`, `session-detail`, `track-detail`, `leaderboard`, `replay`, `live`, `settings`, `navbar`, `vehicle`, `common` |
 | `src/utils/` | Client algorithms (corners, alignment, debrief, computed telemetry, theme tokens) |
 | `test/` | Mirrors source tree: `test/server/`, `test/components/`, `test/domain/`, `test/utils/`, `test/fixtures/` |
 | `tools/` | TSX recorder (`telemetryRecorder.ts`), TSX analysis scripts, performance benchmarks (`benchmarks/`), and data guards (`release/`) |
