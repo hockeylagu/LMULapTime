@@ -354,7 +354,7 @@ These are the only shadows the app uses:
 
 ## Shapes
 
-Soft, consistent rectangles. The radius grows with the size of the thing: 4px (`rounded`) for status pills and small badges, 5px for segment buttons, 6–8px (`rounded-md`, `rounded-lg`) for icon and secondary buttons and nav tabs, 12px (`rounded-xl`) for text inputs, primary buttons, compact panels and control wells, and 16px (`rounded-2xl`) for top-level panels. `rounded-full` is for status dots, progress tracks and avatars only.
+Soft, consistent rectangles. The radius grows with the size of the thing: 4px (`rounded`) for status pills and small badges, 5px for segment buttons, 6–8px (`rounded-md`, `rounded-lg`) for icon and secondary buttons and nav tabs, 12px (`rounded-xl`) for text inputs, primary buttons, control wells and tiles nested in a panel, and 16px (`rounded-2xl`) for every card on the page. `rounded-full` is for status dots, progress tracks and avatars only.
 
 Borders are 1px hairlines in `lmu-border` (often at 40–70% opacity) or in a signal color at 20–40% opacity for tinted chips. Track outlines and maps are drawn line work (`MAP_COLORS`), never filled illustration, and sit on the panel without a tile.
 
@@ -395,12 +395,12 @@ The signature filter control (session type, car class, sort, chart view). A 36px
 - **Habit tags** (`HABIT_TAG`, `SlippingTag`, `FocusTag` in `common/HabitTags.tsx`): 10px bold caps on a 4px rim, the same in the debrief, the corner trends and the lap view's corner conclusion. Slipping is the amber warning tag. A focus corner is a neutral `lmu-raised` chip with a muted target (the rules' pick) or pin (the driver's), never amber and with no row tint or side rule; it sits beside the corner's name once, and the opened row keeps only the pin button. An opened corner trends row reads like the lap table's expanded row: a recessed `lmu-bg/60` band under the corner name, the habit in 13px prose.
 
 ### Cards / Panels
-- **Corner Style:** 16px for top-level panels, 12px for compact ones.
+- **Corner Style:** 16px for every card that sits on the page, section panels and compact dashboard tiles alike; 12px for tiles nested inside a panel (stat tiles), cards in a list or grid, and tooltips.
 - **Background:** solid `lmu-card` with a 1px `lmu-border` hairline.
 - **Heading:** a 14px uppercase tracked heading with a 16px muted icon over an `lmu-border/60` hairline; a muted count beside it where there is one ("Laps 42"), a 12px muted subtitle under it and actions on the right. Every section panel of an analysis page is `SectionCard` (`common/layout/SectionCard.tsx`); build new ones from it, never a hand-rolled shell. The icon is never red.
 - **Signal rim:** a card with one meaning takes a 30% rim of that signal (the rival card is `lmu-warn-strong/30`).
 - **Clickable card:** hover steps to `lmu-cardHover` with an `lmu-rule` border; no lift, no translate. Cards that navigate are native links with a visible focus outline.
-- **Internal Padding:** 24px (top-level) or 16px (compact), with 12–16px between groups. There is no 20px panel: emphasis comes from a signal rim, not padding.
+- **Internal Padding:** 24px (top-level) or 16px (compact), with 12–16px between groups. There is no 20px panel: emphasis comes from a signal rim, not padding. The one exception is the dashboard hero, which is a page hero rather than a section panel and keeps its own 20px.
 - **Header icons are neutral.** Dashboard card headers are `lmu-text-soft` with a muted icon, all alike.
 
 ### Summary Figures
