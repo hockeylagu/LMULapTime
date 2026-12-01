@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useAppData } from '../../src/api/useAppData.js';
-import { APP_EVENT_ERROR_GRACE_MS, APP_EVENT_SILENCE_MS } from '../../src/api/useAppEvents.js';
+import { APP_EVENT_ERROR_GRACE_MS, APP_EVENT_SILENCE_MS, useAppEvents } from '../../src/api/useAppEvents.js';
+import { loadReferenceLaptimes, peekReferenceLaptimes } from '../../src/api/referenceApi.js';
 import { LIVE_HEARTBEAT_MS } from '../../shared/types/live.js';
 import { FakeEventSource } from '../helpers/fakeEventSource.js';
 
@@ -14,12 +15,14 @@ const reply = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise
 
 describe('app event stream', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
+  let scan: typeof idleScan;
   const calls = (path: string) => fetchMock.mock.calls.filter(([url]) => url === path).length;
 
   beforeEach(() => {
     vi.useFakeTimers();
     FakeEventSource.install();
-    fetchMock = vi.fn((url: string) => reply(url === '/api/scan/status' ? idleScan : { sessionsCount: 0 }));
+    scan = idleScan;
+    fetchMock = vi.fn((url: string) => reply(url === '/api/scan/status' ? scan : { sessionsCount: 0 }));
     vi.stubGlobal('fetch', fetchMock);
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -42,6 +45,38 @@ describe('app event stream', () => {
 
     unmount();
     expect(FakeEventSource.byUrl('/api/events').closed).toBe(true);
+  });
+
+  it('tells the page only about an open after a lost connection, not the first one', async () => {
+    const onReconnected = vi.fn();
+    renderHook(() => useAppEvents({ onScanStarted: vi.fn(), onScanFinished: vi.fn(), onReconnected }, true));
+    const first = FakeEventSource.byUrl('/api/events');
+    act(() => first.emit('open'));
+    expect(onReconnected).not.toHaveBeenCalled();
+    act(() => first.emit('error'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    act(() => FakeEventSource.byUrl('/api/events').emit('open'));
+    expect(onReconnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the benchmark table a restarted server refreshed while the stream was down', async () => {
+    const { unmount } = renderHook(() => useAppData());
+    await act(async () => {});
+    await act(async () => { await loadReferenceLaptimes(); });
+    expect(peekReferenceLaptimes()).not.toBeNull();
+    const polls = calls('/api/scan/status');
+    act(() => FakeEventSource.byUrl('/api/events').emit('open'));
+    expect(calls('/api/scan/status')).toBe(polls);
+
+    // The new server refreshed its benchmarks before the stream was back, so no scan event arrives.
+    act(() => FakeEventSource.byUrl('/api/events').emit('error'));
+    scan = { ...idleScan, dataRevision: 'server2:0',
+      referenceLaptimes: { ...idleScan.referenceLaptimes, completedAt: 'ref-new' as string | null, refreshed: true } } as typeof idleScan;
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    await act(async () => { FakeEventSource.byUrl('/api/events').emit('open'); });
+    expect(calls('/api/scan/status')).toBe(polls + 1);
+    expect(peekReferenceLaptimes()).toBeNull();
+    unmount();
   });
 
   it('hands the game start to the page, which switches itself to the dashboard', async () => {

@@ -187,6 +187,8 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
     onScanFinished: () => { loadedKey.current = null; sequenceMapsChanged(); startScanPolling(); },
     onGameStarted,
     onGameRunning: setGameRunning,
+    // A restarted server may have refreshed the benchmarks before the stream was back; the poll compares its snapshot key.
+    onReconnected: startScanPolling,
   }, true);
 
   // Cancels whatever timers and requests are current when the effect ends.

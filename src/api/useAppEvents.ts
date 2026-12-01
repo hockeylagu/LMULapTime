@@ -16,6 +16,8 @@ export interface AppEventHandlers {
   onGameStarted?: () => void;
   /** Whether LMU is running: on connect, then whenever it starts or closes. */
   onGameRunning?: (running: boolean) => void;
+  /** The stream opened again after it was lost (a server restart): events in between were missed, so re-sync. */
+  onReconnected?: () => void;
 }
 
 /** Validate the game status and the server's auto-open decision. */
@@ -42,8 +44,11 @@ export function useAppEvents(handlers: AppEventHandlers, enabled: boolean): void
   const gameStarted = useEffectEvent(() => handlers.onGameStarted?.());
   const gameRunning = useEffectEvent((running: boolean) => handlers.onGameRunning?.(running));
 
+  const reconnected = useEffectEvent(() => handlers.onReconnected?.());
+
   useEffect(() => {
     if (!enabled || typeof EventSource === 'undefined') return;
+    let opened = false;
     let source: EventSource;
     let silence: ReturnType<typeof setTimeout>;
     let retry: ReturnType<typeof setTimeout> | undefined;
@@ -68,6 +73,7 @@ export function useAppEvents(handlers: AppEventHandlers, enabled: boolean): void
     function connect(): void {
       source = new EventSource('/api/events');
       heard();
+      source.addEventListener('open', () => { if (opened) reconnected(); opened = true; });
       source.addEventListener(APP_EVENTS.heartbeat, heard);
       source.addEventListener(APP_EVENTS.scanStarted, () => { heard(); scanStarted(); });
       source.addEventListener(APP_EVENTS.scanFinished, () => { heard(); scanFinished(); });
