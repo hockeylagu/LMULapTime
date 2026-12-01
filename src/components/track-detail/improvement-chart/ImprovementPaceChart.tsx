@@ -124,19 +124,10 @@ export const ImprovementPaceChart: React.FC<ImprovementPaceChartProps> = ({
           key={`${activeTrack}-${selectedCarClass}-${selectedCarModel}-${filterType}-${activeRange}-${chartData.length}-${metric}`}
           data={chartData}
           margin={{ top: 10, right: 25, left: 10, bottom: 0 }}
-          onClick={(state) => {
-            if (!state) return;
-            const stateObj = state as unknown as Record<string, unknown>;
-            let sId: string | undefined;
-            if (Array.isArray(stateObj.activePayload) && stateObj.activePayload.length > 0) {
-              const item = stateObj.activePayload[0] as { payload?: ImprovementChartPoint };
-              sId = item?.payload?.sessionId;
-            } else if (typeof state.activeTooltipIndex === 'number' && chartData[state.activeTooltipIndex]) {
-              sId = chartData[state.activeTooltipIndex].sessionId;
-            }
-            if (sId && onSelectSession) {
-              onSelectSession(sId);
-            }
+          onClick={state => {
+            // Recharts 3 reports the hovered index as a string.
+            const sessionId = chartData[Number(state?.activeTooltipIndex ?? NaN)]?.sessionId;
+            if (sessionId) onSelectSession?.(sessionId);
           }}
         >
           <CartesianGrid vertical={false} strokeDasharray="3 3" stroke={LMU_COLORS.border} />
