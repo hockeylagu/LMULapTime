@@ -159,13 +159,37 @@ export function createReadoutStates(car: Object3D, points: ReplayTrajectoryPoint
   const canvases = new Set<ReadoutCanvas>();
   car.traverse(object => { const canvas = object.userData.readoutCanvas as ReadoutCanvas | undefined; if (canvas) canvases.add(canvas); });
   if (!canvases.size || !points.some(point => point.engineRpm !== undefined)) return null;
+  const gears = shownGears(points);
   return {
     update(pose) {
-      const point = points[pose.index], next = points[pose.index + 1] ?? point;
-      if (!point) return;
-      const timeSec = (point.timeSec ?? 0) + ((next?.timeSec ?? 0) - (point.timeSec ?? 0)) * pose.fraction;
+      const sample = points[pose.index], next = points[pose.index + 1] ?? sample;
+      if (!sample) return;
+      const timeSec = (sample.timeSec ?? 0) + ((next?.timeSec ?? 0) - (sample.timeSec ?? 0)) * pose.fraction;
+      const gear = gears[pose.index], point = gear === sample.gear ? sample : {...sample, gear};
       for (const canvas of canvases) canvas.draw(point, timeSec, lap, pose.index);
     },
   };
 }
 
+/** The longest gear-0 run between two forward gears that is a gear change rather than neutral (the replay's run is 20–220 ms). */
+const SHIFT_NEUTRAL_MAX_SEC = 0.5;
+
+/**
+ * The gear each sample's screens show: the replay's, except a gear change's neutral (gear 0 for a moment next to forward gears), which
+ * keeps the gear before it, so the dash does not flash N at each shift. A shift across the line leaves its neutral at one end of the lap:
+ * it takes the forward gear on its one side. A longer neutral (a pit stop, the grid) shows as N.
+ */
+export function shownGears(points: readonly Pick<ReplayTrajectoryPoint, 'gear' | 'timeSec'>[]): (number | undefined)[] {
+  const gears = points.map(point => point.gear);
+  for (let start = 0; start < gears.length; start++) {
+    if (gears[start] !== 0) continue;
+    let end = start;
+    while (end + 1 < gears.length && gears[end + 1] === 0) end++;
+    const before = gears[start - 1], after = gears[end + 1];
+    const sides = [before, after].filter(gear => gear !== undefined);
+    const length = (points[Math.min(end + 1, points.length - 1)].timeSec ?? Infinity) - (points[start].timeSec ?? -Infinity);
+    if (sides.length && sides.every(gear => gear > 0) && length <= SHIFT_NEUTRAL_MAX_SEC) gears.fill(sides[0], start, end + 1);
+    start = end;
+  }
+  return gears;
+}

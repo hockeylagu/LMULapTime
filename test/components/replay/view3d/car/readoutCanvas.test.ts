@@ -1,7 +1,7 @@
 import type { CarReadout, CarReadoutFont } from '../../../../../shared/packageContract/index.js';
 import { CompressedTexture, RGBA_BPTC_Format, type Color, type Texture, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
-import { createReadoutCanvas, readoutPainter } from '../../../../../src/components/replay/view3d/car/readoutCanvas.js';
+import { createReadoutCanvas, readoutPainter, shownGears } from '../../../../../src/components/replay/view3d/car/readoutCanvas.js';
 import { startStreaming, streamTexture, type MipLevel } from '../../../../../src/components/replay/view3d/scenery/materials/mipStreaming.js';
 
 /** A BC7 chain of `size` px: 16 bytes per 4×4 block. */
@@ -51,3 +51,17 @@ it('refuses a readout without a canvas size (the car draws none)', () => {
   expect(() => createReadoutCanvas({...readout, canvasSize: null}, () => { throw Error('no atlas expected'); })).toThrow('no canvas size');
 });
 
+/** Lap samples with these gears, `step` seconds apart (the replay's 50 Hz by default). */
+const at = (gears: number[], step = 0.02) => gears.map((gear, i) => ({timeSec: 100 + i * step, gear}));
+
+it('keeps the gear before a gear change neutral, but shows a longer neutral as N', () => {
+  // The replay's upshift 4 -> 0 -> 5 (one 20 ms sample) and downshift 3 -> 0 -> 0 -> 2.
+  expect(shownGears(at([4, 0, 5, 3, 0, 0, 2]))).toEqual([4, 4, 5, 3, 3, 3, 2]);
+  // A shift across the line: its neutral ends one lap (4 -> 0) and starts the next (0 -> 5).
+  expect(shownGears(at([3, 4, 0, 0]))).toEqual([3, 4, 4, 4]);
+  expect(shownGears(at([0, 5, 6]))).toEqual([5, 5, 6]);
+  // Neutral before reverse, or held past 0.5 s (a pit stop, the grid), stays 0.
+  expect(shownGears(at([1, 0, -1]))).toEqual([1, 0, -1]);
+  expect(shownGears(at([1, 0, 0, 1], 0.3))).toEqual([1, 0, 0, 1]);
+  expect(shownGears(at([0, 0, 0, 1], 0.3))).toEqual([0, 0, 0, 1]);
+});
