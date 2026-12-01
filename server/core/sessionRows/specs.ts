@@ -6,6 +6,7 @@ export const SESSION_FIELDS: readonly Field[] = [
   orNull(real('trackLengthMeters', 'track_length_meters')),
   text('timeString', 'time_string'),
   text('gameVersion', 'game_version'),
+  text('trackVersion', 'track_version'),
   int('totalLapsCount', 'total_laps_count'),
   text('duckdbFilename', 'duckdb_filename'),
 ];

@@ -57,6 +57,12 @@ const cleanCompound = (val?: unknown): string | undefined => {
   return str || undefined;
 };
 
+/** The installed track version: the folder that holds the `<TrackData>` file (`...\Locations\PortimaoWEC_2023\1.27\layoutPortimao.mas`). */
+const trackVersionOf = (trackData: unknown): string | undefined => {
+  const folder = typeof trackData === 'string' ? trackData.split(/[\\/]/).at(-2) : undefined;
+  return folder && /^\d+(\.\d+)*$/.test(folder) ? folder : undefined;
+};
+
 const parsePercentVal = (val: unknown): number | null => {
   if (val === undefined || val === null || val === '') return null;
   const parsed = typeof val === 'number' ? val : typeof val === 'string' ? parseFloat(val) : NaN;
@@ -399,6 +405,7 @@ export class LmuParser {
         weather,
         settings,
         gameVersion: raceResults.GameVersion || '',
+        trackVersion: trackVersionOf(raceResults.TrackData),
         driversCount: drivers.length,
         drivers,
         playerDriver,

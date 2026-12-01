@@ -123,6 +123,24 @@ describe('parser server module', () => {
       expect(session?.playerDriver?.laps[2].isPitStop).toBe(true);
     });
 
+    it('reads the track version from the folder of the track data file', () => {
+      vi.spyOn(fs, 'statSync').mockReturnValue({ mtime: new Date(1780000000 * 1000) } as unknown as fs.Stats);
+      const withTrackData = (trackData: string) => samplePracticeXml.replace('<TrackLength>',
+        `<TrackData>${trackData}</TrackData>\n    <GameVersion>1.4200</GameVersion>\n    <TrackLength>`);
+
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(withTrackData('C:\\Game\\Installed\\Locations\\SpaWEC_2023\\1.31\\layoutSpa.mas'));
+      const session = parser.parseSessionXml('dummy_practice.xml');
+      expect(session?.trackVersion).toBe('1.31');
+      // The XML parser reads the game version as a number: the trailing zeros of the build are not kept.
+      expect(String(session?.gameVersion)).toBe('1.42');
+
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(withTrackData('C:\\Game\\Installed\\Locations\\SpaWEC_2023\\layoutSpa.mas'));
+      expect(parser.parseSessionXml('dummy_practice.xml')?.trackVersion).toBeUndefined();
+
+      vi.spyOn(fs, 'readFileSync').mockReturnValue(samplePracticeXml);
+      expect(parser.parseSessionXml('dummy_practice.xml')?.trackVersion).toBeUndefined();
+    });
+
     it('parses Qualifying session and does not infer weather from tire compounds', () => {
       vi.spyOn(fs, 'readFileSync').mockReturnValue(sampleQualifyingXml);
       vi.spyOn(fs, 'statSync').mockReturnValue({ mtime: new Date() } as unknown as fs.Stats);

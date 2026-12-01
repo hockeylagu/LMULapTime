@@ -42,7 +42,7 @@ reparse (or clear parsed sessions) to update its stored end timestamp.
     <!-- 1. Global Session & Environment Metadata -->
     <Setting>Race Weekend</Setting>
     <ServerName>Official WEC Server #1</ServerName>
-    <GameVersion>1.3</GameVersion>
+    <GameVersion>1.3000</GameVersion>
     <DateTime>1779987170</DateTime>
     <TimeString>2026/05/28 12:52:50</TimeString>
     <TrackVenue>Autodromo Nazionale Monza</TrackVenue>
@@ -89,7 +89,16 @@ The `<RaceResults>` element contains top-level server rules, session definitions
 | `<TrackCourse>` | String | Specific track layout variation name. | `Monza Curva Grande Circuit` |
 | `<TrackEvent>` | String | Official event or race title. | `6 Hours of Monza` |
 | `<TrackLength>` | Float | Physical centerline circuit length in meters. | `5793.0` |
-| `<TrackData>` | String | Absolute filesystem path to the track `.mas` package. | `.../Locations/Monza/1.0/layout.mas` |
+| `<TrackData>` | String | Absolute filesystem path to the track `.mas` package. Its folder is the installed track version. | `...\Locations\PortimaoWEC_2023\1.27\layoutPortimao.mas` |
+
+### 2.1.1 Game and Track Versions
+- **`<GameVersion>`** has four decimals (`1.3000`, `1.4130`, `1.4200`); times 10000 it is the build the game's HTTP API
+  reports as `appBuild` (14200). The XML parser reads it as a number, so `sessions.game_version` holds it without
+  trailing zeros (`1.3`, `1.413`, `1.42`). The first two numbers are the release (1.4).
+- **Track version**: the folder that holds the `<TrackData>` file (`1.27` above), stored as `sessions.track_version`
+  from parser version `2.27_track_version`. A path whose folder is not a dotted number leaves it empty. Replays carry
+  the same value as `trackVersion` ([VCR format](VCR_FORMAT.md)).
+- The XML has no car version: `<VehFile>` names the entry's file without its folder.
 
 > [!IMPORTANT]
 > Always check `<TrackCourse>` in addition to `<TrackVenue>`. Layout variations (e.g. *Curva Grande* vs *GP*, *Bahrain Outer* vs *WEC*, *Paul Ricard Short* vs *1A-V2*) share the same `<TrackVenue>` but differ in `<TrackCourse>`.

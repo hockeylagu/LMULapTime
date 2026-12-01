@@ -123,15 +123,17 @@ describe('normalized session rows: round trip', () => {
     expect(expected.drivers[0]).not.toHaveProperty('avgLapTime');
   });
 
-  it('keeps weather, settings, best session lap, game version and the track length null', () => {
+  it('keeps weather, settings, best session lap, game and track version and the track length null', () => {
     const input = session([driver('P', [lap(1)], { isPlayer: true })], {
       trackLengthMeters: null, weather: { condition: 'Wet', timeOfDay: 'Night', weatherString: 'Rain' }, gameVersion: '1.3',
+      trackVersion: '1.27',
       settings: { modeSetting: 'Multiplayer', serverName: 'Srv', damageMultiplier: 50, fuelMultiplier: 1, tireMultiplier: 2, tireWarmers: false, fixedSetups: true,
         freeSettings: 63, fixedUpgrades: false, parcFerme: 3, mechFailRate: 1, durationMinutes: 60, raceLaps: 20, raceTimeMinutes: 45, vehiclesAllowed: 'A,B,' },
       bestSessionLap: { driverName: 'P', carType: 'Ferrari 499P', lapTime: 101.5 }, totalLapsCount: 1,
     });
     const { stored } = expectRoundTrip(input);
     expect(stored?.trackLengthMeters).toBeNull();
+    expect(stored?.trackVersion).toBe('1.27');
     expect(stored?.settings?.tireWarmers).toBe(false);
   });
 

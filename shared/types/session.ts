@@ -175,7 +175,10 @@ export interface SessionMetadata {
   sessionName: string; // e.g. "P1", "Q1", "R1"
   weather?: SessionWeather;
   settings?: SessionSettings;
+  /** XML `GameVersion` as a number's text (`1.4200` is stored `1.42`); times 10000 it is the game's build (14200). */
   gameVersion?: string;
+  /** The track's installed version (`1.27`), from the folder of the XML `TrackData` file. */
+  trackVersion?: string;
   driversCount: number;
   playerDriver?: DriverData;
   bestSessionLap?: {

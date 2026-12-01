@@ -137,6 +137,7 @@ export interface RawRaceResultsXmlNode extends RawSessionXmlNode {
   TrackCourse?: string;
   TrackEvent?: string;
   TrackLength?: string | number;
+  TrackData?: string;
   TimeString?: string;
   DateTime?: string | number;
   GameVersion?: string;
