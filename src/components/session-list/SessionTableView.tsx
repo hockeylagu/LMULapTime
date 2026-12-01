@@ -24,7 +24,7 @@ export const SessionTableView: React.FC<SessionTableViewProps> = ({
       <table className="w-full text-left text-xs text-lmu-muted">
         <thead className="bg-lmu-bg/80 uppercase tracking-wider text-[11px] font-bold text-lmu-muted border-b border-lmu-border">
           <tr>
-            {showTrackColumn && <th className="px-3.5 py-3">Track / Layout</th>}
+            {showTrackColumn && <th className="px-3.5 py-3">Track</th>}
             <th className="px-3.5 py-3">Session</th>
             <th className="px-3.5 py-3">Date & Time</th>
             <th className="px-3.5 py-3">Car / Class</th>

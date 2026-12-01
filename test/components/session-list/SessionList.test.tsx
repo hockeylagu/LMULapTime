@@ -142,7 +142,7 @@ describe('SessionList component', () => {
 
     const table = screen.getByRole('table');
     expect(table).toBeInTheDocument();
-    expect(within(table).getByText('Track / Layout')).toBeInTheDocument();
+    expect(within(table).getByText('Track')).toBeInTheDocument();
     expect(within(table).getByText('Session')).toBeInTheDocument();
     expect(within(table).getByText('Date & Time')).toBeInTheDocument();
     expect(within(table).getByText('Car / Class')).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe('SessionList component', () => {
     fireEvent.click(tableButton);
 
     const table = screen.getByRole('table');
-    expect(within(table).queryByText('Track / Layout')).not.toBeInTheDocument();
+    expect(within(table).queryByText('Track')).not.toBeInTheDocument();
   });
 
   it('renders custom empty message and reset filters button when sessions is empty', () => {

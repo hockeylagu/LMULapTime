@@ -60,8 +60,8 @@ export const TrackRibbonCard: React.FC<TrackRibbonCardProps> = ({ layout, select
           ) : null}
         </div>
       </div>
-      {/* The short name already names the layout; the box keeps the two lines' height the card had with it on its own line. */}
-      <div className="mt-2 h-[32.5px] text-xs font-bold text-white line-clamp-2" title={layout.trackName}>{spec.shortName}</div>
+      {/* The short name already names the layout: one line, no second line for it. */}
+      <div className="mt-2 text-xs font-bold text-white truncate" title={layout.trackName}>{spec.shortName}</div>
       {latest && (
         <div className="mt-1.5 flex items-center justify-between text-[11px]">
           <CarClassBadge carClass={latest.carClass} size="xs" title={carClassLabel(latest.carClass)} />
