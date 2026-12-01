@@ -118,6 +118,16 @@ export const VEHICLE_MODELS: readonly VehicleModel[] = [
   { carName: '992S_PC', carClass: SAFETY_CAR_CLASS, model: 'Porsche 992S Pace Car' },
 ];
 
+/**
+ * The id of one car of the car list (a class and a public model, all seasons together) in its page's path,
+ * `/car/:id`: a readable slug of both, so the Oreca 07 of LMP2 and of LMP2_ELMS are two cars ("lmp2-oreca-07",
+ * "lmp2-elms-oreca-07"). A driven car the list does not name (a mod) has one the same way.
+ */
+export function carModelId(carClass: string, model: string): string {
+  return `${carClass} ${model}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 /** A car the game named: its public model, and its class when the name fixes one. */
 export interface ResolvedVehicle {
   model: string;

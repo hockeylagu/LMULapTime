@@ -1,5 +1,6 @@
 import type { SessionDatabase } from '../../server/core/db.js';
 import { dataPlugin } from '../../server/plugins/dataPlugin.js';
+import { carModelId } from '../../shared/domain/vehicleMapping.js';
 import type { BenchmarkCase } from './endpointInventory.js';
 
 export interface BenchmarkCohort {
@@ -7,6 +8,13 @@ export interface BenchmarkCohort {
   sessions: string[];
   telemetry?: { sessionId: string; driverOrdinal: number; lapOrdinal: number };
   diffId?: number;
+}
+
+/** The most driven car: its page is the largest one. */
+function mostDrivenCar(store: SessionDatabase): string | undefined {
+  const row = store.getDb().prepare(`SELECT car_class,car_type FROM session_summary_facts WHERE car_type<>'' AND laps_count>0
+    GROUP BY car_class,car_type ORDER BY sum(laps_count) DESC,car_class,car_type LIMIT 1`).get() as { car_class: string; car_type: string } | undefined;
+  return row ? carModelId(row.car_class, row.car_type) : undefined;
 }
 
 /** Stored once: later runs use the same boards, sessions and lap instead of drifting to the latest race. */
@@ -68,6 +76,9 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
   for (const resource of ['devices', 'presets', 'mappings', 'loaded-presets']) add(`peripheral-${resource}`, `/api/peripherals/:id/${resource}`, undefined, 'Requires enabled hardware integration; covered by fake-plugin route tests.');
   add('app-events', '/api/events', undefined, 'Server-sent event stream: stays open, has no response time.');
   add('desktop-browser', '/api/desktop/browser', undefined, 'Desktop display enumeration depends on the Windows host; covered by native helper integration tests.');
+  // The most driven car's page is the largest one; it is read from the benchmarked database each run.
+  const car = mostDrivenCar(store);
+  add('car', '/api/car/:id', car ? `/api/car/${encodeURIComponent(car)}` : undefined);
   add('reference-diff', '/api/reference-laptimes/diffs/:id', cohort.diffId ? `/api/reference-laptimes/diffs/${cohort.diffId}` : undefined);
   const geometry = cohort.boards.find(board => dataPlugin.trackGeometry(board.layout));
   add('track-geometry', '/api/data-plugin/tracks/:layoutKey', geometry ? `/api/data-plugin/tracks/${geometry.layout}` : undefined, 'No metric geometry for the fixed cohort.');

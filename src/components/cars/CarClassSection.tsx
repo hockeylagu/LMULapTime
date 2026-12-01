@@ -1,9 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router';
 import type { CarClassGroup } from '../../../shared/types/cars/carsOverview.js';
 import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarCard, formatKm } from './CarCard.js';
+import { CarCard, carHref, formatKm } from './CarCard.js';
 import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 
 export const classLabel = (carClass: string): string => VEHICLE_CLASS_OPTIONS.find(option => option.id === carClass)?.label ?? carClass;
@@ -52,9 +54,11 @@ export const CarClassSection: React.FC<CarClassSectionProps> = ({ group, sortBy,
           <p className="shrink-0 text-lmu-muted font-semibold">Not driven yet ({undriven.length})</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-lmu-muted">
             {undriven.map(car => (
-              <li key={car.model} className="inline-flex items-center gap-1.5">
-                <CarLogo carType={car.model} size="xs" decorative className="opacity-60" />
-                {car.model}
+              <li key={car.model}>
+                <Link to={carHref(car)} className={`inline-flex items-center gap-1.5 rounded-sm hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`}>
+                  <CarLogo carType={car.model} size="xs" decorative className="opacity-60" />
+                  {car.model}
+                </Link>
               </li>
             ))}
           </ul>

@@ -115,6 +115,9 @@ describe('CarsPage', () => {
     expect(within(cards[0]).queryByText('Best pace')).not.toBeInTheDocument();
     expect(within(section).getByText('Not driven yet (2)')).toBeInTheDocument();
     expect(within(section).getByText('Ford Mustang LMGT3')).toBeInTheDocument();
+    // Every car opens its page: the cards, and the cars not driven yet.
+    expect(cards.map(card => card.getAttribute('href'))).toEqual(['/car/gt3-bmw-m4-lmgt3', '/car/gt3-lexus-rcf-lmgt3']);
+    expect(within(section).getByRole('link', { name: 'Ford Mustang LMGT3' })).toHaveAttribute('href', '/car/gt3-ford-mustang-lmgt3');
 
     // A class never driven lists its cars without cards or totals.
     const untouched = screen.getByRole('region', { name: 'LMP3' });
@@ -221,6 +224,9 @@ describe('CarsPage', () => {
     expect(within(rows[1]).getAllByRole('cell')[5]).toHaveTextContent(/^Best103\.0%$/);
     expect(within(rows[4]).getAllByRole('cell')[5]).toHaveTextContent(/^—$/);
     expect(within(rows[2]).getByRole('cell')).toHaveTextContent('Not driven yet');
+    // Each car's name opens its page, driven or not.
+    expect(rows.map(row => within(row).getByRole('link').getAttribute('href'))).toEqual(['/car/gt3-bmw-m4-lmgt3', '/car/gt3-lexus-rcf-lmgt3',
+      '/car/gt3-aston-martin-vantage-amr-lmgt3', '/car/gt3-ford-mustang-lmgt3', '/car/hyper-ferrari-499p', '/car/hyper-toyota-gr010', '/car/lmp3-ligier-js-p325']);
     // The laps bars share one scale: the most driven car on the page is the longest.
     expect(within(rows[0]).getByTestId('laps-bar')).toHaveStyle({ width: '240px' });
     expect(within(rows[1]).getByTestId('laps-bar')).toHaveStyle({ width: '64px' });

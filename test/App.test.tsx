@@ -236,6 +236,25 @@ describe('App component', () => {
     });
   });
 
+  it('opens a car page at /car/:id and goes back to Cars on its class', async () => {
+    const answer = global.fetch as ReturnType<typeof vi.fn>;
+    const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
+    const car = { model: 'Ferrari 499P', carClass: 'Hyper', sessions: 0, laps: 0, km: 0, layouts: 0, lastDrivenTimestamp: null, bestPace: null, paceLevel: null, records: 0 };
+    answer.mockImplementation((url: string) => {
+      if (url.startsWith('/api/car/')) return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
+      if (url.startsWith('/api/cars')) return reply({ revision: 'r', totals: { cars: 0, carsDriven: 0, sessions: 0, laps: 0, km: 0 }, classes: [], classSplit: [], pace: [] });
+      return defaultAnswer(url);
+    });
+    window.history.replaceState(null, '', '/car/hyper-ferrari-499p');
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ferrari 499P' })).toBeInTheDocument();
+    expect(answer).toHaveBeenCalledWith('/api/car/hyper-ferrari-499p', expect.anything());
+    fireEvent.click(screen.getByRole('link', { name: 'Back to Cars' }));
+    await waitFor(() => expect(currentUrl()).toBe('/cars?carClass=Hyper'));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cars' })).toBeInTheDocument();
+  });
+
   it('handles track and filter interactions on Dashboard view', async () => {
     render(<App />);
 

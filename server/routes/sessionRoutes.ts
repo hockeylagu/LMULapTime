@@ -10,6 +10,8 @@ import { querySessionPage, queryProgression, type SessionQuery } from '../core/s
 import { queryCompactComparableLaps, queryTelemetryComparableLaps, type CompactCompareFilters } from '../core/sessionSummaries/comparisonQueries.js';
 import { queryTrackDetailFilters, queryTrackDetailSummary, queryTrackLatestSessionContext, queryTrackPositionAverages, queryTrackSummaries } from '../core/sessionSummaries/trackQueries.js';
 import { queryCarsOverview } from '../core/sessionSummaries/carQueries.js';
+import { queryCarDetail } from '../core/sessionSummaries/carDetailQueries.js';
+import { dataPlugin } from '../plugins/dataPlugin.js';
 import { rateSessionDetail } from '../core/sessionSummaries/readTimePace.js';
 import { querySessionContext, querySessionPersonalBestById } from '../core/sessionSummaries/contextQueries.js';
 import { queryCompactDashboard } from '../core/sessionSummaries/dashboardQueries.js';
@@ -34,7 +36,7 @@ export function createSessionRouter(context: ServerContext): Router {
   const router = Router();
   const db = context.sessionDb.getDb();
   const revision = () => context.getScanStatus().dataRevision;
-  router.use(['/dashboard', '/tracks', '/track', '/cars', '/compare'], requireSessionSummaries(context));
+  router.use(['/dashboard', '/tracks', '/track', '/cars', '/car', '/compare'], requireSessionSummaries(context));
   router.get('/dashboard',(req,res)=>res.json(queryCompactDashboard(db,{...options(req.query),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
   router.get('/session/:id', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -69,6 +71,12 @@ export function createSessionRouter(context: ServerContext): Router {
   });
   router.get('/tracks', (req,res) => res.json({tracks:queryTrackSummaries(db,queryString(req.query.carClass)),revision:revision()}));
   router.get('/cars', (req,res) => res.json(queryCarsOverview(db,{carClass:queryString(req.query.carClass),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
+  router.get('/car/:id', (req,res) => {
+    const detail = queryCarDetail(db, req.params.id, { revision: revision(),
+      referenceEntries: loadReferenceLaptimesFromCache()?.entries ?? {}, vehicles: dataPlugin.vehicles() });
+    if (!detail) return res.status(404).json({ error: 'Car not found' });
+    return res.json(detail);
+  });
   router.get('/track/:trackName', (req,res) => {
     const trackName = req.params.trackName;
     const selected={...options(req.query),track:trackName,playerCar:queryString(req.query.car)};

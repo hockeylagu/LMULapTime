@@ -1,5 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { Car } from 'lucide-react';
+import { carModelId } from '../../../shared/domain/vehicleMapping.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
@@ -8,6 +11,9 @@ import { PaceBadge, paceBadgeTitle } from '../common/PaceBadge.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 
 export const formatKm = (km: number): string => Math.round(km).toLocaleString();
+
+/** The car's page. */
+export const carHref = (car: Pick<CarSummary, 'carClass' | 'model'>): string => `/car/${carModelId(car.carClass, car.model)}`;
 
 /** Where (`track`: the circuit's name as the hover's element calls for) and in what time a car's best pace was set. */
 export const bestPaceTitle = (best: CarPaceLap, track: string): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${track}`;
@@ -39,7 +45,7 @@ export const CarPace: React.FC<{ car: CarSummary }> = ({ car }) => {
       <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-lmu-muted" data-testid="car-pace"
         title={`${bestPaceTitle(best, track)}. A pace level needs ${MIN_BENCHMARK_PACE_SESSIONS} sessions on one circuit.`}>
         <span className="text-[11px]">Best</span>
-        <span className="font-mono tabular-nums">{formatPacePercentage(best.percentage)}</span>
+        <span className="font-mono text-xs leading-none tabular-nums">{formatPacePercentage(best.percentage)}</span>
       </span>
     );
   }
@@ -58,26 +64,29 @@ const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, c
  * until the package ships car pictures.
  */
 export const CarCard: React.FC<{ car: CarSummary }> = ({ car }) => (
-  <article className="bg-lmu-card border border-lmu-border rounded-xl overflow-hidden" data-testid="car-card">
-    <div className="h-24 bg-lmu-strip border-b border-lmu-border grid place-items-center">
-      <CarLogo carType={car.model} className="w-12 h-12" decorative fallback={<Car aria-hidden="true" className="w-8 h-8 text-lmu-faint" />} />
-    </div>
-    <div className="p-4">
-      <h4 className="text-sm font-semibold text-white truncate" title={car.model}>{car.model}</h4>
-      <div className="flex items-baseline justify-between gap-3 mt-2">
-        <p className="flex items-baseline gap-1.5 font-mono">
-          <span className="text-2xl leading-8 font-extrabold text-white tabular-nums">{car.laps.toLocaleString()}</span>
-          <span className="text-xs text-lmu-muted">laps</span>
-        </p>
-        <CarPace car={car} />
+  <Link to={carHref(car)} data-testid="car-card"
+    className={`block bg-lmu-card border border-lmu-border rounded-xl overflow-hidden hover:bg-lmu-cardHover hover:border-lmu-rule transition-colors ${FOCUS_RING}`}>
+    <article>
+      <div className="h-24 bg-lmu-strip border-b border-lmu-border grid place-items-center">
+        <CarLogo carType={car.model} className="w-12 h-12" decorative fallback={<Car aria-hidden="true" className="w-8 h-8 text-lmu-faint" />} />
       </div>
-      <dl className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-lmu-border/60">
-        <Stat label="Distance">{formatKm(car.km)} km</Stat>
-        <Stat label="Sessions">{car.sessions.toLocaleString()}</Stat>
-        <Stat label="Circuits">{car.layouts.toLocaleString()}</Stat>
-        <Stat label="Records">{car.records > 0 ? car.records.toLocaleString() : '—'}</Stat>
-      </dl>
-      <p className="text-[11px] text-lmu-muted mt-3">Last driven <LastDriven timestamp={car.lastDrivenTimestamp} /></p>
-    </div>
-  </article>
+      <div className="p-4">
+        <h4 className="text-sm font-semibold text-white truncate" title={car.model}>{car.model}</h4>
+        <div className="flex items-baseline justify-between gap-3 mt-2">
+          <p className="flex items-baseline gap-1.5 font-mono">
+            <span className="text-2xl leading-8 font-extrabold text-white tabular-nums">{car.laps.toLocaleString()}</span>
+            <span className="text-xs text-lmu-muted">laps</span>
+          </p>
+          <CarPace car={car} />
+        </div>
+        <dl className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-lmu-border/60">
+          <Stat label="Distance">{formatKm(car.km)} km</Stat>
+          <Stat label="Sessions">{car.sessions.toLocaleString()}</Stat>
+          <Stat label="Circuits">{car.layouts.toLocaleString()}</Stat>
+          <Stat label="Records">{car.records > 0 ? car.records.toLocaleString() : '—'}</Stat>
+        </dl>
+        <p className="text-[11px] text-lmu-muted mt-3">Last driven <LastDriven timestamp={car.lastDrivenTimestamp} /></p>
+      </div>
+    </article>
+  </Link>
 );

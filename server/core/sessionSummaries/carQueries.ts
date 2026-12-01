@@ -129,18 +129,27 @@ export function queryClassPace(db: Database, entries: Record<string, ReferenceLa
 }
 
 /**
- * How many layouts each car holds the player's record on, by `identity`. The record of a layout and class is the
- * fastest best lap there in any car of the class and any condition, as the gold personal best
- * (`markPagePersonalBests`); ties go to the earlier session. A known layout is its `layout_key`; an unknown one is
- * its venue and course, as `personalBestScope` and `trackWhere` scope a personal best.
+ * The player's record of each layout and class within `scope`, as rows (session_id, car_class, car_type, layout_key,
+ * track_venue, track_course, best_lap_time). The record is the fastest best lap there in any car of the class and any
+ * condition, as the gold personal best (`markPagePersonalBests`); ties go to the earlier session. A known layout is
+ * its `layout_key`; an unknown one is its venue and course, as `personalBestScope` and `trackWhere` scope a personal
+ * best. Scoped to one car, the rows are that car's own bests by layout.
  */
-function queryRecordsByCar(db: Database, scope: SqlFragment): Map<string, number> {
-  const rows = db.prepare(`SELECT car_class,car_type,count(*) records FROM (
-      SELECT s.car_class,s.car_type,row_number() OVER (PARTITION BY s.car_class,s.layout_key,
+export function layoutRecordsSql(scope: SqlFragment): SqlFragment {
+  return { sql: `SELECT session_id,car_class,car_type,layout_key,track_venue,track_course,best_lap_time FROM (
+      SELECT s.session_id,s.car_class,s.car_type,s.layout_key,s.track_venue,s.track_course,s.best_lap_time,
+        row_number() OVER (PARTITION BY s.car_class,s.layout_key,
           CASE WHEN s.layout_key='unknown' THEN s.track_venue END,CASE WHEN s.layout_key='unknown' THEN s.track_course END
         ORDER BY s.best_lap_time,s.timestamp,s.session_id) record_rank
       FROM session_summary_facts s WHERE s.has_player=1 AND s.best_lap_time>0 AND s.car_type<>'' AND ${scope.sql}
-    ) WHERE record_rank=1 GROUP BY car_class,car_type`).all(...scope.values) as Array<{ car_class: string; car_type: string; records: number }>;
+    ) WHERE record_rank=1`, values: scope.values };
+}
+
+/** How many layouts each car holds the player's record on (`layoutRecordsSql`), by `identity`. */
+function queryRecordsByCar(db: Database, scope: SqlFragment): Map<string, number> {
+  const records = layoutRecordsSql(scope);
+  const rows = db.prepare(`SELECT car_class,car_type,count(*) records FROM (${records.sql}) GROUP BY car_class,car_type`)
+    .all(...records.values) as Array<{ car_class: string; car_type: string; records: number }>;
   return new Map(rows.map(row => [identity(row.car_class, row.car_type), row.records]));
 }
 

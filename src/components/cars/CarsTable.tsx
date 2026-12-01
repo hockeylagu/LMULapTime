@@ -1,9 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router';
 import type { CarClassGroup, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarPace, formatKm, LastDriven } from './CarCard.js';
+import { CarPace, carHref, formatKm, LastDriven } from './CarCard.js';
 import { classLabel, classTotals } from './CarClassSection.js';
 import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 
@@ -11,11 +13,13 @@ import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 const BAR_MAX_PX = 240;
 const COLUMNS = 8;
 const CELL = 'px-3 py-2.5 text-right font-mono tabular-nums text-lmu-text-soft';
+/** A car's name, the link to its page. */
+const CAR_LINK = `inline-flex items-center gap-2 rounded-sm hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`;
 
 const DrivenRow: React.FC<{ car: CarSummary; maxLaps: number }> = ({ car, maxLaps }) => (
   <tr>
     <th scope="row" className="px-3 py-2.5 text-sm font-semibold text-white">
-      <span className="flex items-center gap-2"><CarLogo carType={car.model} size="sm" decorative />{car.model}</span>
+      <Link to={carHref(car)} className={CAR_LINK}><CarLogo carType={car.model} size="sm" decorative />{car.model}</Link>
     </th>
     <td className="px-3 py-2.5">
       <span className="flex items-center gap-2.5">
@@ -78,7 +82,7 @@ export const CarsTable: React.FC<CarsTableProps> = ({ groups, sortBy, showTotals
             {group.cars.filter(car => car.laps === 0).map(car => (
               <tr key={car.model}>
                 <th scope="row" className="px-3 py-2.5 font-medium text-lmu-muted">
-                  <span className="flex items-center gap-2"><CarLogo carType={car.model} size="sm" decorative className="opacity-60" />{car.model}</span>
+                  <Link to={carHref(car)} className={CAR_LINK}><CarLogo carType={car.model} size="sm" decorative className="opacity-60" />{car.model}</Link>
                 </th>
                 <td colSpan={COLUMNS - 1} className="px-3 py-2.5 text-right text-lmu-faint">Not driven yet</td>
               </tr>

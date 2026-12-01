@@ -15,7 +15,7 @@ import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from './carsPanelRows
 const SHOWN = 6;
 
 /** The track page of a circuit, opened on the class whose figure it is. */
-const circuitHref = (track: string, carClass: string): string =>
+export const circuitHref = (track: string, carClass: string): string =>
   `/track/${encodeURIComponent(track)}?${new URLSearchParams({ carClass, track }).toString()}`;
 
 /**

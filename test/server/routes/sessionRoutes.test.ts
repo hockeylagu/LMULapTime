@@ -11,6 +11,7 @@ vi.mock('../../../server/benchmarks/referenceLaptimes.js', async importOriginal 
 
 import { createSessionRouter } from '../../../server/routes/sessionRoutes.js';
 import { DetailedSession, ReferenceLaptimeEntry } from '../../../shared/types/index.js';
+import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
 import { ServerContext } from '../../../server/core/serverContext.js';
 import { SessionDatabase } from '../../../server/core/db.js';
 
@@ -314,6 +315,7 @@ describe('sessionRoutes and filterSessions', () => {
       app.get('/api/tracksheet',(_req,res)=>{ res.json({ok:true}); });
       sessionDb.getDb().prepare('UPDATE sessions SET projection_version=0 WHERE id=?').run('sess_1');
       expect((await request(app).get('/api/track/Monza')).status).toBe(503);
+      expect((await request(app).get('/api/car/hyper-ferrari-499p')).status).toBe(503);
       expect((await request(app).get('/api/session/sess_1/telemetry')).status).toBe(200);
       expect((await request(app).get('/api/tracksheet')).status).toBe(200);
     });
@@ -332,6 +334,17 @@ describe('sessionRoutes and filterSessions', () => {
       app = express();
       sessionDb=createSessionDb(mockSessions);
       app.use('/api', createSessionRouter({ sessionDb,getScanStatus:()=>({dataRevision:'test:1'}) } as unknown as ServerContext));
+    });
+
+    it('GET /api/car/:id answers one car of the list and 404 for an id that names none', async () => {
+      const res = await request(app).get('/api/car/hyper-ferrari-499p');
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ id: 'hyper-ferrari-499p', revision: 'test:1', car: { model: 'Ferrari 499P', carClass: 'Hyper' } });
+      const body = res.body as CarDetail;
+      expect(body.circuits).toHaveLength(body.car.layouts);
+      const missing = await request(app).get('/api/car/hyper-no-such-car');
+      expect(missing.status).toBe(404);
+      expect(missing.body).toEqual({ error: 'Car not found' });
     });
 
     it("GET /api/track/:trackName lists that layout's sessions without drivers and only its own benchmarks", async () => {
