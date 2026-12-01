@@ -1,7 +1,12 @@
 // Copied from LMUTrackPipeline/shared/contract/manifest.ts, do not edit: change it there and run npm run package -- sync-contract.
 /** The package manifest (docs/PACKAGE_FORMAT.md, Manifest): the schema, the package id and its version, nothing else. */
-import {PACKAGE_SCHEMA} from './paths.js';
 import {orderedKeys, record, text} from './strict.js';
+
+/**
+ * The only package schema the tools and the app read. It lives here, not in paths.ts, because no build stamp hashes this file: a bump rebuilds nothing
+ * by itself. A schema change that changes track, scenery or car outputs changes a file their stamps hash (the shape or path rules), which rebuilds them.
+ */
+export const PACKAGE_SCHEMA = 27;
 
 export interface PackageManifest {schemaVersion: typeof PACKAGE_SCHEMA; id: string; version: string}
 export const MANIFEST_KEYS = ['schemaVersion', 'id', 'version'] as const;

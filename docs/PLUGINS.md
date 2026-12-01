@@ -151,7 +151,7 @@ metres), `daylight` (required: `date`, `sessions` race, qualify, practice1 and p
 table, and `materials`: per material key, its `vertices`, `indices`, `primitives` and `draws` summed over the layout's chunks. A chunk
 GLB material carries its key as `extras.lmuMaterial` (a hash of its content: one key is one material in every chunk of the venue,
 and all its primitives share one vertex layout). The app draws each opaque material once across chunks from those totals
-(`src/components/replay/view3d/scenery/sceneryBatches.ts`); which materials draw together is the app's choice. A chunk has no path, neighbours or totals: its file is `scenery/<sha256>.glb`, a texture is `scenery/textures/<sha256>.ktx2.zst`
+(`src/components/replay/view3d/scenery/sceneryBatches.ts`); which materials draw together is the app's choice. A chunk has no path, neighbours or totals: its file is `scenery/<sha256>.glb.zst` (the GLB compressed as one zstd file; `sha256` and `byteLength` are of the stored file), a texture is `scenery/textures/<sha256>.ktx2.zst`
 (a KTX2 without supercompression, compressed as one zstd file), and a chunk's `textures` are indices into its layout's reference list.
 The loader (`server/plugins/scenePackage.ts`) expands each row (`expandSceneryCatalog` of the contract) into the layout the client
 gets: `asset` paths rebuilt, chunk texture lists as paths, the shared parameters and the rendering profiles attached. The layouts must
@@ -249,7 +249,7 @@ The renderer's geometry buffers stay available while the worker builds the colli
 ### Bodies (`bodies` of `vehicles/index.json`)
 
 Each body row lists `folder`, `vehicleIds` (every VEH id it serves, sorted, upper case, the ids of one or several records),
-`descriptorSha256`, `sha256`/`byteLength`/`triangles`/`vertices` of its GLB (`vehicles/<sha256>.glb`), `interior` and `textures`
+`descriptorSha256`, `sha256`/`byteLength`/`triangles`/`vertices` of its GLB (`vehicles/<sha256>.glb.zst`, compressed as the scenery chunks are), `interior` and `textures`
 (`vehicles/textures/<sha256>.ktx2.zst`). The descriptor is at `vehicles/bodies/<folder>.json`; paths are derived, never stated.
 Bodies are sorted by folder and no id is in two. `GET /api/data-plugin/vehicles/:identity/body` looks the body up by VEH id through
 that list (`normalizeVehicleId` of the contract: any case, with or without `.veh`). The descriptor is served as is: the
@@ -278,7 +278,7 @@ materials are drawn as ordinary materials.
 
 A body is split by where it is seen from and has texture start files:
 
-- `interior` is required on every body row: null, or `sha256` (`vehicles/<sha256>.glb`), `byteLength`, `triangles` and
+- `interior` is required on every body row: null, or `sha256` (`vehicles/<sha256>.glb.zst`), `byteLength`, `triangles` and
   `vertices` of a second GLB that holds only the parts the driver cameras draw (`extras.cockpitView: 'in'`), under one `chassis`
   node at the car origin. Node names are unique across both files. The viewer loads both and puts those parts under the body's
   `chassis` node (`laps/lapLayer.ts`); a body with an interior and no `chassis` node fails to load.

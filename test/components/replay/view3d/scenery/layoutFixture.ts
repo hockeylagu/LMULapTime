@@ -7,11 +7,11 @@ const box = (x: number, z: number) => ({ min: [x, 0, z] as [number, number, numb
 /** Four main sectors of 1000 m on a 4000 m route (xz bounds along x), a pit chunk covering the first 500 m, and a horizon. */
 export function testLayout(): SceneryLayout {
   const main = (index: number): ScenerySectorChunk => ({
-    ...base, id: `s${index}`, kind: 'main', asset: `scenery/s${index}.glb`, bounds: box(index * 1000, 0), textures: [`t${index % 2}`, 'shared'],
+    ...base, id: `s${index}`, kind: 'main', asset: `scenery/s${index}.glb.zst`, bounds: box(index * 1000, 0), textures: [`t${index % 2}`, 'shared'],
     lapStartM: index * 1000, lapEndM: (index + 1) * 1000
   });
-  const pit: ScenerySectorChunk = { ...base, id: 'p0', kind: 'pit', asset: 'scenery/p0.glb', bounds: box(0, 500), textures: ['shared'], lapStartM: 0, lapEndM: 500, pitStartM: 0, pitEndM: 400 };
-  const horizon: SceneryChunk = { ...base, id: 'horizon', kind: 'horizon', asset: 'scenery/h.glb', bounds: box(-5000, -5000), textures: [] };
+  const pit: ScenerySectorChunk = { ...base, id: 'p0', kind: 'pit', asset: 'scenery/p0.glb.zst', bounds: box(0, 500), textures: ['shared'], lapStartM: 0, lapEndM: 500, pitStartM: 0, pitEndM: 400 };
+  const horizon: SceneryChunk = { ...base, id: 'horizon', kind: 'horizon', asset: 'scenery/h.glb.zst', bounds: box(-5000, -5000), textures: [] };
   return {
     layoutKey: 'test', sourceGeometryRevision: 'g', routeLengthM: 4000, pitLaneLengthM: 400, shadowRangeM: 750, environmentProbe: { position: [0, 0, 0] }, irradianceProbes: [],
     roadHeight: { sha256: 'h', byteLength: 140, cellM: 0.25, tileCells: 8, originM: [0, 0], tilesX: 1, tilesZ: 1, tiles: 1, heightOffsetM: 0, heightStepM: 0.001, corridorM: 5 },

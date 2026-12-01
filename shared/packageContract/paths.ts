@@ -1,11 +1,9 @@
 // Copied from LMUTrackPipeline/shared/contract/paths.ts, do not edit: change it there and run npm run package -- sync-contract.
 /**
- * Where the files of a package are (docs/PACKAGE_FORMAT.md): the schema, the five fixed catalog paths and every path the catalogs do not state because
- * it is derived from a hash or a folder name. The one place these rules are written.
+ * Where the files of a package are (docs/PACKAGE_FORMAT.md): the five fixed catalog paths and every path the catalogs do not state because
+ * it is derived from a hash or a folder name. The one place these rules are written. The schema number is in manifest.ts: the track, scenery and
+ * car build stamps hash this file, and a schema bump alone must not rebuild their outputs.
  */
-
-/** The only package schema the tools and the app read. */
-export const PACKAGE_SCHEMA = 26;
 
 /** The catalog files of every package, release or debug. These paths are constants of the schema: the manifest names none. */
 export const PACKAGE_FILES = {tracks: 'tracks/index.json', vehicles: 'vehicles/index.json', logos: 'vehicles/logos.json', scenery: 'scenery/index.json', rendering: 'rendering/index.json'} as const;
@@ -15,7 +13,7 @@ export const MANIFEST_FILE = 'manifest.json';
 export const trackLayoutPath = (layoutKey: string): string => `tracks/${layoutKey}.json`;
 
 /** Scenery chunk GLB and texture (or start) file of a content hash. */
-export const sceneryChunkPath = (sha256: string): string => `scenery/${sha256}.glb`;
+export const sceneryChunkPath = (sha256: string): string => `scenery/${sha256}.glb.zst`;
 export const sceneryTexturePath = (sha256: string): string => `scenery/textures/${sha256}.ktx2.zst`;
 /** Scenery road height grid of a content hash (raw little-endian, docs/SCENE_PACKAGE.md#road-height). */
 export const sceneryHeightPath = (sha256: string): string => `scenery/heights/${sha256}.bin`;
@@ -23,7 +21,7 @@ export const sceneryHeightPath = (sha256: string): string => `scenery/heights/${
 export const sceneryRealRoadPath = (sha256: string): string => `scenery/realroad/${sha256}.bin`;
 
 /** Vehicle body GLB (exterior, interior or far), texture (or start) file and descriptor. */
-export const bodyGlbPath = (sha256: string): string => `vehicles/${sha256}.glb`;
+export const bodyGlbPath = (sha256: string): string => `vehicles/${sha256}.glb.zst`;
 export const bodyTexturePath = (sha256: string): string => `vehicles/textures/${sha256}.ktx2.zst`;
 export const bodyDescriptorPath = (folder: string): string => `vehicles/bodies/${folder}.json`;
 /** A texture path as the body descriptor writes it: relative to `vehicles/`. */

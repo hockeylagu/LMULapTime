@@ -1,6 +1,7 @@
 import type { SceneryCloudLight, SceneryClouds } from '../../../shared/packageContract/index.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { zstdDecompressSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 import express from 'express';
 import request from 'supertest';
@@ -61,7 +62,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, '26', undefined, 27])('rejects manifest schema %s: only schema 26 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, '27', undefined, 28])('rejects manifest schema %s: only schema 27 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');
@@ -342,10 +343,10 @@ describe('scenery, car and rendering routes', () => {
     const chunk = await bytesOf(request(app).get('/api/data-plugin/scenery/files/' + path.basename(sceneryChunkPath(built.scenery.sectors[0].sha256))));
     expect(chunk.status).toBe(200); expect(chunk.headers['content-type']).toContain('model/gltf-binary');
     expect(chunk.headers['cache-control']).toBe('no-store');
-    expect(chunk.body).toEqual(glb('sector 0'));
+    expect(chunk.headers['content-encoding']).toBe('zstd'); expect(zstdDecompressSync(chunk.body as Buffer)).toEqual(glb('sector 0'));
     const texture = await request(app).get('/api/data-plugin/scenery/files/textures/' + path.basename(built.sceneryTexture.asset));
     expect(texture.status).toBe(200); expect(texture.headers['content-type']).toContain('image/ktx2'); expect(texture.headers['content-encoding']).toBe('zstd');
-    expect((await request(app).get('/api/data-plugin/scenery/files/' + '0'.repeat(64) + '.glb')).status).toBe(404);
+    expect((await request(app).get('/api/data-plugin/scenery/files/' + '0'.repeat(64) + '.glb.zst')).status).toBe(404);
     expect((await request(app).get('/api/data-plugin/scenery/files/..%2Fmanifest.json')).status).toBe(404);
 
     const car = await request(app).get('/api/data-plugin/vehicles/test_car.veh/body');

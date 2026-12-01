@@ -15,7 +15,7 @@ export function checkLocalData(root, built=false) {
   /** @type {(dir: string) => string[]} */
   const walk=dir=>fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]):[];
   for(const file of [...walk(path.join(root,'public')), ...(built?walk(path.join(root,'dist')):[])]) {
-    if (/\.(?:glb|gltf)$/i.test(file)) throw Error('3D scene data must stay in local packages: '+path.relative(root,file));
+    if (/\.(?:glb|gltf)(?:\.zst)?$/i.test(file)) throw Error('3D scene data must stay in local packages: '+path.relative(root,file));
     if(!file.endsWith('.json'))continue;
     const text=fs.readFileSync(file,'utf8');
     if(/"(?:centerline|surfaceProfile|outlineXZ|replayOriginOffsetXZ|vehicleIds|geometryRevision|sourceRevision)"\s*:/.test(text))throw Error('Detailed data in static assets: '+path.relative(root,file));

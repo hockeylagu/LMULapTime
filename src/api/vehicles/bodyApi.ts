@@ -3,7 +3,7 @@ import { descriptorTexturePath, normalizeVehicleId } from '../../../shared/packa
 import type { BodyResource } from '../../../shared/types/scenes/car.js';
 import { fetchBinary, fetchJson } from '../apiClient.js';
 
-/** Content-named body files of the package's `vehicles/` folder: the GLB at `<sha256>.glb`, the descriptor at `bodies/<folder>.json`, textures at `textures/<sha256>.ktx2.zst`. */
+/** Content-named body files of the package's `vehicles/` folder: the GLB at `<sha256>.glb.zst`, the descriptor at `bodies/<folder>.json`, textures at `textures/<sha256>.ktx2.zst`. */
 export const VEHICLE_FILES = '/api/data-plugin/vehicles/files/';
 
 export interface LoadedBody {
@@ -51,11 +51,8 @@ export async function fetchBody(vehicleId: string, packageRevision: string | und
   if (packageRevision && resource.packageRevision !== packageRevision) throw Error('Body package revision differs from the selected lap');
   const {interior} = resource;
   const file = (path: string) => fetchBinary(`${VEHICLE_FILES}${path}`, { signal, cache: 'default' });
-  const glb = async (row: {sha256: string; byteLength: number}) => {
-    const bytes = await file(`${row.sha256}.glb`);
-    if (bytes.byteLength !== row.byteLength) throw Error('Incomplete 3D body');
-    return bytes;
-  };
+  // The browser decompresses the stored zstd file (a truncated file fails its checksum there).
+  const glb = (row: {sha256: string}) => file(`${row.sha256}.glb.zst`);
   const key = `${resource.folder}:${resource.packageRevision}`;
   let shared = folders.get(key);
   if (!shared) {

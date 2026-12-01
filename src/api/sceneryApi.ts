@@ -4,7 +4,7 @@ import { realRoadBytes } from '../../shared/packageContract/scenery.js';
 import type { SceneryChunkFile, SceneryLayoutPayload, SceneryLayoutResource } from '../../shared/types/scenes/scenery.js';
 import { fetchBinary, fetchJson } from './apiClient.js';
 
-/** Content-named scenery files: a chunk GLB at `<sha256>.glb` and the KTX2 textures it names at `textures/<sha256>.ktx2.zst` beside it. */
+/** Content-named scenery files: a chunk GLB at `<sha256>.glb.zst` and the KTX2 textures it names at `textures/<sha256>.ktx2.zst` beside it. */
 export const SCENERY_FILES = '/api/data-plugin/scenery/files/';
 
 /** Content-named cloud map files of the package's `rendering/` folder: `<sha256>.bin`, the decoded mip levels of one map, largest first. */
@@ -35,9 +35,10 @@ export async function fetchSceneryLayout(layoutKey: string, signal: AbortSignal)
   };
 }
 
-/** One chunk's GLB bytes. Files never change under their hash, so the browser may cache them. */
-export async function fetchSceneryChunk(chunk: SceneryChunkFile, signal: AbortSignal): Promise<ArrayBuffer> {
-  const bytes = await fetchBinary(`${SCENERY_FILES}${chunk.sha256}.glb`, { signal, cache: 'default' });
-  if (bytes.byteLength !== chunk.byteLength) throw Error(`Incomplete 3D scenery chunk ${chunk.id}`);
-  return bytes;
+/**
+ * One chunk's GLB bytes, which the browser decompresses from the stored zstd file (a truncated file fails its checksum there). Files never
+ * change under their hash, so the browser may cache them.
+ */
+export function fetchSceneryChunk(chunk: SceneryChunkFile, signal: AbortSignal): Promise<ArrayBuffer> {
+  return fetchBinary(`${SCENERY_FILES}${chunk.sha256}.glb.zst`, { signal, cache: 'default' });
 }

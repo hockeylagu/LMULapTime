@@ -67,7 +67,7 @@ export function syntheticPackage() {
 
   const sceneryTexture = store(sceneryTexturePath, zstdCompressSync(ktx2('scenery texture')));
   const chunk = (id: string, marker: string, extra: Partial<ChunkRow>): ChunkRow => ({
-    id, kind: 'main', ...extra, bounds: { min: [-10, 0, -10], max: [10, 5, 10] }, ...rowOf(store(sceneryChunkPath, glb(marker))),
+    id, kind: 'main', ...extra, bounds: { min: [-10, 0, -10], max: [10, 5, 10] }, ...rowOf(store(sceneryChunkPath, zstdCompressSync(glb(marker)))),
     triangles: 10, vertices: 30, drawCalls: 2, shadowDrawCalls: 1, shadowTriangles: 4, reflectDrawCalls: 1, reflectTriangles: 4, geometryBytes: 100, meshes: 2, materials: 1, textures: [0],
   });
   /** The catalog's shared parameters and its texture table: one entry per distinct texture file. */
@@ -131,8 +131,8 @@ export function syntheticPackage() {
   /** The car body row of the top-level `bodies` list; `vehicleIds` is every id the vehicle records give it. */
   const car = {
     folder: 'Test_Car', vehicleIds: ['TEST_CAR'], descriptorSha256: '',
-    ...rowOf(store(bodyGlbPath, glb('car'))), triangles: 100, vertices: 300, interior: null as null | Record<string, unknown>,
-    far: { ...rowOf(store(bodyGlbPath, glb('car-far'))), triangles: 20, vertices: 60, fromM: 50 }, textures: [rowOf(carTexture)] as Array<Record<string, unknown>>,
+    ...rowOf(store(bodyGlbPath, zstdCompressSync(glb('car')))), triangles: 100, vertices: 300, interior: null as null | Record<string, unknown>,
+    far: { ...rowOf(store(bodyGlbPath, zstdCompressSync(glb('car-far')))), triangles: 20, vertices: 60, fromM: 50 }, textures: [rowOf(carTexture)] as Array<Record<string, unknown>>,
     volumes: [] as Array<Record<string, unknown>>,
   };
   const vehicles: VehicleSpec[] = [{ id: 'synthetic', vehicleIds: ['TEST_CAR'] }];
