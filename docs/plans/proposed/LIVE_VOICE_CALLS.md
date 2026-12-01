@@ -209,8 +209,8 @@ Checks
 Not built yet
 - Weather and track condition (P2, after the line or on a straight, once per change): "Grip now high." (dry only,
   held ~20 s), "Track now damp." / "Track drying, now damp." from raw `avgPathWetness` and `trackGripLevel`,
-  "Rain expected around lap 14." (the lap, never a minute; with a minimum rain chance, not `> 0`), "Forecast
-  changed.". Wet/dry crossover as P1 from `strategy.crossover`: "Box this lap for wets." (or "Box for wets. Set new
+  "Rain expected around lap 14." (the lap, never a minute; from `nextForecastChange`, which since 2026-11-30
+  expects rain only from a node of 50 % or more), "Forecast changed.". Wet/dry crossover as P1 from `strategy.crossover`: "Box this lap for wets." (or "Box for wets. Set new
   wets." when the MFD differs), "Box this lap for slicks."; one `box-now` call with the planned stop, never two P1 box
   calls, and merged into the planned stop's call when the change waits for it.
 - Step 5: same-class battle and gaps ("The Porsche behind, 0.6, closing.", "Gap to P4 1.2, closing." once a lap

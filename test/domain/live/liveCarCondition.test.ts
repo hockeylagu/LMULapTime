@@ -152,6 +152,14 @@ describe('nextForecastChange', () => {
     expect(nextForecastChange({ ...base, nodes: later, elapsedSeconds: 460 })).toEqual({ change: 'none', chance: 0, atSeconds: 900, lap: null });
   });
 
+  it('expects rain only from a node of 50 % or more while dry', () => {
+    const low = [{ fraction: 0, rainChance: 0 }, { fraction: 0.25, rainChance: 10 }, { fraction: 0.5, rainChance: 49 }, { fraction: 1, rainChance: 0 }];
+    expect(nextForecastChange({ ...base, nodes: low, elapsedSeconds: 10 })).toEqual({ change: 'none', chance: 0, atSeconds: 900, lap: null });
+    // The 10 % node is passed over; rain is due from the node before the 50 % one, as for any rain node.
+    const later = [{ fraction: 0, rainChance: 0 }, { fraction: 0.25, rainChance: 10 }, { fraction: 0.5, rainChance: 50 }, { fraction: 1, rainChance: 0 }];
+    expect(nextForecastChange({ ...base, nodes: later, elapsedSeconds: 10 })).toEqual({ change: 'rain', chance: 50, atSeconds: 225, lap: 3 });
+  });
+
   it('places the end of the rain halfway toward the next dry node while it rains, with the dry chance', () => {
     expect(nextForecastChange({ ...base, elapsedSeconds: 200, raining: 0.9, lapNumber: 3, lapFraction: 0.5 }))
       .toEqual({ change: 'dry', chance: 100, atSeconds: 338, lap: 5 });

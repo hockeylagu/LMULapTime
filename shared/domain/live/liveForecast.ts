@@ -9,6 +9,12 @@ export interface LiveForecastNode {
 
 /** Rain above this (0..1, `raining`) counts as wet now. */
 const WET_NOW = 0.05;
+/**
+ * Percent. A dry track expects rain only from a node at this chance or more, so a 10 % node does not show as rain
+ * coming. 50 % is the threshold LMU Engineer uses for its rain call (manual, 2026-11-30); not yet checked against our
+ * own races for rain under a lower chance.
+ */
+const RAIN_LIKELY = 50;
 
 export interface ForecastInput {
   nodes: readonly LiveForecastNode[];
@@ -30,6 +36,7 @@ export interface ForecastInput {
  * chance is the forecast's: rain chance of the rain node, dry chance (100 - rain chance) of the dry one. Rain with no
  * rain node behind is the next rain node arriving early, so the dry nodes before it do not end it (Daytona 2026-11-05:
  * rain from 59 % of the race, dry nodes to 75 %, 75 % rain at the finish: "dry, 100 %" read for the rain that stayed).
+ * While dry, only a node of `RAIN_LIKELY` or more brings rain; a lower rain node is passed over.
  * `none` when nothing changes before the end; null without nodes or a session length (the forecast is unknown).
  */
 export function nextForecastChange(input: ForecastInput): LiveForecast | null {
@@ -42,7 +49,7 @@ export function nextForecastChange(input: ForecastInput): LiveForecast | null {
     ? sorted.findIndex(node => node.rainChance > 0) : -1;
   for (let i = Math.max(1, arriving + 1); i < sorted.length; i++) {
     const node = sorted[i];
-    const changes = wet ? node.rainChance === 0 : node.rainChance > 0;
+    const changes = wet ? node.rainChance === 0 : node.rainChance >= RAIN_LIKELY;
     if (!changes) continue;
     const due = wet ? (sorted[i - 1].fraction + node.fraction) / 2 : sorted[i - 1].fraction;
     if (wet ? due * sessionSeconds <= elapsedSeconds : node.fraction * sessionSeconds <= elapsedSeconds) continue;
