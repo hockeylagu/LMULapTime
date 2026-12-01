@@ -70,6 +70,8 @@ describe('SessionDetail loading', () => {
     render(<SessionDetail sessionId="missing-session" onBack={vi.fn()} />);
 
     expect(await screen.findByText('Session Not Found')).toBeInTheDocument();
+    expect(screen.getByText('Session Not Found').parentElement).toHaveClass('py-12', 'rounded-2xl');
+    expect(screen.getByRole('link', { name: 'Return to Dashboard' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

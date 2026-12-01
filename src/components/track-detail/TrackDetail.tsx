@@ -11,6 +11,7 @@ import { getPaceCategoryForLap } from './trackDetailHelpers.js';
 import { useTrackDetailState } from './useTrackDetailState.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
 import { LoadingState } from '../common/LoadingState.js';
+import { MessageCard } from '../common/layout/MessageCard.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
 
@@ -70,9 +71,9 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
 
   if (!data) {
     return (
-      <div role={error ? 'alert' : 'status'} className="py-12 text-center text-lmu-muted bg-lmu-card border border-lmu-border rounded-2xl">
+      <MessageCard role={error ? 'alert' : 'status'}>
         <p className="text-lg font-bold text-white mb-3">{error ? 'Unable to load track details' : 'Track Not Found'}</p>
-        {error && <p className="text-xs mb-4 px-6 break-words">{error}</p>}
+        {error && <p className="mb-4 break-words">{error}</p>}
         {error && <button type="button" onClick={retry} className="px-4 py-2 mr-3 bg-lmu-raised text-lmu-text rounded-xl text-xs focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2">Try again</button>}
         <Link
           to="/tracks"
@@ -81,7 +82,7 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
         >
           Return to Tracks
         </Link>
-      </div>
+      </MessageCard>
     );
   }
 

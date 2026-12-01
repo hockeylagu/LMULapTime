@@ -240,6 +240,21 @@ describe('TrackDetail component', () => {
     expect(screen.getByText('2026/05/28 14:00')).toBeInTheDocument();
   });
 
+  it('says why the track could not load, with a retry and a way back', async () => {
+    global.fetch = vi.fn()
+      .mockRejectedValueOnce(new Error('track offline'))
+      .mockImplementation((input: RequestInfo | URL) => Promise.resolve(trackResponse(mockTrackDataWithMultipleClasses, requestUrl(input))));
+    render(<TrackDetail trackName="Spa" onBack={vi.fn()} onSelectSession={vi.fn()} selectedCarClass="Hyper" setSelectedCarClass={vi.fn()} trackGeometry={null} />);
+
+    const card = await screen.findByRole('alert');
+    expect(card).toHaveTextContent('Unable to load track details');
+    expect(card).toHaveTextContent('track offline');
+    expect(card).toHaveClass('py-12', 'rounded-2xl');
+    expect(within(card).getByRole('link', { name: 'Return to Tracks' })).toHaveAttribute('href', '/tracks');
+    fireEvent.click(within(card).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Spa' })).toBeInTheDocument();
+  });
+
   it('renders the server\'s average qualifying and finish positions for the selected class', async () => {
     mockTrackFetch({ ...mockTrackDataWithMultipleClasses, positions: { qualifyingAveragePosition: 9, finishAveragePosition: 5 } });
 

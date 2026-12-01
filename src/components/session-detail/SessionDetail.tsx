@@ -9,6 +9,7 @@ import { SessionLapTable } from './table/SessionLapTable.js';
 import { SessionRaceStandings } from './standings/SessionRaceStandings.js';
 import { DetailedSession, SessionProgressionPoint } from '../../../shared/types/index.js';
 import { LoadingState } from '../common/LoadingState.js';
+import { MessageCard } from '../common/layout/MessageCard.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
 
@@ -69,7 +70,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
 
   if (!session) {
     return (
-      <div className="py-12 text-center text-lmu-muted bg-lmu-card border border-lmu-border rounded-2xl">
+      <MessageCard>
         <p className="text-lg font-bold text-white mb-3">{loadError ? 'Could Not Load Session' : 'Session Not Found'}</p>
         {loadError && <p role="alert" className="text-sm text-lmu-loss mb-4">{loadError}</p>}
         <Link
@@ -79,7 +80,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         >
           Return to Dashboard
         </Link>
-      </div>
+      </MessageCard>
     );
   }
 

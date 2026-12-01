@@ -9,6 +9,7 @@ import { loadReferenceLaptimes, peekReferenceLaptimes } from '../../api/referenc
 import { apiErrorMessage, isAbortError, fetchJson } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { TrackSummaryCard } from './TrackSummaryCard.js';
+import { MessageCard } from '../common/layout/MessageCard.js';
 
 export interface TrackSummariesProps {
   onSelectTrack: (track: TrackSummary) => void;
@@ -128,10 +129,10 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
         </div>
       )}
       {sortedTrackList.length === 0 && (
-        <div className="bg-lmu-card border border-lmu-border rounded-2xl p-12 text-center text-xs text-lmu-muted">
+        <MessageCard>
           <p className="text-lmu-text font-semibold">No track records yet</p>
           <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text">Check the results folder in Settings</Link>.</p>
-        </div>
+        </MessageCard>
       )}
 
       {/* Grid of Tracks */}

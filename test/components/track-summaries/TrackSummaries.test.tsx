@@ -114,6 +114,7 @@ describe('TrackSummaries component', () => {
     await waitFor(() => expect(screen.queryByText('Loading benchmark targets…')).not.toBeInTheDocument());
     expect(screen.getByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
     expect(screen.getByText('No track records yet')).toBeInTheDocument();
+    expect(screen.getByText('No track records yet').parentElement).toHaveClass('py-12', 'rounded-2xl');
     expect(screen.getByRole('link', { name: 'Check the results folder in Settings' })).toHaveAttribute('href', '/settings');
   });
 
