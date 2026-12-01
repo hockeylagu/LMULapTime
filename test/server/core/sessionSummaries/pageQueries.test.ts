@@ -27,6 +27,23 @@ describe('paged session queries', () => {
     expect(exact.sql).toContain("s.layout_key='unknown' AND s.track_venue = ? AND s.track_course = ?");
     expect(exact.values).toEqual(['Mod Ring', 'Short Course']);
   });
+  it('finds a circuit by its short name too, accents or not, beside the stored names', () => {
+    const db = new Database(':memory:');
+    try {
+      initDbSchema(db);
+      const sarthe = { ...fixture('sarthe', 1), trackVenue: 'Circuit de la Sarthe', trackCourse: '', trackLengthMeters: 13626 };
+      const algarve = { ...fixture('algarve', 2), trackVenue: 'Algarve International Circuit', trackCourse: '', trackLengthMeters: 4653 };
+      for (const session of [sarthe, algarve, fixture('monza', 3)]) upsertSession(db, session, session.filePath, 1, 1);
+      const found = (search: string) => querySessionPage(db, { search }).sessions.map(session => session.id).sort();
+      expect(found('Le Mans')).toEqual(['sarthe']);
+      expect(found('portimão')).toEqual(['algarve']);
+      expect(found('Portimao')).toEqual(['algarve']);
+      expect(found('Monza')).toEqual(['monza']);
+      expect(found('Sarthe')).toEqual(['sarthe']);
+      expect(sessionWhere({ search: 'Bahrain Outer' }).values.slice(-1)).toEqual(['bahrain_outer']);
+    } finally { db.close(); }
+  });
+
   it('preserves progression metrics and includes empty sessions', () => {
     const db = new Database(':memory:');
     try {

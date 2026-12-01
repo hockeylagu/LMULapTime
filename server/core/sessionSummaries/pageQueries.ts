@@ -28,6 +28,9 @@ export function carClassMatch(targetClass?: string): SqlFragment {
 /** The session's own driver: the player, or the primary driver of a session without one. */
 const PLAYER_DRIVER = '(f.is_player=1 OR (s.player_driver_name IS NULL AND f.driver_ordinal=coalesce(s.primary_driver_ordinal,0)))';
 
+/** Lower case without accents, so "Portimao" finds "Portimão". */
+const foldAccents = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 /** All values are parameters; only fixed SQL fragments enter the query. */
 export function sessionWhere(options: SessionQuery): { sql: string; values: (string | number)[] } {
   const parts: string[] = []; const values: (string | number)[] = [];
@@ -57,11 +60,14 @@ export function sessionWhere(options: SessionQuery): { sql: string; values: (str
   }
   if (options.playerCar && options.playerCar !== 'All') { parts.push('s.player_car_type=?'); values.push(options.playerCar); }
   if (options.search?.trim()) {
+    // The layouts whose short name (the name the app shows) holds the query: "Le Mans" finds Circuit de la Sarthe sessions.
+    const query = foldAccents(options.search.trim());
+    const layouts = Object.values(CIRCUIT_SPECIFICATIONS).filter(spec => foldAccents(spec.shortName).includes(query)).map(spec => spec.layoutKey);
     parts.push(`(instr(lower(s.track_venue),lower(?))>0 OR instr(lower(s.track_course),lower(?))>0 OR instr(lower(s.filename),lower(?))>0
       OR instr(lower(coalesce(s.player_car_type,'')),lower(?))>0 OR instr(lower(coalesce(s.player_driver_name,'')),lower(?))>0
       OR instr(lower(s.session_type),lower(?))>0 OR instr(lower(s.session_name),lower(?))>0
-      OR instr(lower(coalesce(s.weather_string,'')),lower(?))>0)`);
-    values.push(...Array<string>(8).fill(options.search.trim()));
+      OR instr(lower(coalesce(s.weather_string,'')),lower(?))>0${layouts.length ? ` OR s.layout_key IN (${layouts.map(() => '?').join(',')})` : ''})`);
+    values.push(...Array<string>(8).fill(options.search.trim()), ...layouts);
   }
   return { sql: parts.length ? `WHERE ${parts.join(' AND ')}` : '', values };
 }
