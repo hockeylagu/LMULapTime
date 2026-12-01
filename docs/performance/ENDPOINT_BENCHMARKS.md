@@ -7,7 +7,10 @@ are in Git history; they are not current rankings. Runtime reports belong in ign
 
 Run `npm run benchmark:endpoints` before and after API performance changes. The runner uses isolated
 production routers and stores the cohort, dataset metadata and reports in `.cache/endpoint-benchmarks/`.
-Compare identical dataset/cohort hashes and response counts; keep cold/warm behavior distinct. The
+Each run measures a snapshot of the current database on purpose. The report compares with the
+previous run even when the database has grown, so a slowdown that comes from more data shows, and it
+states the row count change beside the deltas. The request cohort, machine/runtime and sample count
+must still match for deltas to be shown. Keep cold/warm behavior distinct. The
 runner flags median regressions only when both 20% and 5 ms are exceeded. A short sweep identifies
 candidates, not sustained-load or browser performance. Do not time AI/vendor errors as successful
 application work or allow a benchmark to write hardware settings.

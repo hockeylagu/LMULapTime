@@ -99,7 +99,7 @@ describe('endpoint benchmark coverage and comparisons', () => {
     expect(() => summarize([NaN])).toThrow();
   });
 
-  it('flags meaningful regressions and withholds misleading cross-dataset deltas', () => {
+  it('flags meaningful regressions and shows deltas when only the database changed', () => {
     const before = { id: 'dashboard', route: '/api/dashboard', url: '/api/dashboard', medianMs: 20 };
     const after = { ...before, medianMs: 30 };
     expect(timingDelta(after, before)).toEqual({ ms: 10, percent: 50, regression: true });
@@ -110,9 +110,28 @@ describe('endpoint benchmark coverage and comparisons', () => {
     const newRun = { ...run(), measurements: [after] };
     expect(renderReport(newRun, oldRun)).toContain('**REGRESSION**');
     newRun.datasetHash = 'changed';
-    expect(comparisonReasons(newRun, oldRun)).toEqual(['database snapshot changed']);
-    expect(renderReport(newRun, oldRun)).toContain('Deltas are withheld');
-    expect(renderReport(newRun, oldRun)).not.toContain('**REGRESSION**');
+    expect(comparisonReasons(newRun, oldRun)).toEqual([]);
+    const report = renderReport(newRun, oldRun);
+    expect(report).not.toContain('Deltas are withheld');
+    expect(report).toContain('+10.00 ms (+50.0%) **REGRESSION**');
+  });
+
+  it('states only the changed row counts with thousands separators when the database changed', () => {
+    const oldRun = { ...run(), dataset: { sessions: 800, session_laps: 41200, cars: 5 } };
+    const newRun = { ...run(), datasetHash: 'changed', dataset: { sessions: 813, session_laps: 42015, cars: 5 } };
+    const report = renderReport(newRun, oldRun);
+    expect(report).toContain('Database changed since the previous run: sessions 800 → 813, session_laps 41,200 → 42,015. Deltas include the effect of the data change.');
+    expect(report).not.toContain('cars 5');
+    expect(renderReport({ ...newRun, datasetHash: 'dataset' }, oldRun)).not.toContain('Database');
+  });
+
+  it('words a changed database with identical row counts and still withholds deltas for a changed cohort', () => {
+    const oldRun = run();
+    const same = renderReport({ ...run(), datasetHash: 'changed' }, oldRun);
+    expect(same).toContain('Database content changed since the previous run (same row counts). Deltas include the effect of the data change.');
+    const cohort = { ...run(), datasetHash: 'changed', cohortHash: 'other' };
+    expect(comparisonReasons(cohort, oldRun)).toEqual(['request cohort changed']);
+    expect(renderReport(cohort, oldRun)).toContain('Deltas are withheld');
   });
 
   it('copies committed WAL data without altering the original database, isolating benchmark writes', async () => {

@@ -22,7 +22,6 @@ export function summarize(samples: number[]) {
 export function comparisonReasons(current: BenchmarkRun, previous: BenchmarkRun): string[] {
   const reasons: string[] = [];
   if (current.schemaVersion !== previous.schemaVersion) reasons.push('report schema changed');
-  if (current.datasetHash !== previous.datasetHash) reasons.push('database snapshot changed');
   if (current.cohortHash !== previous.cohortHash) reasons.push('request cohort changed');
   if (JSON.stringify(current.environment) !== JSON.stringify(previous.environment)) reasons.push('runtime, machine or geometry package changed');
   if (current.samples !== previous.samples) reasons.push('sample count changed');
@@ -43,15 +42,24 @@ const localTime = (value: string) => new Intl.DateTimeFormat('en-CA', {
 
 const number = (value?: number) => value === undefined ? '—' : value.toFixed(2);
 
+function dataChange(run: BenchmarkRun, previous: BenchmarkRun): string | null {
+  if (run.datasetHash === previous.datasetHash) return null;
+  const changed = Object.keys({ ...previous.dataset, ...run.dataset }).filter(name => (previous.dataset[name] ?? 0) !== (run.dataset[name] ?? 0))
+    .map(name => `${name} ${(previous.dataset[name] ?? 0).toLocaleString('en-US')} → ${(run.dataset[name] ?? 0).toLocaleString('en-US')}`);
+  return changed.length ? `Database changed since the previous run: ${changed.join(', ')}. Deltas include the effect of the data change.`
+    : 'Database content changed since the previous run (same row counts). Deltas include the effect of the data change.';
+}
+
 export function renderReport(run: BenchmarkRun, previous?: BenchmarkRun): string {
   const reasons = previous ? comparisonReasons(run, previous) : [];
   const comparable = Boolean(previous && reasons.length === 0);
+  const dataNote = previous ? dataChange(run, previous) : null;
   const lines = [ '# Endpoint response times', '', `Run: ${localTime(run.timestamp)} (America/Toronto). Code: ${run.code.commit}${run.code.dirty ? ' (working tree changes)' : ''}.`, '',
     `Dataset: ${Object.entries(run.dataset).map(([name, count]) => `${count.toLocaleString('en-US')} ${name}`).join(', ')}. Snapshot: ${run.datasetHash.slice(0, 12)}.`, '',
     `${run.environment.cpu}; Node ${run.environment.node}; ${run.environment.platform}/${run.environment.architecture}.`, '',
     `Real local HTTP through production Express routers; full response-body receipt included. First request is measured separately; median/p95 use ${run.samples} subsequent sequential requests. First request is **not** a cold OS/disk-cache measurement. Browser rendering is excluded.`, '',
-    'Each run uses a temporary database snapshot with scans and external refreshes disabled. GET cache/rival writes affect that snapshot only. Original replay files are not decoded.', '',
-    previous ? comparable ? `Compared with ${localTime(previous.timestamp)}. Regression flag: median increases by both >20% and >5 ms; rerun to confirm noise.`
+    'Each run uses a temporary snapshot of the current database with scans and external refreshes disabled. GET cache/rival writes affect that snapshot only. Original replay files are not decoded.', '',
+    previous ? comparable ? `Compared with ${localTime(previous.timestamp)}. Regression flag: median increases by both >20% and >5 ms; rerun to confirm noise.${dataNote ? `\n\n${dataNote}` : ''}`
       : `Previous run ${localTime(previous.timestamp)} is not directly comparable: ${reasons.join('; ')}. Deltas are withheld.` : 'First recorded run; no previous baseline.', '',
     '| Endpoint / scenario | First ms | Median ms | p95 ms | KB | Change |', '|---|---:|---:|---:|---:|---|',
   ];
