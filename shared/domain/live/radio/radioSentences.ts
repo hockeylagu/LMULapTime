@@ -1,6 +1,6 @@
 import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
-import { classWord, countWord, spokenBrand } from './field/spokenCar.js';
+import { classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
 import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
 
@@ -61,11 +61,11 @@ function turns(): string[] {
   return names.flatMap(name => [`${name}.`, `Yellow, ${name}.`, `${name} clear.`]);
 }
 
-/** A car of another class, as the traffic calls name it: "Hyper Porsche", or the class word alone when the car is unknown. */
+/** A car of another class, as the traffic calls name it: "Hyper Porsche", or the class word alone when the car is unknown or its class has one make. */
 function cars(): string[] {
   const models = VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS);
   return [...new Set([
-    ...models.map(model => { const brand = spokenBrand(model.model); return brand ? `${classWord(model.carClass)} ${brand}` : classWord(model.carClass); }),
+    ...models.filter(model => !oneMakeClass(model.carClass)).map(model => { const brand = spokenBrand(model.model); return brand ? `${classWord(model.carClass)} ${brand}` : classWord(model.carClass); }),
     ...models.map(model => classWord(model.carClass)),
   ])];
 }
@@ -89,7 +89,7 @@ function traffic(): string[] {
 
 /** Where the stop puts the player: the class place, and the cars around the pit exit (the player's class by its make alone). */
 function rejoin(): string[] {
-  const makes = VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS).map(model => spokenBrand(model.model)).filter(make => make !== null);
+  const makes = VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS && !oneMakeClass(model.carClass)).map(model => spokenBrand(model.model)).filter(make => make !== null);
   const named = [...new Set([...makes, 'car', ...cars()])];
   return [
     ...PLACES.map(place => `Rejoin P${place}.`),

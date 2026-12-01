@@ -74,7 +74,7 @@ export function passSeconds(seconds: number): string {
  * Multiclass traffic (plan step 4): a faster-class car catching the player, said when the pass lands in a braking zone
  * or a corner, a group of them as one call, and a slower-class car the player reaches in a corner (P3). Each approach
  * is said once: its key carries when the car came within reach. Said at once, not in a slot: the pass comes first.
- * The call behind is the car alone ("P2 Oreca behind.", about 1 s): the call is the timing, and "catching. Passes in
+ * The call behind is the car alone ("P2 behind.", about 1 s): the call is the timing, and "catching. Passes in
  * 6 seconds." ran 3.5 s, past the pass (Sebring race 2026-11-25, driver). A train behind is one call: the cars it
  * named keep its key until they pass, so a car joining or the leader passing says nothing new (the same race: 7 calls
  * in 23 s for one train of P2s).

@@ -78,8 +78,8 @@ Traffic and naming
   Le Mans (2026-11-21). No traffic calls on the race's first lap.
 - Naming: the manufacturer, with the class word ("Hyper", "P2", "P3", "GT3") only when it differs from the player's
   ("the Ferrari behind", "Hyper Porsche behind"); long names shortened ("Mercedes", "Aston", "Isotta"); the position
-  when the brand does not tell cars apart (LMP2 all Oreca, two Ferraris); unknown cars fall back to the class
-  (2026-10-26).
+  when the brand does not tell cars apart (two Ferraris); unknown cars fall back to the class (2026-10-26). A class
+  with one make is said by the class alone, "P2 behind." (LMP2 is all Oreca; driver, 2026-12-01).
 
 Wording
 - "In your path." is the only line word: "on/off your line" sounded alike (2026-11-22), "on track" and

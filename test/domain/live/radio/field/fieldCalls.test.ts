@@ -12,6 +12,7 @@ const LENGTH = 3000;
 const HZ = 5;
 const PORSCHE = { vehicleClass: 'Hyper', vehicleName: 'Porsche 963 Custom Team 2025 #397', vehFilename: '397_25_963' };
 const GENESIS = { vehicleClass: 'Hyper', vehicleName: 'Genesis Custom Team 2026 #397', vehFilename: '397_26_GMR001' };
+const ORECA = { vehicleClass: 'LMP2', vehicleName: 'Oreca Custom Team 2026 #397', vehFilename: '397_26_ORECA' };
 const LEXUS = { vehicleClass: 'GT3', vehicleName: 'Lexus Custom Team 2026 #397', vehFilename: '397_26_LEXUS' };
 
 /** A car the test drives: where it is and how fast it goes from here; `stop` parks it. */
@@ -405,6 +406,13 @@ describe('field calls', () => {
     // The Porsches at 10 and 20 s and the Genesis at 29 s pass during the stop; the car in the pits does not count.
     expect(rejoinText(track, 30)).toBe('Rejoin P4. Behind the Genesis. Ahead of two GT3s.');
     expect(rejoinText(new FieldTrack(), 30)).toBeNull();
+  it('says a car of a one-make class by its class alone, and a Hyper with its make', () => {
+    expect(spokenCar(car(40, 0, ORECA), 'GT3')).toBe('P2');
+    expect(spokenCar(car(40, 0, ORECA), 'LMP2')).toBe('P2');
+    expect(spokenCar(car(40, 0, PORSCHE), 'LMP2')).toBe('Hyper Porsche');
+    expect(spokenCar(car(40, 0, PORSCHE), 'Hyper')).toBe('Porsche');
+  });
+
   });
 
   it('stays silent off a green track, in the pits, and keeps traffic quiet on the race\'s first lap', () => {
