@@ -37,6 +37,7 @@ function routePage<M, P extends object>(importPage: () => Promise<M>, pick: (mod
 
 const dashboard = routePage(() => import('./components/dashboard/Dashboard.js'), (m) => m.Dashboard);
 const tracks = routePage(() => import('./components/track-summaries/TrackSummaries.js'), (m) => m.TrackSummaries);
+const cars = routePage(() => import('./components/cars/CarsPage.js'), (m) => m.CarsPage);
 const session = routePage(() => import('./components/session-detail/SessionDetail.js'), (m) => m.SessionDetail);
 const track = routePage(() => import('./components/track-detail/TrackDetail.js'), (m) => m.TrackDetail);
 const leaderboard = routePage(() => import('./components/leaderboard/LeaderboardPage.js'), (m) => m.LeaderboardPage);
@@ -45,10 +46,11 @@ const live = routePage(() => import('./components/live/LivePage.js'), (m) => m.L
 const telemetry = routePage(() => import('./components/replay/ReplayInspectorPage.js'), (m) => m.ReplayInspectorPage);
 
 /** Pages by the first segment of their route path. */
-const pagesByRoute = { dashboard, tracks, session, track, leaderboard, settings, telemetry, live };
+const pagesByRoute = { dashboard, tracks, cars, session, track, leaderboard, settings, telemetry, live };
 
 export const Dashboard = dashboard.Page;
 export const TrackSummaries = tracks.Page;
+export const CarsPage = cars.Page;
 export const SessionDetail = session.Page;
 export const TrackDetail = track.Page;
 export const LeaderboardPage = leaderboard.Page;

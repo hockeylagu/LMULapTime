@@ -15,7 +15,13 @@ export interface PaceBadgeProps extends PaceBadgeValue {
   showPercentage?: boolean;
   size?: 'xs' | 'sm' | 'md';
   className?: string;
+  /** Replaces the badge's own hover text (its category and percentage). */
+  title?: string;
 }
+
+/** The badge's own hover text: its category, and its percentage when it has one. */
+export const paceBadgeTitle = (category: PaceCategory, percentage?: number | null): string =>
+  `Benchmark Pace: ${getPaceCategoryStyle(category).label}${percentage != null ? ` (${formatPacePercentage(percentage)})` : ''}`;
 
 /**
  * The benchmark pace of a lap, flat and the same everywhere: the band's color as a dot, its name in that
@@ -29,6 +35,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
   size = 'sm',
   className = '',
   wet = false,
+  title,
 }) => {
   const sizeClasses = {
     xs: 'text-[11px] gap-1.5',
@@ -40,7 +47,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
     return (
       <span
         className={`inline-flex shrink-0 items-center whitespace-nowrap leading-none font-bold text-lmu-azure ${sizeClasses} ${className}`}
-        title="Run in the wet: not rated, the benchmark targets are dry laps"
+        title={title ?? 'Run in the wet: not rated, the benchmark targets are dry laps'}
       >
         <CloudRain className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="tracking-[0.02em]">Wet</span>
@@ -55,7 +62,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
   return (
     <span
       className={`inline-flex shrink-0 items-center whitespace-nowrap leading-none font-bold ${style.textClass} ${sizeClasses} ${className}`}
-      title={`Benchmark Pace: ${style.label}${percentage != null ? ` (${formatPacePercentage(percentage)})` : ''}`}
+      title={title ?? paceBadgeTitle(category, percentage)}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" aria-hidden="true" />
       <span className="tracking-[0.02em]">{style.label}</span>

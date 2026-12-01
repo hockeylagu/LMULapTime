@@ -7,6 +7,7 @@ import { LoadingState } from './components/common/LoadingState.js';
 import {
   Dashboard,
   TrackSummaries,
+  CarsPage,
   SessionDetail,
   TrackDetail,
   Settings,
@@ -177,6 +178,13 @@ function AnalysisApp() {
               <TrackSummaries
 
                 onSelectTrack={handleSelectTrack}
+                selectedCarClass={selectedCarClass}
+                setSelectedCarClass={setSelectedCarClass}
+              />
+            } />
+            <Route path="/cars" element={
+              <CarsPage
+                onSelectSession={handleSelectSession}
                 selectedCarClass={selectedCarClass}
                 setSelectedCarClass={setSelectedCarClass}
               />

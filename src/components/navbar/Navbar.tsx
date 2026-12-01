@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { Gauge, Flag, Settings as SettingsIcon, RefreshCw, Trophy, Film, LoaderCircle } from 'lucide-react';
+import { Gauge, Flag, Car, Settings as SettingsIcon, RefreshCw, Trophy, Film, LoaderCircle } from 'lucide-react';
 import { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 
@@ -120,6 +120,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           <NavLink to={{ pathname: '/tracks', search: tabSearch }} className={tabClass}>
             <Flag className="w-4 h-4" />
             Tracks
+          </NavLink>
+
+          <NavLink to={{ pathname: '/cars', search: tabSearch }} className={tabClass}>
+            <Car className="w-4 h-4" />
+            Cars
           </NavLink>
 
           <NavLink to={{ pathname: '/leaderboard', search: tabSearch }} className={tabClass}>
