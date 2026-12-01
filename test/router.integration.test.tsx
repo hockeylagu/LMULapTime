@@ -74,7 +74,7 @@ describe('BrowserRouter integration', () => {
     fireEvent.click(screen.getByRole('link', { name: /tracks/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 2, name: /^Tracks \(/ })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Tracks' })).toBeInTheDocument();
       expect(currentUrl()).toContain('/tracks');
     });
 
