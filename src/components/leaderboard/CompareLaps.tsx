@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { AlertCircle, X } from 'lucide-react';
-import { CompareLapsHeader } from './CompareLapsHeader.js';
+import { AlertCircle, ArrowLeftRight, X } from 'lucide-react';
+import { CompareLapsHint, CompareLapsPresets } from './CompareLapsHeader.js';
 import { CompareLapsDeck } from './CompareLapsDeck.js';
 import { CompareSectorChart } from './CompareSectorChart.js';
 import { useCompareLapsData, CompareRequest } from './useCompareLapsData.js';
@@ -16,6 +16,8 @@ import { FOCUS_RING } from '../common/buttonStyles.js';
 import { CompareLapPicker } from './picker/CompareLapPicker.js';
 import type { TelemetryLapRef } from '../../utils/telemetryCompareLink.js';
 import { EMPTY_ARRAY } from '../../utils/emptyDefaults.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
+import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 
 export interface CompareLapsProps {
   availableTracks?: string[];
@@ -155,25 +157,36 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
   }, [selectedLaps, baselineLap, searchParams]);
 
   return (
-    <section aria-label="Compare laps" className="bg-lmu-card border border-lmu-border p-6 rounded-2xl space-y-4">
-      <CompareLapsHeader
-        selectedTrack={data.selectedTrack}
-        allTimePBObject={data.allTimePBObject}
-        overallTrackBestObject={data.overallTrackBestObject}
-        isPBInComparison={data.isPBInComparison}
-        isOverallBestInComparison={data.isOverallBestInComparison}
-        theoreticalBestSec={data.apiData.theoreticalBestSec}
-        selectedLapsCount={selectedLaps.length}
-        rivalLap={rivalPreset}
-        onAddRival={rivalPreset ? () => data.handleToggleLap(rivalPreset) : undefined}
-        onSwapBaseline={selectedLaps.length === 2 ? swapBaseline : undefined}
-        compareTelemetryUrl={compareTelemetryUrl}
-        onCompareTelemetry={selectedLaps.length === 2 ? handleCompareTelemetry : undefined}
-        onAddPersonalBest={data.handleAddPersonalBest}
-        onAddTheoreticalBest={data.handleAddTheoreticalBest}
-        onAddOverallTrackBest={data.handleAddOverallTrackBest}
-        onClearAll={data.handleClearAll}
-      />
+    <SectionCard
+      icon={ArrowLeftRight}
+      title="Compare Laps"
+      aria-label="Compare laps"
+      subtitle={
+        <CompareLapsHint
+          selectedLapsCount={selectedLaps.length}
+          onSwapBaseline={selectedLaps.length === 2 ? swapBaseline : undefined}
+          compareTelemetryUrl={compareTelemetryUrl}
+          onCompareTelemetry={selectedLaps.length === 2 ? handleCompareTelemetry : undefined}
+        />
+      }
+      actions={
+        <CompareLapsPresets
+          selectedTrack={data.selectedTrack}
+          allTimePBObject={data.allTimePBObject}
+          overallTrackBestObject={data.overallTrackBestObject}
+          isPBInComparison={data.isPBInComparison}
+          isOverallBestInComparison={data.isOverallBestInComparison}
+          theoreticalBestSec={data.apiData.theoreticalBestSec}
+          selectedLapsCount={selectedLaps.length}
+          rivalLap={rivalPreset}
+          onAddRival={rivalPreset ? () => data.handleToggleLap(rivalPreset) : undefined}
+          onAddPersonalBest={data.handleAddPersonalBest}
+          onAddTheoreticalBest={data.handleAddTheoreticalBest}
+          onAddOverallTrackBest={data.handleAddOverallTrackBest}
+          onClearAll={data.handleClearAll}
+        />
+      }
+    >
 
       {telemetryError && (
         <div className="p-3 rounded-xl border border-lmu-loss-strong/40 bg-lmu-loss-deep/40 text-lmu-loss-soft text-xs flex items-center justify-between gap-3 animate-fade-in">
@@ -194,7 +207,7 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
 
       {data.loadError && (
         <p role="alert" className="px-4 py-3 rounded-xl border border-lmu-loss-strong/30 bg-lmu-loss-strong/10 text-sm text-lmu-loss-soft">
-          Could not load laps for {data.selectedTrack}: {data.loadError}
+          Could not load laps for {getCircuitSpecification(data.selectedTrack).shortName}: {data.loadError}
         </p>
       )}
 
@@ -263,6 +276,6 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
           chartData={data.chartData}
         />
       )}
-    </section>
+    </SectionCard>
   );
 };

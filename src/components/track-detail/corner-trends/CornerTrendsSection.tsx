@@ -8,6 +8,7 @@ import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { FocusTag, SlippingTag } from '../../common/HabitTags.js';
 import { CornerHabitLine, type CornerPinControl } from './CornerHabitLine.js';
 import { CornerTrendsHeader } from './CornerTrendsHeader.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 import { CornerTrendSparkline, SPARKLINE_BOX } from './CornerTrendSparkline.js';
 import {
   LAP_ORDER, MIN_TREND_SESSIONS, RECENT_SESSIONS, cornerTrendRow, cornerTrendTone, formatCornerDelta, formatCornerSec, missingSessionsText,
@@ -143,11 +144,13 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
   };
 
   return (
-    <section className="bg-lmu-card border border-lmu-border p-4 rounded-2xl space-y-3" aria-labelledby="corner-trends-title" data-testid="corner-trends">
-      <h2 id="corner-trends-title" className="text-base font-semibold text-lmu-text flex items-center gap-2">
-        <Route className="w-4 h-4 text-lmu-muted" aria-hidden="true" />
-        Corner Trends{carModel !== 'All' ? ` · ${carModel}` : ''}
-      </h2>
+    <SectionCard
+      icon={Route}
+      title={<>Corner Trends{carModel !== 'All' ? ` · ${carModel}` : ''}</>}
+      headingId="corner-trends-title"
+      headingLevel="h2"
+      data-testid="corner-trends"
+    >
 
       {!carClass && (
         <p role="status" className="text-xs text-lmu-muted py-4">Pick a class at the top of the page to see your corner trends: each class is compared on its own.</p>
@@ -177,6 +180,6 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
         </div>
       )}
       {missing && <p className="px-1.5 text-[11px] text-lmu-muted">{missing}</p>}
-    </section>
+    </SectionCard>
   );
 };

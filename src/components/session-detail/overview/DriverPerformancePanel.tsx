@@ -8,6 +8,7 @@ import { DriverRaceStandingsRow } from '../standings/DriverRaceStandingsRow.js';
 import { DriverTimingMetricsRow } from './DriverTimingMetricsRow.js';
 import { BestLapBlock } from './BestLapBlock.js';
 import { SectorsMetricBox } from './SectorsMetricBox.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 
 export interface DriverPerformancePanelProps {
   session: DetailedSession;
@@ -97,59 +98,53 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
   const abnormalFinish = isRaceSession && finishStatus && !/^finished/i.test(finishStatus) ? finishStatus : null;
 
   return (
-    <section aria-label="Session summary" className="bg-lmu-card rounded-2xl border border-lmu-border">
-      <div className="p-5 space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-lmu-border/60 pb-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider shrink-0 flex items-center gap-2">
-              <Timer className="w-4 h-4 text-lmu-accent-text" aria-hidden="true" />
-              Session summary
-            </h3>
-            <span className="text-xs text-lmu-muted">·</span>
-            <span className="text-xs text-lmu-text-soft font-semibold truncate flex items-center gap-1.5" title={selectedDriver.carType}>
-              <CarIdentity carType={selectedDriver.carType} carClass={selectedDriver.carClass} />
-              <span className="text-lmu-muted font-normal">#{selectedDriver.carNumber}</span>
-            </span>
-          </div>
-          {abnormalFinish && (
-            <span className="px-2 py-0.5 rounded text-xs font-bold border bg-lmu-loss-deep/60 text-lmu-loss-soft border-lmu-loss-strong/40">
-              {abnormalFinish}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-[240px_minmax(0,1fr)_400px] gap-x-6 gap-y-4 items-start">
-          <BestLapBlock
-            session={session}
+    <SectionCard
+      icon={Timer}
+      title="Session summary"
+      aria-label="Session summary"
+      subtitle={
+        <span className="text-lmu-text-soft font-semibold truncate flex items-center gap-1.5" title={selectedDriver.carType}>
+          <CarIdentity carType={selectedDriver.carType} carClass={selectedDriver.carClass} />
+          <span className="text-lmu-muted font-normal">#{selectedDriver.carNumber}</span>
+        </span>
+      }
+      actions={abnormalFinish && (
+        <span className="px-2 py-0.5 rounded text-xs font-bold border bg-lmu-loss-deep/60 text-lmu-loss-soft border-lmu-loss-strong/40">
+          {abnormalFinish}
+        </span>
+      )}
+    >
+      <div className="grid grid-cols-[240px_minmax(0,1fr)_400px] gap-x-6 gap-y-4 items-start">
+        <BestLapBlock
+          session={session}
+          selectedDriver={selectedDriver}
+          isCurrentSessionAllTimePB={isCurrentSessionAllTimePB}
+          allTimeCategoryTrackPB={allTimeCategoryTrackPB}
+        />
+        <div className="min-w-0">
+          <DriverTimingMetricsRow
             selectedDriver={selectedDriver}
-            isCurrentSessionAllTimePB={isCurrentSessionAllTimePB}
-            allTimeCategoryTrackPB={allTimeCategoryTrackPB}
+            top3Avg={top3Avg}
+            top3DeltaToBest={top3DeltaToBest}
+            avgLapTime={avgLapTime}
+            deltaToBest={deltaToBest}
+            lapStdDev={lapStdDev}
+            consistencyScore={consistencyScore}
+            cleanLapsCount={consistency.sampleCount}
+            consistencyGroups={consistency.conditionGroups}
+            totalLapsCount={selectedDriver.laps?.length || 0}
+            hasMultipleLaps={hasMultipleLaps}
+            theoGap={theoGap}
           />
-          <div className="min-w-0">
-            <DriverTimingMetricsRow
-              selectedDriver={selectedDriver}
-              top3Avg={top3Avg}
-              top3DeltaToBest={top3DeltaToBest}
-              avgLapTime={avgLapTime}
-              deltaToBest={deltaToBest}
-              lapStdDev={lapStdDev}
-              consistencyScore={consistencyScore}
-              cleanLapsCount={consistency.sampleCount}
-              consistencyGroups={consistency.conditionGroups}
-              totalLapsCount={selectedDriver.laps?.length || 0}
-              hasMultipleLaps={hasMultipleLaps}
-              theoGap={theoGap}
-            />
-          </div>
-          <SectorsMetricBox
-            className={isRaceSession ? 'row-span-2 self-center' : 'self-center'}
-            selectedDriver={selectedDriver}
-            drivers={session.drivers ?? []}
-            averages={{ s1: avgS1, s2: avgS2, s3: avgS3, lap: avgLapTime }}
-          />
-          {isRaceSession && <DriverRaceStandingsRow session={session} selectedDriver={selectedDriver} isMultiClass={isMultiClass} />}
         </div>
+        <SectorsMetricBox
+          className={isRaceSession ? 'row-span-2 self-center' : 'self-center'}
+          selectedDriver={selectedDriver}
+          drivers={session.drivers ?? []}
+          averages={{ s1: avgS1, s2: avgS2, s3: avgS3, lap: avgLapTime }}
+        />
+        {isRaceSession && <DriverRaceStandingsRow session={session} selectedDriver={selectedDriver} isMultiClass={isMultiClass} />}
       </div>
-    </section>
+    </SectionCard>
   );
 };

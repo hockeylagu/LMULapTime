@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Fuel, X } from 'lucide-react';
 import type { SessionStrategy } from '../../../../shared/types/index.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { treadTone } from '../../../../shared/domain/live/liveInsights.js';
@@ -11,6 +11,7 @@ import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
 import { useModalFocus } from '../../common/useModalFocus.js';
 import { StrategyPlanVsActual } from './StrategyPlanVsActual.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 
 const CORNER_NAMES = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' } as const;
 
@@ -91,14 +92,20 @@ function StrategyModal({ result, open, onClose }: { result: SessionStrategyResul
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-lmu-rule/80 bg-lmu-card" onClick={event => event.stopPropagation()}>
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-lmu-border px-5 py-3">
-          <h2 id="race-strategy-title" className="text-lg font-semibold text-white">Race strategy</h2>
+      <SectionCard
+        icon={Fuel}
+        title="Race strategy"
+        headingId="race-strategy-title"
+        headingLevel="h2"
+        className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden"
+        onClick={event => event.stopPropagation()}
+        actions={
           <button type="button" onClick={onClose} aria-label="Close strategy" className={`rounded-lg p-2 text-lmu-muted hover:bg-lmu-raised hover:text-white ${FOCUS_RING}`}>
             <X aria-hidden="true" className="size-5" />
           </button>
-        </header>
-        <div role="region" aria-label="Strategy details" tabIndex={0} className={`space-y-5 overflow-y-auto px-5 py-4 ${FOCUS_RING}`}>
+        }
+      >
+        <div role="region" aria-label="Strategy details" tabIndex={0} className={`min-h-0 space-y-5 overflow-y-auto ${FOCUS_RING}`}>
           {plan && <StrategyPlanVsActual plan={plan} strategy={strategy} />}
           <section aria-labelledby="strategy-pit-stops" className="space-y-2">
             <h3 id="strategy-pit-stops" className="text-sm font-semibold text-white">Pit stops</h3>
@@ -112,7 +119,7 @@ function StrategyModal({ result, open, onClose }: { result: SessionStrategyResul
             Consumption and wear use clean laps only, excluding start, pit and slow laps. Fuel and VE added at a stop are estimates.
           </p>
         </div>
-      </div>
+      </SectionCard>
     </div>,
     document.body,
   );

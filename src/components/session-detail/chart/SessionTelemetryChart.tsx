@@ -18,6 +18,7 @@ import { SessionFuelStrategyCard } from '../standings/SessionFuelStrategyCard.js
 import { useSessionChartData } from './useSessionChartData.js';
 import { SessionTelemetryTooltip } from './SessionTelemetryTooltip.js';
 import { SessionTelemetrySeries } from './SessionTelemetrySeries.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { sessionLapComparePath, sessionTelemetryPath } from '../sessionDetailHelpers.js';
 
@@ -96,31 +97,25 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
   };
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-5 rounded-2xl relative space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-lmu-border/60 pb-3">
-        <div>
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-lmu-accent-text" aria-hidden="true" />
-            {activeChartMetric === 'positions'
-              ? 'Class positions'
-              : activeChartMetric === 'tireWear'
-              ? 'Tire wear'
-              : activeChartMetric === 'fuelEnergy'
-              ? 'Fuel & energy'
-              : 'Lap trends'}
-          </h3>
-          <p className="text-xs text-lmu-muted mt-0.5">
-            {activeChartMetric === 'positions'
-              ? `${selectedDriver.carClass || 'Same class'} positions by lap. Select a point for telemetry.`
-              : activeChartMetric === 'tireWear'
-              ? 'Wear by wheel across stints. Select a lap for telemetry.'
-              : activeChartMetric === 'fuelEnergy'
-              ? 'Fuel use and available virtual energy. Select a lap for telemetry.'
-              : 'Select a lap point for telemetry.'}
-          </p>
-        </div>
-
-        {/* Metric switch: a view switch, so the selected view rests neutral, never red */}
+    <SectionCard
+      icon={TrendingUp}
+      title={activeChartMetric === 'positions'
+        ? 'Class positions'
+        : activeChartMetric === 'tireWear'
+        ? 'Tire wear'
+        : activeChartMetric === 'fuelEnergy'
+        ? 'Fuel & energy'
+        : 'Lap trends'}
+      subtitle={activeChartMetric === 'positions'
+        ? `${selectedDriver.carClass || 'Same class'} positions by lap. Select a point for telemetry.`
+        : activeChartMetric === 'tireWear'
+        ? 'Wear by wheel across stints. Select a lap for telemetry.'
+        : activeChartMetric === 'fuelEnergy'
+        ? 'Fuel use and available virtual energy. Select a lap for telemetry.'
+        : 'Select a lap point for telemetry.'}
+      className="relative"
+      actions={
+        /* Metric switch: a view switch, so the selected view rests neutral, never red */
         <div role="group" aria-label="Chart view" className="h-8 inline-flex items-center gap-0.5 bg-lmu-bg px-1 rounded-lg border border-lmu-border text-xs font-semibold shrink-0">
           {METRIC_VIEWS.map(({ metric, label, icon: Icon }) => {
             const available = metric === 'tireWear' ? hasTireWearData : metric === 'fuelEnergy' ? hasFuelData : true;
@@ -145,8 +140,8 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
             );
           })}
         </div>
-      </div>
-
+      }
+    >
       {activeChartMetric === 'fuelEnergy' && hasFuelData && (
         <SessionFuelStrategyCard selectedDriver={selectedDriver} fuelStrategy={fuelStrategy} />
       )}
@@ -239,6 +234,6 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
           </LineChart>
         </ResponsiveContainer>
       </div>
-    </div>
+    </SectionCard>
   );
 };

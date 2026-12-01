@@ -11,6 +11,7 @@ import { lapDetailSections, type LapDetailSection } from './lapDetailSections.js
 import { lapDetailContext } from './lapPlaces.js';
 import { SessionLapStewardsLine } from './SessionLapStewardsLine.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 import { sessionLapComparePath } from '../sessionDetailHelpers.js';
 
 /** A neutral 32px header button: the icon carries no color either. */
@@ -131,18 +132,20 @@ export const SessionLapTable: React.FC<SessionLapTableProps> = ({
   );
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-5 rounded-2xl relative space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 border-b border-lmu-border/60 pb-3">
-        <div>
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <Clock className="w-4 h-4 text-lmu-accent-text" aria-hidden="true" />
-            <span>Laps</span>
-            <span className="font-mono font-semibold text-lmu-muted">{selectedDriver?.laps?.length || 0}</span>
-          </h3>
+    <SectionCard
+      icon={Clock}
+      title="Laps"
+      count={selectedDriver?.laps?.length || 0}
+      className="relative"
+      subtitle={
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <p>Click a lap to show its events. Use the actions to open telemetry or compare.</p>
+          {selectedDriver && <SessionLapStewardsLine driver={selectedDriver} />}
         </div>
-
-        {/* Open the lap comparison view */}
-        <div className="flex flex-wrap items-center gap-2">
+      }
+      actions={
+        <>
+          {/* Open the lap comparison view */}
           {lapsWithDetails.length > 0 && (
             <button
               type="button"
@@ -157,26 +160,17 @@ export const SessionLapTable: React.FC<SessionLapTableProps> = ({
               <span>{allExpanded ? 'Hide lap details' : 'Show lap details'}</span>
             </button>
           )}
-          {(() => {
-            const compareUrl = sessionLapComparePath(session, selectedDriver, selectedDriver?.bestLapNumber);
-            return (
-              <Link
-                to={compareUrl}
-                className={HEADER_BUTTON}
-                title="Compare your best lap from this session"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-lmu-muted" aria-hidden="true" />
-                <span>Compare Laps</span>
-              </Link>
-            );
-          })()}
-        </div>
-        <div className="sm:col-span-2 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <p className="text-xs text-lmu-muted">Click a lap to show its events. Use the actions to open telemetry or compare.</p>
-          {selectedDriver && <SessionLapStewardsLine driver={selectedDriver} />}
-        </div>
-      </div>
-
+          <Link
+            to={sessionLapComparePath(session, selectedDriver, selectedDriver?.bestLapNumber)}
+            className={HEADER_BUTTON}
+            title="Compare your best lap from this session"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 text-lmu-muted" aria-hidden="true" />
+            <span>Compare Laps</span>
+          </Link>
+        </>
+      }
+    >
       <div className="overflow-x-auto custom-scrollbar">
         {/* Timing columns keep fixed widths; status takes the remaining room. Resource columns
             extend the scrollable table rather than squeezing the timing readouts. */}
@@ -230,6 +224,6 @@ export const SessionLapTable: React.FC<SessionLapTableProps> = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </SectionCard>
   );
 };

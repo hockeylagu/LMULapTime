@@ -1,6 +1,7 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Settings } from 'lucide-react';
 import { getSettingsSection } from './settingsSections.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
 
 export interface SettingsFeedback {
   tone: 'ok' | 'error';
@@ -37,21 +38,15 @@ export interface SettingsPanelProps {
 /** A section panel with the Panel Heading (title and icon come from the section list, so the TOC always matches). */
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({ sectionId, aside, children }) => {
   const section = getSettingsSection(sectionId);
-  const Icon = section?.icon;
   return (
-    <div className="bg-lmu-card rounded-2xl p-6 border border-lmu-border space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lmu-border pb-3">
-        <h3
-          id={`${sectionId}-heading`}
-          tabIndex={-1}
-          className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-lmu-text focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lmu-accent-text"
-        >
-          {Icon && <Icon className="w-4 h-4 text-lmu-muted" aria-hidden="true" />}
-          {section?.title ?? sectionId}
-        </h3>
-        {aside}
-      </div>
+    <SectionCard
+      icon={section?.icon ?? Settings}
+      title={section?.title ?? sectionId}
+      actions={aside}
+      headingId={`${sectionId}-heading`}
+      headingTabIndex={-1}
+    >
       {children}
-    </div>
+    </SectionCard>
   );
 };

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Trophy } from 'lucide-react';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { SessionRaceStandingsRow } from './SessionRaceStandingsRow.js';
 import { raceFinishSeconds } from './raceFinish.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 
 export interface SessionRaceStandingsProps {
   session: DetailedSession;
@@ -129,19 +130,13 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
   );
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-5 rounded-2xl relative space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-lmu-border/60 pb-3">
-        <div>
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-lmu-muted" aria-hidden="true" />
-            <span>Classification</span>
-            <span className="font-mono font-semibold text-lmu-muted">{session.drivers.length}</span>
-          </h3>
-          <p className="text-xs text-lmu-muted mt-0.5">
-            Select a driver to view their laps.
-          </p>
-        </div>
-      </div>
+    <SectionCard
+      icon={Trophy}
+      title="Classification"
+      count={session.drivers.length}
+      subtitle="Select a driver to view their laps."
+      className="relative"
+    >
 
       <div className="overflow-x-auto custom-scrollbar">
         <table className="w-full text-left text-xs text-lmu-muted">
@@ -181,6 +176,6 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </SectionCard>
   );
 };

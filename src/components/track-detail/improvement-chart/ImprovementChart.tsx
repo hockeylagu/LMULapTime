@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TrendingUp } from 'lucide-react';
 import { compareSessions } from '../../../../shared/domain/sessions/sessionOrder.js';
 import { matchesTrack } from '../../../../shared/domain/paceCategory.js';
 import { PaceCategory } from '../../../../shared/types/index.js';
@@ -6,6 +7,7 @@ import { ImprovementHeader } from './ImprovementHeader.js';
 import { ImprovementStatsBanner } from './ImprovementStatsBanner.js';
 import { ImprovementChartControls, ImprovementMetric, TimeRangeFilter } from './ImprovementChartControls.js';
 import { ImprovementPaceChart } from './ImprovementPaceChart.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 
 import { buildPersonalBestSeries } from './improvementChartUtils.js';
 import { buildImprovementChartRows, getImprovementAxisBounds } from './improvementChartRows.js';
@@ -157,17 +159,21 @@ export const ImprovementChart: React.FC<ImprovementChartProps> = ({
         finishAveragePosition={finishAveragePosition}
       />
 
-      <div className="bg-lmu-card border border-lmu-border p-6 rounded-2xl space-y-4">
-        <ImprovementChartControls
-          activeTrack={activeTrack}
-          totalSessionsCount={allTrackData.length}
-          activeRange={activeRange}
-          setRange={setRange}
-          metric={displayedMetric}
-          setMetric={setMetric}
-          personalBestEnabled={personalBestEnabled}
-        />
-
+      <SectionCard
+        icon={TrendingUp}
+        title="Progression Timeline"
+        actions={
+          <ImprovementChartControls
+            activeTrack={activeTrack}
+            totalSessionsCount={allTrackData.length}
+            activeRange={activeRange}
+            setRange={setRange}
+            metric={displayedMetric}
+            setMetric={setMetric}
+            personalBestEnabled={personalBestEnabled}
+          />
+        }
+      >
         <ImprovementPaceChart
           chartData={chartData}
           metric={displayedMetric}
@@ -180,7 +186,7 @@ export const ImprovementChart: React.FC<ImprovementChartProps> = ({
           activeRange={activeRange}
           onSelectSession={onSelectSession}
         />
-      </div>
+      </SectionCard>
     </div>
   );
 };

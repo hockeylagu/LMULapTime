@@ -2,6 +2,8 @@ import React from 'react';
 import { TrendingUp } from 'lucide-react';
 import { VehicleClassPills } from '../../common/VehicleClassPills.js';
 import { Select } from '../../common/dropdown/Select.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
+import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.js';
 
 export interface ImprovementHeaderProps {
   embedded?: boolean;
@@ -23,24 +25,20 @@ export const ImprovementHeader: React.FC<ImprovementHeaderProps> = ({
   if (embedded) return null;
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-5 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-      <div>
-        <h2 className="text-xl font-semibold text-lmu-text flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-lmu-muted" />
-          Lap & Sector Improvement Over Time
-        </h2>
-        <p className="text-xs text-lmu-muted mt-1">
-          Track how your lap times, sector splits, and theoretical limits evolved session by session
-        </p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
+    <SectionCard
+      icon={TrendingUp}
+      title="Lap & Sector Improvement Over Time"
+      headingLevel="h2"
+      subtitle="Track how your lap times, sector splits, and theoretical limits evolved session by session"
+      actions={<>
         {/* Select Track */}
         <Select
           aria-label="Track"
           value={activeTrack}
           onChange={setSelectedTrack}
-          options={tracks.map((t) => ({ value: t, label: t }))}
+          // A track page name, resolved as the server resolves it: the short name shows, ordered by it.
+          options={tracks.map((t) => ({ value: t, label: getCircuitSpecification(t).shortName, title: t }))
+            .toSorted((a, b) => a.label.localeCompare(b.label))}
           className="max-w-[320px]"
         />
 
@@ -49,7 +47,7 @@ export const ImprovementHeader: React.FC<ImprovementHeaderProps> = ({
           selectedClass={selectedCarClass}
           onSelectClass={setSelectedCarClass}
         />
-      </div>
-    </div>
+      </>}
+    />
   );
 };

@@ -397,10 +397,10 @@ The signature filter control (session type, car class, sort, chart view). A 36px
 ### Cards / Panels
 - **Corner Style:** 16px for top-level panels, 12px for compact ones.
 - **Background:** solid `lmu-card` with a 1px `lmu-border` hairline.
-- **Heading:** a 14px uppercase tracked heading with a 16px muted icon over an `lmu-border/60` hairline; a muted count beside it where there is one ("Laps 42"). Session detail panels pad 20px.
+- **Heading:** a 14px uppercase tracked heading with a 16px muted icon over an `lmu-border/60` hairline; a muted count beside it where there is one ("Laps 42"), a 12px muted subtitle under it and actions on the right. Every section panel of an analysis page is `SectionCard` (`common/layout/SectionCard.tsx`); build new ones from it, never a hand-rolled shell. The icon is never red.
 - **Signal rim:** a card with one meaning takes a 30% rim of that signal (the rival card is `lmu-warn-strong/30`).
 - **Clickable card:** hover steps to `lmu-cardHover` with an `lmu-rule` border; no lift, no translate. Cards that navigate are native links with a visible focus outline.
-- **Internal Padding:** 24px (top-level) or 16px (compact), with 12–16px between groups.
+- **Internal Padding:** 24px (top-level) or 16px (compact), with 12–16px between groups. There is no 20px panel: emphasis comes from a signal rim, not padding.
 - **Header icons are neutral.** Dashboard card headers are `lmu-text-soft` with a muted icon, all alike.
 
 ### Summary Figures

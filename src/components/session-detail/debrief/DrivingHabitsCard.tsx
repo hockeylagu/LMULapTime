@@ -250,7 +250,7 @@ interface DrivingHabitsCardProps {
 
 export function DrivingHabitsCard({ state, retry, onUnpin }: DrivingHabitsCardProps) {
   return (
-    <section aria-label="Driving habits" className="min-w-0 space-y-3 px-5 py-4" data-testid="driving-habits">
+    <section aria-label="Driving habits" className="min-w-0 space-y-3 px-6 py-4" data-testid="driving-habits">
       {state.status === 'loading' && (
         <p role="status" className="flex items-center gap-2 text-sm text-lmu-muted"><Loader2 aria-hidden="true" className="size-4 animate-spin" /> Reading corner analysis…</p>
       )}

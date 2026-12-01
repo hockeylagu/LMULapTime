@@ -137,7 +137,7 @@ export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
     <div className="pt-4 border-t border-lmu-border/60">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
         <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-lmu-accent-text" />
+          <Clock className="w-3.5 h-3.5 text-lmu-muted" aria-hidden="true" />
           Sector gaps
         </h4>
 

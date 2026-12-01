@@ -10,6 +10,7 @@ import { carClassLabel } from './leaderboardFormat.js';
 import { boardLapId } from './leaderboardLaps.js';
 import { CompareBar } from './CompareBar.js';
 import { LoadError } from '../LoadError.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { EMPTY_ARRAY } from '../../../utils/emptyDefaults.js';
 
@@ -76,36 +77,32 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
   );
 
   return (
-    <section className="bg-lmu-card border border-lmu-border p-6 rounded-2xl space-y-4" aria-label="Leaderboard">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <ListOrdered className="w-4 h-4 text-lmu-accent-text" />
-            {carClassLabel(carClass)} board
-          </h3>
-          <p className="text-xs text-lmu-muted mt-0.5">
-            Best clean dry lap of every driver you met online here{board?.benchmark ? ', with the community pace bands' : ''}.
-            {onCompare && ' Compare puts a driver\'s best lap against yours; hover a row for more.'}
-          </p>
+    <SectionCard
+      icon={ListOrdered}
+      title={<>{carClassLabel(carClass)} board</>}
+      aria-label="Leaderboard"
+      subtitle={<>
+        Best clean dry lap of every driver you met online here{board?.benchmark ? ', with the community pace bands' : ''}.
+        {onCompare && ' Compare puts a driver\'s best lap against yours; hover a row for more.'}
+      </>}
+      actions={
+        <div role="group" aria-label="Board scope" className="flex items-center gap-1 bg-lmu-bg p-1 rounded-xl border border-lmu-border">
+          <button type="button" aria-pressed={scope === 'class'} onClick={() => onScopeChange('class')} className={`${pill(scope === 'class')} ${FOCUS_RING}`}>
+            Whole class
+          </button>
+          <button
+            type="button"
+            aria-pressed={scope === 'car'}
+            disabled={!playerCarType}
+            onClick={() => onScopeChange('car')}
+            className={`${pill(scope === 'car')} disabled:text-lmu-faint disabled:cursor-not-allowed ${FOCUS_RING}`}
+            title={playerCarType ?? 'No lap of yours in this class yet to pick your car from'}
+          >
+            My car
+          </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Board scope" className="flex items-center gap-1 bg-lmu-bg p-1 rounded-xl border border-lmu-border">
-            <button type="button" aria-pressed={scope === 'class'} onClick={() => onScopeChange('class')} className={`${pill(scope === 'class')} ${FOCUS_RING}`}>
-              Whole class
-            </button>
-            <button
-              type="button"
-              aria-pressed={scope === 'car'}
-              disabled={!playerCarType}
-              onClick={() => onScopeChange('car')}
-              className={`${pill(scope === 'car')} disabled:text-lmu-faint disabled:cursor-not-allowed ${FOCUS_RING}`}
-              title={playerCarType ?? 'No lap of yours in this class yet to pick your car from'}
-            >
-              My car
-            </button>
-          </div>
-        </div>
-      </div>
+      }
+    >
 
       {error && (
         <LoadError message={error} onRetry={retry} />
@@ -166,6 +163,6 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
         </>
       )}
       {board && <CompareBar board={board} comparedLapIds={comparedLapIds} onGoToCompare={onGoToCompare} />}
-    </section>
+    </SectionCard>
   );
 };

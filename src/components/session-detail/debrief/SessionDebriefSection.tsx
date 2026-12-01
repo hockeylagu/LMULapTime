@@ -6,6 +6,7 @@ import { SessionStrategyCard } from './SessionStrategyCard.js';
 import { SessionRadioCard } from './SessionRadioCard.js';
 import { OneOffMistake, DrivingHabitsCard } from './DrivingHabitsCard.js';
 import { useDrivingHabits } from './useDrivingHabits.js';
+import { SectionCard } from '../../common/layout/SectionCard.js';
 
 function PlayerDebrief({ session, driverName }: { session: DetailedSession; driverName: string }) {
   const race = session.sessionType === 'Race';
@@ -21,26 +22,25 @@ function PlayerDebrief({ session, driverName }: { session: DetailedSession; driv
   const hasSidePane = hasStrategy || hasRadio || mistake !== null;
 
   return (
-    <section
-      aria-labelledby="session-debrief-title"
-      className="bg-lmu-card rounded-2xl border border-lmu-border"
+    <SectionCard
+      icon={ClipboardList}
+      title="Session Debrief"
+      headingId="session-debrief-title"
+      headingLevel="h2"
       data-testid="session-debrief-section"
     >
-      <header className="flex items-center gap-2 border-b border-lmu-border/60 px-5 pt-5 pb-3">
-        <ClipboardList aria-hidden="true" className="size-4 text-lmu-accent-text" />
-        <h2 id="session-debrief-title" className="text-sm font-bold text-white uppercase tracking-wider">Session Debrief</h2>
-      </header>
-      <div className={hasSidePane ? 'grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : undefined}>
+      {/* Full bleed under the heading: the side pane's tint reaches the card's edges. */}
+      <div className={`-mx-6 -mt-4 -mb-6 ${hasSidePane ? 'grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
         <DrivingHabitsCard state={state} retry={retry} onUnpin={unpin} />
         {hasSidePane && (
-          <aside aria-label="Race and lap details" className="min-w-0 rounded-b-2xl border-t border-lmu-border bg-lmu-bg/45 px-5 pt-4 pb-5 lg:rounded-bl-none lg:border-t-0 lg:border-l">
+          <aside aria-label="Race and lap details" className="min-w-0 rounded-b-2xl border-t border-lmu-border bg-lmu-bg/45 px-6 pt-4 pb-5 lg:rounded-bl-none lg:border-t-0 lg:border-l">
             {hasStrategy && <SessionStrategyCard state={strategy} />}
             {hasRadio && <div className={hasStrategy ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><SessionRadioCard state={radio} /></div>}
             {mistake && <div className={hasStrategy || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
           </aside>
         )}
       </div>
-    </section>
+    </SectionCard>
   );
 }
 
