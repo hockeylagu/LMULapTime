@@ -1,8 +1,8 @@
+import type { CarAppearance } from '../../../../../shared/packageContract/index.js';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Material, Mesh, MeshStandardMaterial, RepeatWrapping, type ShaderMaterial, type Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { normalizeVehicleId } from '../../../../../shared/packageContract/index.js';
-import type { CarAppearance } from '../../../../../shared/types/scenes/car.js';
 import { appearanceOf, startFileOf, type LoadedBody } from '../../../../api/vehicles/bodyApi.js';
 import { carPartOrder } from '../car/carMaterials.js';
 import { carMapPart, carStandardPart } from '../car/carStandardSurface.js';

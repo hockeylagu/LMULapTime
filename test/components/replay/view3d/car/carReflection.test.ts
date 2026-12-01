@@ -1,3 +1,4 @@
+import type { CarAppearance, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, Texture, Vector3, WebGLCoordinateSystem, type PerspectiveCamera, type ShaderMaterial, type Vector2, type WebGLRenderer } from 'three';
 const pmrem = vi.hoisted(() => ({conversions: 0, convolutions: 0, reused: 0, disposed: 0, sources: [] as unknown[]}));
@@ -43,7 +44,6 @@ import { composedMaterial } from '../../../../../src/components/replay/view3d/sh
 import { litTemplate, ownEnvironment } from '../../../../../src/components/replay/view3d/shaders/litTemplate.js';
 import { sceneEnvironmentMap } from '../../../../../src/components/replay/view3d/shaders/sceneLight.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
-import type { CarAppearance, CarSurface } from '../../../../../shared/types/scenes/car.js';
 
 /** A car material drawn by the surface program's probe read alone (carReflection.ts), bound to its car's probe. */
 function probeMaterial(reflects: boolean, withOverhead = true): ShaderMaterial {

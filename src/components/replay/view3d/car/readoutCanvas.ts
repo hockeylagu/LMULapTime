@@ -1,5 +1,5 @@
+import type { CarReadout } from '../../../../../shared/packageContract/index.js';
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderTarget, Color, type Object3D, type Texture, type WebGLRenderer } from 'three';
-import type { CarReadout } from '../../../../../shared/types/scenes/car.js';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import type { RenderPose } from '../scene/replayPose.js';
 import { readoutQuads, type ReadoutQuad } from './readoutDraw.js';
@@ -7,8 +7,6 @@ import { readoutTextQuads, type ReadoutLapContext } from './readoutText.js';
 import { readoutLapExtras } from './readoutLapExtras.js';
 import { isStreaming } from '../scenery/materials/mipStreaming.js';
 
-/** Side of the readout canvas in pixels where the package gives no size (the game's canvases are 1024 or 2048 px square); quads are in canvas units. */
-export const READOUT_CANVAS_PX = 1024;
 /** The most glyphs a text field draws (the game's text buffer holds 63 characters). */
 const MAX_GLYPHS = 63;
 
@@ -83,7 +81,8 @@ const place = (mesh: Mesh<BufferGeometry, MeshBasicMaterial>, quad: ReadoutQuad)
  * texture (the screen material frees it).
  */
 export function createReadoutCanvas(readout: CarReadout, atlas: (path: string) => Texture): ReadoutCanvas {
-  const [width, height] = readout.canvasSize ?? [READOUT_CANVAS_PX, READOUT_CANVAS_PX];
+  if (!readout.canvasSize) throw Error(`Readout ${readout.material} has no canvas size`);
+  const [width, height] = readout.canvasSize;
   const target = new WebGLRenderTarget(width, height, {depthBuffer: false});
   target.texture.colorSpace = SRGBColorSpace;
   const scene = new Scene(), camera = new OrthographicCamera(0, 1, 1, 0, -1, 1);
@@ -108,7 +107,7 @@ export function createReadoutCanvas(readout: CarReadout, atlas: (path: string) =
     const font = readout.fonts[field.font];
     const map = atlases.get(font.texture) ?? atlas(font.texture);
     atlases.set(font.texture, map);
-    const [a, r, g, b] = field.alphaColor ?? [255, 255, 255, 255];
+    const [a, r, g, b] = field.alphaColor;
     const material = new MeshBasicMaterial({map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: a / 255});
     material.color.setRGB(r / 255, g / 255, b / 255);
     const mesh = new Mesh(glyphGeometry(), material);
@@ -169,3 +168,4 @@ export function createReadoutStates(car: Object3D, points: ReplayTrajectoryPoint
     },
   };
 }
+

@@ -1,8 +1,8 @@
+import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { expect, it } from 'vitest';
 import { ClampToEdgeWrapping, Data3DTexture, LinearFilter, RedFormat, Texture, UnsignedByteType, Vector3 } from 'three';
 import { cockpitVolumeTexture } from '../../../../../src/components/replay/view3d/car/cockpitOcclusion.js';
 import { carMaterialKey, createCarMaterial } from '../../../../../src/components/replay/view3d/car/carMaterials.js';
-import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/types/scenes/car.js';
 import { composedParts, composedTextures } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
 

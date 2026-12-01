@@ -1,5 +1,5 @@
+import type { CarSurface } from '../../../../../shared/packageContract/index.js';
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
-import type { CarSurface } from '../../../../../shared/types/scenes/car.js';
 import type { CarMapRef } from '../../../../../shared/packageContract/bodyDescriptor.js';
 import { MAX_ANISOTROPY } from '../scenery/materials/textureSource.js';
 

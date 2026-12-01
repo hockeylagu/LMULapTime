@@ -54,8 +54,8 @@ export function createWheelAnimation(car: Group, lap: WheelLap, surfaceHeight: S
   const envelope = car.getObjectByName('body-envelope');
   if (!envelope || !('isGroup' in envelope)) throw Error('Car has no body envelope');
   const rigs = attachWheelRigs(envelope as Group);
-  const radii = [0, 1, 2, 3].map(corner => rigs.find(rig => rig.corner === corner)?.radiusM ?? 1);
-  const roll = createWheelRoll(lap.points, radii), steer = createSteerAngle(lap), steeringWheel = steeringWheelRig(envelope);
+  // attachWheelRigs returns the rigs in corner order.
+  const roll = createWheelRoll(lap.points, rigs.map(rig => rig.radiusM)), steer = createSteerAngle(lap), steeringWheel = steeringWheelRig(envelope);
   const wheelAngle = createSteeringWheelAngle(lap);
   const hub = new Vector3(), body = new Vector3(), inverse = new Quaternion();
   /** Body-frame hub movement that puts this tyre on the road at the pose; null without road coverage. */

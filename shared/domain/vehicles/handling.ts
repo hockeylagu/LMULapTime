@@ -1,4 +1,5 @@
-import type { SetupSteeringCalibration, VehicleDataRecord, VehicleHandlingCalibration } from '../../types/dataPlugin.js';
+import type { VehicleRecord } from '../../packageContract/index.js';
+import type { SetupSteeringCalibration, VehicleHandlingCalibration } from '../../types/dataPlugin.js';
 
 /** Historical approximate calibration, retained when no verified car data is installed. */
 export const DEFAULT_VEHICLE_HANDLING: Readonly<VehicleHandlingCalibration> = {
@@ -10,7 +11,7 @@ export const DEFAULT_VEHICLE_HANDLING: Readonly<VehicleHandlingCalibration> = {
 };
 
 /** The car's calibration; a run's own steering lock (`setup`, DuckDB laps) replaces the plugin's default steering. */
-export function resolveVehicleHandling(vehicle?: VehicleDataRecord, setup?: SetupSteeringCalibration): VehicleHandlingCalibration {
+export function resolveVehicleHandling(vehicle?: VehicleRecord, setup?: SetupSteeringCalibration): VehicleHandlingCalibration {
   const data = vehicle?.handling;
   const hasWheelbase = data?.wheelbaseM !== undefined;
   // Ratio and range form one calibration. Never combine one supplied value with a guessed other half.

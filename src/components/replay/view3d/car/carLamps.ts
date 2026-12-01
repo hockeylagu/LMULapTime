@@ -1,5 +1,5 @@
+import type { CarLamp, CarMaterialRecipe } from '../../../../../shared/packageContract/index.js';
 import { NormalBlending, RepeatWrapping, ShaderMaterial, type Texture } from 'three';
-import type { CarLamp, CarMaterialRecipe } from '../../../../../shared/types/scenes/car.js';
 import { GAME_LIGHT_UNIT } from '../atmosphere/sunSamples.js';
 import { screenStrength } from '../scene/dayLight.js';
 import { sceneValue } from '../shaders/sceneBlock.js';

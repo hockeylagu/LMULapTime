@@ -1,4 +1,5 @@
-import type { SceneryClouds, ScenerySunVisibility } from '../../../../../shared/types/scenes/clouds.js';
+import type { ScenerySunVisibility } from '../../../../../shared/packageContract/index.js';
+import type { SceneryClouds } from '../../../../../shared/types/scenes/clouds.js';
 import { meterSunVisibility, type CloudEye, type CloudSheet } from './clouds.js';
 
 /** How far the eye moves before the sun's visibility through the clouds is measured again (m). */

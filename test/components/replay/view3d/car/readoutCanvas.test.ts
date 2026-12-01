@@ -1,6 +1,6 @@
+import type { CarReadout, CarReadoutFont } from '../../../../../shared/packageContract/index.js';
 import { CompressedTexture, RGBA_BPTC_Format, type Color, type Texture, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
-import type { CarReadout, CarReadoutFont } from '../../../../../shared/types/scenes/car.js';
 import { createReadoutCanvas, readoutPainter } from '../../../../../src/components/replay/view3d/car/readoutCanvas.js';
 import { startStreaming, streamTexture, type MipLevel } from '../../../../../src/components/replay/view3d/scenery/materials/mipStreaming.js';
 
@@ -22,7 +22,7 @@ function fakeRenderer() {
 
 const font: CarReadoutFont = {texture: 'textures/font.ktx2.zst', size: [256, 256], cell: [16, 16], columns: 16, advances: Array.from({length: 240}, () => 8)};
 const readout: CarReadout = {material: 'SCREEN', rpm: {min: 0, max: -1, altMin: -1, altMax: -1}, revLimitRpm: 8000, canvasSize: [64, 64], elements: [],
-  texts: [{name: 'RPM', font: 0, scale: [1, 1], offset: [0.5, 0.5], alignW: 0, alignH: 0, alphaColor: null, units: 1, defaultValue: ''}], fonts: [font]};
+  texts: [{name: 'RPM', font: 0, scale: [1, 1], offset: [0.5, 0.5], alignW: 0, alignH: 0, alphaColor: [255, 255, 255, 255], units: 1, defaultValue: ''}], fonts: [font]};
 
 it('paints a still canvas again once its font sheet sharpens, and only then', async () => {
   const gpu = fakeRenderer(), sheets: Texture[] = [];
@@ -46,3 +46,8 @@ it('paints a still canvas again once its font sheet sharpens, and only then', as
   expect(gpu.paints).toHaveBeenCalledTimes(2);
   canvas.texture.dispose();
 });
+
+it('refuses a readout without a canvas size (the car draws none)', () => {
+  expect(() => createReadoutCanvas({...readout, canvasSize: null}, () => { throw Error('no atlas expected'); })).toThrow('no canvas size');
+});
+

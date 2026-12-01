@@ -212,7 +212,7 @@ export type CarReadoutArgb = [number, number, number, number];
 
 /**
  * One element of a readout: a quad the game draws into the canvas every frame, in `elements` order. Values are the cockpitinfo's own; a null is a key the
- * file leaves out, where the game uses its default (AlphaColor and AltAlphaColor white, MaxValue 1, Threshold 0, AltValue 0, AltUvOffset 0). The draw
+ * file leaves out, where the game uses its default (MaxValue 1, Threshold 0, AltValue 0, AltUvOffset 0); colours are always given. The draw
  * rules (orientation, rounding, flashing, the alternate colour) are in docs/PACKAGE_FORMAT.md#readouts.
  */
 export interface CarReadoutElement {
@@ -224,9 +224,10 @@ export interface CarReadoutElement {
   offset: [number, number];
   uvMin: [number, number];
   uvMax: [number, number];
-  alphaColor: CarReadoutArgb | null;
+  /** The colour at or above `altValue`, `altAlphaColor` below it; the game's white (255, 255, 255, 255) where the file leaves either out. */
+  alphaColor: CarReadoutArgb;
   offAlphaColor: CarReadoutArgb;
-  altAlphaColor: CarReadoutArgb | null;
+  altAlphaColor: CarReadoutArgb;
   /** 0 fills left to right, 1 bottom up, 2 shows one cell; 3..5 are on above `threshold`, 6..8 below it; 4/7 flash at 5 Hz, 5/8 at 1 Hz. */
   orientation: number;
   /** Segments (cells) of the element, at least 1. */
@@ -251,7 +252,7 @@ export interface CarReadout {
   rpm: {min: number; max: number; altMin: number; altMax: number};
   /** The engine's rev limit at its default setting (engine `RevLimitRange` at `RevLimitSetting`): the top of the rpm range when that `max` is negative or above it. */
   revLimitRpm: number;
-  /** The canvas in pixels: the size of the readout material's own texture, which the game draws into; null where the install lacks that texture. */
+  /** The canvas in pixels: the size of the texture the game draws into (the material definition's render target); null where the install lacks it. */
   canvasSize: [number, number] | null;
   elements: CarReadoutElement[];
   /** The text fields, in the file's order (drawn after the elements). */
@@ -290,8 +291,8 @@ export interface CarReadoutText {
   alignW: number;
   /** 0 top, 1 middle, 2 bottom. */
   alignH: number;
-  /** The glyphs' colour; null is white, opaque. */
-  alphaColor: CarReadoutArgb | null;
+  /** The glyphs' colour; the game's white (255, 255, 255, 255) where the file leaves it out. */
+  alphaColor: CarReadoutArgb;
   /** 0 the player's unit setting, 1 metric, 2 imperial. */
   units: number;
   /** The text the game starts from each frame and keeps where it writes no value. */
@@ -467,8 +468,7 @@ function parseReadout(value: unknown, what: string, declared: ReadonlySet<string
       if (!declared.has(element.texture)) throw Error(`${at}.texture: ${element.texture} is not a texture of the body`);
     }
     for (const key of ['scale', 'offset', 'uvMin', 'uvMax']) pair(element[key], `${at}.${key}`);
-    argb(element.offAlphaColor, `${at}.offAlphaColor`);
-    for (const key of ['alphaColor', 'altAlphaColor']) if (element[key] !== null) argb(element[key], `${at}.${key}`);
+    for (const key of ['alphaColor', 'offAlphaColor', 'altAlphaColor']) argb(element[key], `${at}.${key}`);
     const orientation = integer(element.orientation, `${at}.orientation`);
     if (orientation < 0 || orientation > 8) throw Error(`${at}.orientation: expected 0 to 8`);
     if (integer(element.elements, `${at}.elements`) < 1) throw Error(`${at}.elements: must be at least 1`);
@@ -508,7 +508,7 @@ function parseReadout(value: unknown, what: string, declared: ReadonlySet<string
     used.add(font);
     pair(field.scale, `${at}.scale`); pair(field.offset, `${at}.offset`);
     for (const key of ['alignW', 'alignH', 'units']) if (![0, 1, 2].includes(integer(field[key], `${at}.${key}`))) throw Error(`${at}.${key}: expected 0, 1 or 2`);
-    if (field.alphaColor !== null) argb(field.alphaColor, `${at}.alphaColor`);
+    argb(field.alphaColor, `${at}.alphaColor`);
     if (typeof field.defaultValue !== 'string' || field.defaultValue.length > 64) throw Error(`${at}.defaultValue: expected text of at most 64 characters`);
     return name;
   });

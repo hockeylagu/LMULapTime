@@ -1,6 +1,6 @@
+import type { CarCamera } from '../../../../../shared/packageContract/index.js';
 import { Euler, Matrix4, Vector3, type Object3D } from 'three';
 import { frameWithin } from '../cars/carParts.js';
-import type { CarCamera } from '../../../../../shared/types/scenes/car.js';
 
 /**
  * Car-mounted cameras, named by the car descriptor after their role: the driver's eye (`cockpit`, cockpit mesh `in`), the bonnet camera

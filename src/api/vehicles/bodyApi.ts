@@ -1,5 +1,6 @@
+import type { BodyDescriptor, CarAppearance } from '../../../shared/packageContract/index.js';
 import { descriptorTexturePath, normalizeVehicleId } from '../../../shared/packageContract/index.js';
-import type { BodyDescriptor, BodyResource, CarAppearance } from '../../../shared/types/scenes/car.js';
+import type { BodyResource } from '../../../shared/types/scenes/car.js';
 import { fetchBinary, fetchJson } from '../apiClient.js';
 
 /** Content-named body files of the package's `vehicles/` folder: the GLB at `<sha256>.glb`, the descriptor at `bodies/<folder>.json`, textures at `textures/<sha256>.ktx2.zst`. */

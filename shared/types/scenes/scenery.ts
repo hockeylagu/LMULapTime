@@ -3,9 +3,8 @@
  * chunking and streaming and the rendering profiles (camera, sky, shading) attached; the pipeline's docs/SCENE_PACKAGE.md is the authority.
  * The horizon chunk is always resident; sector chunks are loaded by lap distance around the replay car.
  */
-import type { SceneryCamera, SceneryChunkingParameters, SceneryHorizonChunk, SceneryHosekSky as PackageHosekSky, SceneryLayoutRow, SceneryShading, ScenerySectorChunk,
-  ScenerySky as PackageSky, SceneryStreaming, ScenerySun as PackageSun } from '../../packageContract/index.js';
-import type { SceneryClouds, SceneryCloudsFile } from './clouds.js';
+import type { SceneryCamera, SceneryChunkingParameters, SceneryHorizonChunk, SceneryHosekSky as PackageHosekSky, SceneryLayoutRow, SceneryShading, ScenerySectorChunk, ScenerySky as PackageSky, SceneryStreaming, ScenerySun as PackageSun, SceneryClouds as PackageClouds } from '../../packageContract/index.js';
+import type { SceneryClouds } from './clouds.js';
 
 export type { SceneryBounds, SceneryCamera, SceneryCameraLook, SceneryCameraProfile, SceneryCameraType, SceneryCameraTypeProfile, SceneryChunkingParameters, SceneryConvolutionKernel,
   SceneryDaylight, SceneryFog, SceneryHorizonChunk, SceneryReflectionLod, ScenerySectorChunk, ScenerySessionDaylight, ScenerySessionId, SceneryShading, SceneryShadowCamera, SceneryShadows,
@@ -50,4 +49,4 @@ export type RoadHeightLookup = (x: number, z: number) => number | null;
 export type SceneryLayoutResource = SceneryLayout & { packageRevision: string; roadHeightAt: RoadHeightLookup; realRoadTable: Uint32Array };
 
 /** The layout JSON `/api/data-plugin/scenery/<layoutKey>` serves: the cloud maps are files (`CloudMapFile`) the client fetches. */
-export type SceneryLayoutPayload = SceneryLayoutOf<SceneryCloudsFile> & { packageRevision: string };
+export type SceneryLayoutPayload = SceneryLayoutOf<PackageClouds> & { packageRevision: string };

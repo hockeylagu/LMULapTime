@@ -1,6 +1,7 @@
+import type { SceneryClouds as PackageClouds } from '../../../shared/packageContract/index.js';
 import { createHash } from 'node:crypto';
 import { resolveShadowSplits, type SceneryNight, type ScenerySkyNight } from '../../../shared/packageContract/index.js';
-import type { SceneryClouds, SceneryCloudsFile } from '../../../shared/types/scenes/clouds.js';
+import type { SceneryClouds } from '../../../shared/types/scenes/clouds.js';
 import type { SceneryCamera, SceneryCameraTypeProfile, SceneryHosekSky, SceneryShading, ScenerySky, ScenerySun } from '../../../shared/types/scenes/scenery.js';
 
 /** A synthetic camera type: two time-of-day profiles with different curves, so interpolation shows. */
@@ -230,7 +231,7 @@ export function packageShadows(): SceneryShading['shadows'] {
 }
 
 /** The cloud field in the package's form: each map names the file `rendering/<sha256>.bin` of its mips (largest first, concatenated), whose bytes are returned by hash. */
-export function packageClouds(clouds: SceneryClouds): { clouds: SceneryCloudsFile; files: Map<string, Buffer> } {
+export function packageClouds(clouds: SceneryClouds): { clouds: PackageClouds; files: Map<string, Buffer> } {
   const files = new Map<string, Buffer>();
   const file = (mips: Uint8Array[]) => {
     const bytes = Buffer.concat(mips), sha256 = createHash('sha256').update(bytes).digest('hex');

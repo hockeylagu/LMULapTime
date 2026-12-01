@@ -1,6 +1,6 @@
+import type { CarCamera } from '../../../../../shared/packageContract/index.js';
 import { expect, it } from 'vitest';
 import { Euler, Group, Quaternion, Vector3 } from 'three';
-import type { CarCamera } from '../../../../../shared/types/scenes/car.js';
 import { placeCarFrame } from '../../../../../src/components/replay/view3d/cars/carParts.js';
 import { driverCamera, driverPose, isDriverCamera } from '../../../../../src/components/replay/view3d/camera/driverCameras.js';
 

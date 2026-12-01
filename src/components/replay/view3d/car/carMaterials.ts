@@ -1,5 +1,5 @@
+import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { Color, DoubleSide, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Data3DTexture, type IUniform, type Material, type ShaderMaterial, type Texture } from 'three';
-import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/types/scenes/car.js';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { hazePart } from '../atmosphere/haze.js';
 import { ALL_LAMPS } from '../night/cockpitLight.js';

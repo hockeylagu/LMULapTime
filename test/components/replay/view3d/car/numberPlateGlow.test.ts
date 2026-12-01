@@ -1,6 +1,6 @@
+import type { CarSurface } from '../../../../../shared/packageContract/index.js';
 import { expect, it } from 'vitest';
 import type { IUniform } from 'three';
-import type { CarSurface } from '../../../../../shared/types/scenes/car.js';
 import { GAME_LIGHT_UNIT } from '../../../../../src/components/replay/view3d/atmosphere/sunSamples.js';
 import { glslNumber } from '../../../../../src/components/replay/view3d/scenery/materials/shaderContext.js';
 import { numberPlateGlow, numberPlateGlowPart } from '../../../../../src/components/replay/view3d/car/numberPlateGlow.js';

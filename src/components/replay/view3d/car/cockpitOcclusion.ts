@@ -1,5 +1,5 @@
+import type { CarReflectionOcclusion, VehicleBodyVolume } from '../../../../../shared/packageContract/index.js';
 import { ClampToEdgeWrapping, Data3DTexture, LinearFilter, RedFormat, UnsignedByteType, Vector3, type IUniform } from 'three';
-import type { CarReflectionOcclusion, VehicleBodyVolume } from '../../../../../shared/types/scenes/car.js';
 import type { ShaderPart } from '../shaders/composer.js';
 
 /**

@@ -1,5 +1,5 @@
+import type { CarSurface } from '../../../../../shared/packageContract/index.js';
 import { Vector3, type IUniform } from 'three';
-import type { CarSurface } from '../../../../../shared/types/scenes/car.js';
 import { GAME_LIGHT_UNIT } from '../atmosphere/sunSamples.js';
 import { glslNumber } from '../scenery/materials/shaderContext.js';
 import type { ShaderPart } from '../shaders/composer.js';

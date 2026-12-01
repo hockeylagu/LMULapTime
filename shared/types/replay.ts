@@ -1,5 +1,6 @@
+import type { VehicleRecord } from '../packageContract/index.js';
 import type { NonRepresentativeReason } from './session.js';
-import type { SetupSteeringCalibration, VehicleDataRecord, VehicleHandlingCalibration } from './dataPlugin.js';
+import type { SetupSteeringCalibration, VehicleHandlingCalibration } from './dataPlugin.js';
 import type { TrackTimingGates } from './trackGeometry.js';
 import type { ScenerySessionId } from './scenes/scenery.js';
 import type { WeatherCondition } from './session.js';
@@ -316,7 +317,7 @@ export interface ReplayTrajectoryData {
   driverOrdinal?: number;
   lapOrdinal?: number;
   vehicleIdentity?: { vehicleId?: string; carType?: string; carClass?: string; livery?: string };
-  vehicleData?: VehicleDataRecord;
+  vehicleData?: VehicleRecord;
   /** Applied client calibration: the run's setup steering when the lap carries it, else the plugin's base defaults. */
   handlingCalibration?: VehicleHandlingCalibration;
   /** DuckDB laps: the run's steering lock from the recording's car setup (`VM_STEER_LOCK`). */

@@ -1,8 +1,8 @@
+import type { VehicleRecord } from '../../../shared/packageContract/index.js';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VEHICLE_HANDLING, resolveVehicleHandling } from '../../../shared/domain/vehicles/handling.js';
-import type { VehicleDataRecord } from '../../../shared/types/dataPlugin.js';
 
-const vehicle: VehicleDataRecord = { id: 'test', model: 'Test', carClass: 'GT3', vehicleIds: ['TEST'] };
+const vehicle: VehicleRecord = { id: 'test', model: 'Test', carClass: 'GT3', vehicleIds: ['TEST'] };
 
 describe('vehicle handling calibration', () => {
   it('retains approximate defaults without a plugin or with a legacy geometry-only record', () => {

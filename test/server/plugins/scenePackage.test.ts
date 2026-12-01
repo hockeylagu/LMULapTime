@@ -1,3 +1,4 @@
+import type { SceneryCloudLight, SceneryClouds } from '../../../shared/packageContract/index.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,7 +8,6 @@ import { DataPlugin } from '../../../server/plugins/dataPlugin.js';
 import { createDataPluginRouter } from '../../../server/routes/dataPluginRoutes.js';
 import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, PACKAGE_FILES, sceneryChunkPath, sceneryTexturePath } from '../../../shared/packageContract/index.js';
 import { glb, syntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
-import type { SceneryCloudLight, SceneryCloudsFile } from '../../../shared/types/scenes/clouds.js';
 import { cloudMapFiles, loadClouds } from '../../../shared/domain/scenery/cloudMaps.js';
 import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
@@ -61,7 +61,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '25', undefined, 26])('rejects manifest schema %s: only schema 25 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, '26', undefined, 27])('rejects manifest schema %s: only schema 26 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');
@@ -361,7 +361,7 @@ describe('scenery, car and rendering routes', () => {
   it('serves the cloud map files the layout names, and the client slices them back into the mips the maps were made from', async () => {
     const built = build(), app = express(), plugin = new DataPlugin(built.dir);
     app.use('/api/data-plugin', createDataPluginRouter(plugin));
-    const layout = (await request(app).get('/api/data-plugin/scenery/monza_gp')).body as { sky: { clouds: SceneryCloudsFile } };
+    const layout = (await request(app).get('/api/data-plugin/scenery/monza_gp')).body as { sky: { clouds: SceneryClouds } };
     const clouds = layout.sky.clouds, source = testClouds();
     const loaded = new Map<string, Uint8Array>();
     for (const file of cloudMapFiles(clouds).keys()) {

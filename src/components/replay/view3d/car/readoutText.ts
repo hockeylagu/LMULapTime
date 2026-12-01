@@ -1,4 +1,4 @@
-import type { CarReadout, CarReadoutFont, CarReadoutText } from '../../../../../shared/types/scenes/car.js';
+import type { CarReadout, CarReadoutFont, CarReadoutText } from '../../../../../shared/packageContract/index.js';
 import type { ReplayLapSummary, ReplayStandingsSnapshot, ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import type { ReadoutQuad } from './readoutDraw.js';
 import { finishedLapsBefore, readoutLapExtras } from './readoutLapExtras.js';
@@ -189,7 +189,7 @@ export function readoutGlyphQuads(field: CarReadoutText, font: CarReadoutFont, c
   let x = Math.trunc(field.offset[0] * canvasW), y = Math.trunc(field.offset[1] * canvasH);
   x -= field.alignW === 1 ? Math.trunc(width / 2) : field.alignW === 2 ? width : 0;
   y -= field.alignH === 1 ? Math.trunc(height / 2) : field.alignH === 2 ? height : 0;
-  const argb = field.alphaColor ?? [255, 255, 255, 255];
+  const argb = field.alphaColor;
   return glyphs.map(index => {
     const x0 = (index % font.columns) * cw, y0 = Math.floor(index / font.columns) * ch;
     const left = (x + 0.5) * sx, top = (y + 0.5) * sy;

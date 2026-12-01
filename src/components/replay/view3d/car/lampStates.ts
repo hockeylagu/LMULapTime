@@ -1,6 +1,6 @@
+import type { CarLamp } from '../../../../../shared/packageContract/index.js';
 import { Mesh, ShaderMaterial, type Material, type Object3D, type Texture } from 'three';
 import { CAR_BRAKE_LIGHT_THRESHOLD } from '../../../../../shared/packageContract/index.js';
-import type { CarLamp } from '../../../../../shared/types/scenes/car.js';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import type { RenderPose } from '../scene/replayPose.js';
 

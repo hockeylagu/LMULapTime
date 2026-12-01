@@ -1,5 +1,6 @@
+import type { SceneryClouds as PackageClouds } from '../../packageContract/index.js';
 import { renderingBinPath, type CloudMapFile } from '../../packageContract/index.js';
-import type { SceneryClouds, SceneryCloudsFile } from '../../types/scenes/clouds.js';
+import type { SceneryClouds } from '../../types/scenes/clouds.js';
 
 /** The mip levels of a cloud map from its file: level `i` starts after the `mipByteLengths` before it (docs/PACKAGE_FORMAT.md, Rendering). */
 export function cloudMapLevels(map: CloudMapFile, bytes: Uint8Array): Uint8Array[] {
@@ -9,14 +10,14 @@ export function cloudMapLevels(map: CloudMapFile, bytes: Uint8Array): Uint8Array
 }
 
 /** Every distinct file the cloud field's maps name, by `rendering/<sha256>.bin` path. */
-export function cloudMapFiles(clouds: SceneryCloudsFile): Map<string, CloudMapFile> {
+export function cloudMapFiles(clouds: PackageClouds): Map<string, CloudMapFile> {
   const files = new Map<string, CloudMapFile>();
   for (const map of [...Object.values(clouds.maps), ...Object.values(clouds.lightMaps)]) files.set(renderingBinPath(map.sha256), map);
   return files;
 }
 
 /** The cloud field with its maps' mip bytes read from `files` (the content of each `cloudMapFiles` path). */
-export function loadClouds(clouds: SceneryCloudsFile, files: ReadonlyMap<string, Uint8Array>): SceneryClouds {
+export function loadClouds(clouds: PackageClouds, files: ReadonlyMap<string, Uint8Array>): SceneryClouds {
   const levels = (map: CloudMapFile) => {
     const bytes = files.get(renderingBinPath(map.sha256));
     if (!bytes) throw Error(`Cloud map file ${map.sha256} was not loaded`);

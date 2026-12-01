@@ -1,5 +1,5 @@
+import type { CarLamp } from '../../../../../shared/packageContract/index.js';
 import { BufferGeometry, Mesh, MeshBasicMaterial, PropertyBinding, RepeatWrapping, SRGBColorSpace, type Group, type Material, type Object3D, type Texture } from 'three';
-import type { CarLamp } from '../../../../../shared/types/scenes/car.js';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { appearanceOf, startFileOf, type LoadedBody } from '../../../../api/vehicles/bodyApi.js';
 import { carMaterialKey, carPartOrder, createCarMaterial, lampSortOffset, materialTexturePaths } from '../car/carMaterials.js';
@@ -130,8 +130,10 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
     const frames = new Set(drawn.flatMap(lamp => lampTexturePaths(lamp, rainFlashes, glows.get(lamp)!)));
     for (const frame of frames) paths.set(frame, false);
     // The entry's readout (wheel and dash screens) is drawn on a car with its own materials, the lap's: its element atlases and font sheets load with the cabin's.
-    const readout = !shareMaterials && appearance.readout !== null ? car.descriptor.readouts[appearance.readout] ?? null : null;
-    if (appearance.readout !== null && !readout && !shareMaterials) throw Error(`Car ${car.vehicleId} has no readout ${appearance.readout}`);
+    const listed = !shareMaterials && appearance.readout !== null ? car.descriptor.readouts[appearance.readout] ?? null : null;
+    if (appearance.readout !== null && !listed && !shareMaterials) throw Error(`Car ${car.vehicleId} has no readout ${appearance.readout}`);
+    // Without its canvas size (the install lacks the screen's texture) the readout is not drawn: the screen keeps its own material.
+    const readout = listed?.canvasSize ? listed : null;
     for (const element of readout?.elements ?? []) if (element.texture !== null) paths.set(element.texture, paths.get(element.texture) !== false);
     for (const font of readout?.fonts ?? []) paths.set(font.texture, paths.get(font.texture) !== false);
     const textures = new Map(await Promise.all([...paths.keys()].map(async path =>

@@ -1,5 +1,6 @@
+import type { SceneryCloudMaterial } from '../../../../../shared/packageContract/index.js';
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RedFormat, RepeatWrapping, RGBAFormat, Vector2, Vector3, type IUniform, type ShaderMaterial, type Texture } from 'three';
-import type { CloudMapLevels, SceneryClouds, SceneryCloudMaterial } from '../../../../../shared/types/scenes/clouds.js';
+import type { CloudMapLevels, SceneryClouds } from '../../../../../shared/types/scenes/clouds.js';
 import { composedMaterial, type ShaderPart } from '../shaders/composer.js';
 import { litTemplate } from '../shaders/litTemplate.js';
 import type { CloudSheet } from './clouds.js';

@@ -45,8 +45,6 @@ export function standardShaderParts(config: SurfaceConfig, { sample, uv, number,
     none: '1.0', vertexAlpha: 'vSurfaceColour.a', vertexRed: 'vSurfaceColour.r',
     albedoAlpha: 'base.a', albedoAltAlpha: 'alternate.a', blendMapRed: `${sample('blend')}.r`,
     detailAlpha: `detail.a*${n(detail, 'maskAlbedo')}`,
-    // Retained for older decoded records; this value is not a StandardBlend option.
-    emissiveAlpha: `${sample('emissive')}.a`,
   };
   const rawMask: string | undefined = masks[maskName];
   if (!rawMask) throw Error(`Unsupported source blend mask ${maskName}`);

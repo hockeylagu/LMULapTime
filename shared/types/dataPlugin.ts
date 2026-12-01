@@ -1,9 +1,4 @@
-import type { VehicleHandlingData, VehicleRecord } from '../packageContract/index.js';
 import type { TrackBoundaryGeometry } from './trackGeometry.js';
-
-// The vehicle record is the package's (docs/PACKAGE_FORMAT.md, Vehicles).
-export type { VehicleHandlingData };
-export type VehicleDataRecord = VehicleRecord;
 
 export interface VehicleHandlingCalibration {
   wheelbaseM: number;

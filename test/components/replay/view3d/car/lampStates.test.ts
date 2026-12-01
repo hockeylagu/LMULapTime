@@ -1,6 +1,6 @@
+import type { CarLamp, CarMaterialRecipe } from '../../../../../shared/packageContract/index.js';
 import { expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, RepeatWrapping, Texture } from 'three';
-import type { CarLamp, CarMaterialRecipe } from '../../../../../shared/types/scenes/car.js';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp } from '../../../../../src/components/replay/view3d/car/carLamps.js';
 import { createLampStates, lampStateFrame, lampStateFrames, pitFlashLit, rainLampsFlash, switches, flashes, type LampSwitch } from '../../../../../src/components/replay/view3d/car/lampStates.js';

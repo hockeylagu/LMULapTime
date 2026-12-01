@@ -1,5 +1,5 @@
+import type { CarAppearance, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { Box3, Matrix4, Vector3, Vector4, type IUniform, type Material, type Object3D, type Texture } from 'three';
-import type { CarAppearance, CarSurface } from '../../../../../shared/types/scenes/car.js';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { GAME_LIGHT_UNIT } from '../atmosphere/sunSamples.js';
 import type { ReflectionCubes } from '../reflectionCube.js';

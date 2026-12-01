@@ -38,8 +38,8 @@ export interface GpsTrackMapProps {
   colorBy?: MapColorMode;
   className?: string;
   baselinePoints?: ReplayTrajectoryPoint[];
-  primaryVehicleData?: import('../../../../shared/types/dataPlugin.js').VehicleDataRecord;
-  baselineVehicleData?: import('../../../../shared/types/dataPlugin.js').VehicleDataRecord;
+  primaryVehicleData?: import('../../../../shared/packageContract/index.js').VehicleRecord;
+  baselineVehicleData?: import('../../../../shared/packageContract/index.js').VehicleRecord;
   primaryCarClass?: string;
   baselineCarClass?: string;
   corners?: GpsTrackMapCorner[];

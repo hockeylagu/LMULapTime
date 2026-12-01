@@ -1,10 +1,10 @@
+import type { CarCamera } from '../../../../shared/packageContract/index.js';
 import { BoxGeometry, Color, CubeCamera, DirectionalLight, DoubleSide, FogExp2, HalfFloatType, LinearMipmapLinearFilter, MathUtils, Mesh, MeshBasicMaterial, NoToneMapping, PlaneGeometry, PMREMGenerator, Scene, Vector3, WebGLCubeRenderTarget, type Camera, type Object3D, type OrthographicCamera, type PerspectiveCamera, type WebGLRenderTarget, type WebGLRenderer } from 'three';
 import { dayShare } from './scene/dayLight.js';
 import { nativeToScene } from './scene/replayPose.js';
 import { createCascadeShadows, type CascadeShadows } from './shadows/cascadeShadows.js';
 import { holdCascadeShadows, sampleCascadeShadows } from './shadows/cascadeSampling.js';
 import { shadowCameraOf, shadowCascadeLayout, type ShadowCascadeLayout, type ShadowCascadeSet } from './shadows/shadowCascades.js';
-import type { CarCamera } from '../../../../shared/types/scenes/car.js';
 import type { SceneryLayout } from '../../../../shared/types/scenes/scenery.js';
 import type { ReplayDaylightClock } from '../../../../shared/types/replay.js';
 import { createSkyDomeMaterial, hazeColour, setSkyDome, hazeDensity, heightHaze, skyConditions, sunwardHaze, type NightSky, type SkyConditions } from './atmosphere/skyDome.js';

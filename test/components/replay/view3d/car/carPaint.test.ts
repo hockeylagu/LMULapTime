@@ -1,10 +1,10 @@
+import type { CarAppearance, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { expect, it } from 'vitest';
 import { CubeTexture, MeshPhysicalMaterial, NoColorSpace, Object3D, SRGBColorSpace, Texture, WebGLCubeRenderTarget, type ShaderMaterial, type Vector3, type Vector4 } from 'three';
 import { isCarPaint, placePaintBox, setPaintBox, setPaintReflection } from '../../../../../src/components/replay/view3d/car/carPaint.js';
 import { createCarMaterial, materialTexturePaths } from '../../../../../src/components/replay/view3d/car/carMaterials.js';
 import { composedTextures } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 import { SCENE_BLOCK, sceneBlock } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
-import type { CarAppearance, CarSurface } from '../../../../../shared/types/scenes/car.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
 
 const region = (over: Record<string, unknown> = {}) => ({

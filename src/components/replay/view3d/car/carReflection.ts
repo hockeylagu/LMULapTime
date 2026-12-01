@@ -1,3 +1,4 @@
+import type { CarAppearance } from '../../../../../shared/packageContract/index.js';
 import { CubeCamera, HalfFloatType, LinearMipmapLinearFilter, PMREMGenerator, Vector3, WebGLCubeRenderTarget, type IUniform, type Material, type Mesh, type Object3D, type Scene, type Texture, type WebGLRenderer } from 'three';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { convolveReflection, type ReflectionCubes } from '../reflectionCube.js';
@@ -6,7 +7,6 @@ import { composedTemplate, type ShaderPart } from '../shaders/composer.js';
 import { litTemplate, ownEnvironment, setOwnEnvironment } from '../shaders/litTemplate.js';
 import { isPlainSurface } from '../shaders/plainSurface.js';
 import { withoutCarSpots } from '../night/carSpots.js';
-import type { CarAppearance } from '../../../../../shared/types/scenes/car.js';
 import { isCarPaint, setPaintBox, setPaintReflection } from './carPaint.js';
 import { modelBox } from '../cars/carParts.js';
 import { createOverheadMap, OVERHEAD_GLSL, overheadUniforms, type CarOverhead } from './overheadMap.js';

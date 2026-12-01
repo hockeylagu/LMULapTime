@@ -1,6 +1,6 @@
+import type { CarCamera } from '../../../../../shared/packageContract/index.js';
 import { Vector3 } from 'three';
 import { resolveShadowSplits } from '../../../../../shared/packageContract/index.js';
-import type { CarCamera } from '../../../../../shared/types/scenes/car.js';
 import type { SceneryShadowCamera, SceneryShadows } from '../../../../../shared/types/scenes/scenery.js';
 
 /** One cascade of the sun shadow: its far split, the side of its square in the sun's frame and its tile in the atlases. */

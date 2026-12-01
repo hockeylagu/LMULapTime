@@ -72,6 +72,8 @@ export function createSteeringWheelAngle(lap: WheelLap): (index: number, fractio
 
 /** Front road-wheel angle in radians (ISO positive-left): the steering-wheel rotation over the plugin ratio. */
 export function createSteerAngle(lap: WheelLap): (index: number, fraction: number) => number {
-  const wheel = createSteeringWheelAngle(lap), ratio = lap.handlingCalibration?.steeringRatio ?? 1;
+  const calibration = lap.handlingCalibration;
+  if (!calibration) return () => 0;
+  const wheel = createSteeringWheelAngle(lap), ratio = calibration.steeringRatio;
   return (index, fraction) => wheel(index, fraction) / ratio;
 }

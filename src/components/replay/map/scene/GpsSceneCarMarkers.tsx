@@ -14,8 +14,8 @@ export interface GpsSceneCarMarkersProps {
   unitsPerMeter?: number;
   primaryAccel?: { latG?: number; lonG?: number };
   baselineAccel?: { latG?: number; lonG?: number };
-  primaryVehicleData?: import('../../../../../shared/types/dataPlugin.js').VehicleDataRecord;
-  baselineVehicleData?: import('../../../../../shared/types/dataPlugin.js').VehicleDataRecord;
+  primaryVehicleData?: import('../../../../../shared/packageContract/index.js').VehicleRecord;
+  baselineVehicleData?: import('../../../../../shared/packageContract/index.js').VehicleRecord;
   primaryCarClass?: string;
   baselineCarClass?: string;
   primaryHeadingDeg?: number;

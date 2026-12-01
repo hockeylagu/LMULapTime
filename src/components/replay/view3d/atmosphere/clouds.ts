@@ -1,4 +1,5 @@
-import type { CloudMapLevels, SceneryClouds, SceneryCloudMaterial, ScenerySunVisibility } from '../../../../../shared/types/scenes/clouds.js';
+import type { SceneryCloudMaterial, ScenerySunVisibility } from '../../../../../shared/packageContract/index.js';
+import type { CloudMapLevels, SceneryClouds } from '../../../../../shared/types/scenes/clouds.js';
 
 /** The replay's cloud field at a moment (ReplayDaylightClock.cloudField). */
 export interface CloudMoment { cells: string; upperDrift: number; lowerDrift: number; startUpperDrift: number; startLowerDrift: number; variants?: string[] }

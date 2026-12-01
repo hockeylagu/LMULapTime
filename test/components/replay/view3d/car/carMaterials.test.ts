@@ -1,9 +1,9 @@
+import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/packageContract/index.js';
 import { expect, it } from 'vitest';
 import { FrontSide, MeshBasicMaterial, NoColorSpace, SRGBColorSpace, Texture, Vector2, type Color } from 'three';
 import { carMaterialKey, carPartOrder, carSortOffset, createCarMaterial, lampSortOffset, materialTexturePaths } from '../../../../../src/components/replay/view3d/car/carMaterials.js';
 import { composedGhost, composedParts, composedTextures } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 import { isPlainSurface } from '../../../../../src/components/replay/view3d/shaders/plainSurface.js';
-import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/types/scenes/car.js';
 import { sceneryReflectionUniforms } from '../../../../../src/components/replay/view3d/scenery/materials/sceneryReflection.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
 

@@ -1,10 +1,10 @@
+import type { CarReadout, CarReadoutFont, CarReadoutText } from '../../../../../shared/packageContract/index.js';
 import { describe, expect, it } from 'vitest';
-import type { CarReadout, CarReadoutFont, CarReadoutText } from '../../../../../shared/types/scenes/car.js';
 import { lapTimeText, readoutGlyphQuads, readoutText, readoutTextQuads } from '../../../../../src/components/replay/view3d/car/readoutText.js';
 import { referenceLapNumber, setReadoutLapExtras } from '../../../../../src/components/replay/view3d/car/readoutLapExtras.js';
 
 const field = (extra: Partial<CarReadoutText> = {}): CarReadoutText => ({
-  name: 'Speed', font: 0, scale: [1, 1], offset: [0.5, 0.25], alignW: 0, alignH: 0, alphaColor: null, units: 1, defaultValue: '', ...extra,
+  name: 'Speed', font: 0, scale: [1, 1], offset: [0.5, 0.25], alignW: 0, alignH: 0, alphaColor: [255, 255, 255, 255], units: 1, defaultValue: '', ...extra,
 });
 // A 16-column sheet of 64 px cells from character 32: '0' is glyph 16 (column 0, row 1), '1' glyph 17.
 const font: CarReadoutFont = {texture: 'textures/f.ktx2.zst', size: [1024, 960], cell: [64, 64], columns: 16,

@@ -57,10 +57,9 @@ const SETTLED_STOPS = 0.01, ADAPT_PERIOD_S = 0.15;
  * A camera type's time-of-day profile for the direct sun: the two profiles around the sun's position along their knots
  * (atmosphere/timeOfDay.ts), each blended from its clear look toward its overcast one by the weather, then mixed.
  */
-export type CameraTimeOfDay = SceneryCameraLook;
 /** The direct sun the profiles are chosen by: its RGB in the package's light unit and its elevation. */
 export interface ProfileSun { rgb: Color; elevationDeg: number }
-export function profileAt(type: SceneryCameraTypeProfile, sun: ProfileSun, cloudCover = 0, sunVisibility?: number): CameraTimeOfDay {
+export function profileAt(type: SceneryCameraTypeProfile, sun: ProfileSun, cloudCover = 0, sunVisibility?: number): SceneryCameraLook {
   const look = (p: SceneryCameraProfile): SceneryCameraLook => {
     return mixLooks(p, p.overcast, weatherWeight(cloudCover, p.weatherLerpPower, sunVisibility));
   };
@@ -166,7 +165,7 @@ export interface AutoExposure {
 }
 
 /** One camera type resolved for the session's sun. */
-interface ResolvedType extends CameraTimeOfDay {
+interface ResolvedType extends SceneryCameraLook {
   /** Metering window as [x, y, width, height] in texture space (y up). */
   window: [number, number, number, number];
   adaptationScale: number;

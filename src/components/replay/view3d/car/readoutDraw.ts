@@ -1,4 +1,4 @@
-import type { CarReadout, CarReadoutElement } from '../../../../../shared/types/scenes/car.js';
+import type { CarReadout, CarReadoutElement } from '../../../../../shared/packageContract/index.js';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 
 /**
@@ -9,8 +9,6 @@ import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.j
 /** A quad in canvas units (0..1, y down from the top), its texture rectangle and its colour `[a, r, g, b]` 0..255. */
 export interface ReadoutQuad { x0: number; y0: number; x1: number; y1: number; u0: number; v0: number; u1: number; v1: number; argb: readonly number[] }
 
-/** The game's colour when the file leaves one out: white, opaque. */
-const WHITE = [255, 255, 255, 255] as const;
 
 /** A TC bar flashes at this rate while TC intervenes (the one rate the game passes to an element). */
 export const TC_FLASH_HZ = 10;
@@ -66,11 +64,13 @@ export function rpmInput(rpm: number, min: number, max: number, revLimitRpm: num
 
 /**
  * The element's value at `timeSec` for input `x`: 1 or -1 (off) for the threshold orientations 3..8, the input over `maxValue` for
- * 0..2; off during the first half of each flash period (orientations 4 and 7 at 5 Hz, 5 and 8 at 1 Hz, or the input's own rate).
+ * 0..2 (the input itself without one); off during the first half of each flash period (orientations 4 and 7 at 5 Hz, 5 and 8 at
+ * 1 Hz, or the input's own rate). Null for a threshold orientation without a threshold: the element is not drawn.
  */
-export function readoutValue(element: CarReadoutElement, x: number, flashHz: number | null, timeSec: number): number {
-  const threshold = element.threshold ?? 0, maxValue = element.maxValue ?? 1, o = element.orientation;
-  let value = o >= 3 && o <= 5 ? (x > threshold ? 1 : -1) : o >= 6 ? (x < threshold ? 1 : -1) : maxValue > 0 && maxValue !== 1 ? x / maxValue : x;
+export function readoutValue(element: CarReadoutElement, x: number, flashHz: number | null, timeSec: number): number | null {
+  const {threshold, maxValue, orientation: o} = element;
+  if (o >= 3 && threshold === null) return null;
+  let value = o >= 3 && o <= 5 ? (x > threshold! ? 1 : -1) : o >= 6 ? (x < threshold! ? 1 : -1) : maxValue !== null && maxValue > 0 && maxValue !== 1 ? x / maxValue : x;
   const rate = flashHz ?? (o === 4 || o === 7 ? 5 : o === 5 || o === 8 ? 1 : 0);
   if (rate > 0 && timeSec * rate - Math.floor(timeSec * rate) < 0.5) value = -1;
   return value;
@@ -89,11 +89,11 @@ export function readoutQuad(element: CarReadoutElement, value: number): ReadoutQ
   if (element.orientation === 0) { x1 = ox + sx * q; u1 = u0 + (u1 - u0) * q; }
   else if (element.orientation === 1) { y0 = oy + (1 - q) * sy; v0 = v1 - (v1 - v0) * q; }
   else if (element.orientation === 2) { const width = u1 - u0; u1 = u0 + width * Math.min(1, q + 1 / cells); u0 += width * q; }
-  let argb: readonly number[] = element.alphaColor ?? WHITE;
-  if (q < (element.altValue ?? 0)) {
-    argb = element.altAlphaColor ?? WHITE;
-    const [du, dv] = element.altUvOffset ?? [0, 0];
-    u0 += du; u1 += du; v0 += dv; v1 += dv;
+  let argb: readonly number[] = element.alphaColor;
+  // Without an AltValue the element has no alternate state.
+  if (element.altValue !== null && q < element.altValue) {
+    argb = element.altAlphaColor;
+    if (element.altUvOffset) { const [du, dv] = element.altUvOffset; u0 += du; u1 += du; v0 += dv; v1 += dv; }
   }
   return {x0: ox, y0, x1, y1: oy + sy, u0, v0, u1, v1, argb};
 }
@@ -102,6 +102,7 @@ export function readoutQuad(element: CarReadoutElement, value: number): ReadoutQ
 export function readoutQuads(readout: CarReadout, point: ReplayTrajectoryPoint, timeSec: number, delta?: number): Array<ReadoutQuad | null> {
   return readout.elements.map(element => {
     const input = readoutInput(element, readout, point, delta);
-    return input === null ? null : readoutQuad(element, readoutValue(element, input.x, input.flashHz, timeSec));
+    const value = input === null ? null : readoutValue(element, input.x, input.flashHz, timeSec);
+    return value === null ? null : readoutQuad(element, value);
   });
 }

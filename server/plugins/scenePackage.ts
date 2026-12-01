@@ -1,15 +1,15 @@
+import type { SceneryClouds } from '../../shared/packageContract/index.js';
 import { expandSceneryCatalog, parseSceneryCatalog, type RenderingProfiles, type SceneryLayoutRow } from '../../shared/packageContract/index.js';
-import type { SceneryCloudsFile } from '../../shared/types/scenes/clouds.js';
 import type { SceneryLayoutOf } from '../../shared/types/scenes/scenery.js';
 
 /** The scenery of a package: layouts by layout key, as the viewer receives them (cloud maps still files). */
-export interface SceneryStore { layouts: Map<string, SceneryLayoutOf<SceneryCloudsFile>> }
+export interface SceneryStore { layouts: Map<string, SceneryLayoutOf<SceneryClouds>> }
 
 /**
  * A layout's sky: the rendering profile's sky with the layout's own sun grid and altitude in place of the per-layout maps. `parseRenderingIndex` has
  * checked that both maps have exactly the package's layouts as keys.
  */
-function layoutSky(sky: RenderingProfiles['sky'], layoutKey: string): SceneryLayoutOf<SceneryCloudsFile>['sky'] {
+function layoutSky(sky: RenderingProfiles['sky'], layoutKey: string): SceneryLayoutOf<SceneryClouds>['sky'] {
   const { layouts, ...sun } = sky.sun, { layoutAltitudeM, ...hosek } = sky.hosek;
   return { ...sky, sun: { ...sun, grid: layouts[layoutKey] }, hosek: { ...hosek, altitudeM: layoutAltitudeM[layoutKey] } };
 }
@@ -22,7 +22,7 @@ function layoutSky(sky: RenderingProfiles['sky'], layoutKey: string): SceneryLay
  */
 export function loadScenePackage(catalog: unknown, rendering: RenderingProfiles): SceneryStore {
   const parsed = parseSceneryCatalog(catalog), rows = expandSceneryCatalog(parsed) as unknown as SceneryLayoutRow[];
-  const layouts = new Map<string, SceneryLayoutOf<SceneryCloudsFile>>();
+  const layouts = new Map<string, SceneryLayoutOf<SceneryClouds>>();
   for (const row of rows) {
     layouts.set(row.layoutKey, { ...row, chunking: parsed.chunking, streaming: parsed.streaming, camera: rendering.camera, shading: rendering.shading, sky: layoutSky(rendering.sky, row.layoutKey) });
   }
