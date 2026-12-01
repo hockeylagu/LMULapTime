@@ -252,3 +252,29 @@ describe('CIRCUIT_SPECIFICATIONS integrity', () => {
     });
   });
 });
+
+describe('circuit short names', () => {
+  const specs = Object.values(CIRCUIT_SPECIFICATIONS);
+
+  it('gives every layout a unique, compact short name', () => {
+    expect(specs).toHaveLength(32);
+    const names = specs.map(spec => spec.shortName);
+    for (const name of names) {
+      expect(name.trim()).not.toBe('');
+      expect(name.length).toBeLessThanOrEqual(25); // "Silverstone International" is the longest
+    }
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('names the layouts the driver reads', () => {
+    expect(CIRCUIT_SPECIFICATIONS.bahrain_outer.shortName).toBe('Bahrain Outer');
+    expect(CIRCUIT_SPECIFICATIONS.sarthe_full.shortName).toBe('Le Mans');
+    expect(CIRCUIT_SPECIFICATIONS.monza_curvagrande.shortName).toBe('Monza Curva Grande');
+    expect(getCircuitSpecification('Bahrain International Circuit', 'Outer Circuit').shortName).toBe('Bahrain Outer');
+  });
+
+  it('labels an unknown track the way the app shows it today', () => {
+    expect(getCircuitSpecification('Custom Ring', 'North Loop').shortName).toBe('Custom Ring (North Loop)');
+    expect(getCircuitSpecification('Custom Ring', '').shortName).toBe('Custom Ring');
+  });
+});

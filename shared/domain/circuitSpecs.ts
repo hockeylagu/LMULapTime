@@ -3,6 +3,7 @@ import {
   CIRCUIT_SPECIFICATIONS,
   LMU_SCENE_DESC_MAP,
 } from './circuitDefinitions.js';
+import { getDisplayTrackName } from './sessions/trackDisplayName.js';
 
 
 function createUnknownCircuitSpec(venueOrKey?: string | null, course?: string | null): CircuitSpecification {
@@ -16,6 +17,7 @@ function createUnknownCircuitSpec(venueOrKey?: string | null, course?: string | 
     benchmarkName: venueOrKey ? venueOrKey.trim() : 'Unknown Track',
     sceneDescs: [],
     officialName: cleanName,
+    shortName: getDisplayTrackName(venueOrKey ?? '', course ?? '') || cleanName,
     layoutName: course || cleanName,
     country: 'International',
     countryCode: 'UN',
