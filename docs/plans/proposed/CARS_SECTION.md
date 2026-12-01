@@ -1,6 +1,7 @@
 # Cars section (proposal)
 
-Proposed 2026-12-01. Nothing here is built. Decisions are the driver's answers of 2026-12-01.
+Proposed 2026-12-01. Parts 1 and 2 (car list, car page) are built; the rest is not. Decisions are the driver's answers of
+2026-12-01.
 
 ## Outcome
 
@@ -30,6 +31,9 @@ A new "Cars" entry in the navigation, beside Tracks:
 | Where setup work starts | One car, the BMW M4 GT3: ranges, builder, export and review right on it before widening |
 | Class filter on the car list | The site's shared car class selector, the same one and the same selection as the other pages |
 | Page design | Designed with the impeccable skill, inside the app's existing design roles |
+| Car page: main job | Circuit by circuit: how the driver does in this car on each circuit; a small pace-over-time chart above the table |
+| Car page: what a circuit row compares against | The benchmark, and the driver's class best there (best lap on the circuit in any car of the class) |
+| Seasons of one car | One page per model, all seasons together, as on the list; seasons appear only inside the setup pages if their ranges differ |
 
 ## What exists today
 
@@ -73,7 +77,9 @@ Built 2026-12-01 (`/cars`, `/api/cars`; see the Cars row of [CODE_MAP](../../COD
   three or more rated dry sessions), recomputed after each driving day. With one class selected the best lap of each
   day joins as dots that open the session. Figures use the site's notation (102.2% of the benchmark lap). A class's
   line ends on its last rated day, and the chart has a period (all, year, 3 months, month, week) like the track
-  page's history range.
+  page's history range. The horizontal axis is the date or, by a switch beside the period, the rated sessions evenly
+  spaced (driver, 2026-12-01): every session is then a dot, and weeks without driving take no room. A period that
+  opens on a level brought into it shows that level first in both modes, so its change reads the same either way.
 - Beside the chart, two panels by class, not by car: the driver races one car in LMP3, LMP2 and LMP2 ELMS, so a
   ranking of cars says nothing there, and "most used cars / circuits" repeated the dashboard (driver, 2026-12-01).
   **Laps by class** shows every class whatever the selection, the selected one at full strength; a row selects its
@@ -86,14 +92,30 @@ Built 2026-12-01 (`/cars`, `/api/cars`; see the Cars row of [CODE_MAP](../../COD
   class (the gold personal best: any car of the class, any condition).
 - Cards and a list behind the session list's view toggle; sort by laps, distance, last drive or name inside a class.
   The list is one table with a row per class and a laps bar per car on one scale. A class heading is its badge alone.
-- Left for the car page: a car is not a link yet, and the best lap per layout lives there, not on the list. The
-  period applies to the chart only, not to the panels or the cars' totals.
+- A car's name and card open its page. The period applies to the chart only, not to the panels or the cars' totals.
 
 ### 2. Car page
 
 Header (picture, model, class, brand), facts (what the package states, nothing invented: a missing fact shows no
 row), the driver's numbers (per layout: best clean lap, gap to the benchmark, laps, sessions, last driven, link to the
 track page and the sessions), and the setups of part 5 once built.
+
+Built 2026-12-01 (`/car/:id`, `/api/car/:id`; see the Car page row of [CODE_MAP](../../CODE_MAP.md)). As built:
+
+- The address is a slug of class and model (`gt3-bmw-m4-lmgt3`), so the Oreca 07 of LMP2 and of LMP2 ELMS are two
+  pages. A driven car the game list does not name has a page the same way.
+- Header: the brand logo in the picture slot, the model with its class, the car's totals as on the list (laps, km,
+  sessions, circuits, the circuits where it holds the class best, last driven) and its pace level.
+- Facts: length, width, height, wheelbase, steering ratio, wheel rotation, steering lock and hybrid deployment, each
+  shown only when every catalog record of the car (its seasons) states the same value.
+- The list's pace chart for this car alone (same level rule, same switches), beside its twelve latest sessions.
+- Circuits: one row per layout driven in the car, strongest first against the benchmark, every column sortable. Best
+  lap (gold where it is the class best, a link to its session), benchmark pace, the gap to the driver's class best
+  there and the car that holds it (a link to that car's page), laps, sessions, last driven. The class best is the gold
+  personal best's rule: any car of the class, any condition. Both class columns are left out when the driver has
+  driven only this car in its class.
+- A car never driven shows its header and facts, then one message.
+- Not built: the picture, the 3D showroom and the setups (parts 3 to 5); no dry/wet split in the circuits table.
 
 ### 3. Package additions (exporter, `LMUTrackPipeline`)
 
@@ -145,9 +167,9 @@ A rule moves into the app when several reviews agree on it, with the same priori
 
 ## Open questions for the next round
 
-- **Seasons of one car**: the app's car identity is the model (`VEHICLE_MODELS`: one `BMW_M4_LMGT3` holding the 2024,
-  2025 and 2026 entries), so the list and page are per model. The `.svm` names the season (`BMW_M4_LMGT3 GT3
-  WEC2026`): if ranges or presets differ by season (exporter to say), the setup pages pick a season inside the car.
+- **Seasons inside the setup pages**: the list and the car page are per model (decided). The `.svm` names the season
+  (`BMW_M4_LMGT3 GT3 WEC2026`): if ranges or presets differ by season (exporter to say), the setup pages pick a season
+  inside the car.
 - **Setup scope**: a saved setup belongs to car + layout. Also to session type (qualifying, race) and to dry or wet?
 - **Fuel, virtual energy and stops** sit in the `.svm`. Does the builder take them from the race plan, or leave them
   as the game's values?

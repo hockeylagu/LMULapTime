@@ -47,7 +47,8 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **True Pace & Consistency**: Calculates true pace (top 3 clean laps average), theoretical best, and lap consistency score exclusively from clean flying laps (out, in, and start laps filtered out).
 - **Multiclass race analysis**: Class-aware standings, grid/finish position deltas, sector splits vs best same car, plan-vs-actual fuel/VE/tyre strategy debriefs, tire wear degradation profiles, and stewards penalty logs.
 - **Multi-session progression**: Interactive pace trajectory tracking performance evolution across stints, cars, and layouts.
-- **Cars by class**: every car of the game grouped by class with your laps, distance, sessions, records and benchmark pace level, as cards or one table. On top: your benchmark pace in each class over time, your laps by class, and each class's strongest and weakest circuits.
+- **Cars by class**: every car of the game grouped by class with your laps, distance, sessions, records and benchmark pace level, as cards or one table. On top: your benchmark pace in each class over time (by date or by session), your laps by class, and each class's strongest and weakest circuits.
+- **Car page**: one car circuit by circuit: its best lap and benchmark pace on each circuit, the gap to your best lap of the class there and the car that holds it, its pace over time, latest sessions and the facts the game states for it.
 
 ![Dashboard Overview](assets/dashboard.png)
 
