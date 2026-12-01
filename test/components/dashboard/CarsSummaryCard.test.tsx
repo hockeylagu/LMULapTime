@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CarsSummaryCard } from '../../../src/components/dashboard/CarsSummaryCard.js';
 import { setCachedVehicleLogos } from '../../../src/api/vehicles/vehicleLogosApi.js';
 
@@ -27,6 +27,12 @@ describe('CarsSummaryCard', () => {
     expect(countEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(countEl.nextElementSibling?.textContent).toBe('laps');
     expect(screen.queryByText('7,328')).not.toBeInTheDocument();
+    // A compact section card named by its heading, the laps / km switch on the heading row; three cars need no show-all.
+    const tile = screen.getByRole('region', { name: 'Cars' });
+    expect(tile).toHaveClass('p-4');
+    expect(within(tile).getByRole('heading', { level: 3, name: 'Cars' })).toBeInTheDocument();
+    expect(within(tile).getByRole('group', { name: 'Unit' })).toBeInTheDocument();
+    expect(within(tile).queryByRole('button', { name: /Show All/ })).not.toBeInTheDocument();
   });
 
   it('switches to distance when the Km toggle is clicked', () => {

@@ -211,6 +211,7 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, cloud maps, road height grid 
 ### Cross-cutting
 - Routing and code splitting: `src/App.tsx`, `src/routePages.ts` (custom preload, idle prefetch in production).
 - Dropdowns: `src/components/common/dropdown/Select.tsx` is the only single-choice control.
+- Panels: `src/components/common/layout/SectionCard.tsx` is every section panel and compact tile (dashboard, Cars top row); `MessageCard.tsx` is a page's empty, not-found or failed-load card.
 - Session cards draw bundled `/track-outlines/<layoutKey>.svg`, never metric geometry.
 - Baseline identity = session id + driver ordinal + lap ordinal.
 

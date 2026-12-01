@@ -3,7 +3,7 @@ import { Layers } from 'lucide-react';
 import type { CarClassShare } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { SummaryCard } from '../dashboard/DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
 import { formatKm } from './CarCard.js';
 import { classLabel } from './CarClassSection.js';
 import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from './carsPanelRows.js';
@@ -48,7 +48,7 @@ export const CarsClassSplit: React.FC<{ classSplit: readonly CarClassShare[]; se
   const undriven = classSplit.length - driven.length;
   const maxLaps = Math.max(1, ...driven.map(share => share.laps));
   return (
-    <SummaryCard icon={Layers} title="Laps by class">
+    <SectionCard compact icon={Layers} title="Laps by class" className="h-full">
       <div className={PANEL_BODY}>
       <div aria-hidden="true" className={`grid ${COLUMNS} gap-x-3 ${PANEL_HEADER}`}>
         <span>Class</span>
@@ -67,6 +67,6 @@ export const CarsClassSplit: React.FC<{ classSplit: readonly CarClassShare[]; se
         <p className="text-[11px] text-lmu-muted mt-2.5">{undriven} {undriven === 1 ? 'class' : 'classes'} not driven yet</p>
       )}
       </div>
-    </SummaryCard>
+    </SectionCard>
   );
 };

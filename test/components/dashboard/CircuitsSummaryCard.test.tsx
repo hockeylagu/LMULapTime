@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { CircuitsSummaryCard } from '../../../src/components/dashboard/CircuitsSummaryCard.js';
 import { currentUrl } from '../../helpers/location.js';
 
@@ -30,6 +30,9 @@ describe('CircuitsSummaryCard', () => {
     expect(countEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(countEl.nextElementSibling?.textContent).toBe('laps');
     expect(screen.queryByText('2,653')).not.toBeInTheDocument();
+    const tile = screen.getByRole('region', { name: 'Circuits' });
+    expect(tile).toHaveClass('p-4');
+    expect(within(tile).getByRole('group', { name: 'Unit' })).toBeInTheDocument();
   });
 
   it('switches to distance when the Km toggle is clicked', () => {

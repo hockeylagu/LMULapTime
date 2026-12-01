@@ -1,6 +1,7 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
-import { SummaryCard, RankedList } from './DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
+import { ShowAllToggle, RankedList } from './DashboardSummaryParts.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { PaceCategory } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
@@ -32,11 +33,7 @@ export const BenchmarkLapsSummaryCard: React.FC<BenchmarkLapsSummaryCardProps> =
   setShowMoreBenchmarks,
   onSelectSession,
 }) => (
-  <SummaryCard
-    icon={Zap}
-    title="Best pace"
-    footer={rankedRefLaps.length > 3 ? { expanded: showMoreBenchmarks, showAllLabel: `Show All ${rankedRefLaps.length} Benchmark Laps`, onToggle: () => setShowMoreBenchmarks(!showMoreBenchmarks) } : null}
-  >
+  <SectionCard compact icon={Zap} title="Best pace" className="h-full flex flex-col">
     <RankedList
       expanded={showMoreBenchmarks}
       empty="No benchmark lap data"
@@ -55,5 +52,8 @@ export const BenchmarkLapsSummaryCard: React.FC<BenchmarkLapsSummaryCardProps> =
         };
       })}
     />
-  </SummaryCard>
+    {rankedRefLaps.length > 3 && (
+      <ShowAllToggle expanded={showMoreBenchmarks} showAllLabel={`Show All ${rankedRefLaps.length} Benchmark Laps`} onToggle={() => setShowMoreBenchmarks(!showMoreBenchmarks)} />
+    )}
+  </SectionCard>
 );

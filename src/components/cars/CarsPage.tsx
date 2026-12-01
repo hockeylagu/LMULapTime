@@ -5,6 +5,7 @@ import type { CarsOverview } from '../../../shared/types/cars/carsOverview.js';
 import { apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { LoadingState } from '../common/LoadingState.js';
+import { MessageCard } from '../common/layout/MessageCard.js';
 import { PageHeader } from '../common/layout/PageHeader.js';
 import { VehicleClassPills } from '../common/VehicleClassPills.js';
 import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
@@ -68,10 +69,10 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
       />
 
       {error && (
-        <div role="alert" className="flex items-center justify-between gap-4 border border-lmu-border rounded-xl p-4 text-xs">
+        <MessageCard role="alert">
           <p className="text-lmu-text-soft break-words">{error}</p>
-          <button type="button" onClick={() => { setError(null); setRetryCount(count => count + 1); }} className={`shrink-0 ${SECONDARY_BUTTON}`}>Try again</button>
-        </div>
+          <button type="button" onClick={() => { setError(null); setRetryCount(count => count + 1); }} className={`mt-4 ${SECONDARY_BUTTON}`}>Try again</button>
+        </MessageCard>
       )}
 
       {!overview && !error && <LoadingState size="compact" showQuote={false} title="Loading cars" dataTestId="cars-loading-state" />}
@@ -79,10 +80,10 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
       {overview && (
         <>
           {overview.totals.laps === 0 && (
-            <div role="status" className="bg-lmu-card border border-lmu-border rounded-2xl p-8 text-center text-xs text-lmu-muted">
+            <MessageCard role="status">
               <p className="text-lmu-text font-semibold">{loadedCarClass === 'All' ? 'No laps yet' : 'No laps in this class yet'}</p>
               <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text">Check the results folder in Settings</Link>.</p>
-            </div>
+            </MessageCard>
           )}
           {overview.totals.laps > 0 && (
             <div className="grid grid-cols-3 gap-5">

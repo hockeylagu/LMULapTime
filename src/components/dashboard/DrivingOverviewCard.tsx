@@ -4,7 +4,8 @@ import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { PaceCategory } from '../../../shared/types/index.js';
 import { MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
-import { SummaryCard, LEADER_VALUE } from './DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
+import { ShowAllToggle, LEADER_VALUE } from './DashboardSummaryParts.js';
 
 export interface DrivingOverviewCardProps {
   sessionsCount: number;
@@ -92,54 +93,53 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
   const topSpeedTitle = [maxTopSpeedTrack, maxTopSpeedCar].filter(Boolean).join(' · ') || undefined;
 
   return (
-    <SummaryCard
-      icon={Calendar}
-      title="Totals"
-      footer={setShowMore ? { expanded: showMore, showAllLabel: 'Show All Driving Stats', onToggle: () => setShowMore(!showMore) } : null}
-    >
-      <div className="py-1">
-        <div className="grid grid-cols-3 gap-3">
-          <Figure value={totalLaps.toLocaleString()} label="Laps" />
-          <Figure value={Math.round(totalDistanceKm).toLocaleString()} label="Km" />
-          <Figure value={formatDrivingHours(totalDrivingSeconds)} label="Driving" />
-        </div>
-        <div className="text-[11px] leading-4 text-lmu-muted">{sessionsCount.toLocaleString()} sessions</div>
-      </div>
-
-      <div className="mt-2 border-t border-lmu-border/60 pt-1.5" data-testid="overview-fun-facts">
-        {earth && <Row label="Around the Earth" title={`${Math.round(totalDistanceKm).toLocaleString()} km against a 40,075 km equator`}>{earth}</Row>}
-        {maxTopSpeed && maxTopSpeed > 0 ? (
-          <Row label={<>Top speed{topSpeedTrack && <span className="text-lmu-muted"> · {topSpeedTrack}</span>}</>} title={topSpeedTitle}>
-            {maxTopSpeed.toFixed(1)} <span className="text-lmu-muted">km/h</span>
-          </Row>
-        ) : null}
-        {showMore && (
-          <div className="max-h-48 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
-            <Row label="Clean flying laps" title={`${(cleanLaps ?? 0).toLocaleString()} valid laps out of ${totalLaps.toLocaleString()} total laps`}>
-              {(cleanLaps ?? 0).toLocaleString()} ({cleanLapsPercentage ?? 0}%)
-            </Row>
-            <Row label="Avg benchmark pace" title={`Average of your best benchmark pace for each circuit layout and car class with at least ${MIN_BENCHMARK_PACE_SESSIONS} dry, benchmark-rated sessions. Each combination has equal weight; lower is better.`}>
-              {averageBenchmarkPacePercentage ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <span className={pace.textClass} title={pace.label}>
-                    <span className="block w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
-                  </span>
-                  {averageBenchmarkPacePercentage.toFixed(1)}%
-                </span>
-              ) : <span className="font-sans text-lmu-muted">Not enough sessions</span>}
-            </Row>
-            <Row label="Race wins · podiums" title={`${raceWinsCount ?? 0} Wins, ${racePodiumsCount ?? 0} Podiums across ${raceSessionsCount ?? 0} Races`}>
-              {raceWinsCount ?? 0}W · {racePodiumsCount ?? 0}P
-            </Row>
-            <Row label="Sessions" title={`${practiceSessionsCount ?? 0} Practice, ${qualifyingSessionsCount ?? 0} Qualifying, ${raceSessionsCount ?? 0} Race`}>
-              {practiceSessionsCount ?? 0}P · {qualifyingSessionsCount ?? 0}Q · {raceSessionsCount ?? 0}R
-            </Row>
-            <Row label="Pit stops" title="Total in-laps and pit stops serviced">
-              {(totalPitStops ?? 0).toLocaleString()}
-            </Row>
+    <SectionCard compact icon={Calendar} title="Totals" className="h-full flex flex-col">
+      <div>
+        <div className="py-1">
+          <div className="grid grid-cols-3 gap-3">
+            <Figure value={totalLaps.toLocaleString()} label="Laps" />
+            <Figure value={Math.round(totalDistanceKm).toLocaleString()} label="Km" />
+            <Figure value={formatDrivingHours(totalDrivingSeconds)} label="Driving" />
           </div>
-        )}
+          <div className="text-[11px] leading-4 text-lmu-muted">{sessionsCount.toLocaleString()} sessions</div>
+        </div>
+
+        <div className="mt-2 border-t border-lmu-border/60 pt-1.5" data-testid="overview-fun-facts">
+          {earth && <Row label="Around the Earth" title={`${Math.round(totalDistanceKm).toLocaleString()} km against a 40,075 km equator`}>{earth}</Row>}
+          {maxTopSpeed && maxTopSpeed > 0 ? (
+            <Row label={<>Top speed{topSpeedTrack && <span className="text-lmu-muted"> · {topSpeedTrack}</span>}</>} title={topSpeedTitle}>
+              {maxTopSpeed.toFixed(1)} <span className="text-lmu-muted">km/h</span>
+            </Row>
+          ) : null}
+          {showMore && (
+            <div className="max-h-48 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
+              <Row label="Clean flying laps" title={`${(cleanLaps ?? 0).toLocaleString()} valid laps out of ${totalLaps.toLocaleString()} total laps`}>
+                {(cleanLaps ?? 0).toLocaleString()} ({cleanLapsPercentage ?? 0}%)
+              </Row>
+              <Row label="Avg benchmark pace" title={`Average of your best benchmark pace for each circuit layout and car class with at least ${MIN_BENCHMARK_PACE_SESSIONS} dry, benchmark-rated sessions. Each combination has equal weight; lower is better.`}>
+                {averageBenchmarkPacePercentage ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={pace.textClass} title={pace.label}>
+                      <span className="block w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+                    </span>
+                    {averageBenchmarkPacePercentage.toFixed(1)}%
+                  </span>
+                ) : <span className="font-sans text-lmu-muted">Not enough sessions</span>}
+              </Row>
+              <Row label="Race wins · podiums" title={`${raceWinsCount ?? 0} Wins, ${racePodiumsCount ?? 0} Podiums across ${raceSessionsCount ?? 0} Races`}>
+                {raceWinsCount ?? 0}W · {racePodiumsCount ?? 0}P
+              </Row>
+              <Row label="Sessions" title={`${practiceSessionsCount ?? 0} Practice, ${qualifyingSessionsCount ?? 0} Qualifying, ${raceSessionsCount ?? 0} Race`}>
+                {practiceSessionsCount ?? 0}P · {qualifyingSessionsCount ?? 0}Q · {raceSessionsCount ?? 0}R
+              </Row>
+              <Row label="Pit stops" title="Total in-laps and pit stops serviced">
+                {(totalPitStops ?? 0).toLocaleString()}
+              </Row>
+            </div>
+          )}
+        </div>
       </div>
-    </SummaryCard>
+      {setShowMore && <ShowAllToggle expanded={showMore} showAllLabel="Show All Driving Stats" onToggle={() => setShowMore(!showMore)} />}
+    </SectionCard>
   );
 };

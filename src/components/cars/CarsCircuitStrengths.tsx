@@ -7,7 +7,7 @@ import type { CarClassCircuit, CarClassPace } from '../../../shared/types/cars/c
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { SummaryCard } from '../dashboard/DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
 import { bestPaceTitle } from './CarCard.js';
 import { classLabel } from './CarClassSection.js';
 import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from './carsPanelRows.js';
@@ -110,8 +110,7 @@ export const CarsCircuitStrengths: React.FC<{ pace: readonly CarClassPace[]; sel
   const selected = one ? counted[0] : undefined;
   const split = selected ? splitStrengths(selected.circuits) : null;
   return (
-    <SummaryCard icon={MapPin} title="Strongest and weakest circuits"
-      action={<span className="text-[10px] text-lmu-muted whitespace-nowrap">Best rated lap per circuit</span>}>
+    <SectionCard compact icon={MapPin} title="Strongest and weakest circuits" className="h-full">
       <div className={PANEL_BODY}>
       {counted.length === 0 && (
         <p className="text-xs text-lmu-muted">{`No circuit with ${MIN_BENCHMARK_PACE_SESSIONS} rated sessions ${one ? 'in this class ' : ''}yet.`}</p>
@@ -124,6 +123,6 @@ export const CarsCircuitStrengths: React.FC<{ pace: readonly CarClassPace[]; sel
         </div>
       )}
       </div>
-    </SummaryCard>
+    </SectionCard>
   );
 };

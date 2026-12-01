@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Car } from 'lucide-react';
-import { SummaryCard, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
+import { ShowAllToggle, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 
 export interface CarsSummaryCardProps {
@@ -33,12 +34,7 @@ export const CarsSummaryCard: React.FC<CarsSummaryCardProps> = ({
   const displayCars = showMoreCars ? sortedCars : sortedCars.slice(0, 3);
 
   return (
-    <SummaryCard
-      icon={Car}
-      title="Cars"
-      action={<UnitToggle unit={unit} onChange={setUnit} />}
-      footer={sourceCars.length > 3 ? { expanded: showMoreCars, showAllLabel: `Show All ${sourceCars.length} Cars`, onToggle: () => setShowMoreCars(!showMoreCars) } : null}
-    >
+    <SectionCard compact icon={Car} title="Cars" actions={<UnitToggle unit={unit} onChange={setUnit} />} className="h-full flex flex-col">
       <RankedList
         expanded={showMoreCars}
         empty="No car data"
@@ -53,6 +49,9 @@ export const CarsSummaryCard: React.FC<CarsSummaryCardProps> = ({
           onSelect: () => onSelectCar(item.car.split(' ')[0] || item.car),
         }))}
       />
-    </SummaryCard>
+      {sourceCars.length > 3 && (
+        <ShowAllToggle expanded={showMoreCars} showAllLabel={`Show All ${sourceCars.length} Cars`} onToggle={() => setShowMoreCars(!showMoreCars)} />
+      )}
+    </SectionCard>
   );
 };

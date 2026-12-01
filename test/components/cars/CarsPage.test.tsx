@@ -124,6 +124,19 @@ describe('CarsPage', () => {
     renderPage('All', { setSelectedCarClass });
     await loaded();
 
+    // The top row: the chart card fills the row and its plot absorbs the height; the two right cards split their column equally.
+    const chart = screen.getByRole('region', { name: 'Benchmark pace over time' });
+    expect(chart).toHaveClass('p-4', 'rounded-2xl', 'h-full', 'flex', 'flex-col');
+    expect(within(chart).getByTestId('cars-pace-chart')).toHaveClass('flex-1', 'min-h-[280px]');
+    expect(within(chart).getByRole('group', { name: 'Period' }).closest('.border-b')).toContainElement(within(chart).getByRole('heading', { level: 3 }));
+    const split = screen.getByRole('region', { name: 'Laps by class' });
+    const strengths = screen.getByRole('region', { name: 'Strongest and weakest circuits' });
+    for (const card of [split, strengths]) {
+      expect(card).toHaveClass('p-4', 'rounded-2xl', 'h-full');
+      expect(card.parentElement).toHaveClass('flex-1', 'min-h-0');
+    }
+    expect(split.parentElement?.parentElement).toBe(strengths.parentElement?.parentElement);
+
     expect(screen.getAllByTestId('class-split-row')).toHaveLength(2);
     // A row is the panel's own class selector: it reaches the page's shared setter.
     fireEvent.click(within(screen.getAllByTestId('class-split-row')[0]).getByRole('button'));
@@ -268,6 +281,8 @@ describe('CarsPage', () => {
     mockApi(carClass => (carClass === 'LMP3' ? overviewOf([lmp3], []) : overviewOf([hyper], [])));
     const view = renderPage('LMP3');
     expect(await screen.findByText('No laps in this class yet')).toBeInTheDocument();
+    expect(screen.getByText('No laps in this class yet').parentElement).toHaveAttribute('role', 'status');
+    expect(screen.getByText('No laps in this class yet').parentElement).toHaveClass('py-12', 'rounded-2xl');
     expect(screen.queryByText('Benchmark pace over time')).not.toBeInTheDocument();
     expect(screen.getByText('Ligier JS P325')).toBeInTheDocument();
     view.unmount();
@@ -281,6 +296,8 @@ describe('CarsPage', () => {
     const fetchMock = mockApi(() => (fail ? new Error('Session summaries are rebuilding') : all));
     renderPage();
     expect(await screen.findByRole('alert')).toHaveTextContent('Session summaries are rebuilding');
+    expect(screen.getByRole('alert')).toHaveClass('py-12', 'rounded-2xl');
+    expect(within(screen.getByRole('alert')).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await loaded()).toBeInTheDocument();

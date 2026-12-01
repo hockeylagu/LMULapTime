@@ -80,7 +80,6 @@ describe('CarsCircuitStrengths', () => {
 
   it('gives each class with a counted circuit its strongest and weakest', () => {
     render(<CarsCircuitStrengths pace={[pace('Hyper', []), gt3, lmp3]} selectedCarClass="All" classOrder={['GT3', 'LMP3', 'Hyper']} />);
-    expect(screen.getByText('Best rated lap per circuit')).toBeInTheDocument();
     const rows = screen.getAllByTestId('strengths-row');
     expect(rows.map(row => within(row).getAllByRole('cell').map(cell => cell.textContent))).toEqual([
       ['Spa101.2%', 'Imola104.1%'],

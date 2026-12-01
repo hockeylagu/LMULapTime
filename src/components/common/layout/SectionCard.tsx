@@ -14,7 +14,7 @@ export interface SectionCardProps extends Omit<React.HTMLAttributes<HTMLElement>
   headingLevel?: 'h2' | 'h3';
   /** -1 lets a table of contents move focus to the heading; it then shows a focus outline. */
   headingTabIndex?: number;
-  /** 16px padding for a compact card instead of the section panel's 24px. */
+  /** A compact card: 16px padding instead of the section panel's 24px, and a tighter heading (6px, hairline, 8px). */
   compact?: boolean;
 }
 
@@ -45,9 +45,9 @@ export const SectionCard: React.FC<SectionCardProps> = ({
     <section
       aria-labelledby={rest['aria-label'] ? undefined : id}
       {...rest}
-      className={`bg-lmu-card border border-lmu-border rounded-2xl ${compact ? 'p-4' : 'p-6'} space-y-4 ${className}`}
+      className={`bg-lmu-card border border-lmu-border rounded-2xl ${compact ? 'p-4 space-y-2' : 'p-6 space-y-4'} ${className}`}
     >
-      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${hasBody ? 'border-b border-lmu-border/60 pb-3' : ''}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${hasBody ? `border-b border-lmu-border/60 ${compact ? 'pb-1.5' : 'pb-3'}` : ''}`}>
         <div className="min-w-0">
           <Heading
             id={id}

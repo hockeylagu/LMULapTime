@@ -1,38 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { ChevronDown } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 
-/** The shared frame of the dashboard summary cards: a neutral title row, the body, and the show-all toggle. */
-export const SummaryCard: React.FC<{
-  icon: LucideIcon;
-  iconClass?: string;
-  title: string;
-  action?: React.ReactNode;
-  footer?: { expanded: boolean; showAllLabel: string; onToggle: () => void } | null;
-  children: React.ReactNode;
-}> = ({ icon: Icon, iconClass = 'text-lmu-muted', title, action, footer, children }) => (
-  <div className="bg-lmu-card border border-lmu-border p-4 rounded-2xl flex flex-col h-full">
-    <div className="flex items-center justify-between gap-2 h-6 mb-2">
-      <p className="text-xs font-bold text-lmu-text-soft uppercase tracking-wider flex items-center gap-1.5">
-        <Icon className={`w-4 h-4 ${iconClass}`} />
-        <span>{title}</span>
-      </p>
-      {action}
-    </div>
-    <div className="flex-1 min-h-0">{children}</div>
-    {footer && (
-      <button
-        type="button"
-        onClick={footer.onToggle}
-        className={`w-full text-center text-[10px] text-lmu-muted hover:text-white font-semibold pt-2 mt-3 border-t border-lmu-border/60 transition-colors flex items-center justify-center gap-1 ${FOCUS_RING}`}
-      >
-        <span>{footer.expanded ? 'Show Top 3 Only' : footer.showAllLabel}</span>
-        <ChevronDown className={`w-3 h-3 transform transition-transform ${footer.expanded ? 'rotate-180' : ''}`} />
-      </button>
-    )}
-  </div>
+/**
+ * The show-all toggle at the foot of a dashboard tile. The tile is a `SectionCard compact` with `h-full flex flex-col`,
+ * so `mt-auto` holds the toggle at the bottom and the tiles of one row end flush.
+ */
+export const ShowAllToggle: React.FC<{ expanded: boolean; showAllLabel: string; onToggle: () => void }> = ({ expanded, showAllLabel, onToggle }) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    className={`w-full mt-auto text-center text-[10px] text-lmu-muted hover:text-white font-semibold pt-2 border-t border-lmu-border/60 transition-colors flex items-center justify-center gap-1 ${FOCUS_RING}`}
+  >
+    <span>{expanded ? 'Show Top 3 Only' : showAllLabel}</span>
+    <ChevronDown className={`w-3 h-3 transform transition-transform ${expanded ? 'rotate-180' : ''}`} />
+  </button>
 );
 
 /** Laps / km switch: a quiet neutral segment, so it never outshouts the figures it changes. */

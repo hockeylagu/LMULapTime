@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { MapPin } from 'lucide-react';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
-import { SummaryCard, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
+import { ShowAllToggle, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
 
 export interface CircuitsSummaryCardProps {
   rankedTracks: { track: string; trackVenue?: string; trackCourse?: string; laps: number; km: number }[];
@@ -33,12 +34,7 @@ export const CircuitsSummaryCard: React.FC<CircuitsSummaryCardProps> = ({
   const displayTracks = showMoreTracks ? sortedTracks : sortedTracks.slice(0, 3);
 
   return (
-    <SummaryCard
-      icon={MapPin}
-      title="Circuits"
-      action={<UnitToggle unit={unit} onChange={setUnit} />}
-      footer={sourceTracks.length > 3 ? { expanded: showMoreTracks, showAllLabel: `Show All ${sourceTracks.length} Circuits`, onToggle: () => setShowMoreTracks(!showMoreTracks) } : null}
-    >
+    <SectionCard compact icon={MapPin} title="Circuits" actions={<UnitToggle unit={unit} onChange={setUnit} />} className="h-full flex flex-col">
       <RankedList
         expanded={showMoreTracks}
         empty="No track data"
@@ -56,6 +52,9 @@ export const CircuitsSummaryCard: React.FC<CircuitsSummaryCardProps> = ({
           }).toString()}`,
         }))}
       />
-    </SummaryCard>
+      {sourceTracks.length > 3 && (
+        <ShowAllToggle expanded={showMoreTracks} showAllLabel={`Show All ${sourceTracks.length} Circuits`} onToggle={() => setShowMoreTracks(!showMoreTracks)} />
+      )}
+    </SectionCard>
   );
 };

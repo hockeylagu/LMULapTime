@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { LMU_COLORS } from '../../utils/themeColors.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { SummaryCard } from '../dashboard/DashboardSummaryParts.js';
+import { SectionCard } from '../common/layout/SectionCard.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarsPaceLevels } from './CarsPaceLevels.js';
 import { CarsPaceTooltip, paceLineDash } from './CarsPaceTooltip.js';
@@ -67,9 +67,10 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
   };
 
   return (
-    <SummaryCard icon={TrendingDown} title="Benchmark pace over time" action={pace.length > 0 ? <PeriodToggle period={period} onChange={setPeriod} /> : undefined}>
+    <SectionCard compact icon={TrendingDown} title="Benchmark pace over time" className="h-full flex flex-col"
+      actions={pace.length > 0 ? <PeriodToggle period={period} onChange={setPeriod} /> : undefined}>
       {/* The card fills the row beside the right column; the plot takes any height left over. */}
-      <div className="h-full flex flex-col">
+      <div className="flex-1 flex flex-col">
         {!scale ? (
           <p role="status" className="flex-1 flex items-center justify-center text-xs text-lmu-muted py-10 text-center">
             {period !== 'all' ? 'No rated lap in this period.'
@@ -78,7 +79,7 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
           </p>
         ) : (
           <>
-            <div className={`w-full flex-1 min-h-[280px] mt-2 ${detailClass ? 'cursor-pointer' : ''}`} data-testid="cars-pace-chart">
+            <div className={`w-full flex-1 min-h-[280px] ${detailClass ? 'cursor-pointer' : ''}`} data-testid="cars-pace-chart">
               <ResponsiveContainer width="100%" height="100%" minHeight={240}>
                 <LineChart
                   data={rows}
@@ -124,6 +125,6 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
         )}
         {pace.length > 0 && <CarsPaceLevels pace={pace} rows={rows} period={period} onSelectSession={onSelectSession} />}
       </div>
-    </SummaryCard>
+    </SectionCard>
   );
 };

@@ -50,4 +50,12 @@ describe('SectionCard', () => {
     // Nothing under the heading: no hairline.
     expect(heading.parentElement?.parentElement).not.toHaveClass('border-b');
   });
+
+  it('gives a compact card a tighter heading: 6px over the hairline and 8px over the body', () => {
+    render(<SectionCard icon={Clock} title="Circuits" compact><p>Body</p></SectionCard>);
+    const region = screen.getByRole('region', { name: 'Circuits' });
+    expect(region).toHaveClass('p-4', 'space-y-2');
+    expect(region).not.toHaveClass('space-y-4');
+    expect(screen.getByRole('heading', { level: 3, name: 'Circuits' }).parentElement?.parentElement).toHaveClass('border-b', 'pb-1.5');
+  });
 });

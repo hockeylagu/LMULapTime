@@ -37,8 +37,15 @@ describe('Dashboard component', () => {
     const onSelectSession = vi.fn();
     render(<Dashboard onSelectSession={onSelectSession} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
-    const totals = (await screen.findByText('Totals')).closest('div.rounded-2xl') as HTMLElement;
+    const totals = await screen.findByRole('region', { name: 'Totals' });
     expect(within(totals).getByText('22')).toBeInTheDocument();
+    // The four tiles are compact section cards named by their headings, each filling the row's height; a show-all toggle
+    // (four circuits here) is the tile's last part, pushed to its foot.
+    const tiles = ['Circuits', 'Cars', 'Best pace', 'Totals'].map(name => screen.getByRole('region', { name }));
+    for (const tile of tiles) expect(tile).toHaveClass('p-4', 'rounded-2xl', 'h-full', 'flex', 'flex-col');
+    const showAll = within(tiles[0]).getByRole('button', { name: 'Show All 4 Circuits' });
+    expect(showAll).toBe(tiles[0].lastElementChild);
+    expect(showAll).toHaveClass('mt-auto');
     expect(screen.getByText('5 sessions')).toBeInTheDocument();
     expect(screen.getAllByText('Spa').length).toBeGreaterThan(0);
 
