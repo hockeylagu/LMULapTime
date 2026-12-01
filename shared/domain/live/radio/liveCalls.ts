@@ -1,11 +1,12 @@
 import type { LiveSnapshot } from '../../../types/live.js';
 import type { LiveCorner, LiveDeployment } from '../../../types/liveStrategy.js';
+import { DAMP_WETNESS, SLIGHTLY_WET_WETNESS } from '../../lapConditions.js';
 import { LIVE_TYRE_CHANGE_TREAD } from '../liveInsights.js';
 import { racePlanMode } from './racePlanMode.js';
 
 /** P1 interrupts at once; P2 and P3 wait for a straight; only incidents in the first 4 s after the line; P3 has a budget per lap. */
 export type LiveCallPriority = 1 | 2 | 3;
-export type LiveCallFamily = 'strategy' | 'damage' | 'deployment' | 'incident' | 'traffic' | 'clock';
+export type LiveCallFamily = 'strategy' | 'damage' | 'deployment' | 'incident' | 'traffic' | 'clock' | 'weather';
 
 /** A radio call the engine proposes; the scheduler decides whether and when it is said. */
 export interface LiveCall {
@@ -55,7 +56,7 @@ export function deploymentText(deployment: LiveDeployment | null | undefined): s
 /**
  * Every call that applies to a snapshot, most important first: radio adds a decision or consequence, routine dashboard
  * values stay silent. The scheduler says the first one not yet said, so a call heard once lets the next one through.
- * Strategy calls only in a race; the deployment call in practice too. Only while driving in realtime and not paused;
+ * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused;
  * on the race's first lap only P1 calls. Keys carry the run and session, so a new run never inherits an old call;
  * calls that hold for a whole stop carry the stop, so a moving value does not repeat them.
  */
@@ -77,6 +78,7 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
     call(`deployment-${strategy.deployment!.current}-${strategy.deployment!.target}`, deployment, 2, 'deployment', 30);
   }
   clockCalls(snapshot, call);
+  weatherCalls(snapshot, call);
   if (session.kind !== 'race' || mode === 'calculating') return firstLap(session, calls);
   const { resource, pit, damage, tyres, fuelRatio } = strategy;
   const race = resource?.race;
@@ -98,7 +100,8 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
     if (pit?.penalties) call('penalty-service', 'Penalty. No service on this stop.', 1);
     return firstLap(session, calls);
   }
-  if (mode === 'pit' && race?.pitInLaps === 0) {
+  const boxNow = mode === 'pit' && race?.pitInLaps === 0;
+  if (boxNow) {
     // The whole stop, as the MFD should read: what to load and the tyres.
     const amount = resource && race.neededAfterStop != null
       ? `${name} ${spokenSetting(race.neededAfterStop, resource.unit)}${resource.unit === '%' ? ' percent' : ' litres'}` : null;
@@ -110,6 +113,20 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   }
   if (mode === 'pit' && (race?.pitInLaps === 1 || race?.pitInLaps === 2)) {
     call(`box-in-${race.pitInLaps}-${stop}`, race.pitInLaps === 2 ? 'Box in 2 laps.' : 'Box next lap.', 2);
+  }
+  const crossover = strategy.crossover;
+  if (crossover && !lastLap && pit?.state !== 'exiting') {
+    // The planned stop's own box call already carries the stop: never two P1 box calls.
+    if (crossover.when === 'now' && !boxNow) call(`crossover-${crossover.action}`, `Box this lap for ${crossover.action}.`, 1);
+    // The menu the change stops with, per stop like the other menu checks; "no tyre change" keeps the wets too.
+    const menu = pit?.mfd?.tyres ?? null;
+    if (menu !== null && crossover.action === 'wets' && !/wet/i.test(menu)) {
+      call(`pit-tyres-wets-${stop}`, 'Pit menu has no wets. Set new wets.', 2);
+    }
+    if (menu !== null && crossover.action === 'slicks' && /wet|no change/i.test(menu)) {
+      call(`pit-tyres-slicks-${stop}`, `${/wet/i.test(menu) ? 'Pit menu has wets.' : 'Pit menu has no tyre change.'} Set new ${
+        crossover.compound?.toLowerCase() ?? 'slicks'}.`, 2);
+    }
   }
   if (mode === 'pit') {
     const needed = race?.neededAfterStop;
@@ -191,6 +208,43 @@ function clockCalls(snapshot: LiveSnapshot, call: (event: string, text: string, 
   const atLine = left + Math.max(0, session.elapsedSeconds - start);
   if (atLine < pace) call(`quali-lap-${lap}`, 'Last lap, push.', 2, 'clock');
   else if (atLine < 2 * pace) call(`quali-lap-${lap}`, 'One more lap after this.', 2, 'clock');
+}
+
+/** The path wetness steps the game shows (lapConditions.ts), as said on the radio. */
+export const WETNESS_STEPS = [[0, 'dry'], [DAMP_WETNESS, 'damp'], [SLIGHTLY_WET_WETNESS, 'slightly wet'], [0.4, 'wet'], [0.6, 'very wet'],
+  [1, 'extremely wet']] as const;
+
+/** The step a path wetness reads as, from the midpoint below each step: the live value is quantized to 0.05 (0.125 reads 0.15). */
+export function wetnessStep(wetness: number): string {
+  let step: string = WETNESS_STEPS[0][1];
+  for (let index = 1; index < WETNESS_STEPS.length; index++) {
+    if (wetness >= (WETNESS_STEPS[index - 1][0] + WETNESS_STEPS[index][0]) / 2) step = WETNESS_STEPS[index][1];
+  }
+  return step;
+}
+
+/**
+ * Rain coming or stopping, and the track getting wetter or drying, in races and qualifying, on track (P2). The driver
+ * missed them in the Road Atlanta race of 2026-12-01 (50 % rain at lap 5, Damp at lap 5, Slightly wet at lap 7, wets
+ * around lap 7, drying from lap 11). The forecast is keyed by its node, so a lap estimate moving by one (5 → 4) is not
+ * said again; the lap, never minutes. The track is keyed by its step and direction; a steady trend says nothing.
+ */
+function weatherCalls(snapshot: LiveSnapshot, call: (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void): void {
+  const kind = snapshot.session!.kind;
+  const pitState = snapshot.strategy?.pit?.state;
+  if ((kind !== 'race' && kind !== 'qualifying') || (pitState && pitState !== 'none' && pitState !== 'request')) return;
+  const forecast = snapshot.strategy?.forecast;
+  if (forecast && forecast.change !== 'none' && forecast.lap !== null) {
+    call(`forecast-${forecast.change}-${forecast.atSeconds}`,
+      `${forecast.change === 'rain' ? 'Rain expected' : 'Rain stopping'} around lap ${forecast.lap}.`, 2, 'weather');
+  }
+  const weather = snapshot.weather;
+  if (!weather) return;
+  const step = wetnessStep(weather.avgPathWetness);
+  if (weather.wetnessTrend === 'rising' && step !== 'dry') call(`track-wetter-${step}`, `Track now ${step}.`, 2, 'weather');
+  if (weather.wetnessTrend === 'falling') {
+    call(`track-drier-${step}`, step === 'dry' ? 'Track now dry.' : `Track drying, now ${step}.`, 2, 'weather');
+  }
 }
 
 /** On the race's first lap only P1 calls speak; then the most urgent first, keeping the order within a priority. */

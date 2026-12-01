@@ -2,6 +2,7 @@ import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
 import { classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
+import { WETNESS_STEPS } from './liveCalls.js';
 import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
 
 /** A turn as said on the radio: "Turn 6", "Turn 10A", or its name where the source gives no number. */
@@ -40,6 +41,12 @@ function fixed(): string[] {
     'Fuel runs out before energy.', 'Check your fuel ratio.', 'Suspension damage.', 'Damage.', 'Stay out.',
     'Energy use too high.', 'Fuel use too high.', 'Save to keep our pit lap.',
     'Ten minutes to go.', 'Last lap.', 'One more lap after this.', 'Last lap, push.',
+    'Box this lap for wets.', 'Box this lap for slicks.', 'Pit menu has no wets.', 'Pit menu has wets.', 'Set new wets.', 'Set new slicks.',
+    // The dry compounds the pit menu names (TYRES), for the change back to slicks.
+    ...TYRES.filter(tyres => tyres.startsWith('new ') && tyres !== 'new wet').map(tyres => `Set ${tyres}.`),
+    ...WETNESS_STEPS.map(([, step]) => `Track now ${step}.`),
+    // Drying names the step it reaches: never the wettest one, and dry is "Track now dry."
+    ...WETNESS_STEPS.slice(1, -1).map(([, step]) => `Track drying, now ${step}.`),
     ...SECTORS.flatMap(sector => [`Yellow, sector ${sector}.`, `Green, sector ${sector}.`, `Sector ${sector}.`, `Sector ${sector} clear.`]),
     ...TYRES.map(tyres => `${capital(tyres)}.`),
     'Car rejoining, careful.', 'Car off left.', 'Car off right.',
@@ -112,7 +119,7 @@ export function radioSentences(): string[] {
     ...incidents(),
     ...turns(),
     ...LITRES.map(setting => `Set ${setting}.`),
-    ...range(1, 200).map(lap => `Save to pit on lap ${lap}.`),
+    ...range(1, 200).flatMap(lap => [`Save to pit on lap ${lap}.`, `Rain expected around lap ${lap}.`, `Rain stopping around lap ${lap}.`]),
     // Saving is advised only up to `SAVE_TO_FINISH_MAX_PERCENT` (`racePlanMode`).
     ...range(1, SAVE_TO_FINISH_MAX_PERCENT).map(percent => `Save ${percent} percent to finish.`),
     ...traffic(),

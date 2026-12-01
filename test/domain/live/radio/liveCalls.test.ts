@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deploymentText, liveCalls } from '../../../../shared/domain/live/radio/liveCalls.js';
+import { deploymentText, liveCalls, wetnessStep } from '../../../../shared/domain/live/radio/liveCalls.js';
 import type { LiveDeployment } from '../../../../shared/types/liveStrategy.js';
 import type { LiveSnapshot } from '../../../../shared/types/live.js';
 import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
@@ -10,6 +10,9 @@ const deployment = (patch: Partial<LiveDeployment> = {}): LiveDeployment => ({
   unit: 'kW', current: 60, target: 40, next: null, changeSeconds: null, settlingLaps: 0, chargePercent: 55,
   changePerLap: -3, edge: 20, edgeSeconds: 90, ...patch,
 });
+
+const track = (avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'steady', kind: 'race' | 'qualifying' | 'practice' = 'race') =>
+  liveCalls({ ...snapshot(), session: liveSession({ kind }), weather: { trackTempC: 20, trackTempTrend: 'steady', raining: 0, avgPathWetness, wetnessTrend } });
 
 describe('radio calls', () => {
   it('withholds advice while paused, in the garage, practicing, or calculating', () => {
@@ -90,9 +93,6 @@ describe('radio calls', () => {
     expect(liveCalls(damaged)[0]).toMatchObject({ text: 'Front right puncture. Box this lap.', priority: 1, family: 'damage' });
   });
 
-  it('says the saving in whole percent, rounded up', () => {
-    const saving = snapshot();
-    saving.strategy!.resource!.saving = { targetPerLap: 2.4, savePerLap: 0.1, savePercent: 0.1, shortfall: 1, source: 'measured' };
   it('makes no wheel call leaving the pits, where the refitted wheel still read flat (Road Atlanta race 2026-12-01)', () => {
     const damaged = snapshot();
     damaged.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: null, partsDetached: false,
@@ -116,6 +116,9 @@ describe('radio calls', () => {
     expect(texts({ ...fresh, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
   });
 
+  it('says the saving in whole percent, rounded up', () => {
+    const saving = snapshot();
+    saving.strategy!.resource!.saving = { targetPerLap: 2.4, savePerLap: 0.1, savePercent: 0.1, shortfall: 1, source: 'measured' };
     expect(texts(saving)).toEqual(['Save 1 percent to finish.']);
     saving.strategy!.resource!.saving.savePercent = 3.2;
     expect(texts(saving)).toEqual(['Save 4 percent to finish.']);
@@ -211,6 +214,62 @@ describe('radio calls', () => {
     };
     expect(pitting('request')).toEqual(['Last lap, push.']);
     expect(pitting('entering')).toEqual([]);
+  });
+
+  it('says the forecast lap once per node, in races and qualifying, never in practice or the pit lane', () => {
+    const value = snapshot();
+    value.strategy!.forecast = { change: 'rain', chance: 50, atSeconds: 600, lap: 5 };
+    const [rain] = liveCalls(value);
+    expect(rain).toMatchObject({ text: 'Rain expected around lap 5.', priority: 2, family: 'weather' });
+    // The lap estimate moves by one on the same node (Road Atlanta race 2026-12-01): the same call.
+    value.strategy!.forecast.lap = 4;
+    expect(liveCalls(value)[0]).toMatchObject({ key: rain.key, text: 'Rain expected around lap 4.' });
+    value.strategy!.forecast = { change: 'dry', chance: 10, atSeconds: 1500, lap: 13 };
+    expect(texts(value)).toEqual(['Rain stopping around lap 13.']);
+    expect(texts({ ...value, session: liveSession({ kind: 'qualifying' }) })).toEqual(['Rain stopping around lap 13.']);
+    expect(texts({ ...value, session: liveSession({ kind: 'practice' }) })).toEqual([]);
+    value.strategy!.forecast.lap = null;
+    expect(texts(value)).toEqual([]);
+    value.strategy!.forecast.lap = 13;
+    value.strategy!.pit!.state = 'exiting';
+    expect(texts(value)).toEqual([]);
+  });
+
+  it('names the track step as it gets wetter or dries, silent while steady (Road Atlanta race 2026-12-01)', () => {
+    expect(track(0.05, 'rising')).toMatchObject([{ text: 'Track now damp.', priority: 2, family: 'weather' }]);
+    expect(track(0.05, 'rising')[0].key).toContain('track-wetter-damp');
+    expect(track(0.15, 'rising').map(call => call.text)).toEqual(['Track now slightly wet.']);
+    expect(track(0.05, 'falling').map(call => call.text)).toEqual(['Track drying, now damp.']);
+    expect(track(0, 'falling').map(call => call.text)).toEqual(['Track now dry.']);
+    expect(track(0, 'rising')).toEqual([]);
+    expect(track(0.15, 'steady')).toEqual([]);
+    expect(track(0.4, 'rising', 'qualifying').map(call => call.text)).toEqual(['Track now wet.']);
+    expect(track(0.4, 'rising', 'practice')).toEqual([]);
+    expect(wetnessStep(0.1)).toBe('slightly wet');
+    expect(wetnessStep(0.6)).toBe('very wet');
+    expect(wetnessStep(1)).toBe('extremely wet');
+  });
+
+  it('boxes for wets or slicks unless the planned stop is due, and checks the pit menu the change stops with', () => {
+    const value = snapshot();
+    value.strategy!.crossover = { action: 'wets', compound: 'Wet', when: 'now', reason: 'slightly-wet', wetness: 0.15 };
+    expect(liveCalls(value)).toMatchObject([{ text: 'Box this lap for wets.', priority: 1 }, { text: 'Pit menu has no wets. Set new wets.', priority: 2 }]);
+    value.strategy!.pit!.mfd!.tyres = 'New Wet';
+    expect(texts(value)).toEqual(['Box this lap for wets.']);
+    expect(texts({ ...value, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+    // The planned stop's box call carries the stop: no second P1 box call.
+    value.strategy!.resource!.race!.pitInLaps = 0;
+    expect(texts(value)).toEqual(['Box this lap. Energy 38 percent. New wet.']);
+    const planned = snapshot();
+    planned.strategy!.resource!.race!.pitInLaps = 2;
+    planned.strategy!.crossover = { action: 'slicks', compound: 'Medium', when: 'planned-stop', reason: 'dry', wetness: 0 };
+    planned.strategy!.pit!.mfd!.tyres = 'New Wet';
+    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Pit menu has wets. Set new medium.']);
+    planned.strategy!.crossover.compound = null;
+    planned.strategy!.pit!.mfd!.tyres = 'No Change';
+    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Pit menu has no tyre change. Set new slicks.']);
+    planned.strategy!.pit!.mfd!.tyres = 'New Medium';
+    expect(texts(planned)).toEqual(['Box in 2 laps.']);
   });
 
   it('keeps only P1 calls on the race\'s first lap', () => {

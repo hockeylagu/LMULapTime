@@ -97,8 +97,20 @@ Wording
 - Deployment (2026-10-27): the dashboard's advice, never its own logic, once per new target, in kW from the plugin
   ("Set deployment 40.") or the game's map position ("Set deployment map 5."); no reminder, no hold confirmation;
   silent in the pit lane, the lap after it and qualifying; races and practice.
-- Weather looks ahead: rain starting or stopping and the sky are visible from the car, so they get no call
-  (2026-10-27).
+- Weather (2026-12-01, reversing "no weather call" of 2026-10-27): the driver missed the rain, track and tyre calls
+  in the Road Atlanta race of 2026-12-01 (50 % rain forecast at lap 5, Damp at lap 5, Slightly wet at lap 7, wets
+  around lap 7, back to Damp around lap 11 and Dry near the end). Built in `liveCalls.ts`, family `weather`:
+  - Forecast, races and qualifying, on track (P2): "Rain expected around lap 5." / "Rain stopping around lap 13.",
+    keyed by the change and its forecast node, so the lap estimate moving by one (5 to 4, 13 to 12 in that race) is
+    not said again; never minutes, nothing without a lap.
+  - Track condition, races and qualifying, on track (P2): the step from `avgPathWetness` (midpoints between the game's
+    steps, against the 0.05 quantizing): "Track now damp." while getting wetter, "Track drying, now damp." or "Track
+    now dry." while drying; once per step and direction, silent while the trend is steady (so nothing at the start).
+  - Wet/dry crossover, races only (`strategy.crossover`), not in the pit lane nor on the last lap: "Box this lap for
+    wets." / "Box this lap for slicks." (P1) when the change is now, unless the planned stop's own "Box this lap. ..."
+    is due (never two P1 box calls); with the pit menu wrong, once per stop (P2): "Pit menu has no wets. Set new
+    wets.", "Pit menu has wets. Set new medium." (the last dry compound, else "Set new slicks."), or "Pit menu has no
+    tyre change." for slicks.
 
 Voice (settled 2026-11-22/23)
 - Kokoro George at 1.2x, pauses cut to 80 ms. Calls play from prepared sentence clips, joined at full stops only with a
@@ -124,8 +136,8 @@ would ask it? Silence is an answer too: no call means "on plan".
 | Where do I rejoin after the stop? | "Rejoin P6. Behind the BMW. Ahead of two Hypers." | With "Box in 2 laps" and on the box lap |
 | Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read; never on the last lap, where no stop is possible (Road Atlanta 2026-12-01) |
 | Will my tyres last? | "Tyres won't reach the flag. Plan a change." | After the line, once |
-| Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." | When the track reaches Slightly wet / Dry |
-| Is rain coming, is the track changing? | "Rain expected around lap 14." "Track now damp." | When it changes |
+| Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." "Pit menu has no wets. Set new wets." | Races: when the track reaches Slightly wet / Dry, unless the planned stop's box call is due; the menu check per stop; not in the pit lane nor on the last lap (Road Atlanta 2026-12-01) |
+| Is rain coming, is the track changing? | "Rain expected around lap 14." "Rain stopping around lap 20." "Track now damp." "Track drying, now damp." | Races and qualifying, on track: once per forecast node, once per step as the track gets wetter or dries (Road Atlanta 2026-12-01) |
 | What is that yellow, is my line blocked? | "Yellow, Turn 6. Car stopped, left. In your path." | Within ~15 s of reaching it |
 | Who is coming, when do they pass? | "Hyper Ferrari behind." | Within 3 s of the pass |
 | Am I catching / being caught? | "Gap to P4 1.2, closing." | After the line |
@@ -133,7 +145,7 @@ would ask it? Silence is an answer too: no call means "on plan".
 | Penalty? | "Penalty pending." ("Drive-through" / "Stop and go" if type is verified) | At once |
 | Am I on pace? | Not spoken: the dashboard delta | — |
 
-Built: every row but wets/slicks, rain and track condition, and the gap call (see Open).
+Built: every row but the gap call (see Open); weather, track and wets/slicks since 2026-12-01.
 
 ## Phrasing and timing rules
 
@@ -207,12 +219,9 @@ Checks
   slower cars passed in braking zones and corners.
 
 Not built yet
-- Weather and track condition (P2, after the line or on a straight, once per change): "Grip now high." (dry only,
-  held ~20 s), "Track now damp." / "Track drying, now damp." from raw `avgPathWetness` and `trackGripLevel`,
-  "Rain expected around lap 14." (the lap, never a minute; from `nextForecastChange`, which since 2026-11-30
-  expects rain only from a node of 50 % or more), "Forecast changed.". Wet/dry crossover as P1 from `strategy.crossover`: "Box this lap for wets." (or "Box for wets. Set new
-  wets." when the MFD differs), "Box this lap for slicks."; one `box-now` call with the planned stop, never two P1 box
-  calls, and merged into the planned stop's call when the change waits for it.
+- Grip and forecast changes (P2): "Grip now high." (dry only, held ~20 s) needs `trackGripLevel` in the snapshot,
+  which it lacks; "Forecast changed." is not built either. The rain, track and crossover calls are built (Driver decisions,
+  2026-12-01).
 - Step 5: same-class battle and gaps ("The Porsche behind, 0.6, closing.", "Gap to P4 1.2, closing." once a lap
   while the gap moves more than 0.2 s a lap), only if steps 1-4 stay quiet enough.
 - Step 6 (optional): left/right spotter if latency allows; the wheel button (below).
