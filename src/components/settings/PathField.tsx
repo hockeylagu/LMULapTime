@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 import { FIELD_LABEL } from './labelStyles.js';
 
 export interface PathFieldProps {
@@ -82,7 +83,7 @@ export const PathField: React.FC<PathFieldProps> = ({
           title={value || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`w-full min-w-0 bg-lmu-bg border rounded-xl pl-10 pr-4 py-2.5 text-sm text-lmu-text focus:border-lmu-accent ${error ? 'border-lmu-loss' : 'border-lmu-border'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text ${plain ? 'font-sans' : 'font-mono'}`}
+          className={`w-full min-w-0 bg-lmu-bg border rounded-xl pl-10 pr-4 py-2.5 text-sm text-lmu-text ${error ? 'border-lmu-loss' : 'border-lmu-border'} ${FOCUS_RING} ${plain ? 'font-sans' : 'font-mono'}`}
         />
       </div>
       {error && (

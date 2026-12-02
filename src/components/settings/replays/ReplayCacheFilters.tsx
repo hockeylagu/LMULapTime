@@ -35,7 +35,7 @@ export const ReplayCacheFilters: React.FC<ReplayCacheFiltersProps> = ({ text, on
           onChange={(e) => onTextChange(e.target.value)}
           placeholder="Filter by replay name"
           aria-label="Filter replays by name"
-          className={`w-full h-9 bg-lmu-bg border border-lmu-border rounded-xl pl-9 pr-3 text-xs text-lmu-text placeholder-lmu-muted focus:border-lmu-muted ${FOCUS_RING}`}
+          className={`w-full h-9 bg-lmu-bg border border-lmu-border rounded-xl pl-9 pr-3 text-xs text-lmu-text placeholder-lmu-muted ${FOCUS_RING}`}
         />
       </div>
 
