@@ -9,6 +9,7 @@ import {
   TrackSummaries,
   CarsPage,
   CarDetailPage,
+  CarSetupsPage,
   SessionDetail,
   TrackDetail,
   Settings,
@@ -92,6 +93,12 @@ function CarRoute({ onSelectSession }: { onSelectSession: (id: string) => void }
   const { carId } = useParams();
   if (!carId) return <Navigate to="/cars" replace />;
   return <CarDetailPage carId={carId} onSelectSession={onSelectSession} />;
+}
+
+function CarSetupsRoute() {
+  const { carId } = useParams();
+  if (!carId) return <Navigate to="/cars" replace />;
+  return <CarSetupsPage carId={carId} />;
 }
 
 function AnalysisApp() {
@@ -197,6 +204,7 @@ function AnalysisApp() {
               />
             } />
             <Route path="/car/:carId" element={<CarRoute onSelectSession={handleSelectSession} />} />
+            <Route path="/car/:carId/setups" element={<CarSetupsRoute />} />
             <Route path="/leaderboard" element={
               <LeaderboardRoute
 

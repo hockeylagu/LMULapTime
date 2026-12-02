@@ -60,6 +60,7 @@ type Answer = CarDetail | { status: number; error: string } | Promise<CarDetail>
 function mockApi(answer: () => Answer) {
   const fetchMock = vi.fn((path: string) => {
     if (!path.startsWith('/api/car/')) return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    if (path.endsWith('/setups')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ id: 'gt3-bmw-m4-lmgt3', setups: [], files: [], saved: [] }) });
     const result = answer();
     if (result instanceof Promise) return result.then(body => ({ ok: true, json: () => Promise.resolve(body) }));
     return 'status' in result
@@ -244,7 +245,7 @@ describe('CarDetailPage', () => {
     fail = false;
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await loaded();
-    expect(fetchMock.mock.calls.filter(([path]) => path.startsWith('/api/car/'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/car/gt3-bmw-m4-lmgt3')).toHaveLength(2);
   });
 
   it('says when the car is not found', async () => {

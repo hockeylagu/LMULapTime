@@ -1,30 +1,13 @@
 import React from 'react';
 import { Fuel, Zap } from 'lucide-react';
 import { LapData } from '../../../../shared/types/index.js';
-
-const COMPOUND_STYLES: Record<string, string | undefined> = {
-  S: 'border-lmu-muted text-lmu-text-soft',
-  M: 'border-lmu-warn text-lmu-warn',
-  H: 'border-lmu-loss-strong text-lmu-loss',
-  W: 'border-lmu-info text-lmu-info',
-};
+import { CompoundDot, isKnownCompound } from '../../common/tyres/CompoundDot.js';
 
 export const CompoundCell: React.FC<{ lap: LapData }> = ({ lap: l }) => {
   const compound = l.fCompound || l.rCompound;
-  const compoundLetter = compound ? compound.trim().charAt(0).toUpperCase() : '';
-  const compoundStyle = COMPOUND_STYLES[compoundLetter];
   return (
     <td className="px-3 py-2.5 text-center font-sans text-xs">
-      {compoundStyle ? (
-        <span
-          className={`inline-flex items-center justify-center w-5 h-5 rounded-full border text-[11px] font-medium font-mono leading-none ${compoundStyle}`}
-          title={compound}
-        >
-          {compoundLetter}
-        </span>
-      ) : (
-        '-'
-      )}
+      {compound && isKnownCompound(compound) ? <CompoundDot compound={compound} /> : '-'}
     </td>
   );
 };

@@ -45,6 +45,23 @@ export function postJson<T>(path: string, body?: unknown, init?: RequestInit): P
   });
 }
 
+/** PATCHes `body` as JSON and returns the parsed JSON response; throws ApiError on a non-2xx status. */
+export function patchJson<T>(path: string, body: unknown, init?: RequestInit): Promise<T> {
+  return fetchJson<T>(path, {
+    ...init,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...(init?.headers as Record<string, string> | undefined) },
+    body: JSON.stringify(body),
+  });
+}
+
+/** DELETEs `path`, whose answer has no body (204); throws ApiError on a non-2xx status. */
+export async function deleteRequest(path: string, init?: RequestInit): Promise<void> {
+  const resolvedPath = isDemoMode() ? deanonymizeUrl(path) : path;
+  const response = await fetch(resolvedPath, { cache: 'no-store', ...init, method: 'DELETE' });
+  if (!response.ok) throw await toApiError(response, resolvedPath);
+}
+
 /** Binary plugin resources use the same error and cancellation contract as JSON requests. */
 export async function fetchBinary(path: string, init?: RequestInit): Promise<ArrayBuffer> {
   const response = await fetch(path, { cache: 'no-store', ...init });

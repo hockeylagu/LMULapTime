@@ -255,6 +255,23 @@ describe('App component', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Cars' })).toBeInTheDocument();
   });
 
+  it("opens a car's setups page at /car/:id/setups", async () => {
+    const answer = global.fetch as ReturnType<typeof vi.fn>;
+    const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
+    const car = { model: 'Ferrari 499P', carClass: 'Hyper', sessions: 0, laps: 0, km: 0, layouts: 0, lastDrivenTimestamp: null, bestPace: null, paceLevel: null, records: 0 };
+    answer.mockImplementation((url: string) => {
+      if (url === '/api/car/hyper-ferrari-499p/setups') return reply({ id: 'hyper-ferrari-499p', setups: [], files: [], saved: [] });
+      if (url === '/api/car/hyper-ferrari-499p') return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
+      return defaultAnswer(url);
+    });
+    window.history.replaceState(null, '', '/car/hyper-ferrari-499p/setups');
+    render(<App />);
+
+    expect(await screen.findByText('No setup recorded')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Ferrari 499P' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Ferrari 499P' })).toHaveAttribute('href', '/car/hyper-ferrari-499p');
+  });
+
   it('handles track and filter interactions on Dashboard view', async () => {
     render(<App />);
 

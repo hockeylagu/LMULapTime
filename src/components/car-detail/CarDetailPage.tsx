@@ -11,6 +11,7 @@ import { CarsPaceChart } from '../cars/CarsPaceChart.js';
 import { BackToCars, CarDetailHeader, carsHref } from './CarDetailHeader.js';
 import { CarCircuitsTable } from './CarCircuitsTable.js';
 import { CarLatestSessions } from './CarLatestSessions.js';
+import { CarSetupsCard } from './CarSetupsCard.js';
 
 export interface CarDetailPageProps {
   /** `carModelId` of the car. */
@@ -77,6 +78,7 @@ export const CarDetailPage: React.FC<CarDetailPageProps> = ({ carId, onSelectSes
             <CarLatestSessions sessions={data.latestSessions} carClass={car.carClass} model={car.model} />
           </div>
           <CarCircuitsTable circuits={data.circuits} carClass={car.carClass} compareClass={data.classCarsDriven > 1} />
+          <CarSetupsCard carId={data.id} />
         </>
       )}
     </div>

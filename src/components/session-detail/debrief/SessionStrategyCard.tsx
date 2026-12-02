@@ -146,9 +146,18 @@ function StrategySummary({ strategy }: { strategy: SessionStrategy }) {
   );
 }
 
-/** The race's strategy (read once by the debrief, which shows this card only with a recording or an error). */
-export function SessionStrategyCard({ state }: { state: RequestState<SessionStrategyResult | null> }) {
+/**
+ * The race's strategy (read once by the debrief, which shows this card only with a recording or an error). `setup` is
+ * the session's "View setup" button, beside "View full strategy" (alone when the strategy could not be read).
+ */
+export function SessionStrategyCard({ state, setup }: { state: RequestState<SessionStrategyResult | null>; setup?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const buttons = state.data || setup ? (
+    <div className="flex flex-wrap gap-2">
+      {state.data && <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={SECONDARY_BUTTON}>View full strategy</button>}
+      {setup}
+    </div>
+  ) : null;
   return (
     <section aria-labelledby="debrief-race-strategy" className="space-y-2.5" data-testid="session-strategy">
       <h3 id="debrief-race-strategy" className="text-sm font-semibold text-white">Race strategy</h3>
@@ -158,13 +167,9 @@ export function SessionStrategyCard({ state }: { state: RequestState<SessionStra
           <button type="button" onClick={state.reload} className={SECONDARY_BUTTON}>Retry strategy</button>
         </div>
       )}
-      {state.data && (
-        <>
-          <StrategySummary strategy={state.data.strategy} />
-          <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={SECONDARY_BUTTON}>View full strategy</button>
-          <StrategyModal result={state.data} open={open} onClose={() => setOpen(false)} />
-        </>
-      )}
+      {state.data && <StrategySummary strategy={state.data.strategy} />}
+      {buttons}
+      {state.data && <StrategyModal result={state.data} open={open} onClose={() => setOpen(false)} />}
     </section>
   );
 }

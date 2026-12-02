@@ -1,25 +1,36 @@
 import { ClipboardList } from 'lucide-react';
+import { carModelId } from '../../../../shared/domain/vehicleMapping.js';
 import type { DetailedSession, DriverData } from '../../../../shared/types/index.js';
-import { fetchSessionRadio, fetchSessionStrategy } from '../../../api/sessionStrategyApi.js';
+import { fetchSessionRadio, fetchSessionSetups, fetchSessionStrategy } from '../../../api/sessionStrategyApi.js';
 import { useRequest } from '../../../api/useRequest.js';
 import { SessionStrategyCard } from './SessionStrategyCard.js';
 import { SessionRadioCard } from './SessionRadioCard.js';
+import { SessionSetupBlock } from './SessionSetupBlock.js';
 import { OneOffMistake, DrivingHabitsCard } from './DrivingHabitsCard.js';
 import { useDrivingHabits } from './useDrivingHabits.js';
+import { ViewSetupButton } from '../setup/SessionSetupDialog.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 
-function PlayerDebrief({ session, driverName }: { session: DetailedSession; driverName: string }) {
+function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: DriverData }) {
   const race = session.sessionType === 'Race';
   const hasReplay = Boolean(session.matchingReplayFile);
-  const { state, retry, unpin } = useDrivingHabits(session, driverName, hasReplay);
+  const { state, retry, unpin } = useDrivingHabits(session, driver.name, hasReplay);
   // A race's strategy needs its telemetry recording: without one (online races) the side pane leaves it out.
   const strategy = useRequest(race ? session.id : null, fetchSessionStrategy);
   const hasStrategy = strategy.data !== null || strategy.error !== null;
+  // The setup comes from the native telemetry too: "View setup" shows once it is read, never while loading or after an error.
+  const setups = useRequest(session.duckdbFilename ? session.id : null, fetchSessionSetups);
+  const carId = carModelId(driver.carClass, driver.carType);
+  const setupButton = setups.data?.setup ? <ViewSetupButton setups={setups.data} carId={carId} /> : null;
   // The radio log exists only for sessions recorded live.
   const radio = useRequest(session.liveCaptures?.length ? session.id : null, fetchSessionRadio);
   const hasRadio = (radio.data?.length ?? 0) > 0 || radio.error !== null;
   const mistake = state.status === 'ready' ? state.habits.mistake : null;
-  const hasSidePane = hasStrategy || hasRadio || mistake !== null;
+  // Without a Race strategy block (qualifying, practice, a race with no strategy) the setup has a block of its own;
+  // a race waits for its strategy first, so the button never moves from one block to the other.
+  const hasSetupBlock = !hasStrategy && !strategy.loading && setupButton !== null;
+  const hasFirst = hasStrategy || hasSetupBlock;
+  const hasSidePane = hasFirst || hasRadio || mistake !== null;
 
   return (
     <SectionCard
@@ -34,9 +45,10 @@ function PlayerDebrief({ session, driverName }: { session: DetailedSession; driv
         <DrivingHabitsCard state={state} retry={retry} onUnpin={unpin} />
         {hasSidePane && (
           <aside aria-label="Race and lap details" className="min-w-0 rounded-b-2xl border-t border-lmu-border bg-lmu-bg/45 px-6 pt-4 pb-5 lg:rounded-bl-none lg:border-t-0 lg:border-l">
-            {hasStrategy && <SessionStrategyCard state={strategy} />}
-            {hasRadio && <div className={hasStrategy ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><SessionRadioCard state={radio} /></div>}
-            {mistake && <div className={hasStrategy || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
+            {hasStrategy && <SessionStrategyCard state={strategy} setup={setupButton} />}
+            {hasSetupBlock && setups.data && <SessionSetupBlock setups={setups.data} carId={carId} />}
+            {hasRadio && <div className={hasFirst ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><SessionRadioCard state={radio} /></div>}
+            {mistake && <div className={hasFirst || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
           </aside>
         )}
       </div>
@@ -47,5 +59,5 @@ function PlayerDebrief({ session, driverName }: { session: DetailedSession; driv
 export function SessionDebriefSection({ session, selectedDriver }: { session: DetailedSession; selectedDriver: DriverData }) {
   if (selectedDriver.driverOrdinal !== session.playerDriver?.driverOrdinal) return null;
   if (!session.matchingReplayFile && session.sessionType !== 'Race') return null;
-  return <PlayerDebrief key={session.id} session={session} driverName={selectedDriver.name} />;
+  return <PlayerDebrief key={session.id} session={session} driver={selectedDriver} />;
 }

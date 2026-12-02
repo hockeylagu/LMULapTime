@@ -1,6 +1,7 @@
 import { fetchJson } from './apiClient.js';
 import type { SessionRadioCall, SessionStrategy } from '../../shared/types/index.js';
 import type { LiveRaceStrategies } from '../../shared/types/liveStrategy.js';
+import type { SessionSetups } from '../../shared/types/cars/carSetup.js';
 
 export interface SessionStrategyResult {
   strategy: SessionStrategy;
@@ -13,6 +14,11 @@ export async function fetchSessionStrategy(sessionId: string, signal?: AbortSign
   const response = await fetchJson<{ strategy: SessionStrategy | null; plan?: LiveRaceStrategies | null }>(
     `/api/session/${encodeURIComponent(sessionId)}/strategy`, { signal });
   return response.strategy ? { strategy: response.strategy, plan: response.plan ?? null } : null;
+}
+
+/** The setup the player's car left the garage with, from the session's native telemetry, and how every other run differed. */
+export function fetchSessionSetups(sessionId: string, signal?: AbortSignal): Promise<SessionSetups> {
+  return fetchJson<SessionSetups>(`/api/session/${encodeURIComponent(sessionId)}/setups`, { signal });
 }
 
 /** The radio calls of the session's live recordings, in game-time order; empty when none was recorded live. */

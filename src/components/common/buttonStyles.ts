@@ -10,6 +10,13 @@ export const SURFACE_FOCUS_RING = 'focus:outline-none [&:focus-visible:not([data
   + '[&:focus-visible:not([data-pointer-focus])]:outline-offset-2 [&:focus-visible:not([data-pointer-focus])]:outline-lmu-accent-text';
 
 /**
+ * A quiet switch in a card heading (DESIGN.md, Chart switches): mono 10px caps, the pressed one on `lmu-raised`.
+ * The chart's choice segments and the setup sheet's on/off switches share it.
+ */
+export const quietSwitchClass = (pressed: boolean): string =>
+  `px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${pressed ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text-soft'} ${FOCUS_RING}`;
+
+/**
  * Primary button (DESIGN.md): red fill, 12px radius, bold uppercase tracked label, 10px x 20px.
  * Disabled turns neutral rather than fading the red; a running action sets `data-busy="true"` and keeps full strength.
  */

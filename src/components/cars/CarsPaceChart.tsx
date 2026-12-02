@@ -3,7 +3,7 @@ import { TrendingDown } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { LMU_COLORS } from '../../utils/themeColors.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { quietSwitchClass } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarsPaceLevels } from './CarsPaceLevels.js';
@@ -46,11 +46,10 @@ interface SegmentProps<T extends string> { label: string; options: readonly Segm
 /** One of the chart's switches, in the quiet segment of the cards' laps / km switch. */
 function Segment<T extends string>({ label, options, value, onChange }: SegmentProps<T>): React.ReactElement {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider">
+    <div role="group" aria-label={label} className="flex items-center gap-0.5">
       {options.map(option => (
         <button key={option.value} type="button" aria-pressed={value === option.value} title={option.title} aria-label={option.title}
-          onClick={() => onChange(option.value)}
-          className={`px-1.5 py-0.5 rounded transition-colors ${value === option.value ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text-soft'} ${FOCUS_RING}`}>
+          onClick={() => onChange(option.value)} className={quietSwitchClass(value === option.value)}>
           {option.label}
         </button>
       ))}
