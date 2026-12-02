@@ -1,14 +1,16 @@
 // Copied from LMUTrackPipeline/shared/contract/setups.ts, do not edit: change it there and run npm run package -- sync-contract.
 /**
  * `vehicles/setups.json` (docs/PACKAGE_FORMAT.md#car-setups): the garage settings of every car as its physics file (HDV) defines them, and the
- * setup lines its upgrade levels override. Positions count from 0; a setting's labels are the positions the file names, in file order. A label's
+ * setup lines its upgrade levels override. Positions count from 0; a setting's labels are its physics file's Special positions in file order,
+ * then the other positions the game data gives a text for, ascending. A label's
  * position is not checked against `count`, nor a default against the range: files do both (a Range of 0 positions with a Special at 0).
  */
 import type {Obj} from './strict.js';
 import {array, count, exactKeys, finite, knownKeys, orderedKeys, record, text} from './strict.js';
 
 /**
- * A position the file names: the text the garage shows (label and suffix as written; null when both are empty and the game formats the text),
+ * A position with its text: the text the garage shows, a Special's label and suffix as written, else the text the cars' shipped setup (.svm)
+ * files show for that position, directly or by a value rule they confirm (null only for a Special with an empty label and no shipped text),
  * and the tooth counts a gear position assigns.
  */
 export interface Label {position: number; text: string | null; teeth?: number[]}
