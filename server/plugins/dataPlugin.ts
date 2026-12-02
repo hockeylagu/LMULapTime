@@ -8,6 +8,7 @@ import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js'
 import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
 import { loadScenePackage, type SceneryStore } from './scenePackage.js';
 import { loadBodyPackage, type BodyStore } from './bodyPackage.js';
+import { pickCarOutlines } from './carOutlines.js';
 import type { SceneryLayoutPayload } from '../../shared/types/scenes/scenery.js';
 import type { BodyResource } from '../../shared/types/scenes/car.js';
 
@@ -36,6 +37,8 @@ export class DataPlugin {
   private readonly tracks = new Map<string, {row:TrackCatalogRow; geometry?:PackagedTrackGeometry|null}>();
   private readonly records: VehicleRecord[] = [];
   private readonly logoRecords = new Map<string, string>();
+  /** By car id (`carModelId`): the outline SVG of the body that stands for the car (`pickCarOutlines`). */
+  private carOutlines: Record<string, string> = {};
   private scenery: SceneryStore | null = null;
   private bodies: BodyStore | null = null;
   private root = '';
@@ -60,9 +63,11 @@ export class DataPlugin {
       this.records.push(...vehicleCatalog.vehicles);
       this.bodies = loadBodyPackage(vehicleCatalog.bodies);
       for (const [k, v] of Object.entries(parseLogos(read(PACKAGE_FILES.logos)).logos)) this.logoRecords.set(k, v);
-      // Every body has its outline (docs/PACKAGE_FORMAT.md, Car outlines); nothing serves them yet.
-      const [outlineProblem] = vehicleOutlineProblems(parseOutlines(read(PACKAGE_FILES.outlines)), vehicleCatalog);
+      // Every body has its outline (docs/PACKAGE_FORMAT.md, Car outlines); each listed car is drawn with its most used body's.
+      const outlines = parseOutlines(read(PACKAGE_FILES.outlines));
+      const [outlineProblem] = vehicleOutlineProblems(outlines, vehicleCatalog);
       if (outlineProblem) throw Error(`Vehicle outlines: ${outlineProblem}`);
+      this.carOutlines = pickCarOutlines(vehicleCatalog.bodies, outlines.outlines);
       // Every vehicle id has its garage settings (docs/PACKAGE_FORMAT.md, Car setups); nothing serves them yet.
       const [setupProblem] = vehicleSetupProblems(parseSetups(read(PACKAGE_FILES.setups)), vehicleCatalog);
       if (setupProblem) throw Error(`Vehicle setups: ${setupProblem}`);
@@ -89,7 +94,7 @@ export class DataPlugin {
           bodies: this.bodies.folders.size,
         },
       };
-    } catch {this.tracks.clear(); this.records.length=0; this.logoRecords.clear(); this.scenery = null; this.bodies = null; /* Generic status never discloses local paths. */}
+    } catch {this.tracks.clear(); this.records.length=0; this.logoRecords.clear(); this.carOutlines = {}; this.scenery = null; this.bodies = null; /* Generic status never discloses local paths. */}
   }
   /** The layout index of a layout's scenery; chunk and texture bytes come from the files route, the cloud map bytes from the `rendering/` files. */
   public sceneryLayout(key: string): SceneryLayoutPayload | null {
@@ -127,6 +132,8 @@ export class DataPlugin {
   public vehicles(): VehicleRecord[] {return structuredClone(this.records);}
   public logos(): Record<string, string> {return Object.fromEntries(this.logoRecords);}
   public logo(brand: string): string|null {return this.logoRecords.get(brand) ?? null;}
+  /** The outline SVG of each listed car the package has a body for, by car id. */
+  public outlines(): Record<string, string> {return {...this.carOutlines};}
   public vehicle(identity: {vehicleId?:string;carType?:string;carClass?:string}): VehicleRecord|null {
     const alias=identity.vehicleId?.trim().replace(/\.veh$/i,'').toUpperCase();
     if (alias) {const match=this.records.find(r=>r.vehicleIds.includes(alias));if(match)return structuredClone(match);}

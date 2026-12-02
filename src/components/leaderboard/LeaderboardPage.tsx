@@ -115,7 +115,7 @@ export const LeaderboardPage: React.FC<CompareLapsProps> = (props) => {
         )}
       </section>
 
-      {!leaderboard.error && <RivalCard rival={leaderboard} player={leaderboard.board ? playerEntry(leaderboard.board) : null} rivalEntry={rivalEntry} onCompare={onAnalyse} onTelemetry={onTelemetry} />}
+      {!leaderboard.error && <RivalCard rival={leaderboard} player={leaderboard.board ? playerEntry(leaderboard.board) : null} rivalEntry={rivalEntry} carClass={carClass} onCompare={onAnalyse} onTelemetry={onTelemetry} />}
 
       {layoutKey && carClass && (
         <LeaderboardSection

@@ -9,6 +9,8 @@ import { CarPace, formatKm, LastDriven } from '../cars/CarCard.js';
 import { classLabel } from '../cars/CarClassSection.js';
 import { SummaryStat } from '../session-detail/overview/SummaryStat.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
+import { CarOutline } from '../vehicle/CarOutline.js';
+import { useCarOutline } from '../vehicle/useCarOutline.js';
 
 /** The car list, opened on the car's class. */
 export const carsHref = (carClass?: string): string => (carClass ? `/cars?${new URLSearchParams({ carClass }).toString()}` : '/cars');
@@ -42,25 +44,30 @@ export interface CarDetailHeaderProps {
 }
 
 /**
- * The car's header: the brand logo in the picture slot until the package ships pictures, the model with its class,
- * its pace level, then its totals as summary figures and the facts the package states.
+ * The car's header: its outline in the picture slot (muted, faint for a car not driven yet) with the brand logo beside
+ * the model, or the brand logo in the slot for a car without an outline; the model with its class, its pace level, then
+ * its totals as summary figures and the facts the package states.
  */
 export const CarDetailHeader: React.FC<CarDetailHeaderProps> = ({ car, facts, circuits }) => {
   const driven = car.laps > 0;
+  const outline = useCarOutline(car);
   return (
     <>
       <div className="flex items-center">
         <BackToCars carClass={car.carClass} />
       </div>
 
-      <div className="bg-lmu-card border border-lmu-border p-6 rounded-2xl grid grid-cols-[160px_minmax(0,1fr)] items-center gap-6">
+      <div className={`bg-lmu-card border border-lmu-border p-6 rounded-2xl grid ${outline ? 'grid-cols-[320px_minmax(0,1fr)]' : 'grid-cols-[160px_minmax(0,1fr)]'} items-center gap-6`}>
         <div className="h-full min-h-28 grid place-items-center" data-testid="car-picture">
-          <CarLogo carType={car.model} className="w-20 h-20" decorative fallback={<Car aria-hidden="true" className="w-12 h-12 text-lmu-faint" />} />
+          {outline
+            ? <CarOutline drawing={outline} className={`w-80 ${driven ? 'text-lmu-muted' : 'text-lmu-faint'}`} />
+            : <CarLogo carType={car.model} className="w-20 h-20" decorative fallback={<Car aria-hidden="true" className="w-12 h-12 text-lmu-faint" />} />}
         </div>
         <div className="min-w-0 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex items-center gap-3">
+                {outline && <CarLogo carType={car.model} size="lg" decorative />}
                 <h2 dir="auto" className="text-3xl font-extrabold text-white [overflow-wrap:anywhere]">{car.model}</h2>
                 <CarClassBadge carClass={car.carClass} isElms={car.carClass === 'LMP2_ELMS'} hasOrangeCorner={car.carClass === 'LMP2_ELMS'} size="md" ariaHidden />
                 <span className="sr-only">{classLabel(car.carClass)}</span>

@@ -85,7 +85,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
 
       {/* Car & Class */}
       <td className="px-3.5 py-3">
-        <CarIdentity carType={p?.carType} carClass={p?.carClass} nameClassName="text-white font-medium max-w-[180px]" emptyLabel="N/A" />
+        <CarIdentity carType={p?.carType} carClass={p?.carClass} nameClassName="text-white font-medium max-w-[180px]" emptyLabel="N/A" linked />
       </td>
 
       {/* Laps */}

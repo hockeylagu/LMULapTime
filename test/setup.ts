@@ -143,14 +143,17 @@ vi.mock('recharts', () => {
 
 import { cleanup } from '@testing-library/react';
 import { setCachedVehicleLogos } from '../src/api/vehicles/vehicleLogosApi.js';
+import { setCachedVehicleOutlines } from '../src/api/vehicles/vehicleOutlinesApi.js';
 
 if (typeof window !== 'undefined') {
   setCachedVehicleLogos({});
+  setCachedVehicleOutlines({});
   // Automatically clean up React DOM after each test
   afterEach(() => {
     cleanup();
     window.history.replaceState(null, '', '/');
     setCachedVehicleLogos({});
+    setCachedVehicleOutlines({});
   });
 
   // Mock window.matchMedia for responsive components

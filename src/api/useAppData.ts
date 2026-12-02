@@ -4,6 +4,7 @@ import { ApiError, fetchJson, postJson, isAbortError, apiErrorMessage } from './
 import { sequenceMapsChanged } from './cornerApi.js';
 import { invalidateReferenceLaptimes } from './referenceApi.js';
 import { setVehicleLogoSource } from './vehicles/vehicleLogosApi.js';
+import { setVehicleOutlineSource } from './vehicles/vehicleOutlinesApi.js';
 import { isDemoMode } from './anonymizeData.js';
 import { useAppEvents } from './useAppEvents.js';
 
@@ -81,6 +82,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       if (!mounted.current || controller.signal.aborted) return false;
       const nextLogoSource = `${statusData.serverInstanceId ?? ''}:${statusData.dataPlugin?.revision ?? ''}`;
       setVehicleLogoSource(nextLogoSource);
+      setVehicleOutlineSource(nextLogoSource);
       setStatus(statusData);
       setRevision(value => value + 1);
       setDataError(null);

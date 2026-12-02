@@ -16,6 +16,8 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
   });
   // Logos are large SVGs, loaded separately from telemetry's resolved vehicle records.
   router.get('/vehicles/logos',(_req,res)=>res.json({packageRevision:provider.status.revision,logos:provider.logos()}));
+  // One side-view outline SVG per listed car, by car id (`carModelId`); a car with no body has no entry.
+  router.get('/vehicles/outlines',(_req,res)=>res.json({packageRevision:provider.status.revision,outlines:provider.outlines()}));
   router.get('/tracks/:layoutKey', (req,res)=>{
     const record=provider.track(req.params.layoutKey);
     if(!record){res.status(404).json({error:'Track data unavailable'});return;}

@@ -5,7 +5,8 @@ import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarPace, carHref, formatKm, LastDriven } from './CarCard.js';
+import { CarPace, formatKm, LastDriven } from './CarCard.js';
+import { carHref } from '../vehicle/carHref.js';
 import { classLabel, classTotals } from './CarClassSection.js';
 import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 

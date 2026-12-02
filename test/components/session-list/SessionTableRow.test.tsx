@@ -218,4 +218,14 @@ describe('SessionTableRow', () => {
       expect(onSelectSession).not.toHaveBeenCalled();
     });
   });
+
+  it('links a listed car to its page without selecting the row', () => {
+    const onSelectSession = vi.fn();
+    const session = makeSessionCard({ ...baseSession, playerDriver: { ...baseSession.playerDriver!, carType: 'BMW M4 LMGT3', carClass: 'GT3' } });
+    render(<table><tbody><SessionTableRow session={session} onSelectSession={onSelectSession} onOpenReplay={vi.fn()} showTrackColumn={true} /></tbody></table>);
+    const link = screen.getByRole('link', { name: 'BMW M4 LMGT3' });
+    expect(link).toHaveAttribute('href', '/car/gt3-bmw-m4-lmgt3');
+    fireEvent.click(link);
+    expect(onSelectSession).not.toHaveBeenCalled();
+  });
 });

@@ -12,6 +12,7 @@ import { SectorGapSummary } from '../debrief/SectorGapSummary.js';
 import { LoadError } from '../LoadError.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
+import { CarPageLink } from '../../vehicle/CarPageLink.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
 
 export interface RivalCardProps {
@@ -19,6 +20,8 @@ export interface RivalCardProps {
   player: LeaderboardEntry | null;
   /** The rival driver's line on the board; null for a ghost. */
   rivalEntry: LeaderboardEntry | null;
+  /** The board's class, which names the rival's car page. */
+  carClass: string | null;
   /** Puts the player's best and the rival's in the comparison below, and works out where the time is. */
   onCompare?: (entry: LeaderboardEntry) => void;
   /** Opens the telemetry of the two laps. */
@@ -31,7 +34,7 @@ const action = 'px-2.5 py-1 rounded-lg border border-lmu-border text-xs font-bol
  * The next small step: a rival about 0.3 s ahead (or a ghost time), the time still to find, how
  * much of it is closed and the sectors it is in. The corners it is in are the comparison's job.
  */
-export const RivalCard: React.FC<RivalCardProps> = ({ rival, player, rivalEntry, onCompare, onTelemetry }) => {
+export const RivalCard: React.FC<RivalCardProps> = ({ rival, player, rivalEntry, carClass, onCompare, onTelemetry }) => {
   const { status, error } = rival;
   const [searchParams] = useSearchParams();
   if (error) return <LoadError message={error} onRetry={rival.retry} />;
@@ -69,8 +72,11 @@ export const RivalCard: React.FC<RivalCardProps> = ({ rival, player, rivalEntry,
               <span>Nobody within 0.6 s ahead: beat this time and the next driver comes into reach.</span>
             ) : (
               <>
-                <CarLogo carType={rivalEntry?.bestLap.carType} size="xs" decorative />
-                <span>{rivalEntry?.bestLap.carType ?? ''} · {formatTime(target.targetTime)}</span>
+                <CarPageLink carType={rivalEntry?.bestLap.carType} carClass={carClass}>
+                  <CarLogo carType={rivalEntry?.bestLap.carType} size="xs" decorative />
+                  <span>{rivalEntry?.bestLap.carType ?? ''}</span>
+                </CarPageLink>
+                <span>· {formatTime(target.targetTime)}</span>
               </>
             )}
           </div>

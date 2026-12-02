@@ -128,6 +128,17 @@ export function carModelId(carClass: string, model: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/** The id of a car of the game's list (a safety car is no car to drive), or null for any other car: a mod, a raw name, no class. */
+export function listedCarId(carClass: string | null | undefined, model: string | null | undefined): string | null {
+  if (!carClass || !model || carClass === SAFETY_CAR_CLASS) return null;
+  const id = carModelId(carClass, model);
+  return LISTED_CAR_IDS.has(id) ? id : null;
+}
+
+const LISTED_CAR_IDS: ReadonlySet<string> = new Set(
+  VEHICLE_MODELS.filter(row => row.carClass !== SAFETY_CAR_CLASS).map(row => carModelId(row.carClass, row.model)),
+);
+
 /** A car the game named: its public model, and its class when the name fixes one. */
 export interface ResolvedVehicle {
   model: string;

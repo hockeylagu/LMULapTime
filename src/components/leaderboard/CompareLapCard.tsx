@@ -126,7 +126,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
           <p className="text-xs text-lmu-muted truncate" title={lap.driverName}>
             {lap.driverName}
           </p>
-          <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-xs font-medium text-white" className="mt-0.5" />
+          <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-xs font-medium text-white" className="mt-0.5" linked />
           {(lap.sessionName || lap.sessionType) && (
             <p className="flex items-center gap-2 mt-1.5 text-[11px] text-lmu-muted min-w-0">
               <SessionTypeChip session={{ sessionType: lap.sessionType ?? '', sessionName: lap.sessionName }} />

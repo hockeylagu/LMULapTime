@@ -55,6 +55,25 @@ describe('SessionGridCard links', () => {
   });
 });
 
+describe('SessionGridCard car link', () => {
+  it('links a listed car to its page above the overlay without selecting the card', () => {
+    const onSelectSession = vi.fn();
+    const bmw = makeSessionCard({ ...session, playerDriver: { ...session.playerDriver!, carType: 'BMW M4 LMGT3', carClass: 'GT3' } });
+    render(<SessionGridCard session={bmw} onSelectSession={onSelectSession} onOpenReplay={vi.fn()} />);
+    const link = screen.getByRole('link', { name: 'BMW M4 LMGT3' });
+    expect(link).toHaveAttribute('href', '/car/gt3-bmw-m4-lmgt3');
+    expect(link).toHaveClass('relative', 'z-10');
+    fireEvent.click(link);
+    expect(onSelectSession).not.toHaveBeenCalled();
+  });
+
+  it('leaves a car off the list as plain text', () => {
+    const mod = makeSessionCard({ ...session, playerDriver: { ...session.playerDriver!, carType: 'Some Mod GT3', carClass: 'GT3' } });
+    render(<SessionGridCard session={mod} onSelectSession={vi.fn()} onOpenReplay={vi.fn()} />);
+    expect(screen.getByText('Some Mod GT3').closest('a')).toBeNull();
+  });
+});
+
 describe('SessionGridCard finish', () => {
   it('shows the finish and places gained within the class, not overall', () => {
     const multiClass = makeSessionCard({

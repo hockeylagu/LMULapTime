@@ -139,6 +139,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
                     <LeaderboardRow
                       key={row.kind === 'driver' ? row.entry.driverName : `${row.kind}-${i}`}
                       row={row}
+                      carClass={carClass}
                       player={playerEntry(board)}
                       benchmark={board.benchmark}
                       onShowAll={() => setShowAll(true)}

@@ -8,6 +8,7 @@ import {
   normalizeCarClass,
   matchesSessionCarClass,
   VEHICLE_CLASS_OPTIONS,
+  listedCarId,
 } from '../../shared/domain/vehicleMapping.js';
 
 describe('vehicleMapping utility', () => {
@@ -204,6 +205,20 @@ describe('vehicleMapping utility', () => {
       expect(VEHICLE_CLASS_OPTIONS.map(o => o.id)).toEqual([
         'All', 'Hyper', 'GT3', 'LMP2', 'LMP2_ELMS', 'LMP3', 'GTE',
       ]);
+    });
+  });
+
+  describe('listedCarId', () => {
+    it('names a car of the list by its class and model', () => {
+      expect(listedCarId('GT3', 'BMW M4 LMGT3')).toBe('gt3-bmw-m4-lmgt3');
+    });
+
+    it('is null for a mod, a car in another class, a missing class or model, and the safety car', () => {
+      expect(listedCarId('GT3', 'Some Mod GT3')).toBeNull();
+      expect(listedCarId('Hyper', 'BMW M4 LMGT3')).toBeNull();
+      expect(listedCarId(null, 'BMW M4 LMGT3')).toBeNull();
+      expect(listedCarId('GT3', undefined)).toBeNull();
+      expect(listedCarId('Safety Car', 'Porsche 992S Pace Car')).toBeNull();
     });
   });
 });

@@ -86,6 +86,23 @@ describe('SessionRaceStandings', () => {
     const gain = within(screen.getByText('GT3 driver').closest('tr')!).getAllByRole('cell')[1];
     expect(gain).toHaveTextContent('+9');
   });
+  it('links a listed car to its page without selecting the driver', () => {
+    const setSelected = vi.fn();
+    render(
+      <SessionRaceStandings
+        session={makeSession([makeDriver({ name: 'Linked', carType: 'BMW M4 LMGT3', carClass: 'GT3' }), makeDriver({ name: 'Mod', position: 2, classPosition: 2 })])}
+        selectedDriverOrdinal={1}
+        setSelectedDriverOrdinal={setSelected}
+        isMultiClass={false}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'BMW M4 LMGT3' });
+    expect(link).toHaveAttribute('href', '/car/gt3-bmw-m4-lmgt3');
+    expect(screen.queryByRole('link', { name: 'Prototype' })).toBeNull();
+    fireEvent.click(link);
+    expect(setSelected).not.toHaveBeenCalled();
+  });
+
   it('uses the site accent at 15% opacity for the selected driver row', () => {
     const selectedDriver = makeDriver({ name: 'Selected Driver', carNumber: '50' });
     const otherDriver = makeDriver({ name: 'Other Driver', position: 2, classPosition: 2, carNumber: '5' });

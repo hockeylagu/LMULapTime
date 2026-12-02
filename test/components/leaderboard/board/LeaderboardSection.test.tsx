@@ -42,6 +42,18 @@ describe('LeaderboardSection', () => {
     expect(within(table).getByLabelText(/Alien pace, 100%/)).toHaveRole('row');
   });
 
+  it('links each best lap car to its page, in the board class', () => {
+    renderSection();
+    const links = within(screen.getByRole('table')).getAllByRole('link', { name: 'Ferrari 296 LMGT3' });
+    expect(links[0]).toHaveAttribute('href', '/car/gt3-ferrari-296-lmgt3');
+    expect(links[0]).toHaveAttribute('title', 'Open the Ferrari 296 LMGT3 page');
+  });
+
+  it('leaves the car as text when the board class does not list it', () => {
+    renderSection({ carClass: 'Hyper' });
+    expect(within(screen.getByRole('table')).queryByRole('link', { name: 'Ferrari 296 LMGT3' })).toBeNull();
+  });
+
   it('shows everyone on demand when expanded', () => {
     renderSection({ board: board(28, 25, BENCHMARK) });
     const table = screen.getByRole('table');

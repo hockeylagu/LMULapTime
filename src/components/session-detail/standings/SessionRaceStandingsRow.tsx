@@ -105,7 +105,7 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
         </div>
       </td>
       <td className="px-3.5 py-2.5">
-        <CarIdentity carType={d.carType} carClass={d.carClass} nameClassName="text-lmu-muted font-medium" />
+        <CarIdentity carType={d.carType} carClass={d.carClass} nameClassName="text-lmu-muted font-medium" linked />
       </td>
       <td className="px-3.5 py-2.5 text-center font-mono text-white">{d.declaredLapsCount}</td>
       <td className="px-3.5 py-2.5 font-mono">

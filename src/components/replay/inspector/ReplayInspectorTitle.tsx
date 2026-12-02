@@ -75,7 +75,7 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
         <h1 className="text-sm font-bold text-white truncate" title={track}>{heading}</h1>
         {hasSubline && (
           <div className="flex items-center gap-2 mt-0.5 text-xs min-w-0 leading-4">
-            <CarIdentity carType={carType} carClass={carClass} nameClassName="text-white font-medium" className="shrink" />
+            <CarIdentity carType={carType} carClass={carClass} nameClassName="text-white font-medium" className="shrink" linked />
             {carType && conditions && <span className="text-lmu-muted/60 shrink-0 select-none">·</span>}
             {conditions && (
               <div aria-label="Track conditions" className="flex items-center gap-1.5 text-[11px] text-lmu-text-soft shrink-0" title={conditions}>

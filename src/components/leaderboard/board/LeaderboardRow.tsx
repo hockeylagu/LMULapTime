@@ -6,6 +6,7 @@ import type { LeaderboardEntry } from '../../../../shared/types/leaderboard.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
+import { CarPageLink } from '../../vehicle/CarPageLink.js';
 import type { LeaderboardRow as Row } from './leaderboardRows.js';
 import { benchmarkPace, formatDrivenAgo, formatGap } from './leaderboardFormat.js';
 import { boardLapTelemetryRef } from './leaderboardLaps.js';
@@ -17,6 +18,8 @@ export const LEADERBOARD_COLUMNS = 11;
 
 export interface LeaderboardRowProps {
   row: Row;
+  /** The board's class: the best laps carry none, and it names each car's page. */
+  carClass: string;
   player: LeaderboardEntry | null;
   /** The board's benchmark, to rate each best lap's pace. */
   benchmark: ReferenceLaptimeEntry | null;
@@ -84,7 +87,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = (props) => {
 type DriverRowProps = Omit<LeaderboardRowProps, 'row'> & { row: Extract<Row, { kind: 'driver' }> };
 
 const DriverRow: React.FC<DriverRowProps> = ({
-  row, player, benchmark, onCompare, onTelemetry, isRival, onPin, isCompared = false, onPick, onOpenSession,
+  row, carClass, player, benchmark, onCompare, onTelemetry, isRival, onPin, isCompared = false, onPick, onOpenSession,
 }) => {
   const { entry } = row;
   const vsYou = player && !entry.isPlayer ? entry.bestLap.lapTime - player.bestLap.lapTime : null;
@@ -117,8 +120,10 @@ const DriverRow: React.FC<DriverRowProps> = ({
           {isRival && <span className="text-[10px] font-bold uppercase tracking-wider px-1 rounded border border-lmu-warn/50 text-lmu-warn-soft shrink-0">Rival</span>}
         </div>
         <div className="text-[11px] text-lmu-muted truncate flex items-center gap-1.5" title={entry.bestLap.carType}>
-          <CarLogo carType={entry.bestLap.carType} size="xs" decorative />
-          <span className="truncate">{entry.bestLap.carType}</span>
+          <CarPageLink carType={entry.bestLap.carType} carClass={carClass}>
+            <CarLogo carType={entry.bestLap.carType} size="xs" decorative />
+            <span className="truncate">{entry.bestLap.carType}</span>
+          </CarPageLink>
           <span>·</span>
           <span className="shrink-0">{formatDrivenAgo(entry.bestLap.timestamp)}</span>
         </div>

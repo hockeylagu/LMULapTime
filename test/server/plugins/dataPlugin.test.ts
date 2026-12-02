@@ -166,6 +166,25 @@ describe('local data plugin snapshot',()=>{
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('logos.Ferrari', svgContent);
   });
+  it('serves each listed car\'s outline by car id', async () => {
+    const built = fixture();
+    built.setVehicles([{ id: 'amr', vehicleIds: ['397_24_AMV', '397_25_AMV'] }]);
+    built.commit();
+    const app = express();
+    app.use('/api/data-plugin', createDataPluginRouter(new DataPlugin(built.dir)));
+    const res = await request(app).get('/api/data-plugin/vehicles/outlines');
+    expect(res.status).toBe(200);
+    const { outlines } = res.body as { outlines: Record<string, string> };
+    expect(Object.keys(outlines)).toEqual(['gt3-aston-martin-vantage-amr-lmgt3']);
+    expect(outlines['gt3-aston-martin-vantage-amr-lmgt3']).toMatch(/^<svg viewBox="-2600 -1400 5200 1420"/);
+    // The synthetic car resolves to no listed car: no outline, and no package means none at all.
+    const synthetic = express();
+    synthetic.use('/api/data-plugin', createDataPluginRouter(new DataPlugin(fixture().dir)));
+    expect((await request(synthetic).get('/api/data-plugin/vehicles/outlines')).body).toHaveProperty('outlines', {});
+    const absent = express();
+    absent.use('/api/data-plugin', createDataPluginRouter(new DataPlugin()));
+    expect((await request(absent).get('/api/data-plugin/vehicles/outlines')).body).toEqual({ packageRevision: 'none', outlines: {} });
+  });
   it.each([
     ['an entry that is not an svg', { logos: { Ferrari: 'not an svg' } }],
     ['a key that is not a brand name', { logos: { 'bad/key': '<svg viewBox="0 0 1 1"/>' } }],

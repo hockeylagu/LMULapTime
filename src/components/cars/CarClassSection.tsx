@@ -5,7 +5,8 @@ import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js'
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarCard, carHref, formatKm } from './CarCard.js';
+import { CarCard, formatKm } from './CarCard.js';
+import { carHref } from '../vehicle/carHref.js';
 import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
 
 export const classLabel = (carClass: string): string => VEHICLE_CLASS_OPTIONS.find(option => option.id === carClass)?.label ?? carClass;

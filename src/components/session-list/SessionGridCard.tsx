@@ -85,6 +85,7 @@ export const SessionGridCard: React.FC<SessionGridCardProps> = ({
                 wrap
                 emptyLabel="N/A"
                 fallbackIcon
+                linked
               />
             </h4>
           )}
@@ -152,6 +153,7 @@ export const SessionGridCard: React.FC<SessionGridCardProps> = ({
               className="justify-end"
               emptyLabel="N/A"
               fallbackIcon
+              linked
             />
           )}
         </div>

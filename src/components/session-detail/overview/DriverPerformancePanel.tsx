@@ -104,7 +104,7 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
       aria-label="Session summary"
       subtitle={
         <span className="text-lmu-text-soft font-semibold truncate flex items-center gap-1.5" title={selectedDriver.carType}>
-          <CarIdentity carType={selectedDriver.carType} carClass={selectedDriver.carClass} />
+          <CarIdentity carType={selectedDriver.carType} carClass={selectedDriver.carClass} linked />
           <span className="text-lmu-muted font-normal">#{selectedDriver.carNumber}</span>
         </span>
       }

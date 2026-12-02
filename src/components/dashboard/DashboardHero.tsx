@@ -115,7 +115,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                       {latestOuting.sessionType}
                     </span>
                   </div>
-                  <CarIdentity carType={latestOuting.carType} carClass={latestOuting.carClass} className="text-sm text-lmu-muted mt-1.5" />
+                  <CarIdentity carType={latestOuting.carType} carClass={latestOuting.carClass} className="text-sm text-lmu-muted mt-1.5" linked />
                 </div>
               </div>
             </div>
