@@ -1,7 +1,7 @@
 // Copied from LMUTrackPipeline/shared/contract/outlines.ts, do not edit: change it there and run npm run package -- sync-contract.
 /**
  * `vehicles/outlines.json` (docs/PACKAGE_FORMAT.md#car-outlines): a side-view line drawing per catalog body. Its own file so that the car build
- * stamp, which hashes vehicles.ts, does not rebuild every car when an outline rule changes; vehicles.ts re-exports it.
+ * stamp, which hashes vehicles.ts, does not rebuild every car when an outline rule changes.
  */
 import {BODY_FOLDER} from './paths.js';
 import {exactKeys, record, sortedUnique} from './strict.js';

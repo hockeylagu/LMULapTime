@@ -2,10 +2,8 @@
 /**
  * Where the files of a package are (docs/PACKAGE_FORMAT.md): every path the catalogs do not state because it is derived from a hash or a folder
  * name. The one place these rules are written. The track, scenery and car build stamps hash this file, so what changes no build output lives
- * elsewhere: the schema number in manifest.ts, the catalog file names in catalogFiles.ts (re-exported here).
+ * elsewhere: the schema number in manifest.ts, the catalog file names in catalogFiles.ts.
  */
-
-export {MANIFEST_FILE, PACKAGE_FILES} from './catalogFiles.js';
 
 /** `tracks/<layoutKey>.json` */
 export const trackLayoutPath = (layoutKey: string): string => `tracks/${layoutKey}.json`;

@@ -1,12 +1,10 @@
 // Copied from LMUTrackPipeline/shared/contract/vehicles.ts, do not edit: change it there and run npm run package -- sync-contract.
 /**
  * The vehicle files of a package (docs/PACKAGE_FORMAT.md, Vehicles): `vehicles/index.json` (`{vehicles, bodies}`) and `vehicles/logos.json`; the outline
- * contract (`vehicles/outlines.json`) is outlines.ts, re-exported here, which the car build stamp does not hash. A *vehicle* is a
+ * contract (`vehicles/outlines.json`) is outlines.ts, which the car build stamp does not hash. A *vehicle* is a
  * catalog record; a *body* is a 3D model that serves the ids of one or more records. The catalog states no file path (paths.ts derives them).
  */
 import {BODY_FOLDER} from './paths.js';
-export {isOutlineSvg, parseOutlines, vehicleOutlineProblems, VEHICLE_OUTLINE_VIEWBOX} from './outlines.js';
-export type {VehicleOutlines} from './outlines.js';
 import type {Obj} from './strict.js';
 import type {TextureStart} from './textures.js';
 import {parseTextureStart} from './textures.js';
