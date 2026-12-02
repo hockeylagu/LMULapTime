@@ -1,22 +1,23 @@
 import type { SceneryCloudLight, SceneryClouds } from '../../../shared/packageContract/index.js';
-import fs from 'node:fs';
 import path from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { DataPlugin } from '../../../server/plugins/dataPlugin.js';
 import { createDataPluginRouter } from '../../../server/routes/dataPluginRoutes.js';
 import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, PACKAGE_FILES, sceneryChunkPath, sceneryTexturePath } from '../../../shared/packageContract/index.js';
-import { glb, syntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
+import { glb, reusableSyntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
 import { cloudMapFiles, loadClouds } from '../../../shared/domain/scenery/cloudMaps.js';
 import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
-type Package = ReturnType<typeof syntheticPackage>;
-const packages: Package[] = [];
+type Package = ReturnType<typeof reusableSyntheticPackage>;
+let sharedPackage: Package;
 const setup = (vehicleIds: string[]) => ({car: 'Test_Car', physics: 'Test_Car.hdv', upgrades: null, vehicleIds, settings: [], upgradeLevels: []});
-const build = () => { const built = syntheticPackage(); packages.push(built); return built; };
-afterEach(() => { for (const built of packages.splice(0)) fs.rmSync(built.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); });
+beforeAll(() => { sharedPackage = reusableSyntheticPackage(); });
+afterAll(() => { sharedPackage?.dispose(); });
+afterEach(() => { sharedPackage?.reset(); });
+const build = () => sharedPackage.reset();
 const state = (built: Package) => new DataPlugin(built.dir).status.state;
 /** A body texture row's full size, stated beside its start file. */
 const FULL_2048 = {width: 2048, height: 2048, levels: 12, format: 'BC7_SRGB_BLOCK'};
@@ -83,7 +84,7 @@ describe('schema 10 manifest and files', () => {
 
   it.each(Object.entries(PACKAGE_FILES))('refuses a package without its %s catalog file (%s)', (_name, file) => {
     const built = build();
-    fs.rmSync(path.join(built.dir, file));
+    built.remove(file);
     expect(state(built)).toBe('invalid');
   });
 

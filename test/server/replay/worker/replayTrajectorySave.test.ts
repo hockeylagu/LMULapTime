@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
-import path from 'node:path';
 import { SessionDatabase } from '../../../../server/core/db.js';
 import { getReplayConditions, getReplayLaps } from '../../../../server/core/replay/dbReplayLapStore.js';
-import { MAX_DECODE_ATTEMPTS, replayFailureStatus } from '../../../../server/core/replay/dbReplayIngestStore.js';
+import { MAX_DECODE_ATTEMPTS } from '../../../../server/core/replay/dbReplayIngestStore.js';
 import {
   storeReplayTrajectoryInWorker,
   storeReplayDriversInWorker,
@@ -11,66 +10,28 @@ import {
 import { extractReplayTrajectory } from '../../../../server/replay/decode/replayTrajectory.js';
 import { parseReplayMetadata } from '../../../../server/replay/decode/replayParser.js';
 import { ReplayRecordingService } from '../../../../server/replay/replayRecordingService.js';
-import type { ReplayStreamProgress } from '../../../../server/replay/replayProgress.js';
-import { REPLAY_CACHE_VERSION } from '../../../../server/core/dbCache.js';
-import { createMockVcrBuffer, createSliceVcrBuffer } from '../../../utils/mockVcr.js';
-
-const drain = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
-  first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<T> => {
-  let step = first;
-  while (!step.done) { progress.push(step.value.stageDescription); step = await iterator.next(); }
-  return step.value;
-};
-
-const errorOf = (iterator: AsyncGenerator<ReplayStreamProgress, unknown, void>, first: IteratorResult<ReplayStreamProgress, unknown>, progress: string[]) =>
-  drain(iterator, first, progress).then(() => null, (error: unknown) => error);
-
-const outcomeOf = async <T>(iterator: AsyncGenerator<ReplayStreamProgress, T, void>,
-  first: IteratorResult<ReplayStreamProgress, T>, progress: string[]): Promise<{ value?: T; error?: unknown }> => {
-  try { return { value: await drain(iterator, first, progress) }; }
-  catch (error) { return { error }; }
-};
+import { createSliceVcrBuffer } from '../../../utils/mockVcr.js';
+import {
+  createReplaySaveContext,
+  drain,
+  storePrimaryInWorker,
+  type ReplaySaveContext,
+} from './replaySaveHarness.js';
 
 describe('worker SQLite persistence', () => {
-  let directory: string;
-  let db: SessionDatabase;
-  let filePath: string;
-  const filename = 'Worker_P1.Vcr';
-  let mtimeMs: number;
-  let fileSizeBytes: number;
+  let ctx: ReplaySaveContext;
 
-  beforeEach(() => {
-    directory = fs.mkdtempSync(path.join(process.cwd(), 'test/fixtures/worker-save-'));
-    db = new SessionDatabase(path.join(directory, 'cache.db'));
-    filePath = path.join(directory, filename);
-    fs.writeFileSync(filePath, createMockVcrBuffer());
-    const stat = fs.statSync(filePath);
-    mtimeMs = Math.floor(stat.mtimeMs);
-    fileSizeBytes = stat.size;
-    db.upsertReplayMetadataCache(filename, filePath, mtimeMs, fileSizeBytes, parseReplayMetadata(filePath, { playerName: 'Test Driver' }));
-  });
-
-  afterEach(() => {
-    db.close();
-    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
-  });
-
-  const store = async (host: SessionDatabase, source: string, sourceMtimeMs: number, sourceSizeBytes: number) => {
-    const extraction = storeReplayTrajectoryInWorker(host, source, { driverSlot: 1 }, {
-      filename, mtimeMs: sourceMtimeMs, fileSizeBytes: sourceSizeBytes, driverSlotKey: 1, isPrimary: true,
-    });
-    let step = await extraction.next();
-    while (!step.done) step = await extraction.next();
-    return step.value;
-  };
+  beforeEach(() => { ctx = createReplaySaveContext(); });
+  afterEach(() => { ctx.dispose(); });
 
   it('acknowledges only after all rows commit and sends only the compact summary', async () => {
+    const { db, filePath, filename, mtimeMs, fileSizeBytes } = ctx;
     const reference = new SessionDatabase(':memory:');
     try {
       const decoded = extractReplayTrajectory(filePath, { driverSlot: 1, allLaps: true, maxPoints: 0, silent: true });
       reference.replaceReplayDriverLaps(filename, filePath, mtimeMs, fileSizeBytes, 1, decoded, true);
       const mainSave = vi.spyOn(db, 'replaceReplayDriverLaps');
-      const summary = await store(db, filePath, mtimeMs, fileSizeBytes);
+      const summary = await storePrimaryInWorker(db, filePath, mtimeMs, fileSizeBytes);
       expect(Object.keys(summary).sort()).toEqual(['currentLap', 'driverSlot']);
       expect(mainSave).not.toHaveBeenCalled();
       expect(db.getReplayDriverIngest(filename, 1)?.status).toBe('stored');
@@ -84,49 +45,8 @@ describe('worker SQLite persistence', () => {
     }
   });
 
-  it('shares one file-backed decode when a batch waits for a single-driver request', async () => {
-    const single = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    let singleStep = await single.next();
-    const singleProgress: string[] = [];
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Test Driver' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: false,
-    });
-    let batchStep = await batch.next();
-    const batchProgress: string[] = [];
-    const [, batchResult] = await Promise.all([
-      drain(single, singleStep, singleProgress),
-      drain(batch, batchStep, batchProgress),
-    ]);
-
-    expect(singleProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(1);
-    expect(batchProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(0);
-    expect(batchResult.drivers).toEqual([expect.objectContaining({ driverSlotKey: 1, isPrimary: false })]);
-  });
-
-  it('shares one file-backed decode when a single-driver request waits for a batch', async () => {
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Test Driver' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: false,
-    });
-    const batchFirst = await batch.next();
-    const single = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const singleFirst = await single.next();
-    const batchProgress: string[] = [];
-    const singleProgress: string[] = [];
-    const [, singleResult] = await Promise.all([
-      drain(batch, batchFirst, batchProgress),
-      drain(single, singleFirst, singleProgress),
-    ]);
-
-    expect(batchProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(1);
-    expect(singleProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(0);
-    expect(singleResult.driverSlot).toBe(1);
-  });
-
   it('promotes an explicit request result to primary without another decode or blob write', async () => {
+    const { db, filePath, filename, mtimeMs, fileSizeBytes } = ctx;
     const owner = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
       filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
     });
@@ -148,7 +68,8 @@ describe('worker SQLite persistence', () => {
   });
 
   it('reuses an already cached primary before starting a worker', async () => {
-    await store(db, filePath, mtimeMs, fileSizeBytes);
+    const { db, filePath, filename, mtimeMs, fileSizeBytes } = ctx;
+    await storePrimaryInWorker(db, filePath, mtimeMs, fileSizeBytes);
     db.getDb().exec('DELETE FROM replay_trajectory_defaults WHERE driver_slot = -1; DELETE FROM replay_ingest_drivers WHERE driver_slot = -1');
     const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
       filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: true,
@@ -161,6 +82,7 @@ describe('worker SQLite persistence', () => {
   });
 
   it.each(['stored', 'failed'] as const)('switches a settled %s primary alias to the configured cached driver without decoding', async (status) => {
+    const { db, directory, filename, mtimeMs, fileSizeBytes } = ctx;
     const first = db.syncReplaysAsyncIterator(directory, { playerName: 'Samuel Lague' });
     let step = await first.next();
     while (!step.done) step = await first.next();
@@ -182,6 +104,7 @@ describe('worker SQLite persistence', () => {
   });
 
   it('ingests explicit drivers with no guessed primary and does not queue them again', async () => {
+    const { db, directory, filePath, filename } = ctx;
     const sync = db.syncReplaysAsyncIterator(directory, { playerName: 'Missing Player' });
     let synced = await sync.next();
     while (!synced.done) synced = await sync.next();
@@ -198,161 +121,8 @@ describe('worker SQLite persistence', () => {
       .rejects.toThrow('no recorded laps');
   });
 
-  it.each(['source', 'metadata'])('rejects primary promotion after the %s version changes', async (changed) => {
-    await store(db, filePath, mtimeMs, fileSizeBytes);
-    db.getDb().exec('DELETE FROM replay_trajectory_defaults WHERE driver_slot = -1; DELETE FROM replay_ingest_drivers WHERE driver_slot = -1');
-    if (changed === 'source') fs.appendFileSync(filePath, Buffer.alloc(1));
-    else db.getDb().prepare('UPDATE replay_metadata SET file_size_bytes = file_size_bytes + 1 WHERE filename = ?').run(filename);
-    expect(() => db.promoteReplayPrimary(filename, filePath, mtimeMs, fileSizeBytes, 1)).toThrow('Replay source changed');
-    expect(db.getStoredReplayTrajectory(filename, -1, -1)).toBeNull();
-    expect(db.getStoredReplayTrajectory(filename, 1, -1)).not.toBeNull();
-  });
-
-  it('requires the current decoder version and rolls back failed alias publication', async () => {
-    await store(db, filePath, mtimeMs, fileSizeBytes);
-    db.getDb().exec(`DELETE FROM replay_trajectory_defaults WHERE driver_slot = -1;
-      DELETE FROM replay_ingest_drivers WHERE driver_slot = -1;
-      UPDATE replay_trajectories SET parser_version = 'v4'`);
-    expect(db.promoteReplayPrimary(filename, filePath, mtimeMs, fileSizeBytes, 1)).toBe(false);
-    db.getDb().prepare('UPDATE replay_trajectories SET parser_version = ?').run(REPLAY_CACHE_VERSION);
-    db.getDb().exec(`CREATE TRIGGER reject_primary BEFORE INSERT ON replay_ingest_drivers
-      WHEN NEW.driver_slot = -1 BEGIN SELECT RAISE(ABORT, 'injected alias failure'); END`);
-    expect(() => db.promoteReplayPrimary(filename, filePath, mtimeMs, fileSizeBytes, 1)).toThrow('injected alias failure');
-    expect(db.getStoredReplayTrajectory(filename, -1, -1)).toBeNull();
-    expect(db.getReplayDriverIngest(filename, -1)).toBeNull();
-    expect(db.getStoredReplayTrajectory(filename, 1, -1)).not.toBeNull();
-  });
-
-  it('releases a waiter canceled just after its owner grants the file lease', async () => {
-    const owner = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const ownerFirst = await owner.next();
-    const waiter = storeReplayDriversInWorker(db, filePath, { playerName: 'Test Driver' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: false,
-    });
-    const waiterFirst = await waiter.next();
-    expect(waiterFirst.done).toBe(false);
-    if (!waiterFirst.done) expect(waiterFirst.value.stageDescription).toBe('Waiting for another decode of this replay');
-
-    await drain(owner, ownerFirst, []);
-    await waiter.return({ drivers: [], failures: [] });
-
-    const nextCaller = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const nextFirst = await nextCaller.next();
-    expect(nextFirst.done).toBe(false);
-    if (!nextFirst.done) expect(nextFirst.value.stageDescription).not.toBe('Waiting for another decode of this replay');
-    await drain(nextCaller, nextFirst, []);
-  });
-
-  it('returns the owning decode failure to a waiter without starting another worker', async () => {
-    db.getDb().exec(`CREATE TRIGGER reject_concurrent_save BEFORE INSERT ON replay_trajectories
-      BEGIN SELECT RAISE(ABORT, 'injected write failure'); END`);
-    const owner = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const ownerFirst = await owner.next();
-    const waiter = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const waiterFirst = await waiter.next();
-    const ownerProgress: string[] = [];
-    const waiterProgress: string[] = [];
-    const [ownerError, waiterError] = await Promise.all([
-      errorOf(owner, ownerFirst, ownerProgress),
-      errorOf(waiter, waiterFirst, waiterProgress),
-    ]);
-
-    expect(ownerError).toBeInstanceOf(Error);
-    expect(waiterError).toBeInstanceOf(Error);
-    expect(ownerProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(1);
-    expect(waiterProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(0);
-    db.getDb().exec('DROP TRIGGER reject_concurrent_save');
-  });
-
-  it('shares a failed explicit driver with a primary-only waiter', async () => {
-    db.getDb().exec(`CREATE TRIGGER reject_primary_slot BEFORE INSERT ON replay_trajectories
-      WHEN NEW.driver_slot = 1 BEGIN SELECT RAISE(ABORT, 'injected primary failure'); END`);
-    const owner = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const ownerFirst = await owner.next();
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [], includePrimary: true,
-    });
-    const batchFirst = await batch.next();
-    await expect(drain(owner, ownerFirst, [])).rejects.toThrow('injected primary failure');
-    const progress: string[] = [];
-    const result = await drain(batch, batchFirst, progress);
-    expect(progress).not.toContain('Initializing binary frame stream');
-    expect(result).toMatchObject({ drivers: [], failures: [{ driverSlotKey: 1, isPrimary: true, message: 'injected primary failure' }] });
-  });
-
-  it.each([false, true])('preserves a failed slot across an unrelated waiter (canceled: %s)', async (cancelUnrelated) => {
-    db.getDb().exec(`CREATE TRIGGER reject_slot_one BEFORE INSERT ON replay_trajectories
-      WHEN NEW.driver_slot = 1 BEGIN SELECT RAISE(ABORT, 'injected slot one failure'); END`);
-    const owner = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const ownerFirst = await owner.next();
-    const unrelated = storeReplayDriversInWorker(db, filePath, { playerName: 'Test Driver' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [2], includePrimary: false,
-    });
-    const unrelatedFirst = await unrelated.next();
-    const later = storeReplayTrajectoryInWorker(db, filePath, { driverSlot: 1 }, {
-      filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
-    });
-    const laterFirst = await later.next();
-
-    const ownerProgress: string[] = [];
-    const unrelatedProgress: string[] = [];
-    const laterProgress: string[] = [];
-    const ownerResult = await outcomeOf(owner, ownerFirst, ownerProgress);
-    expect(ownerResult.error).toBeInstanceOf(Error);
-    if (cancelUnrelated) {
-      await unrelated.return({ drivers: [], failures: [] });
-    } else {
-      const unrelatedResult = await outcomeOf(unrelated, unrelatedFirst, unrelatedProgress);
-      expect(unrelatedResult.value?.drivers).toEqual([expect.objectContaining({ driverSlotKey: 2, isPrimary: false })]);
-    }
-    const laterResult = await outcomeOf(later, laterFirst, laterProgress);
-    expect(laterResult.error).toBeInstanceOf(Error);
-    expect(ownerProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(1);
-    expect(unrelatedProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(cancelUnrelated ? 0 : 1);
-    expect(laterProgress.filter(stage => stage === 'Initializing binary frame stream')).toHaveLength(0);
-    db.getDb().exec('DROP TRIGGER reject_slot_one');
-  });
-
-  it('rolls back a failed save and reports a storage interruption', async () => {
-    await store(db, filePath, mtimeMs, fileSizeBytes);
-    const before = db.getStoredReplayTrajectory(filename, 1, -1);
-    db.getDb().exec(`CREATE TRIGGER reject_save BEFORE INSERT ON replay_trajectories
-      BEGIN SELECT RAISE(ABORT, 'injected write failure'); END`);
-    const error: unknown = await store(db, filePath, mtimeMs, fileSizeBytes).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(Error);
-    expect(replayFailureStatus(error)).toBe('interrupted');
-    expect(db.getStoredReplayTrajectory(filename, 1, -1)).toEqual(before);
-    expect(db.getReplayDriverIngest(filename, 1)?.status).toBe('stored');
-  });
-
-  it('rejects changed files without committing any trajectory', async () => {
-    fs.appendFileSync(filePath, Buffer.alloc(1));
-    await expect(store(db, filePath, mtimeMs, fileSizeBytes)).rejects.toThrow('Replay source changed');
-    expect(db.getStoredReplayTrajectory(filename, 1, -1)).toBeNull();
-  });
-
-  it('rejects reused metadata names without committing any trajectory', async () => {
-    const stat = fs.statSync(filePath);
-    const currentMtime = Math.floor(stat.mtimeMs);
-    db.getDb().prepare('UPDATE replay_metadata SET file_mtime_ms = ?, file_path = ? WHERE filename = ?')
-      .run(currentMtime, 'another recording', filename);
-    await expect(store(db, filePath, currentMtime, fileSizeBytes)).rejects.toThrow('Replay source changed');
-    expect(db.getReplayDriverIngest(filename, 1)).toBeNull();
-  });
-
   it('serves an on-demand lap from the committed cache with no main-thread save', async () => {
+    const { db, filePath, filename } = ctx;
     const service = new ReplayRecordingService(db);
     const mainSave = vi.spyOn(db, 'replaceReplayDriverLaps');
     const result = await service.getFullTrajectory(filePath, filename, { driverSlot: 1 });
@@ -362,27 +132,8 @@ describe('worker SQLite persistence', () => {
     expect((await service.getFullTrajectory(filePath, filename, { driverSlot: 1 })).points).toEqual(result.points);
   });
 
-  it('isolates a driver write failure during one replay-wide worker scan', async () => {
-    db.getDb().exec(`CREATE TRIGGER reject_rival BEFORE INSERT ON replay_trajectories
-      WHEN NEW.driver_slot = 2 BEGIN SELECT RAISE(ABORT, 'rival storage failure'); END`);
-    const extraction = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
-      filename, mtimeMs, fileSizeBytes, driverSlots: [1, 2], includePrimary: true,
-    });
-    let traversals = 0;
-    let step = await extraction.next();
-    while (!step.done) {
-      if (step.value.stage === 'stream_init') traversals++;
-      step = await extraction.next();
-    }
-    expect(traversals).toBe(1);
-    expect(step.value.drivers.map(driver => driver.driverSlotKey)).toEqual([1]);
-    expect(step.value.failures).toEqual([expect.objectContaining({ driverSlotKey: 2, code: 'SQLITE_CONSTRAINT_TRIGGER' })]);
-    expect(db.getStoredReplayTrajectory(filename, 1, -1)).not.toBeNull();
-    expect(db.getStoredReplayTrajectory(filename, 2, -1)).toBeNull();
-    expect(db.getReplayDriverIngest(filename, -1)?.status).toBe('stored');
-  });
-
   it('uses worker saves during background ingestion', async () => {
+    const { db, directory, filePath, filename } = ctx;
     fs.writeFileSync(filePath, createSliceVcrBuffer({
       drivers: [{ name: 'Test Driver', vehicleId: '21_26_AFCO95641716', team: 'A', carNumber: '21' }],
       slices: [

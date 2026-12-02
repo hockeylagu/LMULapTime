@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -27,7 +28,7 @@ describe('session telemetry routes', () => {
 
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
-    tempDir = fs.mkdtempSync(path.join(process.cwd(), 'test', 'fixtures', 'session-telemetry-routes-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-session-telemetry-routes-'));
     replayPath = path.join(tempDir, 'Route_Test_P1.Vcr');
     fs.writeFileSync(replayPath, createSliceVcrBuffer({
       drivers: [{ name: 'Route Driver', vehicleId: '21_26_AFCO95641716', team: 'Test Team', carNumber: '21' }],

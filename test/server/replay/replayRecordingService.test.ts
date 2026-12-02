@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { SessionDatabase } from '../../../server/core/db.js';
 import { ReplayRecordingService } from '../../../server/replay/replayRecordingService.js';
@@ -15,7 +16,7 @@ describe('ReplayRecordingService', () => {
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
     service = new ReplayRecordingService(db);
-    tempDir = fs.mkdtempSync(path.join(process.cwd(), 'test', 'fixtures', 'replay-cache-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-replay-cache-'));
   });
 
   afterEach(() => {

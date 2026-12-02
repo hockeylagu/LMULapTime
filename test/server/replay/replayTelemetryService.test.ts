@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { SessionDatabase } from '../../../server/core/db.js';
 import { ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
@@ -68,7 +69,7 @@ describe('ReplayTelemetryService', () => {
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
     service = new ReplayTelemetryService(db);
-    tempDir = fs.mkdtempSync(path.join(process.cwd(), 'test', 'fixtures', 'replay-telemetry-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-replay-telemetry-'));
   });
 
   afterEach(() => {

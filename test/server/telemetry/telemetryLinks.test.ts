@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { SessionDatabase } from '../../../server/core/db.js';
 import type { DetailedSession, ReplayMetadata } from '../../../shared/types/index.js';
@@ -209,7 +210,7 @@ describe('TelemetryLinks', () => {
 
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
-    tempDir = fs.mkdtempSync(path.join(process.cwd(), 'test', 'fixtures', 'telemetry-links-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-telemetry-links-'));
   });
 
   afterEach(() => {

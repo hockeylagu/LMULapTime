@@ -166,3 +166,112 @@ export function syntheticPackage() {
   commit();
   return { dir, write, store, rowOf, commit, geometry: track, manifest, scenery, sceneryShared, rendering, cloudMaps, car, descriptor, texturePath, sceneryTexture, carTexture, vehicles, record, setVehicles, logos };
 }
+
+/**
+ * A reusable synthetic package on one temp directory: static binary assets are written once,
+ * `commit()` only writes JSON files whose bytes changed, and `reset()` restores mutated/removed
+ * files and removes added ones so hundreds of validation tests avoid repeating full disk setup.
+ */
+export function reusableSyntheticPackage() {
+  const base = syntheticPackage();
+  const baselineFiles = new Map<string, Buffer>();
+  const walk = (sub: string) => {
+    for (const entry of fs.readdirSync(path.join(base.dir, sub), { withFileTypes: true })) {
+      const rel = sub ? `${sub}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(rel);
+      else baselineFiles.set(rel, fs.readFileSync(path.join(base.dir, rel)));
+    }
+  };
+  walk('');
+  const onDisk = new Map<string, Buffer>(baselineFiles);
+  const dirty = new Set<string>();
+  const initialState = structuredClone({
+    manifest: base.manifest,
+    scenery: base.scenery,
+    sceneryShared: base.sceneryShared,
+    rendering: base.rendering,
+    car: base.car,
+    descriptor: base.descriptor,
+    vehicles: base.vehicles,
+    logos: base.logos,
+  });
+
+  const write = (file: string, value: Buffer | object) => {
+    const rel = file.replace(/\\/g, '/');
+    const bytes = Buffer.isBuffer(value) ? value : Buffer.from(JSON.stringify(value));
+    const current = onDisk.get(rel);
+    if (current && current.equals(bytes)) return;
+    fs.mkdirSync(path.dirname(path.join(base.dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(base.dir, rel), bytes);
+    onDisk.set(rel, bytes);
+    dirty.add(rel);
+  };
+
+  const remove = (file: string) => {
+    const rel = file.replace(/\\/g, '/');
+    fs.rmSync(path.join(base.dir, rel), { force: true });
+    onDisk.delete(rel);
+    dirty.add(rel);
+  };
+
+  const store = (pathOf: (hash: string) => string, bytes: Buffer) => {
+    const hash = sha(bytes), asset = pathOf(hash);
+    write(asset, bytes);
+    return { asset, sha256: hash, byteLength: bytes.length };
+  };
+
+  const pkg = {
+    ...base,
+    write,
+    remove,
+    store,
+    setVehicles(specs: VehicleSpec[]) {
+      pkg.vehicles.splice(0, pkg.vehicles.length, ...specs);
+      const ids = specs.flatMap(spec => spec.vehicleIds).sort();
+      pkg.car.vehicleIds = ids;
+      pkg.descriptor.appearances = ids.map(alias => ({ alias, number: '7', albedo: pkg.texturePath, paint: testCarPaint(pkg.texturePath), optionNodes: [], readout: null }));
+    },
+    commit() {
+      const descriptorBytes = Buffer.from(JSON.stringify(pkg.descriptor));
+      pkg.car.descriptorSha256 = sha(descriptorBytes);
+      write(bodyDescriptorPath(pkg.car.folder), descriptorBytes);
+      write('scenery/index.json', { ...pkg.sceneryShared, layouts: [pkg.scenery] });
+      write('rendering/index.json', pkg.rendering);
+      write('vehicles/index.json', { vehicles: pkg.vehicles.map(pkg.record), bodies: [pkg.car] });
+      write('vehicles/logos.json', pkg.logos);
+      write('vehicles/outlines.json', { outlines: { [pkg.car.folder]: `<svg viewBox="${VEHICLE_OUTLINE_VIEWBOX}" fill="none" stroke="currentColor"><path d="M-2400 0L2400 0"/></svg>` } });
+      write('vehicles/setups.json', { setups: [{ car: pkg.car.folder, physics: 'Test_Car.hdv', upgrades: null, vehicleIds: pkg.vehicles.flatMap(spec => spec.vehicleIds).sort(),
+        settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [] }] });
+      write('manifest.json', pkg.manifest);
+    },
+    reset() {
+      for (const rel of dirty) {
+        const original = baselineFiles.get(rel);
+        const target = path.join(base.dir, rel);
+        if (original) {
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, original);
+          onDisk.set(rel, original);
+        } else {
+          fs.rmSync(target, { force: true });
+          onDisk.delete(rel);
+        }
+      }
+      dirty.clear();
+      const fresh = structuredClone(initialState);
+      pkg.manifest = fresh.manifest;
+      pkg.scenery = fresh.scenery;
+      pkg.sceneryShared = fresh.sceneryShared;
+      pkg.rendering = fresh.rendering;
+      pkg.car = fresh.car;
+      pkg.descriptor = fresh.descriptor;
+      pkg.vehicles = fresh.vehicles;
+      pkg.logos = fresh.logos;
+      return pkg;
+    },
+    dispose() {
+      fs.rmSync(base.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    },
+  };
+  return pkg;
+}
