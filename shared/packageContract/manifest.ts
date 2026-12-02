@@ -6,7 +6,7 @@ import {orderedKeys, record, text} from './strict.js';
  * The only package schema the tools and the app read. It lives here, not in paths.ts, because no build stamp hashes this file: a bump rebuilds nothing
  * by itself. A schema change that changes track, scenery or car outputs changes a file their stamps hash (the shape or path rules), which rebuilds them.
  */
-export const PACKAGE_SCHEMA = 29;
+export const PACKAGE_SCHEMA = 30;
 
 export interface PackageManifest {schemaVersion: typeof PACKAGE_SCHEMA; id: string; version: string}
 export const MANIFEST_KEYS = ['schemaVersion', 'id', 'version'] as const;

@@ -22,8 +22,13 @@ export interface SetupSetting {section: string; name: string; first: number | nu
 /** What one upgrade level's lines change in one setting: a new Range, a new default (`=`) or a lowered one (`-=`, negative), Special labels. */
 export interface SetupOverride {section: string; name: string; range?: [number, number, number]; default?: number; defaultShift?: number; labels?: Label[]}
 
-/** An upgrade level (`UpgradeType` / `UpgradeLevel`, `index` its 0-based place in the type) that overrides setup lines. */
-export interface UpgradeLevel {type: string; level: string; index: number; overrides: SetupOverride[]}
+/**
+ * An upgrade level (`UpgradeType` / `UpgradeLevel`, `index` its 0-based place in the type) that overrides setup lines. `circuits` is null for a
+ * level the driver picks in the garage. A level the track picks has the layout keys it applies to (one or more, code-unit sorted; each in at most one
+ * level of its type) and only the tyre compound lists (GENERAL FrontTireCompound and RearTireCompound, each a range and a label per position); a
+ * layout without a level of that type uses the base settings.
+ */
+export interface UpgradeLevel {type: string; level: string; index: number; circuits: string[] | null; overrides: SetupOverride[]}
 
 /** The settings of the cars (vehicle ids) that use one physics file and upgrades file in one car package. */
 export interface SetupDefinition {car: string; physics: string; upgrades: string | null; vehicleIds: string[]; settings: SetupSetting[]; upgradeLevels: UpgradeLevel[]}
@@ -33,6 +38,7 @@ export interface VehicleSetups {setups: SetupDefinition[]}
 const byCodeUnit = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 const MAX_DEFINITIONS = 512, MAX_SETTINGS = 1024, MAX_LABELS = 4096, MAX_LEVELS = 1024, MAX_IDS = 4096;
+const LAYOUT = /^[a-z0-9_]{1,64}$/, COMPOUNDS = ['FrontTireCompound', 'RearTireCompound'];
 const NAME = /^\w{1,64}$/, SECTION = /^[A-Za-z0-9_ ]{1,64}$/, FILE = /^[\w .()+-]{1,128}\.(?:hdv|ini)$/i, VEHICLE_ID = /^[A-Z0-9_.+-]{1,64}$/;
 
 /** A position text: a non-empty string of at most 256 characters (it may be only spaces, as the file writes it), or null. */
@@ -98,12 +104,24 @@ function parseOverride(value: unknown, what: string): SetupOverride {
 
 function parseLevel(value: unknown, what: string): UpgradeLevel {
   const row = record(value, what);
-  orderedKeys(row, ['type', 'level', 'index', 'overrides'], what);
+  orderedKeys(row, ['type', 'level', 'index', 'circuits', 'overrides'], what);
   const overrides = array(row.overrides, `${what}.overrides`, MAX_SETTINGS).map((item, i) => parseOverride(item, `${what}.overrides[${i}]`));
   if (!overrides.length) throw Error(`${what}.overrides: a level is published only when it overrides a setup line`);
   const keys = overrides.map(o => `${o.section}\u0000${o.name}`);
   if (new Set(keys).size !== keys.length) throw Error(`${what}.overrides: repeated setting`);
-  return {type: text(row.type, `${what}.type`, 128), level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), overrides};
+  const circuits = nullable(row.circuits, (v, w) => array(v, w, 64).map((key, i) => {
+    const layout = text(key, `${w}[${i}]`, 64);
+    if (!LAYOUT.test(layout)) throw Error(`${w}[${i}]: invalid layout key`);
+    return layout;
+  }), `${what}.circuits`);
+  if (circuits !== null) {
+    if (!circuits.length) throw Error(`${what}.circuits: a track-picked level applies to at least one layout`);
+    if (circuits.some((key, i) => i > 0 && !(circuits[i - 1] < key))) throw Error(`${what}.circuits: not sorted and unique`);
+    // A track-picked level publishes only the compound lists the track's tyre file gives.
+    for (const o of overrides) if (o.section !== 'GENERAL' || !COMPOUNDS.includes(o.name) || !o.range || !o.labels || o.default !== undefined || o.defaultShift !== undefined)
+      throw Error(`${what}.overrides: a track-picked level carries only the GENERAL compound ranges and labels`);
+  }
+  return {type: text(row.type, `${what}.type`, 128), level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), circuits, overrides};
 }
 
 function parseDefinition(value: unknown, what: string): SetupDefinition {
@@ -124,6 +142,17 @@ function parseDefinition(value: unknown, what: string): SetupDefinition {
   const keys = settings.map(s => `${s.section}\u0000${s.name}`);
   if (new Set(keys).size !== keys.length) throw Error(`${what}.settings: repeated setting`);
   const upgradeLevels = array(row.upgradeLevels, `${what}.upgradeLevels`, MAX_LEVELS).map((item, i) => parseLevel(item, `${what}.upgradeLevels[${i}]`));
+  // A type's levels are all garage levels or all track-picked, and a layout is in at most one level of a type.
+  const types = new Map<string, {picked: boolean; layouts: Set<string>}>();
+  for (const [i, level] of upgradeLevels.entries()) {
+    const seen = types.get(level.type) ?? {picked: level.circuits !== null, layouts: new Set<string>()};
+    types.set(level.type, seen);
+    if (seen.picked !== (level.circuits !== null)) throw Error(`${what}.upgradeLevels[${i}]: type mixes garage and track-picked levels`);
+    for (const key of level.circuits ?? []) {
+      if (seen.layouts.has(key)) throw Error(`${what}.upgradeLevels[${i}]: layout ${key} in two levels of its type`);
+      seen.layouts.add(key);
+    }
+  }
   return {car, physics, upgrades, vehicleIds, settings, upgradeLevels};
 }
 
