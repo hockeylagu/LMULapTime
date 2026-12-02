@@ -10,6 +10,9 @@ export interface AppStatus {
   replaysExist: boolean;
   telemetryDir?: string;
   telemetryExist?: boolean;
+  /** The game's Settings folder with the car setups; optional, never required. */
+  settingsDir?: string;
+  settingsExist?: boolean;
   playerName?: string;
   sessionsCount: number;
   referenceLaptimes?: {

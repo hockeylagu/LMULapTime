@@ -25,6 +25,7 @@ function fakeContext(dir: string) {
     resultsDir: path.join(dir, 'results'),
     replaysDir: path.join(dir, 'missing-replays'),
     telemetryDir: path.join(dir, 'telemetry'),
+    settingsDir: path.join(dir, 'missing-settings'),
     currentParser: { configuredPlayerName: 'Test Player' },
     loadSessions: vi.fn(() => [
       { trackVenue: 'Spa', trackCourse: 'Grand Prix' },

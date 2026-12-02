@@ -10,6 +10,7 @@ const FOLDER_FIELDS = [
   { field: 'resultsDir', label: 'results folder' },
   { field: 'replaysDir', label: 'replays folder' },
   { field: 'telemetryDir', label: 'telemetry folder' },
+  { field: 'settingsDir', label: 'setups folder' },
 ] as const;
 const MAX_PLAYER_NAME_LENGTH = 64;
 const CONTROL_CHARS = /\p{Cc}/gu;
@@ -43,6 +44,7 @@ export function createSystemRouter(context: ServerContext): Router {
     const resultsExist = fs.existsSync(context.resultsDir);
     const replaysExist = fs.existsSync(context.replaysDir);
     const telemetryExist = fs.existsSync(context.telemetryDir);
+    const settingsExist = fs.existsSync(context.settingsDir);
     const catalog = context.sessionDb.getSessionCatalogStats();
     const refCache = loadReferenceLaptimesFromCache();
     const cacheStats = context.sessionDb.getCacheStats();
@@ -56,6 +58,8 @@ export function createSystemRouter(context: ServerContext): Router {
       replaysExist,
       telemetryDir: context.telemetryDir,
       telemetryExist,
+      settingsDir: context.settingsDir,
+      settingsExist,
       playerName: context.currentParser.configuredPlayerName,
       sessionsCount: catalog.sessionsCount,
       replaysCount: cacheStats.replaysCount,
@@ -90,7 +94,7 @@ export function createSystemRouter(context: ServerContext): Router {
 
   // Saves the folders and player name from Settings; the client then asks for a scan (POST /scan).
   router.post('/settings/folders', (req, res) => {
-    const body = (req.body || {}) as { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; playerName?: unknown };
+    const body = (req.body || {}) as { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; settingsDir?: unknown; playerName?: unknown };
     // Paths arrive as people paste them (quotes, forward slashes, a trailing backslash): normalize, then reject
     // what cannot be a folder, naming the field so the form can show the reason under it.
     for (const { field, label } of FOLDER_FIELDS) {

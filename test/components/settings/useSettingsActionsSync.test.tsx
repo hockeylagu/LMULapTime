@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import type React from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import { useSettingsActions } from '../../../src/components/settings/useSettingsActions.js';
 import type { AppStatus } from '../../../shared/types/index.js';
 
@@ -11,6 +11,8 @@ const status: AppStatus = {
   replaysExist: true,
   telemetryDir: 'C:\\LMU\\Telemetry',
   telemetryExist: true,
+  settingsDir: 'C:\\LMU\\Settings',
+  settingsExist: true,
   playerName: 'Player1',
   sessionsCount: 1,
 };
@@ -25,6 +27,7 @@ describe('useSettingsActions input sync', () => {
     expect(result.current.resultsDirInput).toBe('');
     rerender({ s: status });
     expect(result.current.resultsDirInput).toBe('C:\\LMU\\Results');
+    expect(result.current.settingsDirInput).toBe('C:\\LMU\\Settings');
     expect(result.current.playerNameInput).toBe('Player1');
   });
 
@@ -45,6 +48,35 @@ describe('useSettingsActions input sync', () => {
     rerender({ s: { ...status, resultsDir: 'E:\\New', replaysDir: 'E:\\NewReplays' } });
     expect(result.current.resultsDirInput).toBe('E:\\New');
     expect(result.current.replaysDirInput).toBe('D:\\Typing');
+  });
+});
+
+describe('useSettingsActions setups folder', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('saves the setups folder with the other folders, normalized, and follows its saved value', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(new Response('{"success":true}', { status: 200 })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = setup(status);
+    act(() => result.current.setSettingsDirInput(' "D:\\Setups\\" '));
+    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.FormEvent); });
+    const [, init] = fetchMock.mock.calls[0];
+    expect(JSON.parse(init?.body as string)).toMatchObject({ settingsDir: 'D:\\Setups' });
+    await waitFor(() => expect(result.current.settingsDirInput).toBe('D:\\Setups'));
+  });
+
+  it('follows a changed saved setups folder while it is unedited', () => {
+    const { result, rerender } = setup(status);
+    rerender({ s: { ...status, settingsDir: 'E:\\Saved' } });
+    expect(result.current.settingsDirInput).toBe('E:\\Saved');
+  });
+
+  it('shows a server refusal under the setups field', async () => {
+    const body = JSON.stringify({ error: 'Not a folder path.', field: 'settingsDir' });
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(body, { status: 400, headers: { 'Content-Type': 'application/json' } })));
+    const { result } = setup(status);
+    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.FormEvent); });
+    expect(result.current.pathErrors.settingsDir).toBe('Not a folder path.');
   });
 });
 

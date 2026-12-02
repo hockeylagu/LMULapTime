@@ -30,7 +30,7 @@ describe('sessions on the web after a server start', () => {
     db = new SessionDatabase(path.join(root, 'cache.db'));
     context = new ServerContext({
       resultsDir, replaysDir: path.join(root, 'Replays'), telemetryDir: path.join(root, 'Telemetry'),
-      parser: new LmuParser(undefined, undefined, { detectPlayer: false }),
+      settingsDir: path.join(root, 'Settings'), parser: new LmuParser(undefined, undefined, { detectPlayer: false }),
       sessionDb: db, telemetryCatalog: new TelemetryCatalog(db), replayRecordings: new ReplayRecordingService(db),
     });
     app = express();

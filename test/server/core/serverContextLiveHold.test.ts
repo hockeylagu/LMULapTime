@@ -25,7 +25,7 @@ function createContext() {
   };
   const telemetryCatalog = { getScanStatus: () => ({ running: false }), refresh: vi.fn(() => Promise.resolve(0)) };
   const context = new ServerContext({
-    resultsDir: '', replaysDir: '', telemetryDir: '', parser: new LmuParser(),
+    resultsDir: '', replaysDir: '', telemetryDir: '', settingsDir: '', parser: new LmuParser(),
     sessionDb: withSessionDbDefaults(sessionDb),
     telemetryCatalog: telemetryCatalog as unknown as TelemetryCatalog,
     replayRecordings: {} as ReplayRecordingService,

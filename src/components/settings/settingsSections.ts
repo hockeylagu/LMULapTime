@@ -62,8 +62,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: 'folder-paths',
     title: 'Folder Paths & Driver',
     icon: HardDrive,
-    description: 'UserData results, replays, telemetry directories, player name, and background scanner',
-    keywords: ['paths', 'folders', 'results', 'replays', 'telemetry', 'duckdb', 'xml', 'player', 'driver', 'scan', 'rescan', 'save', 'sync', 'steam', 'userdata', 'log', 'directories'],
+    description: 'UserData results, replays, telemetry and setups directories, player name, and background scanner',
+    keywords: ['paths', 'folders', 'results', 'replays', 'telemetry', 'setups', 'setup', 'svm', 'duckdb', 'xml', 'player', 'driver', 'scan', 'rescan', 'save', 'sync', 'steam', 'userdata', 'log', 'directories'],
   },
 ];
 
@@ -85,7 +85,7 @@ export function getSettingsSection(id: string): SettingsSectionDef | undefined {
 /** Height of the sticky navbar plus a gap: sticky sidebar offset, anchor scroll margin and scrollspy line. */
 export const SETTINGS_HEADER_OFFSET_PX = 84;
 
-/** Names of the LMU folders the server could not find (empty while the status is unknown). */
+/** Names of the required LMU folders the server could not find (empty while the status is unknown). The setups folder is optional and never listed. */
 export function getMissingPaths(status: AppStatus | null): string[] {
   if (!status) return [];
   const missing: string[] = [];

@@ -13,7 +13,7 @@ interface ReferenceRefreshResponse {
   diff?: ReferenceBenchmarkDiff | null;
 }
 
-export type FolderField = 'resultsDir' | 'replaysDir' | 'telemetryDir';
+export type FolderField = 'resultsDir' | 'replaysDir' | 'telemetryDir' | 'settingsDir';
 export type PathErrors = Partial<Record<FolderField, string>>;
 
 /** Input ids of the folder fields, in form order, so the first invalid one can take focus. */
@@ -21,11 +21,12 @@ const FOLDER_INPUT_IDS: ReadonlyArray<readonly [FolderField, string]> = [
   ['resultsDir', 'results-dir'],
   ['replaysDir', 'replays-dir'],
   ['telemetryDir', 'telemetry-dir'],
+  ['settingsDir', 'settings-dir'],
 ];
 const MAX_PLAYER_NAME_LENGTH = 64;
 
 function isFolderField(value: unknown): value is FolderField {
-  return value === 'resultsDir' || value === 'replaysDir' || value === 'telemetryDir';
+  return value === 'resultsDir' || value === 'replaysDir' || value === 'telemetryDir' || value === 'settingsDir';
 }
 
 /** The field a server validation error (HTTP 400 with `{ field }`) belongs to, if any. */
@@ -42,7 +43,7 @@ function focusFirstInvalid(errors: PathErrors): void {
 
 export interface UseSettingsActionsProps {
   status: AppStatus | null;
-  onUpdatePaths: (resultsDir?: string, replaysDir?: string, telemetryDir?: string) => void;
+  onUpdatePaths: (resultsDir?: string, replaysDir?: string, telemetryDir?: string, settingsDir?: string) => void;
   onReplayScanTriggered?: () => void;
   /** True while the server is scanning sessions, replays or telemetry: saving paths and clearing the cache wait for it. */
   isScanRunning?: boolean;
@@ -57,6 +58,7 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
   const [resultsDirInput, setResultsDirInputState] = useState<string>(status?.resultsDir ?? '');
   const [replaysDirInput, setReplaysDirInputState] = useState<string>(status?.replaysDir ?? '');
   const [telemetryDirInput, setTelemetryDirInputState] = useState<string>(status?.telemetryDir ?? '');
+  const [settingsDirInput, setSettingsDirInputState] = useState<string>(status?.settingsDir ?? '');
   const [playerNameInput, setPlayerNameInput] = useState<string>(
     status?.playerName || ''
   );
@@ -81,6 +83,7 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
     follow(followedStatus?.resultsDir ?? '', status.resultsDir ?? '', setResultsDirInputState);
     follow(followedStatus?.replaysDir ?? '', status.replaysDir ?? '', setReplaysDirInputState);
     follow(followedStatus?.telemetryDir ?? '', status.telemetryDir ?? '', setTelemetryDirInputState);
+    follow(followedStatus?.settingsDir ?? '', status.settingsDir ?? '', setSettingsDirInputState);
     follow(followedStatus?.playerName || '', status.playerName || '', setPlayerNameInput);
     if (status.referenceLaptimes?.lastUpdateDiff) {
       setUpdateDiff(status.referenceLaptimes.lastUpdateDiff);
@@ -95,6 +98,7 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
   const setResultsDirInput = folderSetter('resultsDir', setResultsDirInputState);
   const setReplaysDirInput = folderSetter('replaysDir', setReplaysDirInputState);
   const setTelemetryDirInput = folderSetter('telemetryDir', setTelemetryDirInputState);
+  const setSettingsDirInput = folderSetter('settingsDir', setSettingsDirInputState);
 
   const handleSaveFolders = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +108,7 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
       resultsDir: normalizeFolderPath(resultsDirInput),
       replaysDir: normalizeFolderPath(replaysDirInput),
       telemetryDir: normalizeFolderPath(telemetryDirInput),
+      settingsDir: normalizeFolderPath(settingsDirInput),
     };
     const errors: PathErrors = {};
     for (const [field] of FOLDER_INPUT_IDS) {
@@ -133,8 +138,9 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
           setResultsDirInputState(folders.resultsDir);
           setReplaysDirInputState(folders.replaysDir);
           setTelemetryDirInputState(folders.telemetryDir);
+          setSettingsDirInputState(folders.settingsDir);
           setPlayerNameInput(playerName);
-          onUpdatePaths(folders.resultsDir, folders.replaysDir, folders.telemetryDir);
+          onUpdatePaths(folders.resultsDir, folders.replaysDir, folders.telemetryDir, folders.settingsDir);
           const driver = data.playerName ? ` Driver: "${data.playerName}".` : '';
           setPathMessage({
             tone: 'ok',
@@ -220,6 +226,8 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
     setReplaysDirInput,
     telemetryDirInput,
     setTelemetryDirInput,
+    settingsDirInput,
+    setSettingsDirInput,
     playerNameInput,
     setPlayerNameInput,
     pathErrors,

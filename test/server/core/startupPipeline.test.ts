@@ -57,7 +57,7 @@ describe('XML-first startup pipeline', () => {
   });
 
   it('changes the data revision when session data changes and on a server restart', () => {
-    const context = () => new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, parser: new LmuParser(),
+    const context = () => new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, settingsDir: dir, parser: new LmuParser(),
       sessionDb: db, telemetryCatalog: new TelemetryCatalog(db), replayRecordings: new ReplayRecordingService(db) });
     const first = context(); const old = first.getScanStatus().dataRevision;
     db.markSessionDataChanged(); expect(first.getScanStatus().dataRevision).not.toBe(old);
@@ -81,7 +81,7 @@ describe('XML-first startup pipeline', () => {
       } as unknown as import('../../../shared/types/index.js').DetailedSession)),
     };
     const sessionDb = withSessionDbDefaults(sessionDbMock);
-    const context = new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, parser: new LmuParser(),
+    const context = new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, settingsDir: dir, parser: new LmuParser(),
       sessionDb, telemetryCatalog: new TelemetryCatalog(sessionDb), replayRecordings: new ReplayRecordingService(sessionDb) });
     const reconciliation = context.reconcileSessionReplayLinks();
     await new Promise<void>(resolve => setImmediate(() => {
@@ -108,7 +108,7 @@ describe('XML-first startup pipeline', () => {
       syncReplaysAsyncIterator: vi.fn(async function* () { return { total: 0, added: 0, updated: 0, skipped: 0 }; }),
     };
     const sessionDb = sessionDbMock as unknown as SessionDatabase;
-    const context = new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, parser: new LmuParser(),
+    const context = new ServerContext({ resultsDir: dir, replaysDir: dir, telemetryDir: dir, settingsDir: dir, parser: new LmuParser(),
       sessionDb, telemetryCatalog: new TelemetryCatalog(sessionDb), replayRecordings: new ReplayRecordingService(sessionDb) });
     const reconciliation = context.reconcileSessionReplayLinks();
 

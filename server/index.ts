@@ -59,6 +59,9 @@ const defaultReplaysDir = process.env.NODE_ENV === 'test'
 const defaultTelemetryDir = process.env.NODE_ENV === 'test'
   ? path.join(process.cwd(), 'test', 'fixtures', 'telemetry')
   : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Telemetry';
+const defaultSettingsDir = process.env.NODE_ENV === 'test'
+  ? path.join(process.cwd(), 'test', 'fixtures', 'settings')
+  : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\player\\Settings';
 
 const sessionDb = getSessionDatabase();
 const telemetryCatalog = new TelemetryCatalog(sessionDb);
@@ -67,6 +70,7 @@ const serverContext = new ServerContext({
   resultsDir: defaultResultsDir,
   replaysDir: defaultReplaysDir,
   telemetryDir: defaultTelemetryDir,
+  settingsDir: defaultSettingsDir,
   parser: new LmuParser(defaultReplaysDir, defaultResultsDir, { indexReplays: false, readReplayMetadata: false }),
   sessionDb,
   telemetryCatalog,

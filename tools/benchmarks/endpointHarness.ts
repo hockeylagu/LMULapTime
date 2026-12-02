@@ -53,7 +53,7 @@ export async function startBenchmarkServer(snapshot: string) {
     WHERE d.is_player=1 GROUP BY n.name ORDER BY count(*) DESC,n.name LIMIT 1`).get() as { name: string } | undefined;
   parser.configuredPlayerName = player?.name ?? '';
   const context = new ServerContext({
-    sessionDb: store, parser, resultsDir: absent, replaysDir: absent, telemetryDir: absent,
+    sessionDb: store, parser, resultsDir: absent, replaysDir: absent, telemetryDir: absent, settingsDir: absent,
     telemetryCatalog: new TelemetryCatalog(store), replayRecordings: new ReplayRecordingService(store),
   });
   const app = express();

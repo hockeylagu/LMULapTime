@@ -30,8 +30,8 @@ const storedTelemetryLinks = {
   getTelemetryLapCacheFilenames: vi.fn(() => new Set<string>()),
 };
 
-function createServerContext(options: ConstructorParameters<typeof ServerContext>[0]): ServerContext {
-  return new ServerContext({ ...options, sessionDb: withSessionDbDefaults(options.sessionDb, options.parser),
+function createServerContext(options: Omit<ConstructorParameters<typeof ServerContext>[0], 'settingsDir'>): ServerContext {
+  return new ServerContext({ ...options, settingsDir: '', sessionDb: withSessionDbDefaults(options.sessionDb, options.parser),
     telemetryCatalog: options.telemetryCatalog instanceof TelemetryCatalog ? options.telemetryCatalog : idleTelemetryCatalog(options.telemetryCatalog) });
 }
 

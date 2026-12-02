@@ -28,7 +28,7 @@ import { useSettingsScrollspy } from './useSettingsScrollspy.js';
 
 export interface SettingsProps {
   status: AppStatus | null;
-  onUpdatePaths: (resultsDir?: string, replaysDir?: string, telemetryDir?: string) => void;
+  onUpdatePaths: (resultsDir?: string, replaysDir?: string, telemetryDir?: string, settingsDir?: string) => void;
   replayScanStatus?: ScanStatus | ReplayScanStatus | null;
   onReplayScanTriggered?: () => void;
 }
@@ -128,6 +128,8 @@ export const Settings: React.FC<SettingsProps> = ({ status, onUpdatePaths, repla
             setReplaysDirInput={actions.setReplaysDirInput}
             telemetryDirInput={actions.telemetryDirInput}
             setTelemetryDirInput={actions.setTelemetryDirInput}
+            settingsDirInput={actions.settingsDirInput}
+            setSettingsDirInput={actions.setSettingsDirInput}
             playerNameInput={actions.playerNameInput}
             setPlayerNameInput={actions.setPlayerNameInput}
             isSavingFolders={actions.isSavingFolders}

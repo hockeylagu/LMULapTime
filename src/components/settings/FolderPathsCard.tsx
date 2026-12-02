@@ -17,6 +17,8 @@ export interface FolderPathsCardProps {
   setReplaysDirInput: (val: string) => void;
   telemetryDirInput: string;
   setTelemetryDirInput: (val: string) => void;
+  settingsDirInput: string;
+  setSettingsDirInput: (val: string) => void;
   playerNameInput: string;
   setPlayerNameInput: (val: string) => void;
   isSavingFolders: boolean;
@@ -40,6 +42,8 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
   setReplaysDirInput,
   telemetryDirInput,
   setTelemetryDirInput,
+  settingsDirInput,
+  setSettingsDirInput,
   playerNameInput,
   setPlayerNameInput,
   isSavingFolders,
@@ -56,6 +60,7 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
     normalizeFolderPath(resultsDirInput) !== (status?.resultsDir ?? '') ||
     normalizeFolderPath(replaysDirInput) !== (status?.replaysDir ?? '') ||
     normalizeFolderPath(telemetryDirInput) !== (status?.telemetryDir ?? '') ||
+    normalizeFolderPath(settingsDirInput) !== (status?.settingsDir ?? '') ||
     playerNameInput.trim() !== (status?.playerName ?? '').trim();
   // Stay visible while the save is in flight, even if the fields already match the saved values.
   const showActions = isDirty || isSavingFolders;
@@ -64,6 +69,7 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
     setResultsDirInput(status?.resultsDir ?? '');
     setReplaysDirInput(status?.replaysDir ?? '');
     setTelemetryDirInput(status?.telemetryDir ?? '');
+    setSettingsDirInput(status?.settingsDir ?? '');
     setPlayerNameInput(status?.playerName ?? '');
   };
   const folderIcon = <HardDrive className="w-4 h-4" aria-hidden="true" />;
@@ -71,7 +77,7 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
   return (
     <SettingsPanel sectionId="folder-paths">
       <p className="text-xs text-lmu-muted">
-        Where Le Mans Ultimate writes XML results, VCR replays and native telemetry.
+        Where Le Mans Ultimate writes XML results, VCR replays, native telemetry and car setups.
       </p>
 
       {sessionScanStatus?.running && (
@@ -150,6 +156,18 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
           exists={status?.telemetryExist}
           error={pathErrors.telemetryDir}
           placeholder={STEAM_USERDATA + 'Telemetry'}
+        />
+        <PathField
+          id="settings-dir"
+          label="Setups"
+          help="Car setup files (.svm), usually UserData\player\Settings."
+          value={settingsDirInput}
+          onChange={setSettingsDirInput}
+          icon={folderIcon}
+          savedValue={status?.settingsDir}
+          exists={status?.settingsExist}
+          error={pathErrors.settingsDir}
+          placeholder={STEAM_USERDATA + 'player\\Settings'}
         />
 
         {(showActions || pathMessage) && (

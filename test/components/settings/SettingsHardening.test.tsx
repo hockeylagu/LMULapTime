@@ -68,7 +68,7 @@ describe('Settings folder paths as people paste them', () => {
       playerName: 'Zoë',
     });
     await waitFor(() => expect(resultsInput().value).toBe('D:\\Users\\José Núñez\\OneDrive - Équipe\\LMU\\Results'));
-    expect(onUpdatePaths).toHaveBeenCalledWith('D:\\Users\\José Núñez\\OneDrive - Équipe\\LMU\\Results', 'C:\\LMU\\Replays', 'C:\\LMU\\Telemetry');
+    expect(onUpdatePaths).toHaveBeenCalledWith('D:\\Users\\José Núñez\\OneDrive - Équipe\\LMU\\Results', 'C:\\LMU\\Replays', 'C:\\LMU\\Telemetry', '');
   });
 
   it('shows a malformed path under its field, keeps what was typed, focuses it and sends nothing', async () => {

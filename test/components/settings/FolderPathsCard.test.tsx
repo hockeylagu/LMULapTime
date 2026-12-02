@@ -10,6 +10,8 @@ describe('FolderPathsCard component', () => {
     replaysExist: true,
     telemetryDir: 'C:\\LMU\\UserData\\Telemetry',
     telemetryExist: true,
+    settingsDir: 'C:\\LMU\\UserData\\player\\Settings',
+    settingsExist: true,
     playerName: 'Samuel Lague',
     sessionsCount: 10,
     referenceLaptimes: undefined,
@@ -23,6 +25,8 @@ describe('FolderPathsCard component', () => {
     setReplaysDirInput: vi.fn(),
     telemetryDirInput: 'C:\\LMU\\UserData\\Telemetry',
     setTelemetryDirInput: vi.fn(),
+    settingsDirInput: 'C:\\LMU\\UserData\\player\\Settings',
+    setSettingsDirInput: vi.fn(),
     playerNameInput: 'Samuel Lague',
     setPlayerNameInput: vi.fn(),
     isSavingFolders: false,
@@ -33,7 +37,7 @@ describe('FolderPathsCard component', () => {
   it('renders all detected indicators when paths exist', () => {
     render(<FolderPathsCard {...defaultProps} />);
     const detectedBadges = screen.getAllByText(/^Detected$/i);
-    expect(detectedBadges).toHaveLength(3);
+    expect(detectedBadges).toHaveLength(4);
     // Each path appears once, as the input value.
     expect(screen.getAllByDisplayValue('C:\\LMU\\UserData\\LOG\\Results')).toHaveLength(1);
     expect(screen.queryByText('C:\\LMU\\UserData\\LOG\\Results')).not.toBeInTheDocument();
@@ -46,17 +50,19 @@ describe('FolderPathsCard component', () => {
       replaysExist: false,
       telemetryExist: false,
       telemetryDir: '',
+      settingsExist: false,
     };
 
     render(<FolderPathsCard {...defaultProps} status={missingStatus} />);
     const notFoundBadges = screen.getAllByText(/Not Found/i);
-    expect(notFoundBadges).toHaveLength(3);
+    expect(notFoundBadges).toHaveLength(4);
   });
 
   it('calls input change handlers when typing in fields', () => {
     const setResultsDirInput = vi.fn();
     const setReplaysDirInput = vi.fn();
     const setTelemetryDirInput = vi.fn();
+    const setSettingsDirInput = vi.fn();
     const setPlayerNameInput = vi.fn();
 
     render(
@@ -65,6 +71,7 @@ describe('FolderPathsCard component', () => {
         setResultsDirInput={setResultsDirInput}
         setReplaysDirInput={setReplaysDirInput}
         setTelemetryDirInput={setTelemetryDirInput}
+        setSettingsDirInput={setSettingsDirInput}
         setPlayerNameInput={setPlayerNameInput}
       />
     );
@@ -86,6 +93,11 @@ describe('FolderPathsCard component', () => {
       target: { value: 'D:\\Telemetry' },
     });
     expect(setTelemetryDirInput).toHaveBeenCalledWith('D:\\Telemetry');
+
+    fireEvent.change(screen.getByDisplayValue('C:\\LMU\\UserData\\player\\Settings'), {
+      target: { value: 'D:\\Settings' },
+    });
+    expect(setSettingsDirInput).toHaveBeenCalledWith('D:\\Settings');
   });
 
   it('shows no save or discard button while nothing is edited', () => {
@@ -103,7 +115,7 @@ describe('FolderPathsCard component', () => {
   });
 
   it('offers Save and Discard for an edited driver name, and Discard resets every field', () => {
-    const setters = { setResultsDirInput: vi.fn(), setReplaysDirInput: vi.fn(), setTelemetryDirInput: vi.fn(), setPlayerNameInput: vi.fn() };
+    const setters = { setResultsDirInput: vi.fn(), setReplaysDirInput: vi.fn(), setTelemetryDirInput: vi.fn(), setSettingsDirInput: vi.fn(), setPlayerNameInput: vi.fn() };
     render(<FolderPathsCard {...defaultProps} {...setters} playerNameInput="Someone Else" />);
     expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
 
@@ -112,6 +124,7 @@ describe('FolderPathsCard component', () => {
     expect(setters.setResultsDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\LOG\\Results');
     expect(setters.setReplaysDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\Replays');
     expect(setters.setTelemetryDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\Telemetry');
+    expect(setters.setSettingsDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\player\\Settings');
   });
 
   it('waits while a scan is already running elsewhere', () => {
@@ -142,16 +155,30 @@ describe('FolderPathsCard component', () => {
     expect(screen.getByLabelText('Results logs')).toHaveValue('C:\\LMU\\UserData\\LOG\\Results');
     expect(screen.getByLabelText('Replays')).toHaveValue('C:\\LMU\\UserData\\Replays');
     expect(screen.getByLabelText('Telemetry')).toHaveValue('C:\\LMU\\UserData\\Telemetry');
+    expect(screen.getByLabelText('Setups')).toHaveValue('C:\\LMU\\UserData\\player\\Settings');
     expect(screen.getByLabelText('Driver name')).toHaveAttribute('placeholder', 'Your LMU driver name');
   });
 
   it('offers a reset to the saved path once a path is edited', () => {
     const setResultsDirInput = vi.fn();
     render(<FolderPathsCard {...defaultProps} resultsDirInput="D:\\Elsewhere" setResultsDirInput={setResultsDirInput} />);
-    expect(screen.getAllByText(/^Detected$/i)).toHaveLength(2);
+    expect(screen.getAllByText(/^Detected$/i)).toHaveLength(3);
     expect(screen.getByText(/changed, save to check/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /reset/i }));
     expect(setResultsDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\LOG\\Results');
+  });
+
+  it('saves an edited setups folder and marks it Not found without calling it an error when it is missing', () => {
+    const onSaveFolders = vi.fn((e: React.FormEvent) => e.preventDefault());
+    const { rerender } = render(<FolderPathsCard {...defaultProps} settingsDirInput="D:\\Settings" onSaveFolders={onSaveFolders} />);
+    expect(screen.getByText(/changed, save to check/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(onSaveFolders).toHaveBeenCalled();
+
+    rerender(<FolderPathsCard {...defaultProps} status={{ ...mockStatus, settingsExist: false }} />);
+    expect(screen.getAllByText(/^Detected$/i)).toHaveLength(3);
+    expect(screen.getByText(/^Not found$/i)).toHaveClass('text-lmu-warn');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

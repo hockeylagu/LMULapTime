@@ -35,6 +35,8 @@ export interface ServerContextOptions {
   resultsDir: string;
   replaysDir: string;
   telemetryDir: string;
+  /** The game's setup files folder (`UserData/player/Settings`): optional, changed in Settings, read when asked; a missing folder lists nothing. */
+  settingsDir: string;
   parser: LmuParser;
   sessionDb: SessionDatabase;
   telemetryCatalog: TelemetryCatalog;
@@ -45,6 +47,7 @@ export class ServerContext {
   private currentResultsDir: string;
   private currentReplaysDir: string;
   private currentTelemetryDir: string;
+  private currentSettingsDir: string;
   private parser: LmuParser;
   private readonly replayJobs = new Map<string, ReplayIngestJob>();
   private pendingSessionRefresh = false;
@@ -106,6 +109,7 @@ export class ServerContext {
     this.currentResultsDir = options.resultsDir;
     this.currentReplaysDir = options.replaysDir;
     this.currentTelemetryDir = options.telemetryDir;
+    this.currentSettingsDir = options.settingsDir;
     this.parser = options.parser;
     this.replayLinks = new SessionReplayLinks(options.sessionDb);
     options.sessionDb.reconcileReplayPlayerOwnership(this.parser.configuredPlayerName);
@@ -118,6 +122,7 @@ export class ServerContext {
   public get resultsDir(): string { return this.currentResultsDir; }
   public get replaysDir(): string { return this.currentReplaysDir; }
   public get telemetryDir(): string { return this.currentTelemetryDir; }
+  public get settingsDir(): string { return this.currentSettingsDir; }
   public get currentParser(): LmuParser { return this.parser; }
 
   /**
@@ -147,7 +152,7 @@ export class ServerContext {
     else this.events.emit('scan-finished');
   }
 
-  public configureDirectories(values: { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; playerName?: unknown }): boolean {
+  public configureDirectories(values: { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; settingsDir?: unknown; playerName?: unknown }): boolean {
     if (this.hasActiveFileScan()) return false;
 
     if (typeof values.resultsDir === 'string' && fs.existsSync(values.resultsDir)) this.currentResultsDir = values.resultsDir;
@@ -161,6 +166,9 @@ export class ServerContext {
       this.currentTelemetryDir = values.telemetryDir;
       this.sessionDb.setMetadata('telemetry_dir', this.currentTelemetryDir);
     }
+
+    // Setup files are read when a page asks, so this folder needs no scan.
+    if (typeof values.settingsDir === 'string' && fs.existsSync(values.settingsDir)) this.currentSettingsDir = values.settingsDir;
 
     this.parser = new LmuParser(this.currentReplaysDir, this.currentResultsDir, { indexReplays: false, readReplayMetadata: false });
     if (typeof values.playerName === 'string' && values.playerName.trim()) {
