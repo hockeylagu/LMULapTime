@@ -17,7 +17,7 @@ export interface CarDetailOptions {
 interface CarIdentity { carClass: string; model: string; }
 
 /** The car an id names (`carModelId`): a car of the game list, else a driven car the list does not name; null when none. */
-function resolveCarId(db: Database, id: string): CarIdentity | null {
+export function resolveCarId(db: Database, id: string): CarIdentity | null {
   const listed = VEHICLE_MODELS.find(row => row.carClass !== SAFETY_CAR_CLASS && carModelId(row.carClass, row.model) === id);
   if (listed) return { carClass: listed.carClass, model: listed.model };
   const driven = db.prepare(`SELECT DISTINCT car_class,car_type FROM session_summary_facts WHERE car_type<>'' AND laps_count>0`)
@@ -70,9 +70,9 @@ function carFacts(vehicles: readonly VehicleRecord[], car: CarIdentity): CarFact
   });
 }
 
-interface LayoutRow { layout_key: string; track_venue: string; track_course: string; }
+export interface LayoutRow { layout_key: string; track_venue: string; track_course: string; }
 /** A layout as the records group it: its key, or venue and course for a track the definitions do not know. */
-const layoutGroup = (row: LayoutRow): string => (row.layout_key === 'unknown' ? JSON.stringify([row.track_venue, row.track_course]) : row.layout_key);
+export const layoutGroup = (row: LayoutRow): string => (row.layout_key === 'unknown' ? JSON.stringify([row.track_venue, row.track_course]) : row.layout_key);
 
 interface RecordRow extends LayoutRow { session_id: string; car_type: string; best_lap_time: number; }
 

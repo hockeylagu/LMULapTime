@@ -14,6 +14,14 @@ import { DetailedSession, ReferenceLaptimeEntry } from '../../../shared/types/in
 import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
 import { ServerContext } from '../../../server/core/serverContext.js';
 import { SessionDatabase } from '../../../server/core/db.js';
+import { storeTelemetryFileSetup } from '../../../server/core/setups/store.js';
+import { decodeCarSetup } from '../../../server/telemetry/carSetup.js';
+import type { CarSetups, CarSetupView, SavedSetup, SessionSetups, SetupViewContent } from '../../../shared/types/cars/carSetup.js';
+import { carSetupJson } from '../../helpers/carSetupFixture.js';
+import { svmText } from '../setups/svmFixture.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 function createSessionDb(sessions: DetailedSession[] = []): SessionDatabase {
   const db = new SessionDatabase(':memory:');
@@ -345,6 +353,163 @@ describe('sessionRoutes and filterSessions', () => {
       const missing = await request(app).get('/api/car/hyper-no-such-car');
       expect(missing.status).toBe(404);
       expect(missing.body).toEqual({ error: 'Car not found' });
+    });
+
+    it('serves the setups of a session, of a car and one setup by id', async () => {
+      sessionDb.upsertTelemetryMetadata({ filename: 'spa.duckdb', filePath: 'C:/t/spa.duckdb', mtimeMs: 1, fileSizeBytes: 1, trackName: 'Spa',
+        sessionType: 'P', timestampStr: '', timestampEpochMs: 5000, lapsCount: 3 }, 'sess_1');
+      storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
+      const session = await request(app).get('/api/session/sess_1/setups');
+      expect(session.status).toBe(200);
+      expect(session.headers['cache-control']).toBe('no-store');
+      const runs = (session.body as SessionSetups).runs;
+      expect(runs).toEqual([expect.objectContaining({ run: 1, startTimestamp: 5000, laps: 3, main: true, changes: null })]);
+      expect(session.body as SessionSetups).toMatchObject({ setup: { id: runs[0].setupId, carSetupKey: runs[0].carSetupKey }, fixedSetup: false });
+      expect((await request(app).get('/api/session/sess_2/setups')).body).toEqual({ sessionId: 'sess_2', runs: [], setup: null, fixedSetup: false });
+      expect((await request(app).get('/api/session/missing/setups')).status).toBe(404);
+      const car = await request(app).get('/api/car/hyper-ferrari-499p/setups');
+      expect(car.status).toBe(200);
+      expect((car.body as CarSetups).setups).toEqual([expect.objectContaining({ setupId: runs[0].setupId, sessions: 1, runs: 1, latestSessionId: 'sess_1', fixedSetup: false })]);
+      expect((await request(app).get('/api/car/hyper-no-such-car/setups')).status).toBe(404);
+      const view = await request(app).get(`/api/setups/${runs[0].setupId}`);
+      expect(view.status).toBe(200);
+      expect((view.body as CarSetupView).carSetupKey).toBe(runs[0].carSetupKey);
+      expect((view.body as CarSetupView).groups[0].id).toBe('tyres');
+      for (const id of ['999', 'abc']) expect((await request(app).get(`/api/setups/${id}`)).status).toBe(404);
+    });
+
+    it("names the game's setup files of the car on the session's runs and the car's setups", async () => {
+      sessionDb.upsertTelemetryMetadata({ filename: 'spa.duckdb', filePath: 'C:/t/spa.duckdb', mtimeMs: 1, fileSizeBytes: 1, trackName: 'Spa',
+        sessionType: 'P', timestampStr: '', timestampEpochMs: 5000, lapsCount: 3 }, 'sess_1');
+      storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
+      const settingsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-settings-'));
+      try {
+        fs.mkdirSync(path.join(settingsDir, 'Spa'));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Race.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Bmw.svm'), svmText());
+        const withFiles = express();
+        withFiles.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
+        const session = (await request(withFiles).get('/api/session/sess_1/setups')).body as SessionSetups;
+        expect(session.runs.map(run => run.fileNames)).toEqual([['Race']]);
+        const car = (await request(withFiles).get('/api/car/hyper-ferrari-499p/setups')).body as CarSetups;
+        expect(car.setups.map(use => use.fileNames)).toEqual([['Race']]);
+        expect(car.files).toEqual([expect.objectContaining({ folder: 'Spa', name: 'Race', notes: '', carSetupKeys: [session.runs[0].carSetupKey] })]);
+        // Without the folder: no files, nothing named.
+        expect(((await request(app).get('/api/car/hyper-ferrari-499p/setups')).body as CarSetups).files).toEqual([]);
+      } finally { fs.rmSync(settingsDir, { recursive: true, force: true }); }
+    });
+
+    it("opens a car's setup file by folder and name, and nothing else", async () => {
+      sessionDb.upsertTelemetryMetadata({ filename: 'spa.duckdb', filePath: 'C:/t/spa.duckdb', mtimeMs: 1, fileSizeBytes: 1, trackName: 'Spa',
+        sessionType: 'P', timestampStr: '', timestampEpochMs: 5000, lapsCount: 3 }, 'sess_1');
+      storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
+      const settingsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-settings-'));
+      try {
+        fs.mkdirSync(path.join(settingsDir, 'Spa'));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Race.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Bmw.svm'), svmText());
+        // A setup file beside the settings folder: no address may reach it.
+        fs.writeFileSync(path.join(settingsDir, 'Outside.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
+        const withFiles = express();
+        withFiles.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
+        const file = await request(withFiles).get('/api/car/hyper-ferrari-499p/setup-files/Spa/Race');
+        expect(file.status).toBe(200);
+        const view = file.body as SetupViewContent;
+        expect(view).toMatchObject({ symmetric: true, gears: [] });
+        expect(view).not.toHaveProperty('id');
+        const wing = view.groups.flatMap(group => group.rows).find(row => row.id === 'VM_REAR_WING');
+        expect(wing?.value).toEqual({ key: 'VM_REAR_WING', label: '8.8 deg', position: 23, firstPosition: 0, lastPosition: 29 });
+        for (const url of [
+          '/api/car/hyper-no-such-car/setup-files/Spa/Race',
+          '/api/car/hyper-ferrari-499p/setup-files/Spa/Bmw',
+          '/api/car/hyper-ferrari-499p/setup-files/Spa/Missing',
+          '/api/car/hyper-ferrari-499p/setup-files/Spa/..%2FOutside',
+          '/api/car/hyper-ferrari-499p/setup-files/..%2FSpa/Race',
+          '/api/car/hyper-ferrari-499p/setup-files/Spa/Race.svm',
+        ]) {
+          const missing = await request(withFiles).get(url);
+          expect([url, missing.status, missing.body]).toEqual([url, 404, { error: 'Setup file not found' }]);
+        }
+      } finally { fs.rmSync(settingsDir, { recursive: true, force: true }); }
+    });
+
+    it("saves, reads, edits and deletes a setup of the car's library, and keeps it when the sessions are cleared", async () => {
+      sessionDb.upsertTelemetryMetadata({ filename: 'spa.duckdb', filePath: 'C:/t/spa.duckdb', mtimeMs: 1, fileSizeBytes: 1, trackName: 'Spa',
+        sessionType: 'P', timestampStr: '', timestampEpochMs: 5000, lapsCount: 3 }, 'sess_1');
+      storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
+      const settingsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-settings-'));
+      try {
+        fs.mkdirSync(path.join(settingsDir, 'Spa'));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Race.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
+        fs.writeFileSync(path.join(settingsDir, 'Spa', 'Bmw.svm'), svmText());
+        fs.writeFileSync(path.join(settingsDir, 'Outside.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
+        const api = express();
+        api.use(express.json());
+        api.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
+        const base = '/api/car/hyper-ferrari-499p';
+        const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
+        expect(use).toMatchObject({ savedNames: [], latestSession: 'race', latestConditions: 'dry' });
+        const circuit = { layoutKey: use.layoutKey, trackVenue: use.trackVenue, trackCourse: use.trackCourse };
+        const body = { source: { setupId: use.setupId }, name: '  Quali  ', note: ' Low fuel ', circuit, session: 'qualifying', conditions: 'dry' };
+        const created = await request(api).post(`${base}/saved-setups`).send(body);
+        expect(created.status).toBe(201);
+        const saved = created.body as SavedSetup;
+        expect(saved).toMatchObject({ name: 'Quali', note: 'Low fuel', ...circuit, track: use.track, session: 'qualifying', conditions: 'dry',
+          sourceKind: 'driven', sourceLabel: null, carSetupKeys: [use.carSetupKey] });
+        const fromFile = await request(api).post(`${base}/saved-setups`).send({ ...body, source: { folder: 'Spa', name: 'Race' }, name: 'From file' });
+        expect([fromFile.status, fromFile.body]).toEqual([201, expect.objectContaining({ sourceKind: 'file', sourceLabel: 'Spa/Race', carSetupKeys: [use.carSetupKey] })]);
+        // The name is taken on this circuit whatever its case.
+        expect(await request(api).post(`${base}/saved-setups`).send({ ...body, name: 'QUALI' }))
+          .toMatchObject({ status: 409, body: { error: `A saved setup named "Quali" already exists for this car on ${use.track}.` } });
+        // Malformed bodies: 400 with a plain message.
+        for (const bad of [{ ...body, name: '   ' }, { ...body, name: 'x'.repeat(81) }, { ...body, note: 'x'.repeat(2001) }, { ...body, note: 3 },
+          { ...body, session: 'practice' }, { ...body, conditions: 'damp' }, { ...body, circuit: { ...circuit, layoutKey: 'nowhere' } },
+          { ...body, circuit: undefined }, { ...body, source: { setupId: String(use.setupId) } }, { ...body, source: { setupId: use.setupId, folder: 'Spa', name: 'Race' } }, [body]]) {
+          const response = await request(api).post(`${base}/saved-setups`).send(bad);
+          expect([response.status, typeof (response.body as { error?: unknown }).error]).toEqual([400, 'string']);
+        }
+        // Sources the car does not have; a folder or name never makes a path.
+        for (const [source, error] of [[{ setupId: 999 }, 'Setup not found'], [{ folder: 'Spa', name: 'Bmw' }, 'Setup file not found'],
+          [{ folder: 'Spa', name: '../Outside' }, 'Setup file not found'], [{ folder: '..', name: 'Outside' }, 'Setup file not found'],
+          [{ folder: settingsDir, name: 'Outside' }, 'Setup file not found'], [{ folder: 'Spa', name: 'Race.svm' }, 'Setup file not found']] as const) {
+          expect(await request(api).post(`${base}/saved-setups`).send({ ...body, name: 'Other', source })).toMatchObject({ status: 404, body: { error } });
+        }
+        expect(await request(api).post('/api/car/hyper-no-such-car/saved-setups').send(body)).toMatchObject({ status: 404, body: { error: 'Car not found' } });
+        // Listed on the car, named on its setup and on the session's run.
+        const car = (await request(api).get(`${base}/setups`)).body as CarSetups;
+        expect(car.saved.map(item => item.name)).toEqual(['From file', 'Quali']);
+        expect(car.setups[0].savedNames).toEqual(['From file', 'Quali']);
+        expect(((await request(api).get('/api/session/sess_1/setups')).body as SessionSetups).runs[0].savedNames).toEqual(['From file', 'Quali']);
+        // Read as a setup file reads: the car's ranges, no gears.
+        const view = await request(api).get(`${base}/saved-setups/${saved.id}`);
+        expect(view.status).toBe(200);
+        expect((view.body as SetupViewContent).gears).toEqual([]);
+        expect((view.body as SetupViewContent).groups.flatMap(group => group.rows).find(row => row.id === 'VM_REAR_WING')?.value)
+          .toEqual({ key: 'VM_REAR_WING', label: '8.8 deg', position: 23, firstPosition: 0, lastPosition: 29 });
+        for (const url of [`${base}/saved-setups/abc`, `${base}/saved-setups/999`, `/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`, `/api/car/hyper-no-such-car/saved-setups/${saved.id}`]) {
+          expect(await request(api).get(url)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
+        }
+        // Edited: any of the fields, never the values.
+        const patched = await request(api).patch(`${base}/saved-setups/${saved.id}`).send({ note: '  Softer  ', conditions: 'wet' });
+        expect([patched.status, patched.body]).toEqual([200, expect.objectContaining({ id: saved.id, name: 'Quali', note: 'Softer', conditions: 'wet' })]);
+        for (const bad of [{}, { values: [] }, { name: '' }, { session: 'warmup' }]) {
+          expect((await request(api).patch(`${base}/saved-setups/${saved.id}`).send(bad)).status).toBe(400);
+        }
+        expect((await request(api).patch(`${base}/saved-setups/${saved.id}`).send({ name: 'from FILE' })).status).toBe(409);
+        expect(await request(api).patch(`/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`).send({ note: 'x' }))
+          .toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
+        expect((await request(api).patch(`${base}/saved-setups/abc`).send({ note: 'x' })).status).toBe(404);
+        // Clearing the sessions leaves the library.
+        sessionDb.clearSessions();
+        expect(((await request(api).get(`${base}/setups`)).body as CarSetups).saved.map(item => item.name)).toEqual(['From file', 'Quali']);
+        expect((await request(api).get(`${base}/saved-setups/${saved.id}`)).status).toBe(200);
+        // Deleted once, by its own car.
+        expect((await request(api).delete(`/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`)).status).toBe(404);
+        expect((await request(api).delete(`/api/car/hyper-no-such-car/saved-setups/${saved.id}`)).body).toEqual({ error: 'Car not found' });
+        expect((await request(api).delete(`${base}/saved-setups/${saved.id}`)).status).toBe(204);
+        expect(await request(api).delete(`${base}/saved-setups/${saved.id}`)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
+        expect(((await request(api).get(`${base}/setups`)).body as CarSetups).saved.map(item => item.name)).toEqual(['From file']);
+      } finally { fs.rmSync(settingsDir, { recursive: true, force: true }); }
     });
 
     it("GET /api/track/:trackName lists that layout's sessions without drivers and only its own benchmarks", async () => {

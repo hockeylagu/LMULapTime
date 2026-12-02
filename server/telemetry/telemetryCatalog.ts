@@ -3,6 +3,8 @@ import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from '../core/yieldSlice.js';
 import { TelemetryScanStatus } from '../../shared/types/index.js';
 import { DuckDbFileInfo, enrichDuckDbDirectory } from './telemetryMatcher.js';
+import type { DecodedCarSetup } from './carSetup.js';
+import { readSetupReadFilenames, storeTelemetryFileSetup } from '../core/setups/store.js';
 
 type EnrichDuckDbDirectory = typeof enrichDuckDbDirectory;
 
@@ -69,13 +71,19 @@ export class TelemetryCatalog {
     for (const f of this.sessionDb.getTelemetryFiles()) {
       cachedMap.set(f.filePath, f);
     }
+    // A catalogued file not yet read for its setup is read once more, whatever its version.
+    const setupRead = readSetupReadFilenames(this.sessionDb.getDb());
+    const reusable = new Map([...cachedMap].filter(([, file]) => setupRead.has(file.filename)));
 
     const published = new Set<string>();
-    const publish = (file: DuckDbFileInfo): void => {
+    const publish = (file: DuckDbFileInfo, setup?: DecodedCarSetup | null): void => {
       if (generation !== this.refreshGeneration || published.has(file.filePath)) return;
       published.add(file.filePath);
       const previous = cachedMap.get(file.filePath);
-      if (!previous || previous.mtimeMs !== file.mtimeMs || previous.fileSizeBytes !== file.fileSizeBytes || previous.enrichmentError) {
+      if (setup !== undefined) {
+        storeTelemetryFileSetup(this.sessionDb.getDb(), file.filename, setup);
+        this.sessionDb.upsertTelemetryMetadata(file);
+      } else if (!previous || previous.mtimeMs !== file.mtimeMs || previous.fileSizeBytes !== file.fileSizeBytes || previous.enrichmentError) {
         this.sessionDb.upsertTelemetryMetadata(file);
       }
     };
@@ -84,7 +92,7 @@ export class TelemetryCatalog {
     let updatedCount = 0;
 
     const refreshPromise = this.enrichDirectory(directory, {
-      cachedFiles: cachedMap,
+      cachedFiles: reusable,
       onFile: publish,
       onProgress: (p) => {
         if (generation !== this.refreshGeneration) return;

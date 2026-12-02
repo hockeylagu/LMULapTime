@@ -5,6 +5,7 @@ import path from 'path';
 import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { DuckDbReader } from './duckdbReader.js';
 import { ReplayMetadata } from '../../shared/types/index.js';
+import { decodeCarSetup, type DecodedCarSetup } from './carSetup.js';
 
 export interface DuckDbFileInfo {
   filename: string;
@@ -318,7 +319,13 @@ export function findDuckDbForReplay(
   return bestMatch ? { file: bestMatch, deltaSec: Number.isFinite(smallestTimeDelta) ? smallestTimeDelta : Infinity } : null;
 }
 
-export async function enrichDuckDbFileInfo(duck: DuckDbFileInfo): Promise<DuckDbFileInfo> {
+/** A file read for the catalog: its info, and its setup (null when it has none; absent when the file could not be read). */
+export interface EnrichedDuckDbFile {
+  file: DuckDbFileInfo;
+  setup?: DecodedCarSetup | null;
+}
+
+export async function enrichDuckDbFileInfo(duck: DuckDbFileInfo): Promise<EnrichedDuckDbFile> {
   const reader = new DuckDbReader(duck.filePath);
   try {
     await reader.open();
@@ -331,7 +338,7 @@ export async function enrichDuckDbFileInfo(duck: DuckDbFileInfo): Promise<DuckDb
     const validLaps = laps.filter((l) => l.lapTimeSec > 30);
     const bestLapTime = validLaps.length > 0 ? Math.min(...validLaps.map((l) => l.lapTimeSec)) : undefined;
 
-    return {
+    const file: DuckDbFileInfo = {
       ...duck,
       trackName: meta.trackName || duck.trackName,
       trackCourse: meta.trackCourse || duck.trackCourse,
@@ -342,12 +349,10 @@ export async function enrichDuckDbFileInfo(duck: DuckDbFileInfo): Promise<DuckDb
       lapsCount: laps.length,
       bestLapTime,
     };
+    return { file, setup: decodeCarSetup(meta.CarSetup) };
   } catch (err) {
     console.warn(`[TelemetryMatcher] Could not enrich DuckDB file ${duck.filePath}:`, err);
-    return {
-      ...duck,
-      enrichmentError: err instanceof Error ? err.message : String(err),
-    };
+    return { file: { ...duck, enrichmentError: err instanceof Error ? err.message : String(err) } };
   } finally {
     try {
       await reader.close();
@@ -361,7 +366,8 @@ export async function enrichDuckDbDirectory(
   telemetryDir: string,
   options?: {
     cachedFiles?: Map<string, DuckDbFileInfo>;
-    onFile?: (file: DuckDbFileInfo) => void;
+    /** Each file in folder order, with its setup when the file was read now (see `EnrichedDuckDbFile`). */
+    onFile?: (file: DuckDbFileInfo, setup?: DecodedCarSetup | null) => void;
     onProgress?: (progress: { processed: number; total: number; currentFile: string; cached: boolean }) => void;
   }
 ): Promise<DuckDbFileInfo[]> {
@@ -386,8 +392,8 @@ export async function enrichDuckDbDirectory(
       options?.onProgress?.({ processed: i, total: files.length, currentFile: file.filename, cached: false });
       // oxlint-disable-next-line eslint/no-await-in-loop -- One DuckDB file is enriched at a time, so progress events stay in file order.
       const enriched = await enrichDuckDbFileInfo(file);
-      results.push(enriched);
-      options?.onFile?.(enriched);
+      results.push(enriched.file);
+      options?.onFile?.(enriched.file, enriched.setup);
       options?.onProgress?.({ processed: i + 1, total: files.length, currentFile: file.filename, cached: false });
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- A fully cached folder otherwise runs only synchronous callbacks until every file is done.

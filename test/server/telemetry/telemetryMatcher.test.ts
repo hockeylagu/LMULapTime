@@ -442,12 +442,15 @@ describe('telemetryMatcher', () => {
       duckdb.laps = [{ lapTimeSec: 12 }, { lapTimeSec: 139.4 }, { lapTimeSec: 137.9 }];
 
       const [listed] = await scanDuckDbDirectory(dir);
-      const enriched = await enrichDuckDbFileInfo(listed);
+      const { file: enriched, setup } = await enrichDuckDbFileInfo(listed);
 
       expect(enriched).toMatchObject({
         trackName: 'Circuit de Spa-Francorchamps', sessionType: 'Q', driverName: 'Test Driver', carType: 'Porsche 963',
         timestampEpochMs: Date.parse('2026-09-13T19:30:00Z'), lapsCount: 3, bestLapTime: 137.9,
       });
+      // The setup is returned beside the file's info, never inside it (the info is stored whole).
+      expect(setup).toBeNull();
+      expect(enriched).not.toHaveProperty('setup');
       expect(duckdb.opened[0].closed).toBe(true);
       const cachedFiles = new Map([[enriched.filePath, enriched]]);
       const [reused] = await enrichDuckDbDirectory(dir, { cachedFiles });
@@ -493,7 +496,8 @@ describe('telemetryMatcher', () => {
       const [listed] = await scanDuckDbDirectory(dir);
       const enriched = await enrichDuckDbFileInfo(listed);
 
-      expect(enriched).toMatchObject({ trackName: 'Monza', sessionType: 'R', enrichmentError: 'database is locked' });
+      expect(enriched.file).toMatchObject({ trackName: 'Monza', sessionType: 'R', enrichmentError: 'database is locked' });
+      expect(enriched).not.toHaveProperty('setup');
       expect(duckdb.opened[0].closed).toBe(true);
     });
 

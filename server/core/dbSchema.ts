@@ -1,6 +1,7 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import { initSessionSummarySchema } from './sessionSummaries/schema.js';
 import { initSessionRowsSchema } from './sessionRows/schema.js';
+import { initCarSetupSchema } from './setups/schema.js';
 
 /** Durable identity/provenance survives manual deletion of a raw recording. */
 const LIVE_CAPTURE_INDEX_SCHEMA = `
@@ -569,4 +570,5 @@ export function initDbSchema(db: DatabaseType): void {
   const replayColumns = db.prepare('PRAGMA table_info(replay_metadata)').all() as Array<{ name: string }>;
   if (!replayColumns.some(column => column.name === 'roster_version')) db.exec('ALTER TABLE replay_metadata ADD COLUMN roster_version INTEGER NOT NULL DEFAULT 0');
   initSessionRowsSchema(db);
+  initCarSetupSchema(db);
 }

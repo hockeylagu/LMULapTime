@@ -17,6 +17,22 @@ function mostDrivenCar(store: SessionDatabase): string | undefined {
   return row ? carModelId(row.car_class, row.car_type) : undefined;
 }
 
+/**
+ * The session with the most telemetry files, the setup with the most settings and the saved setup with the most lines:
+ * the largest setup reads.
+ */
+function largestSetupSubjects(store: SessionDatabase): { sessionId?: string; setupId?: number; saved?: string } {
+  const db = store.getDb();
+  const session = db.prepare(`SELECT matched_session_id id FROM telemetry_metadata WHERE matched_session_id IS NOT NULL
+    GROUP BY matched_session_id ORDER BY count(*) DESC,matched_session_id LIMIT 1`).get() as { id: string } | undefined;
+  const setup = db.prepare('SELECT setup_id id FROM car_setup_settings GROUP BY setup_id ORDER BY count(*) DESC,setup_id LIMIT 1')
+    .get() as { id: number } | undefined;
+  const saved = db.prepare(`SELECT v.id,v.car_class,v.car_model FROM saved_setups v JOIN saved_setup_settings s ON s.saved_setup_id=v.id
+    GROUP BY v.id ORDER BY count(*) DESC,v.id LIMIT 1`).get() as { id: number; car_class: string; car_model: string } | undefined;
+  return { sessionId: session?.id, setupId: setup?.id,
+    saved: saved ? `/api/car/${encodeURIComponent(carModelId(saved.car_class, saved.car_model))}/saved-setups/${saved.id}` : undefined };
+}
+
 /** Stored once: later runs use the same boards, sessions and lap instead of drifting to the latest race. */
 export function discoverCohort(store: SessionDatabase): BenchmarkCohort {
   const db = store.getDb();
@@ -63,7 +79,7 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
   });
   for (const [id, url] of Object.entries({
     status: '/api/status', peripherals: '/api/peripherals', scan: '/api/scan/status',
-    logos: '/api/data-plugin/vehicles/logos',
+    logos: '/api/data-plugin/vehicles/logos', outlines: '/api/data-plugin/vehicles/outlines',
     references: '/api/reference-laptimes', 'reference-diffs': '/api/reference-laptimes/diffs',
     dashboard: '/api/dashboard?page=1&pageSize=25&hideEmpty=true', 'dashboard-page-2': '/api/dashboard?page=2&pageSize=25&hideEmpty=true', tracks: '/api/tracks', cars: '/api/cars',
     'leaderboard-layouts': '/api/leaderboard/layouts',
@@ -79,6 +95,13 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
   // The most driven car's page is the largest one; it is read from the benchmarked database each run.
   const car = mostDrivenCar(store);
   add('car', '/api/car/:id', car ? `/api/car/${encodeURIComponent(car)}` : undefined);
+  add('car-setups', '/api/car/:id/setups', car ? `/api/car/${encodeURIComponent(car)}/setups` : undefined);
+  add('car-setup-file', '/api/car/:id/setup-files/:folder/:name', undefined, "The harness has no game settings folder, so no setup file to read; covered by route tests.");
+  // Read from the benchmarked database each run, like the car.
+  const setupSubjects = largestSetupSubjects(store);
+  add('session-setups', '/api/session/:id/setups', setupSubjects.sessionId ? `/api/session/${encodeURIComponent(setupSubjects.sessionId)}/setups` : undefined);
+  add('setup', '/api/setups/:id', setupSubjects.setupId !== undefined ? `/api/setups/${setupSubjects.setupId}` : undefined);
+  add('saved-setup', '/api/car/:id/saved-setups/:savedId', setupSubjects.saved, 'No saved setup in the benchmarked database yet.');
   add('reference-diff', '/api/reference-laptimes/diffs/:id', cohort.diffId ? `/api/reference-laptimes/diffs/${cohort.diffId}` : undefined);
   const geometry = cohort.boards.find(board => dataPlugin.trackGeometry(board.layout));
   add('track-geometry', '/api/data-plugin/tracks/:layoutKey', geometry ? `/api/data-plugin/tracks/${geometry.layout}` : undefined, 'No metric geometry for the fixed cohort.');

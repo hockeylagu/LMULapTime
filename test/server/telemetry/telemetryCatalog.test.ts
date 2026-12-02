@@ -1,7 +1,25 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { describe, it, expect, vi } from 'vitest';
+
+// Stands in for the DuckDB files of the backfill test: each file's metadata by name, and every file opened.
+const duckdb = vi.hoisted(() => ({ metadata: new Map<string, Record<string, string>>(), opened: [] as string[] }));
+vi.mock('../../../server/telemetry/duckdbReader.js', () => ({
+  DuckDbReader: class {
+    constructor(private readonly filePath: string) { duckdb.opened.push(filePath); }
+    async open() { /* nothing to open */ }
+    async getMetadata() { return duckdb.metadata.get(path.basename(this.filePath)) ?? {}; }
+    async getLapList() { return []; }
+    async close() { /* nothing to close */ }
+  },
+}));
+
 import { TelemetryCatalog } from '../../../server/telemetry/telemetryCatalog.js';
 import { memoryDatabase } from '../../helpers/memoryDatabase.js';
-import type { DuckDbFileInfo, enrichDuckDbDirectory } from '../../../server/telemetry/telemetryMatcher.js';
+import { scanDuckDbDirectory, type DuckDbFileInfo, type enrichDuckDbDirectory } from '../../../server/telemetry/telemetryMatcher.js';
+import { readSetupReadFilenames, storeTelemetryFileSetup } from '../../../server/core/setups/store.js';
+import { carSetupJson } from '../../helpers/carSetupFixture.js';
 
 function file(directory = 'C:\\fake', filename = 'Spa_P.duckdb'): DuckDbFileInfo {
   return { filename, filePath: `${directory}\\${filename}`, mtimeMs: 1000, fileSizeBytes: 2048,
@@ -45,6 +63,7 @@ describe('TelemetryCatalog', () => {
     const db = memoryDatabase();
     const previous = file();
     db.upsertTelemetryMetadata(previous);
+    storeTelemetryFileSetup(db.getDb(), previous.filename, null);
     const changed = { ...previous, fileSizeBytes: 4096 };
     const enrich = vi.fn(async (_directory: string, options?: Parameters<typeof enrichDuckDbDirectory>[1]) => {
       expect(options?.cachedFiles?.get(previous.filePath)).toEqual(previous);
@@ -76,6 +95,31 @@ describe('TelemetryCatalog', () => {
     await catalog.refresh('C:\\fake');
     expect(db.getTelemetryFiles().find(stored => stored.filename === 'locked.duckdb')?.enrichmentError).toBe('database is locked');
     expect(catalog.getScanStatus()).toMatchObject({ running: false, result: { total: 2, added: 2 } });
+  });
+
+  it('reads a catalogued file once for its setup, then opens no unchanged file again', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-setups-'));
+    try {
+      const withSetup = 'Spa_P_2026-09-13T20_33_32Z.duckdb', without = 'Spa_Q_2026-09-13T21_33_32Z.duckdb';
+      for (const name of [withSetup, without]) fs.writeFileSync(path.join(dir, name), 'data');
+      const db = memoryDatabase();
+      // Catalogued before setups were read: the old reader kept the setup JSON as the car.
+      for (const listed of await scanDuckDbDirectory(dir)) db.upsertTelemetryMetadata({ ...listed, carType: carSetupJson() });
+      duckdb.metadata.set(withSetup, { carType: 'BMW M4 LMGT3', CarSetup: carSetupJson() });
+      duckdb.metadata.set(without, { carType: 'BMW M4 LMGT3' });
+      duckdb.opened = [];
+      const catalog = new TelemetryCatalog(db);
+      await catalog.refresh(dir);
+      expect(duckdb.opened.map(opened => path.basename(opened)).sort()).toEqual([withSetup, without]);
+      expect(readSetupReadFilenames(db.getDb())).toEqual(new Set([withSetup, without]));
+      expect(db.getDb().prepare('SELECT filename FROM telemetry_file_setups WHERE setup_id IS NOT NULL').all()).toEqual([{ filename: withSetup }]);
+      expect(db.getTelemetryFiles().map(stored => stored.carType)).toEqual(['BMW M4 LMGT3', 'BMW M4 LMGT3']);
+      duckdb.opened = [];
+      await catalog.refresh(dir);
+      expect(duckdb.opened).toEqual([]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('reports a directory that fails to scan', async () => {

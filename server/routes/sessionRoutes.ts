@@ -10,7 +10,7 @@ import { querySessionPage, queryProgression, type SessionQuery } from '../core/s
 import { queryCompactComparableLaps, queryTelemetryComparableLaps, type CompactCompareFilters } from '../core/sessionSummaries/comparisonQueries.js';
 import { queryTrackDetailFilters, queryTrackDetailSummary, queryTrackLatestSessionContext, queryTrackPositionAverages, queryTrackSummaries } from '../core/sessionSummaries/trackQueries.js';
 import { queryCarsOverview } from '../core/sessionSummaries/carQueries.js';
-import { queryCarDetail } from '../core/sessionSummaries/carDetailQueries.js';
+import { queryCarDetail, resolveCarId } from '../core/sessionSummaries/carDetailQueries.js';
 import { dataPlugin } from '../plugins/dataPlugin.js';
 import { rateSessionDetail } from '../core/sessionSummaries/readTimePace.js';
 import { querySessionContext, querySessionPersonalBestById } from '../core/sessionSummaries/contextQueries.js';
@@ -19,6 +19,10 @@ import { getSessionLiveCaptures } from '../core/live/dbLiveCaptureStore.js';
 import { readSessionStrategy } from '../sessions/sessionStrategy.js';
 import { readSessionRacePlan } from '../core/live/dbRacePlanStore.js';
 import { readSessionRadioCalls } from '../core/live/dbRadioLogStore.js';
+import { editSavedSetup, queryCarSetupFile, queryCarSetups, querySavedSetupView, querySessionSetups, querySetupView, saveCarSetup } from '../core/setups/queries.js';
+import { deleteSavedSetup } from '../core/setups/savedStore.js';
+import { listSetupFiles } from '../setups/setupFolder.js';
+import { readSavedSetupCreate, readSavedSetupPatch } from './savedSetupBody.js';
 
 function pageNumber(value: unknown, fallback: number, max = 500): number {
   const parsed = Number(value);
@@ -31,6 +35,9 @@ const options = (query: Record<string, unknown>): SessionQuery => ({
   sessionType: queryString(query.type), sort: queryString(query.sort),
   page: pageNumber(query.page, 1, 1000000), pageSize: pageNumber(query.pageSize, 25, 100),
 });
+
+/** A saved setup id of the address; null when it is not one. */
+const savedId = (value: string): number | null => (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null);
 
 export function createSessionRouter(context: ServerContext): Router {
   const router = Router();
@@ -57,6 +64,17 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(req.params.id)) return res.status(404).json({ error: 'Session not found' });
     return res.json({ calls: readSessionRadioCalls(db, req.params.id) });
   });
+  router.get('/session/:id/setups', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const setups = querySessionSetups(db, req.params.id, await listSetupFiles(context.settingsDir));
+    if (!setups) return res.status(404).json({ error: 'Session not found' });
+    return res.json(setups);
+  });
+  router.get('/setups/:id', (req, res) => {
+    const view = /^\d+$/.test(req.params.id) ? querySetupView(db, Number(req.params.id)) : null;
+    if (!view) return res.status(404).json({ error: 'Setup not found' });
+    return res.json(view);
+  });
   router.get('/session/:id/personal-best/:driverOrdinal', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const sessionId = req.params.id;
@@ -76,6 +94,45 @@ export function createSessionRouter(context: ServerContext): Router {
       referenceEntries: loadReferenceLaptimesFromCache()?.entries ?? {}, vehicles: dataPlugin.vehicles() });
     if (!detail) return res.status(404).json({ error: 'Car not found' });
     return res.json(detail);
+  });
+  router.get('/car/:id/setups', async (req,res) => {
+    const setups = queryCarSetups(db, req.params.id, await listSetupFiles(context.settingsDir));
+    if (!setups) return res.status(404).json({ error: 'Car not found' });
+    return res.json(setups);
+  });
+  // The file is looked up by folder and name among the car's listed files: the parameters never make a path.
+  router.get('/car/:id/setup-files/:folder/:name', async (req, res) => {
+    const view = queryCarSetupFile(db, req.params.id, req.params.folder, req.params.name, await listSetupFiles(context.settingsDir));
+    if (!view) return res.status(404).json({ error: 'Setup file not found' });
+    return res.json(view);
+  });
+  // The driver's setup library: a copy of a driven setup or a setup file, its values never edited here.
+  router.post('/car/:id/saved-setups', async (req, res) => {
+    const input = readSavedSetupCreate(req.body);
+    if ('error' in input) return res.status(400).json({ error: input.error });
+    const result = saveCarSetup(db, req.params.id, input.value, await listSetupFiles(context.settingsDir), Date.now());
+    return 'saved' in result ? res.status(201).json(result.saved) : res.status(result.status).json({ error: result.error });
+  });
+  router.get('/car/:id/saved-setups/:savedId', (req, res) => {
+    const id = savedId(req.params.savedId);
+    const view = id === null ? null : querySavedSetupView(db, req.params.id, id);
+    if (!view) return res.status(404).json({ error: 'Saved setup not found' });
+    return res.json(view);
+  });
+  router.patch('/car/:id/saved-setups/:savedId', async (req, res) => {
+    const id = savedId(req.params.savedId);
+    if (id === null) return res.status(404).json({ error: 'Saved setup not found' });
+    const patch = readSavedSetupPatch(req.body);
+    if ('error' in patch) return res.status(400).json({ error: patch.error });
+    const result = editSavedSetup(db, req.params.id, id, patch.value, await listSetupFiles(context.settingsDir), Date.now());
+    return 'saved' in result ? res.json(result.saved) : res.status(result.status).json({ error: result.error });
+  });
+  router.delete('/car/:id/saved-setups/:savedId', (req, res) => {
+    const id = savedId(req.params.savedId);
+    const car = resolveCarId(db, req.params.id);
+    if (!car) return res.status(404).json({ error: 'Car not found' });
+    if (id === null || !deleteSavedSetup(db, car, id)) return res.status(404).json({ error: 'Saved setup not found' });
+    return res.status(204).end();
   });
   router.get('/track/:trackName', (req,res) => {
     const trackName = req.params.trackName;
