@@ -62,7 +62,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, '27', undefined, 28])('rejects manifest schema %s: only schema 27 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, '28', undefined, 29])('rejects manifest schema %s: only schema 28 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');
@@ -83,6 +83,16 @@ describe('schema 10 manifest and files', () => {
   it.each(Object.entries(PACKAGE_FILES))('refuses a package without its %s catalog file (%s)', (_name, file) => {
     const built = build();
     fs.rmSync(path.join(built.dir, file));
+    expect(state(built)).toBe('invalid');
+  });
+
+  it.each([
+    ['a body without its outline', {}],
+    ['an outline for no catalog body', {Other_Car: '<svg viewBox="-2600 -1400 5200 1420" fill="none" stroke="currentColor"><path d="M0 0L1 0"/></svg>'}],
+    ['an outline that is not lines only', {Test_Car: '<svg viewBox="-2600 -1400 5200 1420" fill="none" stroke="currentColor"><path d="M0 0L1 0" onload="x"/></svg>'}],
+  ])('refuses %s', (_case, outlines) => {
+    const built = build();
+    built.write(PACKAGE_FILES.outlines, {outlines});
     expect(state(built)).toBe('invalid');
   });
 });

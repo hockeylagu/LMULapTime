@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { syntheticTrack } from '../syntheticTrack.js';
 import { catalogSky, packageClouds, packageShadows, TEST_HAZE_WEIGHTS, testCamera, testLayoutNight, testShading, testSky } from './sceneryProfiles.js';
-import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, descriptorTexturePath, PACKAGE_SCHEMA, renderingBinPath, sceneryChunkPath, sceneryHeightPath, sceneryRealRoadPath, sceneryTexturePath, TRACK_LAYOUT_KEYS } from '../../../shared/packageContract/index.js';
+import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, descriptorTexturePath, PACKAGE_SCHEMA, renderingBinPath, sceneryChunkPath, sceneryHeightPath, sceneryRealRoadPath, sceneryTexturePath, TRACK_LAYOUT_KEYS, VEHICLE_OUTLINE_VIEWBOX } from '../../../shared/packageContract/index.js';
 import type { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
 
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
@@ -158,6 +158,7 @@ export function syntheticPackage() {
     write('rendering/index.json', rendering);
     write('vehicles/index.json', { vehicles: vehicles.map(record), bodies: [car] });
     write('vehicles/logos.json', logos);
+    write('vehicles/outlines.json', { outlines: { [car.folder]: `<svg viewBox="${VEHICLE_OUTLINE_VIEWBOX}" fill="none" stroke="currentColor"><path d="M-2400 0L2400 0"/></svg>` } });
     write('manifest.json', manifest);
   };
   commit();

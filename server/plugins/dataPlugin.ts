@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
-import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseRenderingIndex, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, type TrackCatalogRow } from '../../shared/packageContract/index.js';
+import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseOutlines, parseRenderingIndex, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, vehicleOutlineProblems, type TrackCatalogRow } from '../../shared/packageContract/index.js';
 import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js';
 import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
 import { loadScenePackage, type SceneryStore } from './scenePackage.js';
@@ -60,6 +60,9 @@ export class DataPlugin {
       this.records.push(...vehicleCatalog.vehicles);
       this.bodies = loadBodyPackage(vehicleCatalog.bodies);
       for (const [k, v] of Object.entries(parseLogos(read(PACKAGE_FILES.logos)).logos)) this.logoRecords.set(k, v);
+      // Every body has its outline (docs/PACKAGE_FORMAT.md, Car outlines); nothing serves them yet.
+      const [outlineProblem] = vehicleOutlineProblems(parseOutlines(read(PACKAGE_FILES.outlines)), vehicleCatalog);
+      if (outlineProblem) throw Error(`Vehicle outlines: ${outlineProblem}`);
       const trackKeys=catalog.map(row=>row.layoutKey);
       const rendering=parseRenderingIndex(read(PACKAGE_FILES.rendering), {layoutKeys: trackKeys});
       this.scenery = loadScenePackage(read(PACKAGE_FILES.scenery, 32_000_000), rendering);
