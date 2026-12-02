@@ -10,6 +10,7 @@ export * from './manifest.js';
 export * from './tracks.js';
 export * from './textures.js';
 export * from './vehicles.js';
+export * from './setups.js';
 export * from './bodyDescriptor.js';
 export * from './scenery.js';
 export * from './renderingTypes.js';

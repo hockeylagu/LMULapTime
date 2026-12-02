@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
-import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseOutlines, parseRenderingIndex, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, vehicleOutlineProblems, type TrackCatalogRow } from '../../shared/packageContract/index.js';
+import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseOutlines, parseRenderingIndex, parseSetups, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, vehicleOutlineProblems, vehicleSetupProblems, type TrackCatalogRow } from '../../shared/packageContract/index.js';
 import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js';
 import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
 import { loadScenePackage, type SceneryStore } from './scenePackage.js';
@@ -63,6 +63,9 @@ export class DataPlugin {
       // Every body has its outline (docs/PACKAGE_FORMAT.md, Car outlines); nothing serves them yet.
       const [outlineProblem] = vehicleOutlineProblems(parseOutlines(read(PACKAGE_FILES.outlines)), vehicleCatalog);
       if (outlineProblem) throw Error(`Vehicle outlines: ${outlineProblem}`);
+      // Every vehicle id has its garage settings (docs/PACKAGE_FORMAT.md, Car setups); nothing serves them yet.
+      const [setupProblem] = vehicleSetupProblems(parseSetups(read(PACKAGE_FILES.setups)), vehicleCatalog);
+      if (setupProblem) throw Error(`Vehicle setups: ${setupProblem}`);
       const trackKeys=catalog.map(row=>row.layoutKey);
       const rendering=parseRenderingIndex(read(PACKAGE_FILES.rendering), {layoutKeys: trackKeys});
       this.scenery = loadScenePackage(read(PACKAGE_FILES.scenery, 32_000_000), rendering);

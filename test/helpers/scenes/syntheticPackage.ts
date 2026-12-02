@@ -159,6 +159,8 @@ export function syntheticPackage() {
     write('vehicles/index.json', { vehicles: vehicles.map(record), bodies: [car] });
     write('vehicles/logos.json', logos);
     write('vehicles/outlines.json', { outlines: { [car.folder]: `<svg viewBox="${VEHICLE_OUTLINE_VIEWBOX}" fill="none" stroke="currentColor"><path d="M-2400 0L2400 0"/></svg>` } });
+    write('vehicles/setups.json', { setups: [{ car: car.folder, physics: 'Test_Car.hdv', upgrades: null, vehicleIds: vehicles.flatMap(spec => spec.vehicleIds).sort(),
+      settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [] }] });
     write('manifest.json', manifest);
   };
   commit();

@@ -14,6 +14,7 @@ import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
 type Package = ReturnType<typeof syntheticPackage>;
 const packages: Package[] = [];
+const setup = (vehicleIds: string[]) => ({car: 'Test_Car', physics: 'Test_Car.hdv', upgrades: null, vehicleIds, settings: [], upgradeLevels: []});
 const build = () => { const built = syntheticPackage(); packages.push(built); return built; };
 afterEach(() => { for (const built of packages.splice(0)) fs.rmSync(built.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); });
 const state = (built: Package) => new DataPlugin(built.dir).status.state;
@@ -62,7 +63,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, '28', undefined, 29])('rejects manifest schema %s: only schema 28 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, '29', undefined, 30])('rejects manifest schema %s: only schema 29 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');
@@ -93,6 +94,16 @@ describe('schema 10 manifest and files', () => {
   ])('refuses %s', (_case, outlines) => {
     const built = build();
     built.write(PACKAGE_FILES.outlines, {outlines});
+    expect(state(built)).toBe('invalid');
+  });
+
+  it.each([
+    ['a vehicle without its setup', []],
+    ['a setup for no catalog vehicle', [setup(['OTHER_CAR', 'TEST_CAR'])]],
+    ['a vehicle in two setups', [setup(['TEST_CAR']), {...setup(['TEST_CAR']), physics: 'Test_Car_2.hdv'}]],
+  ])('refuses %s', (_case, setups) => {
+    const built = build();
+    built.write(PACKAGE_FILES.setups, {setups});
     expect(state(built)).toBe('invalid');
   });
 });

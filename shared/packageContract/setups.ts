@@ -1,0 +1,152 @@
+// Copied from LMUTrackPipeline/shared/contract/setups.ts, do not edit: change it there and run npm run package -- sync-contract.
+/**
+ * `vehicles/setups.json` (docs/PACKAGE_FORMAT.md#car-setups): the garage settings of every car as its physics file (HDV) defines them, and the
+ * setup lines its upgrade levels override. Positions count from 0; a setting's labels are the positions the file names, in file order. A label's
+ * position is not checked against `count`, nor a default against the range: files do both (a Range of 0 positions with a Special at 0).
+ */
+import type {Obj} from './strict.js';
+import {array, count, exactKeys, finite, knownKeys, orderedKeys, record, text} from './strict.js';
+
+/**
+ * A position the file names: the text the garage shows (label and suffix as written; null when both are empty and the game formats the text),
+ * and the tooth counts a gear position assigns.
+ */
+export interface Label {position: number; text: string | null; teeth?: number[]}
+
+/**
+ * One garage setting, `[section] <name>Range / <name>Setting / <name>Special` of the physics file. `first`, `step` and `count` are the Range
+ * triple (null without one); `default` is the Setting position (null without one).
+ */
+export interface SetupSetting {section: string; name: string; first: number | null; step: number | null; count: number | null; default: number | null; labels: Label[]}
+
+/** What one upgrade level's lines change in one setting: a new Range, a new default (`=`) or a lowered one (`-=`, negative), Special labels. */
+export interface SetupOverride {section: string; name: string; range?: [number, number, number]; default?: number; defaultShift?: number; labels?: Label[]}
+
+/** An upgrade level (`UpgradeType` / `UpgradeLevel`, `index` its 0-based place in the type) that overrides setup lines. */
+export interface UpgradeLevel {type: string; level: string; index: number; overrides: SetupOverride[]}
+
+/** The settings of the cars (vehicle ids) that use one physics file and upgrades file in one car package. */
+export interface SetupDefinition {car: string; physics: string; upgrades: string | null; vehicleIds: string[]; settings: SetupSetting[]; upgradeLevels: UpgradeLevel[]}
+
+export interface VehicleSetups {setups: SetupDefinition[]}
+
+const byCodeUnit = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+
+const MAX_DEFINITIONS = 512, MAX_SETTINGS = 1024, MAX_LABELS = 4096, MAX_LEVELS = 1024, MAX_IDS = 4096;
+const NAME = /^\w{1,64}$/, SECTION = /^[A-Za-z0-9_ ]{1,64}$/, FILE = /^[\w .()+-]{1,128}\.(?:hdv|ini)$/i, VEHICLE_ID = /^[A-Z0-9_.+-]{1,64}$/;
+
+/** A position text: a non-empty string of at most 256 characters (it may be only spaces, as the file writes it), or null. */
+function labelText(value: unknown, what: string): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string' || !value.length || value.length > 256) throw Error(`${what}: expected null or a label of 1 to 256 characters`);
+  return value;
+}
+
+const integer = (value: unknown, what: string) => {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) throw Error(`${what}: expected an integer`);
+  return value;
+};
+const nullable = <T>(value: unknown, parse: (value: unknown, what: string) => T, what: string): T | null => value === null ? null : parse(value, what);
+
+function parseLabels(value: unknown, what: string): Label[] {
+  const labels = array(value, what, MAX_LABELS).map((item, i) => {
+    const at = `${what}[${i}]`, row = record(item, at);
+    orderedKeys(row, row.teeth === undefined ? ['position', 'text'] : ['position', 'text', 'teeth'], at);
+    const label: Label = {position: count(row.position, `${at}.position`, 100_000), text: labelText(row.text, `${at}.text`)};
+    if (row.teeth !== undefined) {
+      const teeth = array(row.teeth, `${at}.teeth`, 8);
+      if (teeth.length < 2) throw Error(`${at}.teeth: expected at least two tooth counts`);
+      label.teeth = teeth.map((n, j) => { const c = count(n, `${at}.teeth[${j}]`, 1000); if (!c) throw Error(`${at}.teeth[${j}]: must be positive`); return c; });
+    }
+    return label;
+  });
+  if (new Set(labels.map(label => label.position)).size !== labels.length) throw Error(`${what}: repeated position`);
+  return labels;
+}
+
+function parseSetting(value: unknown, what: string): SetupSetting {
+  const row = record(value, what);
+  orderedKeys(row, ['section', 'name', 'first', 'step', 'count', 'default', 'labels'], what);
+  const section = text(row.section, `${what}.section`, 64), name = text(row.name, `${what}.name`, 64);
+  if (!SECTION.test(section) || !NAME.test(name)) throw Error(`${what}: invalid section or name`);
+  const first = nullable(row.first, finite, `${what}.first`), step = nullable(row.step, finite, `${what}.step`);
+  const positions = nullable(row.count, (v, w) => count(v, w, 100_000), `${what}.count`);
+  if ((first === null) !== (step === null) || (first === null) !== (positions === null)) throw Error(`${what}: first, step and count are all set or all null`);
+  return {section, name, first, step, count: positions, default: nullable(row.default, integer, `${what}.default`), labels: parseLabels(row.labels, `${what}.labels`)};
+}
+
+function parseOverride(value: unknown, what: string): SetupOverride {
+  const row = record(value, what);
+  knownKeys(row, ['section', 'name'], ['range', 'default', 'defaultShift', 'labels'], what);
+  const keys = Object.keys(row), order = ['section', 'name', 'range', 'default', 'defaultShift', 'labels'].filter(key => keys.includes(key));
+  orderedKeys(row, order, what);
+  if (keys.length === 2) throw Error(`${what}: overrides nothing`);
+  if (row.default !== undefined && row.defaultShift !== undefined) throw Error(`${what}: default and defaultShift together`);
+  const section = text(row.section, `${what}.section`, 64), name = text(row.name, `${what}.name`, 64);
+  if (!SECTION.test(section) || !NAME.test(name)) throw Error(`${what}: invalid section or name`);
+  const override: SetupOverride = {section, name};
+  if (row.range !== undefined) {
+    const range = array(row.range, `${what}.range`, 3);
+    if (range.length !== 3) throw Error(`${what}.range: expected (first, step, count)`);
+    override.range = [finite(range[0], `${what}.range[0]`), finite(range[1], `${what}.range[1]`), count(range[2], `${what}.range[2]`, 100_000)];
+  }
+  if (row.default !== undefined) override.default = integer(row.default, `${what}.default`);
+  if (row.defaultShift !== undefined) override.defaultShift = integer(row.defaultShift, `${what}.defaultShift`);
+  if (row.labels !== undefined) override.labels = parseLabels(row.labels, `${what}.labels`);
+  return override;
+}
+
+function parseLevel(value: unknown, what: string): UpgradeLevel {
+  const row = record(value, what);
+  orderedKeys(row, ['type', 'level', 'index', 'overrides'], what);
+  const overrides = array(row.overrides, `${what}.overrides`, MAX_SETTINGS).map((item, i) => parseOverride(item, `${what}.overrides[${i}]`));
+  if (!overrides.length) throw Error(`${what}.overrides: a level is published only when it overrides a setup line`);
+  const keys = overrides.map(o => `${o.section}\u0000${o.name}`);
+  if (new Set(keys).size !== keys.length) throw Error(`${what}.overrides: repeated setting`);
+  return {type: text(row.type, `${what}.type`, 128), level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), overrides};
+}
+
+function parseDefinition(value: unknown, what: string): SetupDefinition {
+  const row = record(value, what);
+  orderedKeys(row, ['car', 'physics', 'upgrades', 'vehicleIds', 'settings', 'upgradeLevels'], what);
+  const car = text(row.car, `${what}.car`, 128), physics = text(row.physics, `${what}.physics`, 128);
+  const upgrades = nullable(row.upgrades, (v, w) => text(v, w, 128), `${what}.upgrades`);
+  if (!FILE.test(physics) || !/\.hdv$/i.test(physics) || (upgrades !== null && (!FILE.test(upgrades) || !/\.ini$/i.test(upgrades)))) throw Error(`${what}: invalid physics or upgrades file name`);
+  const vehicleIds = array(row.vehicleIds, `${what}.vehicleIds`, MAX_IDS).map((id, i) => {
+    const value = text(id, `${what}.vehicleIds[${i}]`, 64);
+    if (!VEHICLE_ID.test(value)) throw Error(`${what}.vehicleIds[${i}]: invalid vehicle id`);
+    return value;
+  });
+  if (!vehicleIds.length) throw Error(`${what}.vehicleIds: serves no vehicle`);
+  // Code-unit order, as the catalog sorts its vehicle ids.
+  if (vehicleIds.some((id, i) => i > 0 && !(vehicleIds[i - 1] < id))) throw Error(`${what}.vehicleIds: not sorted and unique`);
+  const settings = array(row.settings, `${what}.settings`, MAX_SETTINGS).map((item, i) => parseSetting(item, `${what}.settings[${i}]`));
+  const keys = settings.map(s => `${s.section}\u0000${s.name}`);
+  if (new Set(keys).size !== keys.length) throw Error(`${what}.settings: repeated setting`);
+  const upgradeLevels = array(row.upgradeLevels, `${what}.upgradeLevels`, MAX_LEVELS).map((item, i) => parseLevel(item, `${what}.upgradeLevels[${i}]`));
+  return {car, physics, upgrades, vehicleIds, settings, upgradeLevels};
+}
+
+/** `vehicles/setups.json`: `{setups}`, sorted by car, physics file and upgrades file (code-unit order). Which vehicle ids it covers is a package check (vehicleSetupProblems). */
+export function parseSetups(value: unknown): VehicleSetups {
+  const payload: Obj = record(value, 'vehicle setups');
+  exactKeys(payload, ['setups'], 'vehicle setups');
+  const setups = array(payload.setups, 'vehicle setups.setups', MAX_DEFINITIONS).map((item, i) => parseDefinition(item, `vehicle setups.setups[${i}]`));
+  const order = setups.map(s => [s.car, s.physics, s.upgrades ?? ''] as const);
+  for (let i = 1; i < order.length; i++) {
+    const a = order[i - 1], b = order[i];
+    // Code-unit order (not localeCompare, which depends on the runtime's ICU data), as vehicleIds are sorted.
+    const cmp = byCodeUnit(a[0], b[0]) || byCodeUnit(a[1], b[1]) || byCodeUnit(a[2], b[2]);
+    if (cmp >= 0) throw Error(`vehicle setups.setups[${i}]: not sorted by car, physics and upgrades, or repeated`);
+  }
+  return {setups};
+}
+
+/** How setups fail to cover a catalog: every vehicle id of a record is in exactly one setup definition, and no definition names another id. */
+export function vehicleSetupProblems(setups: VehicleSetups, catalog: {vehicles: Array<{vehicleIds: string[]}>}): string[] {
+  const ids = new Set(catalog.vehicles.flatMap(row => row.vehicleIds)), seen = new Map<string, number>(), problems: string[] = [];
+  for (const definition of setups.setups) for (const id of definition.vehicleIds) seen.set(id, (seen.get(id) ?? 0) + 1);
+  for (const id of ids) if (seen.get(id) !== 1) problems.push(`vehicle ${id} is in ${seen.get(id) ?? 0} setup definitions`);
+  for (const id of seen.keys()) if (!ids.has(id)) problems.push(`setup vehicle ${id} is not a catalog vehicle`);
+  return problems;
+}
