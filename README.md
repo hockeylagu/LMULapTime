@@ -49,6 +49,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Multi-session progression**: Interactive pace trajectory tracking performance evolution across stints, cars, and layouts.
 - **Cars by class**: every car of the game grouped by class with your laps, distance, sessions, records and benchmark pace level, as cards or one table. On top: your benchmark pace in each class over time (by date or by session), your laps by class, and each class's strongest and weakest circuits.
 - **Car page**: one car circuit by circuit: its best lap and benchmark pace on each circuit, the gap to your best lap of the class there and the car that holds it, its pace over time, latest sessions and the facts the game states for it.
+- **Setups driven**: the setup your car left the garage with, read from the game's telemetry recordings. On a session: the setup of the run with the most laps and what each other run changed. On a car: every setup driven on each circuit, any two side by side with what differs marked. Shows and compares only; it gives no advice.
 
 ![Dashboard Overview](assets/dashboard.png)
 
@@ -133,6 +134,7 @@ By default, the application automatically detects standard Steam installation pa
 - **Session Results XML**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\LOG\Results`
 - **Replays Directory**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Replays`
 - **Native telemetry directory**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Telemetry`
+- **Setups directory** (optional): `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\player\Settings`
 
 App recordings default to `server/live-captures/` (`LMU_LIVE_CAPTURE_DIR` override). There is no
 automatic disk quota; manually remove closed recordings or disposable diagnostic sidecars when needed.
@@ -140,7 +142,7 @@ Diagnostic sidecars are off unless turned on in Settings → Live dashboard. The
 
 To adjust your paths or driver profile:
 1. Click **Settings** in the top navigation bar.
-2. Enter your custom results, replays, or telemetry directories (live status badges verify that each directory exists).
+2. Enter your custom results, replays, telemetry, or setups directories (live status badges verify that each directory exists).
 3. Set your **In-Game Driver Profile Name** to automatically prioritize your laps.
 4. Click **Rescan & Load Telemetry**.
 

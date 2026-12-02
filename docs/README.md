@@ -9,7 +9,8 @@
 | Results XML | [XML format](XML_FORMAT.md) |
 | Game replay bytes | [VCR format](VCR_FORMAT.md), [discovery notes](analysis/VCR_ANALYSIS.md) |
 | App replay storage | [Replay cache format](REPLAY_CACHE_FORMAT.md) |
-| Native telemetry | [Telemetry format](TELEMETRY_FORMAT.md) |
+| Native telemetry | [Telemetry format](TELEMETRY_FORMAT.md), [open observations](analysis/TELEMETRY_ANALYSIS.md) |
+| Game setup files | [SVM format](SVM_FORMAT.md), [open observations](analysis/SVM_ANALYSIS.md) |
 | App-owned recording, clocks and learning | [Live capture format](LIVE_CAPTURE_FORMAT.md) |
 | Game HTTP API | [REST reference](LMU_REST_API.md), [captured Swagger schema](swagger-schema.json) |
 | Optional data and peripheral plugins | [Plugin setup](PLUGINS.md) |

@@ -188,7 +188,7 @@ review, parked fidelity items and the night leftovers.
 ## Unstarted proposals
 
 - [Cars section](proposed/CARS_SECTION.md): car list by class (built 2026-12-01, `/cars`) and car page first, then package additions (pictures,
-  facts, setup definitions), the 3D showroom, setups (see, build, save, export as `.svm`) and a setup review skill
+  facts, setup definitions), the 3D showroom, setups (see, key points, compare, explanations, build, save, export as `.svm`) and a setup review skill
   before any tuning rule; the driver's decisions of 2026-12-01 and the questions still open.
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
   (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).

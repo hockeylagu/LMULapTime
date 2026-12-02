@@ -1,7 +1,7 @@
 # 🏎️ Le Mans Ultimate Lap Time Analyzer — Agent Guidelines (AGENTS.md)
 
 Architectural standards, domain rules, and coding conventions for AI agents.
-> **Detailed code map & smells backlog**: [`docs/CODE_MAP.md`](docs/CODE_MAP.md). Format specs: `docs/XML_FORMAT.md`, `docs/VCR_FORMAT.md`, `docs/TELEMETRY_FORMAT.md`, `docs/LIVE_CAPTURE_FORMAT.md`, `docs/LMU_REST_API.md`.
+> **Detailed code map & smells backlog**: [`docs/CODE_MAP.md`](docs/CODE_MAP.md). Format specs: `docs/XML_FORMAT.md`, `docs/VCR_FORMAT.md`, `docs/TELEMETRY_FORMAT.md`, `docs/SVM_FORMAT.md`, `docs/LIVE_CAPTURE_FORMAT.md`, `docs/LMU_REST_API.md`.
 
 ---
 

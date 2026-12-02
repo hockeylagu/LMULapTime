@@ -80,6 +80,62 @@ channel offsets and preceding event state preserve the former full-timeline extr
 The bounds aggregate still scans the GPS column internally; only result transfer/object allocation
 is restricted to the lap window. No exporter file, stored cache shape or cache version changes.
 
+### CarSetup metadata
+
+The `metadata` row `CarSetup` holds the setup the run left the garage with, as a JSON object (every file checked
+2026-12-01, 391 files). Its keys are one entry per setting plus `gearGraph` and `symmetric`. A setting key reads
+`VM_<NAME>` for a whole-car setting and `WM_<NAME>-W_<FL|FR|RL|RR>` for one wheel's; every file carries the same 170
+setting keys whatever the car, so settings a car does not have are present too. A setting entry:
+
+| Field | Meaning |
+| --- | --- |
+| `key` | The setting key again. |
+| `value` | The setting's position. |
+| `minValue`, `maxValue` | The positions the setting may take run `minValue` .. `maxValue - 1` (virtual energy: 0 .. 100 with `maxValue` 101, "22%" at 22). `minValue` is mostly 0 (a rear wing from 10 and ride heights from 1 or 2 also seen). A fixed setting has one position. |
+| `stringValue` | The game's label of the position ("8.8 deg", "P3 20x2mm", "51.5:48.5", "B20"); may carry leading or trailing spaces. |
+| `caption` | Optional: the game's own name of the setting on this car ("Max Pedal Force", "DIVE PLANE", "Wheel Range (Lock)"); may be blank. |
+| `available` | False for a setting the car does not have. |
+| `isFreeSetting` | Per setting, whether the recording's session let the driver change it: false for a setting the session fixed, true otherwise. A fixed-setup session leaves some settings free (see fixed setups below). |
+| `lastSavedStringValue`, `numChangesValue`, `diffComparisonValue` | Not read; see [analysis](analysis/TELEMETRY_ANALYSIS.md). |
+
+A setting the car does not have reads `N/A`, at one position or at several (upshift revs, a planned stop's fuel), or
+has `available` false; every unavailable entry reads `N/A` except virtual energy, which reads `0%` on cars without
+it. A one-position setting with a real label ("Fixed", "Non-adjustable", "3.60 cm") is a setting the car has.
+Labels, not positions, identify a choice: a tyre compound can carry one label at different positions between runs.
+
+Fuel reads by whether the car has virtual energy. With `VM_VIRTUAL_ENERGY`, `VM_FUEL_LEVEL`'s label is the fuel
+ratio ("0.68" to "1.20") and `VM_FUEL_CAPACITY` is a one-position entry whose label is the fuel in litres
+("25.8L (12.1 laps)"); without it, `VM_FUEL_LEVEL`'s label is the fuel in litres ("34.0L (10.4 laps)") and the car
+has no `VM_FUEL_CAPACITY`. The app names `VM_FUEL_LEVEL` "Fuel ratio" or "Fuel" by that, and `VM_FUEL_CAPACITY`
+"Fuel". A setting with one position in both of two setups is a readout: comparisons never count it as a difference.
+
+A session's setup is open or fixed. Counting only settings the car has, either every setting is free (open: 189
+files, 124 sessions) or some are not (fixed: 202 files, 157 sessions); no file has nothing free, and no session has
+files of both kinds, in practice, qualifying and race alike. A fixed session frees 15 to 21 settings (18 to 24 keys, a
+wheel's compound one key each), set by the car's class (6 patterns): always brake balance and migration, brake pressure (pedal force), steering lock, traction control
+(on/off, map, power cut, slip angle), electric motor map, regeneration level, fuel level, planned stops and every tyre
+compound; in some classes also fuel capacity and virtual energy, ABS and its map, the brake ducts (in recordings from 2026-09-23 on, after the game's V1.4.2 update: see
+[analysis](analysis/TELEMETRY_ANALYSIS.md)), stop 1 fuel or the front handbrake pressure.
+
+`gearGraph` is `{ kiloRPM: number[20], numForwardGears, topSpeed: number[10], unit: 'kph' }`. `topSpeed[0]` is 0,
+`topSpeed[1..numForwardGears]` is each forward gear's top speed in `unit`, rising, and the rest is 0. `kiloRPM` is
+not read. `symmetric` is a boolean (true in every file checked).
+
+The app (`server/telemetry/carSetup.ts` → `server/core/setups/`) stores per setting it has its key, position, first
+and last position, trimmed label and trimmed caption (none when blank), per forward gear its top speed to 0.01 kph,
+and `symmetric`. A setup is stored once per content (`car_setups.content_hash`). Settings that are per run (the load,
+the cockpit adjustments and the driver's own pedal force and steering lock; not the setup: fuel level and capacity,
+virtual energy, planned stops and their fuel, every tyre compound, brake balance and migration, the traction control
+settings, the ABS map, the electric motor map, the regeneration level, brake pressure, steering lock: `isPerRunKey`)
+are left out of the same-setup key, which is computed when read and never stored (`carSetupKey`), so two runs that
+differ only per run drove the same setup. Each file links to its setup in `telemetry_file_setups` (no setup: NULL, not
+read again), with `fixed_setup` set when a setting the car has is not free: the session's rule, kept on the link so it
+never splits a setup's content. For a fixed file the reader also keeps the keys of the settings the car has that stay
+free (`isFreeSetting` not false), one row each in `telemetry_file_free_settings`, written with the link; an open file
+has none. A fixed file catalogued before these rows were kept has none either, so the catalog reads it once more (the
+same content gives the same setup row); a fixed file whose recording is gone keeps none, and its free settings are
+unknown. Setup rows outlive their files, the lap cache and the "clear telemetry cache" action.
+
 ### Historical storage proposal (not the implemented schema)
 
 The application currently stores recording metadata in `telemetry_metadata` and processed lap

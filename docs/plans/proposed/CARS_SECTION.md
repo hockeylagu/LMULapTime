@@ -1,7 +1,7 @@
 # Cars section (proposal)
 
-Proposed 2026-12-01. Parts 1 and 2 (car list, car page) are built; the rest is not. Decisions are the driver's answers of
-2026-12-01.
+Proposed 2026-12-01. Parts 1 and 2 (car list, car page) and, of part 5, the "See" step (setups driven) and the
+reader of the "Import" step (setup files and their names) are built; the rest is not. Decisions are the driver's answers of 2026-12-01.
 
 ## Outcome
 
@@ -12,8 +12,8 @@ A new "Cars" entry in the navigation, beside Tracks:
   against the benchmark over time.
 - **Car page** (`/car/:id`): picture, facts from the game's files, the driver's numbers with the car, a 3D showroom
   with the cockpit view, and the car's setups.
-- **Setups**: see the setup of each recorded session, build one on pages that follow the game's garage, save it,
-  compare two, and export it to the game.
+- **Setups**: see the setup of each recorded session, read it in a few key points, compare two, learn what each
+  setting does, build one on pages that follow the game's garage, save it, and export it to the game.
 - **Setup tuning**: first a Claude session per drive (the setup review, like the race review). A tuning rule is coded
   in the app only once several reviews agree. Deterministic, no AI at runtime.
 
@@ -22,7 +22,7 @@ A new "Cars" entry in the navigation, beside Tracks:
 | Question | Decision |
 |---|---|
 | First part to build | Car list and car page, on data the app already holds |
-| Source of setting ranges, steps and labels | The package (the exporter reads the car archives); not the running game's garage |
+| Source of setting ranges, steps and labels | Three levels (driver, 2026-12-01, "a good compromise"; see "Where a car's setup definition comes from" in part 5). Ranges and steps per car ship with the app as a generated file. Each position's own label and the gear ratio lists come from the package only. With neither, the app learns the definition from this PC's own telemetry and setup files |
 | How a setup reaches the game | The app writes a new `.svm` into the game's `UserData/player/Settings/<track>` folder; it creates only its own files and never overwrites one it did not write |
 | Setup helper | Setup review skill first; the app only shows, compares, saves and exports until rules are earned |
 | Car picture | From the package (exporter work); brand logo until it exists. On the car list an outline SVG of the car, so the picture stays muted beside the numbers; on the car page maybe the full-detail PNG, to be seen once there is one (driver, 2026-12-01) |
@@ -115,21 +115,36 @@ Built 2026-12-01 (`/car/:id`, `/api/car/:id`; see the Car page row of [CODE_MAP]
   personal best's rule: any car of the class, any condition. Both class columns are left out when the driver has
   driven only this car in its class.
 - A car never driven shows its header and facts, then one message.
-- Not built: the picture, the 3D showroom and the setups (parts 3 to 5); no dry/wet split in the circuits table.
+- A car's name on the other pages (session list, session page, standings, leaderboard, rival and compare cards,
+  replay title) links to its page when the car is one of the game's list; never inside another control, and a row
+  that filters keeps filtering.
+- Not built: the full-detail picture and the 3D showroom (parts 3 and 4); no dry/wet split in the circuits table.
+  The header draws the car's outline (part 3). The setups
+  card is part 5's "See" step.
 
 ### 3. Package additions (exporter, `LMUTrackPipeline`)
 
 Its own session owns the exporter. Requested, in this order:
 
 1. A picture per catalog record, for every car: an outline SVG (the car's lines only, drawn by the app in a muted
-   role like the bundled track outlines) for the list, and a full-detail PNG that the car page may use.
+   role like the bundled track outlines) for the list, and a full-detail PNG that the car page may use. Outline
+   samples exist for all 41 bodies (2026-12-01): a side view at the "medium" level the driver picked (outline, wheel
+   arches, wing and splitter steps, windows, lamps, tyre and rim circles; no antennas or masts), one shared viewBox
+   in millimetres with the ground at the tyres, stroke in `currentColor`. In the package since `personal-v36`
+   (`vehicles/outlines.json`, one per body folder) and drawn by the app on the car list cards and the car page
+   header (2026-12-01): the brand logo becomes a small mark before the car's name; a car without an outline keeps the
+   logo in the slot. One body stands for a car (driver: "Use a default"): the body that serves the most of the car's
+   vehicle ids, ties to the folder that sorts first. The full-detail PNG is not asked for yet.
 2. Facts per record: engine, power, weight, drivetrain, tank, hybrid, gears, rev limit.
 3. Setup definition for the BMW M4 GT3: every setting with its section, range, step, label per position, default,
    which ones are fixed, and what "symmetric" links; the game's preset setups for that car; its tyre windows.
 4. The same for the rest of the GT3 class, then the other classes.
 
 The contract change lands in the exporter's `shared/contract` and reaches the app by `sync-contract`; game values
-come only through the package, never as app defaults.
+come only through the package, never as app defaults. One exception, setups only (driver, 2026-12-01): the ranges
+and steps per car also ship with the app, as a file this repository generates from the package (part 5, "Where a
+car's setup definition comes from"). Request 3 no longer includes the garage's page layout: the pages are the app's
+own. The exporter has the narrowed request queued and starts it on the driver's go in its own session.
 
 ### 4. 3D showroom
 
@@ -141,16 +156,214 @@ the usual 3D controls. No new renderer and no second material path.
 
 - **See**: decode `CarSetup` of the driver's runs into normalized rows (setup, setting, position), linked to the
   session. The session and car pages show the setup driven; two setups compare side by side with only the differences
-  marked.
-- **Import**: read `.svm` files from the game's settings folder (read-only for files the app did not write).
-- **Build**: pages that follow the game's garage tabs and its controls, each setting stepping through the package's
-  positions and showing the game's own label. Start from a preset, a driven setup or a saved one.
-- **Save**: named setups in SQLite per car and layout, with notes and where they came from.
+  marked. Built 2026-12-01, see "See, as built" below.
+- **Import**: read `.svm` files from the game's settings folder (read-only for files the app did not write). The
+  reader, the names and opening a file in the sheet are built (2026-12-01), see "Import, as built" below.
+- **Summarize** (driver, 2026-12-01: "resume the setup with key highlights so we don't have to dig deep in the
+  value set in"): a few key points per setup, derived by fixed rules. Proposed, see "Reading a setup" below.
+- **Compare** (driver, 2026-12-01: "a way to compare 2 setup"): two driven setups of a car compare today from the
+  car page. Proposed: start a comparison from where the question comes up, quick picks, a setup file as one side, and
+  the differences said in words. See "Reading a setup" below.
+- **Explain** (driver, 2026-12-01: "explain what the settings do ... not too invasive but helpful to know what is
+  what and how it will affect the driving"): fixed, reviewed wording per setting, shown on demand. Proposed, see
+  "Reading a setup" below.
+- **Build**: the app's own garage pages, each setting stepping through the car's positions and showing the game's
+  own label where one is known (the three levels in "Where a car's setup definition comes from" below). Start from
+  a preset, a driven setup, a setup file or a saved one.
+- **Save**: named setups in SQLite per car and layout, with notes and where they came from. Built 2026-12-01 (server
+  and UI), see "Save, as built" below.
 - **Export**: write the `.svm` (decision above). The writer round-trips: a file read and written again is
   byte-identical apart from the name, checked on the game's presets.
 
-The `.svm` contract (sections, index/label form, the header lines, what the game ignores) gets its own format spec
-when the reader is written.
+The `.svm` contract (sections, index/label form, the header lines, the map from each line to its telemetry setting)
+is the [setup file format](../../SVM_FORMAT.md); what the game ignores and the other open points are in its
+[analysis](../../analysis/SVM_ANALYSIS.md).
+
+**See, as built** (2026-12-01; code in the Setups row of [CODE_MAP](../../CODE_MAP.md), the look in DESIGN.md "Setup
+Sheet", the entry's fields in the [telemetry format](../../TELEMETRY_FORMAT.md)):
+
+- The catalog scan decodes each telemetry file's `CarSetup` once and stores it by content (`car_setups`,
+  `car_setup_settings`, `car_setup_gears`, `telemetry_file_setups`). A stored setup outlives its file. Settings the
+  car does not have are dropped; the game's own label of each position is kept, so nothing here depends on the
+  package yet. Setting names and groups are the app's own until part 3 ships the car's setup definition.
+- **Per run, not the setup** (driver): what is loaded or adjusted for a run never makes a new setup: fuel, virtual
+  energy, compounds, planned stops, brake balance and migration, traction control, ABS map, motor map, regeneration,
+  pedal force, steering lock. Brake ducts, radiators, tyre pressures and wings are setup. Two runs are "the same
+  setup" when everything else matches; that key is computed on read, never stored.
+- **Fixed or open**: the telemetry marks each setting free or not, which splits fixed-setup sessions from open ones
+  cleanly; the app says "Fixed setup" or "Open setup". A fixed recording's free settings are kept too
+  (`telemetry_file_free_settings`; recordings read before that are read once more on the next scan), and a fixed
+  setup shows only what its session left free; "Show fixed" shows the whole setup (driver: "we have too much value
+  there for the fixed setup race vs a open setup one", "in fixed we should what can be modified by default and with
+  the toggle we can see the whole setup"). On the session's setup and on the car's setups page, alone or compared: a
+  row shows when either side could change it, and two fixed setups that differ only in locked settings say so
+  instead of reading the same. Files, saved setups and fixed setups whose free settings are unknown stay whole.
+  The rule follows each recording's own flags (driver: "ok keep the flag then"): the brake ducts are locked in fixed
+  recordings up to 2026-09-19 and free from 2026-09-23, after the game's V1.4.2 update (evidence in
+  [TELEMETRY_ANALYSIS](../../analysis/TELEMETRY_ANALYSIS.md)). A one-position setting stays hidden by default even
+  when a recording flags it free.
+- **Session page** (driver: main run plus changes): the setup of the run with the most laps, then one line per other
+  run with what was different, the per-run values quieter. Adjustable settings only; "Show fixed" adds the rest.
+  The driver's own car only. Not a page section (driver: "the setup should not be section as a whole but can be in
+  the race strategy, as a button, same for the quali it would make sense there"): a "View setup" button in the
+  debrief's side pane opens it in a dialog, beside "View full strategy" in a race, in a small "Setup" block (fixed or
+  open, the setup's name) in qualifying and practice. A session without the debrief (no replay and not a race) shows
+  no setup on its page; the car's setups page still has it.
+- **Car page** (driver: list plus compare): one row per setup and circuit, latest first; a row opens the setup, two
+  ticked rows open the comparison (`/car/:id/setups?a=&b=`). Per-run rows are shown quiet and never count as a
+  difference; their values are the latest run's.
+- A setting with one position is a readout (the fuel in litres on a car with virtual energy), never a change.
+- **Tyre compound** (driver: "tyre compound should use our tire indicator"): one 2x2 square of the lap table's own
+  tyre indicator per setup, the wheel and whole label ("Front left: 98% Medium") on hover; per run, never a setup
+  difference. A setup with the per-wheel compound never shows the axle "Front compound" and "Rear compound" readouts
+  (driver: "duplicates of compounds?"): they repeat it in 297 of 335 stored setups and contradict it in 38.
+- **Top speed per gear is information, not a setting** (driver: "the top speed per gear is cool info but not a setup
+  per say?"): a readout strip under the sheet, the gears across and one line per setup, km/h stated once; shown
+  whenever a setup has gears, fixed or not, whatever the switches; never a difference. Files and saved setups have
+  none (a dash beside a driven setup).
+- **A comparison pairs the values, not the setups** (driver, on two Spa setups: "in the compare setup it's
+  impossible to see clearly whats is different without really go row by row"): each position reads A's value, an
+  arrow, B's value ("F 5.3 → 5.0 cm", the unit once), then the steps between the two positions ("−3", "+7") when both
+  ranges are known and the same. A differing pair is bright, an equal pair in a differing row steps down, a row that
+  reads the same is quiet; the change marker and the steps take one neutral accent, never green or red. The heads are
+  "A" and "B" tags before each setup's name and facts. Built 2026-12-01; captures in
+  `.impeccable/review/setups/compare/`.
+- Not built: any lap time per setup (that is the review's job, part 6). A setup's name comes from the import below.
+
+**Import, as built** (2026-12-01; code in `server/setups/`, the Setups row of [CODE_MAP](../../CODE_MAP.md)):
+
+- The app reads the `.svm` files of the game's settings folder when a page asks, with no stored copy: the files
+  change whenever the driver saves in the garage. A file's car is the vehicle file it was saved with.
+- **A driven setup takes a file's name** when it reads the same as the file: same car, and every setting the
+  telemetry records that is not per run (the driver's rule above) has the same label in both; a line for a setting
+  the recording does not carry never breaks it (driver, 2026-12-01: "Match on recorded settings"). The car's Setups card lists the car's files
+  with how many runs drove each; the setup page and the session's setup show the name.
+- On this PC (2 files): the game's BMW M4 GT3 Bahrain preset names one setup driven in the BMW on the three
+  Bahrain layouts (3 of the car's 12 rows, 30 runs, fixed-setup events and open sessions alike); the bought LMP2 ELMS Le Mans file
+  names none, the closest driven setup differs in 13 settings. Opened in the sheet, the BMW file takes every range
+  from the car's driven setups; the LMP2 file has one setting no driven LMP2 setup has (front third spring, 1000
+  lbf/in), shown without a range.
+- **A file opens in the sheet** (built 2026-12-01): a file row on the car's Setups card opens it, and its Compare
+  tick shares the two ticks with the driven setups, so a file sits beside a driven setup or another file
+  (`?a=file:<folder>/<name>`). A file has no ranges, so each setting takes its range from the car's latest driven
+  setup that has it; a setting no driven setup has shows its label with no meter and is never fixed (no range is
+  guessed). A file has no gear top speeds. A car with files and no driven setup opens its latest saved file.
+- Files for a seven-gear car never match until a `Gear7Setting` line has been seen.
+
+**Save, as built: server** (2026-12-01; code in the Setups row of
+[CODE_MAP](../../CODE_MAP.md)). The driver's decisions the same day: a saved setup is a named copy in the app's own
+library for one car, with every value, a note and where it came from; it belongs to a car and a circuit, with a
+qualifying or race tag and a dry or wet tag; a driven setup that reads the same takes its name.
+
+- Stored as a setup file reads: per setting its key, position and label, nothing else. A copy of a driven setup keeps
+  every setting, per-run ones included (Export needs them); a copy of a file keeps every line, `N/A` ones included.
+  Ranges, captions and gear speeds are facts of the car: a saved setup opens in the sheet exactly as a file does.
+- A driven setup reads the same as a saved one by the file rule, so the names show on the car's setups and on a
+  session's runs (the session's player car only), apart from the file names. Like a file, a saved setup is not
+  limited to its own circuit when it names a driven setup.
+- The circuit is a layout key with the venue and course, as the car's setup rows name it. A name is unique per car
+  and circuit whatever its case (a clash answers 409); another layout of the same facility is another circuit.
+- The save form starts from the latest run of a setup: `qualifying` for a qualifying session, else `race`; `wet` when
+  the driver's best lap of that session was wet, else `dry` (the parser's flag, no new rule).
+- The driver's own data, not a cache: the two tables link to no session, file or setup row, and nothing that clears
+  or rebuilds derived data touches them. A saved setup outlives its source, and only the driver deletes it.
+
+**Save, as built: UI** (2026-12-01; the look in DESIGN.md "Setup Sheet" and "Car Setups card", captures in
+`.impeccable/review/setups/saved/`):
+
+- One driven setup or setup file alone on the setups page has a "Save" button in the card heading. It opens the
+  save form inside the card, above the sheet: name, circuit (every layout by short name), session, conditions and a
+  note. A driven setup starts with its first saved or file name, its own circuit and the tags of its latest run; a
+  file starts with its name, no circuit, race and dry. A save opens the saved setup (`?a=saved:<id>`).
+- A saved setup opens in the sheet like a file: its name as the title, "Saved setup, circuit, session, conditions,
+  saved date", its note above the sheet. "Edit" opens the same form and sends only what changed; "Delete" asks in
+  place and says that driven setups and setup files are untouched.
+- On the car page a "Saved setups" block sits between the driven setups and the setup files, with the shared
+  Compare ticks. A driven setup shows its saved names before its file names, wherever names show.
+
+**Reading a setup: key points, comparison, explanations** (proposed 2026-12-01, not built; none of it needs the
+package, all of it is deterministic with wording that ships with the app):
+
+*Key points.* Up to six lines above the sheet (the setup page, and the session's setup dialog), so the
+170 values need opening only to check one:
+
+- **What the car is set to**, each with its place in its range in a word (the two ends named per setting: low/high,
+  soft/stiff, open/closed): rear wing (and front aero where the car adjusts it); ride height front and rear with the
+  rake between them; springs and anti-roll bars as a front-to-rear balance ("stiffer front"); tyre pressures and
+  camber; differential; brake ducts and radiators.
+- **What stands out**: a setting at an end of its range; left and right set differently.
+- **What changed**: against the setup driven before on this circuit in this car ("Since 18 Sept: rear wing 3.3 to
+  3.9 deg, front bar one step softer"). Later also against the game's preset, once the package carries presets.
+- Per-run values stay out (the driver's rule); the session card says them apart in one line (fuel, brake balance,
+  traction control).
+- The car's setups table takes a short signature from the same points (wing, ride heights), so two unnamed setups
+  on one circuit can be told apart.
+
+*Comparison.* Built: tick two setups on the car page. Proposed additions:
+
+- **Start it where the question is**: "Compare with" in the session's setup dialog and on a setup's own page, each
+  side with its own picker (the pattern of the lap comparison) instead of going back to the table.
+- **Quick picks**: the setup driven before on this circuit, the setup of the driver's best session there in this
+  car, the car's latest setup, a setup file.
+- **A setup file as one side**: built with the import (a file opens in the sheet, its ranges from the car's driven
+  setups until the package has them); a quick pick for it is still proposed.
+- **The differences in words** above the two columns: how many per group, then one line per difference with what it
+  does (the explanations below). Only setups of one car compare: ranges and labels differ between cars.
+
+*Explanations.* One entry per setting (about 45), written once and reviewed by the driver, generic vehicle dynamics
+and not game data: what the setting is, in one sentence; what more of it does and what less does, in driving terms
+by corner phase (entry, mid-corner, exit) with its cost (top speed, tyre wear, kerbs). Shown only when asked:
+
+- **On a setting's name**: hover after a short delay, keyboard focus or a click opens a small panel with the entry
+  and the value's place in its range. No icon per row and nothing moves; the name's cursor is the only hint.
+- **On a difference**: in a comparison and on a session's run lines the entry is applied to the actual change, in
+  its direction ("Rear wing 3.3 to 3.9 deg: more rear downforce, steadier in fast corners, slower on the
+  straights"), behind an "Explain changes" switch that is off by default.
+- **A plain list** of every entry by group, linked from the setups page ("What the settings do"), to read once.
+- The direction of a change is read from the numbers in the two labels; for a setting whose positions are names
+  (bar positions, maps) the entry states which way is more, checked on the pilot car first. Where that is not
+  known both lines show and none is picked.
+- The wording says "tends to": a setting's effect depends on the others, and the app claims no lap time for it
+  (that stays with the review, part 6).
+
+Among themselves: key points, then the comparison's pickers and quick picks, then the explanations (the wording is
+the long part), on the pilot car first.
+
+**Order of the remaining setup steps** (driver, 2026-12-01: the three items above are a scope change, not the next
+build; "continue the steps in order that make sense"):
+
+1. Import, the rest: open a setup file in the sheet and put it beside a driven setup. Built 2026-12-01.
+2. Save: a name and a note on a setup. Built 2026-12-01.
+3. Export: write a setup as a new `.svm`, the writer checked by reading its own file back, pilot car first.
+4. Reading a setup: key points, comparison additions, explanations.
+5. Build: the garage pages, the app's own, on the car's setup definition (below).
+6. The setup review skill (part 6) depends on none of these and can start whenever the driver wants a first review.
+
+**Where a car's setup definition comes from** (driver, 2026-12-01). The builder needs, per car, each setting's
+positions and what each position reads. The driver's conditions: an exception to "game values only through the
+package" is valid "only … for the setups because it's already something people share online and pay for"; "I don't
+want to be the first to distribute the table per car"; "I don't want the setup wizard to be doa when no package is
+available". A research round the same day found:
+
+- One open-source setup editor (Simulator Controller) has published a definition file for each of 35 LMU cars since
+  January 2025: per setting a range and a step, the rear wing as a list of angles, springs, anti-roll bars and
+  dampers as click counts. No named positions and no gear ratios. Its BMW M4 file was read here and matches the
+  driver's own setups, except a tyre pressure floor older than the game's current one: such a table ages with game
+  updates. Its licence is non-commercial share-alike: it is precedent, never a source.
+- Nobody else found publishes a table: the setup shops sell finished `.svm` files, the other open-source tools keep
+  only the chosen index and label of a file. Not checked: Reddit, Steam guides, the game's forum and Discord. No
+  statement of the game's developer on setups or on extracting data was found.
+
+Decided on that ("Yes that's a good compromise"), three levels, each adding to the one before:
+
+| Level | Source | What the builder has |
+|---|---|---|
+| Nothing but this PC | The driver's telemetry (each setting's range), setup files, and the labels already driven or saved | Every car driven with telemetry: its ranges; the labels of evenly stepped numeric settings, computed from two known points (on the BMW M4 every numeric setting with three or more known points is evenly stepped); a named position never used shows as its place ("position 7 of 12") |
+| Shipped with the app | A file generated in this repository from the package, regenerated at each game update | Ranges and steps for every listed car, driven or not: the level already public |
+| Package | The exporter's setup definition (part 3, request 3) | Each position's own label (bar sizes, spring rates, wing plates) and the gear ratio sets |
+
+Still to settle when step 5 starts: the generated file's shape and its tool; how a learned definition is kept (on
+read, like the setup key, or stored); what the builder shows for a car with no source at all.
 
 ### 6. Setup review skill
 
@@ -172,11 +385,27 @@ A rule moves into the app when several reviews agree on it, with the same priori
   inside the car.
 - **Setup scope**: a saved setup belongs to car + layout. Also to session type (qualifying, race) and to dry or wet?
 - **Fuel, virtual energy and stops** sit in the `.svm`. Does the builder take them from the race plan, or leave them
-  as the game's values?
-- **Garage look**: the builder needs the garage's tabs and controls as they are. Screenshots from the driver, or the
-  game's own page definitions if the archives hold them (exporter to say).
+  as the game's values? (The driven-setup pages already treat them, and the cockpit adjustments, as per-run values
+  outside the setup.)
+- **Garage look**: settled 2026-12-01. The garage pages are the app's own, built straight in the app as other setup
+  tools do (driver: "this will reduce the plugin jobs"); the exporter ships no page definitions. The per-car values
+  follow the three levels in part 5. Left open: the pages' tabs and order, to be shown to the driver as a mock
+  before the build.
+- **A file's setting the telemetry does not carry**: the LMP2 file sets a front third spring that no driven LMP2
+  setup has, so by the current rule no file of that car can ever name a driven setup, and the sheet marks the row
+  as a difference. The driver asked for the truth first ("check with the package session"). The exporter's answer
+  (2026-12-01, [SVM_ANALYSIS](../../analysis/SVM_ANALYSIS.md)): it is a real, adjustable setting of five positions
+  on both Oreca variants, and the telemetry simply leaves it out, so a driven Oreca setup's front third spring is
+  unknown to the app. Settled 2026-12-01, the driver's choice "Match on recorded settings": a file or saved setup
+  names a driven setup when every setting the telemetry records for it reads the same; a line the recording does not
+  carry no longer breaks the match (the name can be wrong on that one setting), and beside a driven setup the sheet
+  shows the file's value and "not recorded" on the driven side, never a difference. Still open for Export: a setup
+  exported from a driven Oreca setup cannot state that setting.
 - **Other drivers' setups**: shared setups are often someone else's. Imported setups carry an owner so "mine" is never
   guessed.
+- **Reading a setup** (the proposal in part 5): which key points lead (the list proposed, or others the driver
+  reads first); explanations on hover of a name, or a switch that shows them for a whole group; who writes the first
+  draft of the wording and how the driver reviews it (one batch per group?).
 - **Km driven**: completed laps only, or also the part laps?
 - **Wheel rates and aero**: without the physics model the review reasons in setting positions and measured results,
   not in N/mm or downforce. Enough to start?

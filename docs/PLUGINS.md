@@ -321,9 +321,10 @@ Geometry-dependent corner results, road/kerb distances and road banking are unav
 The GPS map uses labeled approximate class-size bodies until suitable local vehicle
 footprints are available. Missing data never selects another layout or invents flat roads.
 
-The local API exposes `/api/data-plugin/vehicles/logos` and `/api/data-plugin/tracks/:layoutKey`
-(geometry and optional display together). Manufacturer SVG logos are optional vehicle-catalog
-assets, loaded through their own endpoint. Vehicle records are resolved internally for telemetry;
+The local API exposes `/api/data-plugin/vehicles/logos`, `/api/data-plugin/vehicles/outlines` and
+`/api/data-plugin/tracks/:layoutKey` (geometry and optional display together). Manufacturer SVG logos are optional vehicle-catalog
+assets, loaded through their own endpoint. The outlines route gives one side-view SVG per listed car, keyed by car id
+(`carModelId`): the outline of the body that serves most of the car's vehicle ids, ties to the folder that sorts first. Vehicle records are resolved internally for telemetry;
 the unused public vehicle-list and plugin-status endpoints were removed. The API serves validated
 responses, not arbitrary package files. `/api/status` carries the package content revision.
 The browser can inspect the local data it displays. Cloud AI remains available regardless
