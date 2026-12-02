@@ -24,9 +24,8 @@ export interface SetupOverride {section: string; name: string; range?: [number, 
 
 /**
  * An upgrade level (`UpgradeType` / `UpgradeLevel`, `index` its 0-based place in the type) that overrides setup lines. `circuits` is null for a
- * level the driver picks in the garage. A level the track picks has the layout keys it applies to (one or more, code-unit sorted; each in at most one
- * level of its type) and only the tyre compound lists (GENERAL FrontTireCompound and RearTireCompound, each a range and a label per position); a
- * layout without a level of that type uses the base settings.
+ * level the driver picks in the garage. A level the game sets per track has the layout keys it is set on (one or more, code-unit sorted; each in
+ * at most one level of its type); a layout without a level of that type uses the base settings.
  */
 export interface UpgradeLevel {type: string; level: string; index: number; circuits: string[] | null; overrides: SetupOverride[]}
 
@@ -38,7 +37,7 @@ export interface VehicleSetups {setups: SetupDefinition[]}
 const byCodeUnit = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 const MAX_DEFINITIONS = 512, MAX_SETTINGS = 1024, MAX_LABELS = 4096, MAX_LEVELS = 1024, MAX_IDS = 4096;
-const LAYOUT = /^[a-z0-9_]{1,64}$/, COMPOUNDS = ['FrontTireCompound', 'RearTireCompound'];
+const LAYOUT = /^[a-z0-9_]{1,64}$/;
 const NAME = /^\w{1,64}$/, SECTION = /^[A-Za-z0-9_ ]{1,64}$/, FILE = /^[\w .()+-]{1,128}\.(?:hdv|ini)$/i, VEHICLE_ID = /^[A-Z0-9_.+-]{1,64}$/;
 
 /** A position text: a non-empty string of at most 256 characters (it may be only spaces, as the file writes it), or null. */
@@ -117,9 +116,6 @@ function parseLevel(value: unknown, what: string): UpgradeLevel {
   if (circuits !== null) {
     if (!circuits.length) throw Error(`${what}.circuits: a track-picked level applies to at least one layout`);
     if (circuits.some((key, i) => i > 0 && !(circuits[i - 1] < key))) throw Error(`${what}.circuits: not sorted and unique`);
-    // A track-picked level publishes only the compound lists the track's tyre file gives.
-    for (const o of overrides) if (o.section !== 'GENERAL' || !COMPOUNDS.includes(o.name) || !o.range || !o.labels || o.default !== undefined || o.defaultShift !== undefined)
-      throw Error(`${what}.overrides: a track-picked level carries only the GENERAL compound ranges and labels`);
   }
   return {type: text(row.type, `${what}.type`, 128), level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), circuits, overrides};
 }
