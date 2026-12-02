@@ -1,13 +1,11 @@
 // Copied from LMUTrackPipeline/shared/contract/paths.ts, do not edit: change it there and run npm run package -- sync-contract.
 /**
- * Where the files of a package are (docs/PACKAGE_FORMAT.md): the seven fixed catalog paths and every path the catalogs do not state because
- * it is derived from a hash or a folder name. The one place these rules are written. The schema number is in manifest.ts: the track, scenery and
- * car build stamps hash this file, and a schema bump alone must not rebuild their outputs.
+ * Where the files of a package are (docs/PACKAGE_FORMAT.md): every path the catalogs do not state because it is derived from a hash or a folder
+ * name. The one place these rules are written. The track, scenery and car build stamps hash this file, so what changes no build output lives
+ * elsewhere: the schema number in manifest.ts, the catalog file names in catalogFiles.ts (re-exported here).
  */
 
-/** The catalog files of every package, release or debug. These paths are constants of the schema: the manifest names none. */
-export const PACKAGE_FILES = {tracks: 'tracks/index.json', vehicles: 'vehicles/index.json', logos: 'vehicles/logos.json', outlines: 'vehicles/outlines.json', setups: 'vehicles/setups.json', scenery: 'scenery/index.json', rendering: 'rendering/index.json'} as const;
-export const MANIFEST_FILE = 'manifest.json';
+export {MANIFEST_FILE, PACKAGE_FILES} from './catalogFiles.js';
 
 /** `tracks/<layoutKey>.json` */
 export const trackLayoutPath = (layoutKey: string): string => `tracks/${layoutKey}.json`;
