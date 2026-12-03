@@ -40,7 +40,12 @@ describe('setup file reader', () => {
     expect(svmSettingKey('REARLEFT', 'RideHeightSetting')).toBe('WM_RIDEHEIGHT-W_RL');
     expect(svmSettingKey('SUSPENSION', 'ChassisAdj11Setting')).toBe('VM_CHASSIS_ADJ_11');
     expect(svmSettingKey('DRIVELINE', 'Gear6Setting')).toBe('VM_GEAR_6');
-    for (const [section, name] of [['BASIC', 'Downforce'], ['DRIVELINE', 'Gear7Setting'], ['GENERAL', 'toString'], ['FRONTLEFT', 'RWSetting']]) {
+    // Lines named for their key's setting for the car setup definitions: no setup file has been seen to write them.
+    expect(svmSettingKey('DRIVELINE', 'Gear7Setting')).toBe('VM_GEAR_7');
+    expect(svmSettingKey('GENERAL', 'RearTireCompoundSetting')).toBe('VM_REAR_TIRE_COMPOUND');
+    // The per-gear upshift revs: no setup file writes them and no recording carries them.
+    for (const [section, name] of [['BASIC', 'Downforce'], ['DRIVELINE', 'Gear10Setting'], ['DRIVELINE', 'Gear3UpshiftRPMSetting'],
+      ['GENERAL', 'toString'], ['FRONTLEFT', 'RWSetting']]) {
       expect(svmSettingKey(section, name)).toBeNull();
     }
   });

@@ -4,7 +4,9 @@ import type { SetupWheel } from '../../shared/types/cars/carSetup.js';
  * The setting lines of a game setup file (docs/SVM_FORMAT.md) by section and name, each to the native telemetry
  * `CarSetup` key of the same setting (docs/TELEMETRY_FORMAT.md, CarSetup). Only pairs backed by data are here: the
  * file's index and label equal a stored position and label of that key for that car, or both sides read the
- * not-available form. A line not here has no telemetry counterpart seen; the reader skips it.
+ * not-available form; or a line the game's setup files never write whose name matches the key's setting, for the car setup
+ * definitions of the package (`definitionSettingKey`): the axle compounds and the seventh to ninth gears. A line not here
+ * has no telemetry counterpart seen; the reader skips it, and a definition setting naming it is not in the builder.
  */
 
 /** Whole-car lines per section. */
@@ -14,6 +16,7 @@ const WHOLE_CAR: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     WedgeSetting: 'VM_WEIGHT_WEDGE', FuelSetting: 'VM_FUEL_LEVEL', FuelCapacitySetting: 'VM_FUEL_CAPACITY',
     VirtualEnergySetting: 'VM_VIRTUAL_ENERGY', NumPitstopsSetting: 'VM_NUM_PITSTOPS',
     Pitstop1Setting: 'VM_PITSTOP_1', Pitstop2Setting: 'VM_PITSTOP_2', Pitstop3Setting: 'VM_PITSTOP_3',
+    FrontTireCompoundSetting: 'VM_FRONT_TIRE_COMPOUND', RearTireCompoundSetting: 'VM_REAR_TIRE_COMPOUND',
   },
   LEFTFENDER: { FenderFlareSetting: 'VM_LEFT_FENDER_FLARE' },
   RIGHTFENDER: { FenderFlareSetting: 'VM_RIGHT_FENDER_FLARE' },
@@ -50,7 +53,7 @@ const WHOLE_CAR: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   DRIVELINE: {
     FinalDriveSetting: 'VM_GEAR_FINAL', ReverseSetting: 'VM_GEAR_REVERSE',
-    ...Object.fromEntries(Array.from({ length: 6 }, (_, n) => [`Gear${n + 1}Setting`, `VM_GEAR_${n + 1}`])),
+    ...Object.fromEntries(Array.from({ length: 9 }, (_, n) => [`Gear${n + 1}Setting`, `VM_GEAR_${n + 1}`])),
     RatioSetSetting: 'VM_RATIO_SET', DiffPumpSetting: 'VM_DIFF_PUMP', DiffPowerSetting: 'VM_DIFF_POWER',
     DiffCoastSetting: 'VM_DIFF_COAST', DiffPreloadSetting: 'VM_DIFF_PRELOAD', FrontDiffPumpSetting: 'VM_FRONT_DIFF_PUMP',
     FrontDiffPowerSetting: 'VM_FRONT_DIFF_POWER', FrontDiffCoastSetting: 'VM_FRONT_DIFF_COAST',
@@ -92,4 +95,22 @@ export function svmSettingKey(section: string, name: string): string | null {
   }
   const lines = own(WHOLE_CAR, section);
   return (lines && own(lines, name)) ?? null;
+}
+
+/** A setting of a car setup definition (docs/PACKAGE_FORMAT.md, Car setups) as its setup file line names it: the physics file's `Fender` is `FenderFlare`. */
+const DEFINITION_LINES: Readonly<Record<string, string>> = { Fender: 'FenderFlare' };
+
+/**
+ * The telemetry key of a car setup definition's setting: its setup file line `<name>Setting` in its section
+ * (`svmSettingKey`), the name matched whatever its case when the exact line is not known (the physics files write
+ * `HandFrontBrakePress` and `HandfrontBrakePress` for the line `HandfrontbrakePressSetting`); null for a setting with none.
+ */
+export function definitionSettingKey(section: string, name: string): string | null {
+  const line = `${own(DEFINITION_LINES, name) ?? name}Setting`;
+  const exact = svmSettingKey(section, line);
+  if (exact) return exact;
+  const lower = line.toLowerCase();
+  const lines = own(WHEEL_SECTIONS, section) ? PER_WHEEL : own(WHOLE_CAR, section) ?? {};
+  const match = Object.keys(lines).find(candidate => candidate.toLowerCase() === lower);
+  return match ? svmSettingKey(section, match) : null;
 }

@@ -11,6 +11,12 @@ export interface SetupViewSource {
   gears: CarSetupGear[];
 }
 
+/**
+ * A game label as the app writes it: a space before an opening bracket and none inside the closing one, as the game
+ * writes most of its labels ("516 deg(19.7 )" reads "516 deg (19.7)"). Nothing else changes.
+ */
+export const tidySetupLabel = (label: string): string => label.replace(/(\S)\(/g, '$1 (').replace(/\s+\)/g, ')');
+
 /** How many positions a setting has; null when its range is unknown. */
 export function positionCount(value: Pick<SetupValue, 'firstPosition' | 'lastPosition'>): number | null {
   return value.firstPosition === null || value.lastPosition === null ? null : value.lastPosition - value.firstPosition + 1;
@@ -33,14 +39,15 @@ function nameFuelRows(drafts: Map<string, RowDraft>): void {
 /**
  * A setup grouped for reading: groups in garage order, settings in the table's order (unknown ones by key),
  * a per-wheel setting on one row with each wheel the car has it on. The game's caption names a setting on that car,
- * keeping the setting's side (`captionName`); the fuel rows are named by whether the car has virtual energy. A row is
+ * keeping the setting's side (`captionName`); the fuel rows are named by whether the car has virtual energy; labels are
+ * tidied (`tidySetupLabel`). A row is
  * fixed when every value has one position; a value of unknown range is never fixed.
  */
 export function buildSetupView(setup: SetupViewSource): SetupViewContent {
   const drafts = new Map<string, RowDraft>();
   for (const setting of setup.settings) {
     const { id: rowId, wheel } = splitSetupKey(setting.key);
-    const value: SetupValue = { key: setting.key, label: setting.label, position: setting.position,
+    const value: SetupValue = { key: setting.key, label: tidySetupLabel(setting.label), position: setting.position,
       firstPosition: setting.firstPosition, lastPosition: setting.lastPosition };
     let draft = drafts.get(rowId);
     if (!draft) {

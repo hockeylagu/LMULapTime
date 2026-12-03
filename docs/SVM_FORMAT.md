@@ -54,6 +54,7 @@ wheel: `[FRONTLEFT]` `-W_FL`, `[FRONTRIGHT]` `-W_FR`, `[REARLEFT]` `-W_RL`, `[RE
 | --- | --- | --- |
 | GENERAL | `CGHeightSetting`, `CGRightSetting`, `CGRearSetting` | `VM_WEIGHT_VERTICAL`, `VM_WEIGHT_LATERAL`, `VM_WEIGHT_DISTRIB` |
 | GENERAL | `WedgeSetting` | `VM_WEIGHT_WEDGE` |
+| GENERAL | `FrontTireCompoundSetting`, `RearTireCompoundSetting` | `VM_FRONT_TIRE_COMPOUND`, `VM_REAR_TIRE_COMPOUND` |
 | GENERAL | `FuelSetting`, `FuelCapacitySetting`, `VirtualEnergySetting` | `VM_FUEL_LEVEL`, `VM_FUEL_CAPACITY`, `VM_VIRTUAL_ENERGY` |
 | GENERAL | `NumPitstopsSetting`, `Pitstop1Setting` .. `Pitstop3Setting` | `VM_NUM_PITSTOPS`, `VM_PITSTOP_1` .. `VM_PITSTOP_3` |
 | LEFTFENDER, RIGHTFENDER | `FenderFlareSetting` | `VM_LEFT_FENDER_FLARE`, `VM_RIGHT_FENDER_FLARE` |
@@ -74,7 +75,7 @@ wheel: `[FRONTLEFT]` `-W_FL`, `[FRONTRIGHT]` `-W_FR`, `[REARLEFT]` `-W_RL`, `[RE
 | CONTROLS | `TractionControlMapSetting`, `TCPowerCutMapSetting`, `TCSlipAngleMapSetting`, `AntilockBrakeSystemMapSetting` | `VM_TRACTIONCONTROLMAP`, `VM_TRACTIONCONTROLPOWERCUTMAP`, `VM_TRACTIONCONTROLSLIPANGLEMAP`, `VM_ANTILOCKBRAKESYSTEMMAP` |
 | ENGINE | `RevLimitSetting`, `EngineBoostSetting`, `EngineMixtureSetting`, `EngineBrakingMapSetting` | `VM_REV_LIMITER`, `VM_ENGINE_BOOST`, `VM_ENGINE_MIXTURE`, `VM_ENGINE_BRAKEMAP` |
 | ENGINE | `RegenerationMapSetting`, `ElectricMotorMapSetting` | `VM_REGEN_LEVEL`, `VM_ELECTRIC_MOTOR_MAP` |
-| DRIVELINE | `FinalDriveSetting`, `ReverseSetting`, `Gear1Setting` .. `Gear6Setting`, `RatioSetSetting` | `VM_GEAR_FINAL`, `VM_GEAR_REVERSE`, `VM_GEAR_1` .. `VM_GEAR_6`, `VM_RATIO_SET` |
+| DRIVELINE | `FinalDriveSetting`, `ReverseSetting`, `Gear1Setting` .. `Gear9Setting`, `RatioSetSetting` | `VM_GEAR_FINAL`, `VM_GEAR_REVERSE`, `VM_GEAR_1` .. `VM_GEAR_9`, `VM_RATIO_SET` |
 | DRIVELINE | `DiffPumpSetting`, `DiffPowerSetting`, `DiffCoastSetting`, `DiffPreloadSetting` | `VM_DIFF_PUMP`, `VM_DIFF_POWER`, `VM_DIFF_COAST`, `VM_DIFF_PRELOAD` |
 | DRIVELINE | `FrontDiffPumpSetting`, `FrontDiffPowerSetting`, `FrontDiffCoastSetting`, `FrontDiffPreloadSetting` | `VM_FRONT_DIFF_PUMP`, `VM_FRONT_DIFF_POWER`, `VM_FRONT_DIFF_COAST`, `VM_FRONT_DIFF_PRELOAD` |
 | DRIVELINE | `RearSplitSetting`, `GearAutoUpShiftSetting`, `GearAutoDownShiftSetting` | `VM_TORQUE_SPLIT`, `VM_GEAR_AUTOUPSHIFT`, `VM_GEAR_AUTODOWNSHIFT` |
@@ -83,8 +84,12 @@ wheel: `[FRONTLEFT]` `-W_FL`, `[FRONTRIGHT]` `-W_FR`, `[REARLEFT]` `-W_RL`, `[RE
 | wheel sections | `SlowBumpSetting`, `FastBumpSetting`, `SlowReboundSetting`, `FastReboundSetting` | `WM_SLOWBUMP`, `WM_FASTBUMP`, `WM_SLOWREBOUND`, `WM_FASTREBOUND` |
 | wheel sections | `BrakeDiscSetting`, `BrakePadSetting`, `CompoundSetting` | `WM_BRAKEDISC`, `WM_BRAKEPAD`, `WM_COMPOUND` |
 
-Telemetry keys with no file line: `VM_FRONT_TIRE_COMPOUND`, `VM_REAR_TIRE_COMPOUND`, `VM_GEAR_7` .. `VM_GEAR_9`,
-`VM_GEAR_UPSHIFT_RPM_1` .. `VM_GEAR_UPSHIFT_RPM_8`. File lines with no telemetry key: the `[BASIC]` lines; `Notes` and
+The axle compound lines and `Gear7Setting` .. `Gear9Setting` were not seen in a setup file: each is the line a
+package setup definition setting `<name>` names (`<name>Setting` in its section, `definitionSettingKey`), with one
+exception: the definition's `Fender` is the line `FenderFlareSetting`. A definition name the map lacks matches its line
+whatever the case; a definition setting with no line here (`EngineMap`, the per-gear `Gear<n>UpshiftRPM`) has no key.
+Telemetry keys with no file line: `VM_GEAR_UPSHIFT_RPM_1` .. `VM_GEAR_UPSHIFT_RPM_8`. File lines with no telemetry key:
+the `[BASIC]` lines; `Notes` and
 `Symmetric` are the file's own (`Symmetric` matches the telemetry setup's `symmetric`).
 
 ## What the app reads

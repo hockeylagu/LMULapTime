@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CarSetupRecord, CarSetupSetting } from '../../../shared/types/cars/carSetup.js';
-import { buildSetupView } from '../../../shared/domain/setups/setupView.js';
+import { buildSetupView, tidySetupLabel } from '../../../shared/domain/setups/setupView.js';
 import { isPerRunKey, SETUP_GROUPS, setupSettingInfo } from '../../../shared/domain/setups/setupKeys.js';
 
 const setting = (key: string, label: string, extra: Partial<CarSetupSetting> = {}): CarSetupSetting =>
@@ -72,5 +72,11 @@ describe('buildSetupView', () => {
     expect(names([setting('VM_FUEL_LEVEL', '0.84'), capacity, setting('VM_VIRTUAL_ENERGY', '89% (18.4 laps)')]))
       .toEqual([['VM_FUEL_LEVEL', 'Fuel ratio'], ['VM_FUEL_CAPACITY', 'Fuel'], ['VM_VIRTUAL_ENERGY', 'Virtual energy']]);
     expect(names([setting('VM_FUEL_LEVEL', '34.0L (10.4 laps)')])).toEqual([['VM_FUEL_LEVEL', 'Fuel']]);
+  });
+
+  it('writes a space before an opening bracket and none inside the closing one, nothing else', () => {
+    expect(tidySetupLabel('516 deg(19.7 )')).toBe('516 deg (19.7)');
+    expect(tidySetupLabel('120 kgf (100%)')).toBe('120 kgf (100%)');
+    expect(tidySetupLabel('51.8:48.2')).toBe('51.8:48.2');
   });
 });
