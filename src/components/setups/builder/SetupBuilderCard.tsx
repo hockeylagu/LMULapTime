@@ -10,7 +10,7 @@ import {
 import { defaultSetupRecord } from '../../../../shared/domain/setups/setupDefaults.js';
 import { isLockedSetting } from '../../../../shared/domain/setups/setupLocks.js';
 import { isPerRunKey } from '../../../../shared/domain/setups/setupKeys.js';
-import { describeSetupChange, readSetupPhases } from '../../../../shared/domain/setups/setupReading.js';
+import { defaultsHere, describeSetupChange, readSetupPhases } from '../../../../shared/domain/setups/setupReading.js';
 import { buildSetupView } from '../../../../shared/domain/setups/setupView.js';
 import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { createSavedSetup, fetchSetupDefinition, replaceSavedSetup } from '../../../api/savedSetupApi.js';
@@ -104,7 +104,8 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
   const dirty = valuesChanged || !sameIdentity(identity, openedAs) || fixed !== entryFixed(source);
   const guard = useLeaveGuard(dirty);
   const outOfRange = outOfRangeKeys(definition, state);
-  const phases = useMemo(() => readSetupPhases(definition, state.positions), [definition, state.positions]);
+  // The definition is built on the setup's track: its hovers name that track's default.
+  const phases = useMemo(() => readSetupPhases(definition, state.positions, defaultsHere(definition)), [definition, state.positions]);
   // The last value the driver moved, for the line that says what it does; a reset or another track clears it.
   const [lastChange, setLastChange] = useState<{ key: string; from: number; to: number } | null>(null);
   const changedSetting = lastChange ? definition.settings.find(setting => setting.key === lastChange.key) : undefined;

@@ -9,7 +9,7 @@ import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { InlineConfirm } from '../settings/controls/InlineConfirm.js';
 import { SetupColumnHead, SetupSourceFacts, SetupTag, setupSourceTitle, type SetupSource } from './SetupColumnHead.js';
-import { readViewPhases, SetupReading } from './SetupReading.js';
+import { readViewPhases, SetupReading, useDefaultsHere } from './SetupReading.js';
 import { SetupSheet } from './SetupSheet.js';
 import { SetupSheetSwitches } from './SetupSheetSwitches.js';
 import { buildSetupSheet, differenceCount } from './setupSheetRows.js';
@@ -32,6 +32,10 @@ export interface SetupSheetCardProps {
 /** The free keys that trim a setup: a driven setup's fixed session's, a fixed saved setup's; null for a whole one. */
 const trimKeys = (source: SetupSource): readonly string[] | null =>
   (source.kind === 'driven' ? source.use.freeKeys : source.kind === 'saved' && source.saved.fixed ? source.saved.freeKeys : null);
+
+/** The layout of a setup, for its reading's default there: a saved setup's or a driven setup's ('unknown': none); a file names none. */
+const layoutOf = (source: SetupSource): string | null =>
+  (source.kind === 'saved' ? source.saved.layoutKey : source.kind === 'driven' ? source.use.layoutKey : null);
 
 /** What "Edit" does, on hover: one of the driver's setups changes; a driven setup or a game file starts a new one. */
 const EDIT_HINT = {
@@ -59,8 +63,10 @@ export const SetupSheetCard: React.FC<SetupSheetCardProps> = ({ carId, views, so
   const freeKeys = useMemo(() => sources.map(trimKeys), [sources]);
   const kinds = useMemo(() => sources.map(entry => entry.kind), [sources]);
   const groups = useMemo(() => (pair ? buildSetupSheet(views, { perRunApart: true, freeKeys, kinds }).groups : []), [pair, views, freeKeys, kinds]);
-  const readings = useMemo(() => (definition ? views.map((view, index) => readViewPhases(definition, view, sources[index]?.kind === 'driven')) : null),
-    [definition, views, sources]);
+  const hereA = useDefaultsHere(carId, layoutOf(source));
+  const hereB = useDefaultsHere(carId, sources[1] ? layoutOf(sources[1]) : null);
+  const readings = useMemo(() => (definition ? views.map((view, index) => readViewPhases(definition, view, sources[index]?.kind === 'driven',
+    index === 0 ? hereA : hereB)) : null), [definition, views, sources, hereA, hereB]);
   const head = (index: 0 | 1) => <SetupColumnHead key={index} source={sources[index]} side={index === 0 ? 'A' : 'B'} onRemove={() => onRemove(index)} />;
   const title = setupSourceTitle(source);
 

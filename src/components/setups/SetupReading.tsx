@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { CarSetupDefinition } from '../../../shared/types/cars/setupDefinition.js';
 import type { SetupViewContent } from '../../../shared/types/cars/carSetup.js';
-import { readSetupPhases, type PhaseLevel, type PhaseReading } from '../../../shared/domain/setups/setupReading.js';
+import { defaultsHere, readSetupPhases, type PhaseLevel, type PhaseReading } from '../../../shared/domain/setups/setupReading.js';
 import { startBuilder } from '../../../shared/domain/setups/setupBuilder.js';
+import { fetchSetupDefinition } from '../../api/savedSetupApi.js';
+import { useRequest } from '../../api/useRequest.js';
 import { builderStartOf } from './builder/builderSheet.js';
 
-/** A level in words, by phase (the balance phases share theirs): against how the game runs the car across its tracks. */
-const BALANCE_TEXT: Record<PhaseLevel, string> = { [-2]: 'Much safer', [-1]: 'Safer', 0: 'As the game runs it', 1: 'Pointier', 2: 'Much pointier' };
+/** A level in words, by phase (the balance phases share theirs): against the car's default setups across its tracks. */
+const BALANCE_TEXT: Record<PhaseLevel, string> = { [-2]: 'Much safer', [-1]: 'Safer', 0: 'As the defaults', 1: 'Pointier', 2: 'Much pointier' };
 const CHARACTER_TEXT: Record<'downforce' | 'margin' | 'compliance', Record<PhaseLevel, string>> = {
-  downforce: { [-2]: 'Much more top speed', [-1]: 'More top speed', 0: 'As the game runs it', 1: 'More downforce', 2: 'Much more downforce' },
-  margin: { [-2]: 'Much more margin', [-1]: 'More margin', 0: 'As the game runs it', 1: 'Lower', 2: 'Much lower' },
-  compliance: { [-2]: 'Much softer', [-1]: 'Softer', 0: 'As the game runs it', 1: 'Stiffer', 2: 'Much stiffer' },
+  downforce: { [-2]: 'Much more top speed', [-1]: 'More top speed', 0: 'As the defaults', 1: 'More downforce', 2: 'Much more downforce' },
+  margin: { [-2]: 'Much more margin', [-1]: 'More margin', 0: 'As the defaults', 1: 'Lower', 2: 'Much lower' },
+  compliance: { [-2]: 'Much softer', [-1]: 'Softer', 0: 'As the defaults', 1: 'Stiffer', 2: 'Much stiffer' },
 };
 const levelText = (reading: PhaseReading): string =>
   (reading.phase === 'downforce' || reading.phase === 'margin' || reading.phase === 'compliance' ? CHARACTER_TEXT[reading.phase] : BALANCE_TEXT)[reading.level];
@@ -23,23 +25,41 @@ const wayText = (reading: PhaseReading, up: boolean): string => {
 
 const LEVELS: readonly PhaseLevel[] = [-2, -1, 0, 1, 2];
 
-/** What pulls a phase, for its hover: each setting, its value, the game's band, and which way it pulls. */
+/**
+ * What pulls a phase, for its hover: each setting, its value, the default setup's on the setup's layout when known and
+ * the band of the default setups, and which way it pulls.
+ */
 function phaseHint(reading: PhaseReading): string {
   if (!reading.drivers.length) return `${reading.name}: no setting of this car moves it.`;
   const lines = reading.drivers.map(driver => {
     const way = driver.pull > 0.05 ? wayText(reading, true) : driver.pull < -0.05 ? wayText(reading, false)
       : driver.standard ? "the car's standard" : 'neutral';
-    return `${driver.name} ${driver.value}${driver.gameBand ? ` (game: ${driver.gameBand})` : ''}: ${way}`;
+    const defaults = driver.here && driver.gameBand ? ` (default here ${driver.here}; defaults ${driver.gameBand})`
+      : driver.gameBand ? ` (defaults: ${driver.gameBand})` : '';
+    return `${driver.name} ${driver.value}${defaults}: ${way}`;
   });
   return [`${reading.name}: ${levelText(reading).toLowerCase()}`, ...lines].join('\n');
 }
 
 /**
  * A setup shown on the setups page, read on the car's definition: its values as the builder would open them
- * (`builderStartOf`, a driven setup with its own ranges) placed on the definition's positions.
+ * (`builderStartOf`, a driven setup with its own ranges) placed on the definition's positions; `here`, the default
+ * setup's values on its layout for the hovers (`useDefaultsHere`).
  */
-export const readViewPhases = (definition: Pick<CarSetupDefinition, 'settings' | 'gameRake'>, view: SetupViewContent, driven: boolean): PhaseReading[] =>
-  readSetupPhases(definition, startBuilder(definition, builderStartOf(view, driven)).positions);
+export const readViewPhases = (definition: Pick<CarSetupDefinition, 'settings' | 'gameRake'>, view: SetupViewContent, driven: boolean,
+  here?: Readonly<Record<string, string>> | null): PhaseReading[] =>
+  readSetupPhases(definition, startBuilder(definition, builderStartOf(view, driven)).positions, here ?? {});
+
+const loadLayoutDefinition = ({ carId, layout }: { carId: string; layout: string }, signal: AbortSignal) => fetchSetupDefinition(carId, signal, layout);
+
+/**
+ * The default setup's values on a setup's layout (`defaultsHere`), from the car's definition built for it, for the
+ * reading's hovers; null without a layout (a setup file, 'unknown'), while it loads or for a car without a definition.
+ */
+export function useDefaultsHere(carId: string, layout: string | null): Readonly<Record<string, string>> | null {
+  const definition = useRequest(layout && layout !== 'unknown' ? { carId, layout } : null, loadLayoutDefinition).data;
+  return useMemo(() => (definition ? defaultsHere(definition) : null), [definition]);
+}
 
 /** Five steps from the first end to the second, the level's step marked. */
 const Steps: React.FC<{ level: PhaseLevel }> = ({ level }) => (
@@ -96,7 +116,7 @@ export interface SetupReadingProps {
 }
 
 /**
- * How a setup drives, against the game's own setups of the car across its tracks (DESIGN.md, Setup Builder and Setup
+ * How a setup drives, against the car's default setups across its tracks (the game's own; DESIGN.md, Setup Builder and Setup
  * Sheet): the balance, safe or pointy in each phase of a corner, then the three trade-offs of its character (downforce,
  * ride height, stiffness). Read from fixed rules (`readSetupPhases`), never a lap time.
  */
@@ -104,8 +124,8 @@ export const SetupReading: React.FC<SetupReadingProps> = ({ phases, tag, compact
   const balance = phases.filter(reading => reading.group === 'balance');
   const character = phases.filter(reading => reading.group === 'character');
   return (
-    <section className="min-w-0 space-y-3 border-y border-lmu-border/60 py-3" aria-label="How the setup drives" data-testid="setup-reading">
-      <div className="flex items-center gap-2 text-[10px] text-lmu-faint">{tag}Against the game's own setups of this car across its tracks</div>
+    <section className="-mt-2 mb-3 min-w-0 space-y-3 border-b border-lmu-border/60 pb-3" aria-label="How the setup drives" data-testid="setup-reading">
+      <div className="flex items-center gap-2 text-[10px] text-lmu-faint">{tag}Against the car's default setups across its tracks</div>
       <div className={compact ? 'space-y-4' : 'grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-6'}>
         <Balance phases={balance} />
         {compact ? (

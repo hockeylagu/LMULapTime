@@ -178,8 +178,11 @@ export function setupRake(settings: ReadonlyArray<Pick<SetupDefinitionSetting, '
   return front === null || rear === null ? null : Math.round((rear - front) * 1000) / 1000;
 }
 
-/** One input of a phase: its name, value and the game's band in words, toward pointy (+) or safe (-), and whether it sits on the car's standard. */
-export interface PhaseDriver { key: string; name: string; value: string; gameBand: string | null; pull: number; standard: boolean; }
+/**
+ * One input of a phase: its name, value, the game's band and the default setup's value on the setup's layout (`here`,
+ * null without one) in words, toward pointy (+) or safe (-), and whether it sits on the car's standard.
+ */
+export interface PhaseDriver { key: string; name: string; value: string; gameBand: string | null; here: string | null; pull: number; standard: boolean; }
 
 export type PhaseLevel = -2 | -1 | 0 | 1 | 2;
 
@@ -231,8 +234,8 @@ function mergeDrivers(entries: readonly PhaseDriver[]): PhaseDriver {
   const moving = entries.some(entry => !entry.standard) ? entries.filter(entry => !entry.standard) : entries;
   return {
     key: entries[0].key, name: entries[0].name, value: joined(entries.map(entry => entry.value)) ?? '',
-    gameBand: joined(entries.map(entry => entry.gameBand)), pull: moving.reduce((sum, entry) => sum + entry.pull, 0) / moving.length,
-    standard: entries.every(entry => entry.standard),
+    gameBand: joined(entries.map(entry => entry.gameBand)), here: joined(entries.map(entry => entry.here)),
+    pull: moving.reduce((sum, entry) => sum + entry.pull, 0) / moving.length, standard: entries.every(entry => entry.standard),
   };
 }
 
@@ -251,17 +254,32 @@ function rakeDriver(definition: Pick<CarSetupDefinition, 'settings' | 'gameRake'
   const withUnit = (value: number) => `${number(value)}${unit ? ` ${unit}` : ''}`;
   return {
     key: 'rake', name: 'Rake', value: withUnit(rake),
-    gameBand: band.min === band.max ? withUnit(band.min) : `${number(band.min)} to ${withUnit(band.max)}`,
+    gameBand: band.min === band.max ? withUnit(band.min) : `${number(band.min)} to ${withUnit(band.max)}`, here: null,
     pull: placeIn(rake, band, single), standard: band.min === band.max && rake === band.min,
   };
 }
 
 /**
+ * The default setup's value of each setting on the layout a definition was built for (`gameTracks.here`), by key, in
+ * words; empty for a definition built without a layout.
+ */
+export function defaultsHere(definition: Pick<CarSetupDefinition, 'settings'>): Readonly<Record<string, string>> {
+  const here: Record<string, string> = {};
+  for (const setting of definition.settings) {
+    const position = setting.gameTracks?.here;
+    if (position !== undefined && position !== null) here[setting.key] = labelAt(setting, position);
+  }
+  return here;
+}
+
+/**
  * Each phase of a setup (`positions`, by key) on the car's definition: the mean pull of the inputs that move it, against
  * the game's setups of the car across tracks. An input on the car's standard is listed but does not dilute the others
- * (it counts once moved off it). A phase no input moves reads level 0.
+ * (it counts once moved off it). A phase no input moves reads level 0. Each input carries the default setup's value on
+ * the setup's layout from `here` (`defaultsHere`), when given.
  */
-export function readSetupPhases(definition: Pick<CarSetupDefinition, 'settings' | 'gameRake'>, positions: Readonly<Record<string, number>>): PhaseReading[] {
+export function readSetupPhases(definition: Pick<CarSetupDefinition, 'settings' | 'gameRake'>, positions: Readonly<Record<string, number>>,
+  here: Readonly<Record<string, string>> = {}): PhaseReading[] {
   const inputs = new Map<SetupPhase, Map<string, PhaseDriver[]>>(SETUP_PHASES.map(phase => [phase.id, new Map()]));
   const add = (phase: SetupPhase, group: string, driver: PhaseDriver) => {
     const groups = inputs.get(phase)!;
@@ -277,7 +295,8 @@ export function readSetupPhases(definition: Pick<CarSetupDefinition, 'settings' 
       const dampers = phase === 'compliance' && SLOW_DAMPERS.has(rule.id) && rule.axle;
       const group = dampers ? `dampers:${dampers}` : rule.group?.id ?? `${rule.id}:${rule.axle ?? ''}`;
       const name = dampers ? `${dampers === 'front' ? 'Front' : 'Rear'} slow dampers` : rule.group?.name ?? settingName(setting);
-      add(phase, group, { key: setting.key, name, value: labelAt(setting, position), gameBand: bandText(setting), pull: sign * placed, standard: atStandard(setting, position) });
+      add(phase, group, { key: setting.key, name, value: labelAt(setting, position), gameBand: bandText(setting),
+        here: here[setting.key] ?? null, pull: sign * placed, standard: atStandard(setting, position) });
     }
   }
   const rake = rakeDriver(definition, positions);

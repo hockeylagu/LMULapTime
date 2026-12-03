@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SetupDefinitionSetting } from '../../../shared/types/cars/setupDefinition.js';
-import { describeSetupChange, positionDirection, readSetupPhases, setupRake } from '../../../shared/domain/setups/setupReading.js';
+import { defaultsHere, describeSetupChange, positionDirection, readSetupPhases, setupRake } from '../../../shared/domain/setups/setupReading.js';
 
 /** An invented setting: `count` positions labelled `prefix` + position, unless `labels` are given. */
 const setting = (key: string, count: number, prefix: string, extra: Partial<SetupDefinitionSetting> = {}): SetupDefinitionSetting => ({
@@ -38,10 +38,10 @@ describe('setup reading', () => {
     const phases = readSetupPhases(definition, { VM_REAR_WING: 6, VM_TRACTIONCONTROLMAP: 5, VM_TRACTIONCONTROLPOWERCUTMAP: 6, VM_REAR_ANTISWAY: 4, 'WM_CAMBER-W_FL': 8, VM_DIFF_PRELOAD: 0 });
     expect(phases.map(phase => [phase.phase, phase.level])).toEqual([['entry', 0], ['slow', 1], ['exit', 1], ['fast', -1], ['downforce', 1], ['margin', 0], ['compliance', 1]]);
     expect(phases.find(phase => phase.phase === 'exit')!.drivers).toEqual([
-      { key: 'VM_REAR_ANTISWAY', name: 'Rear anti-roll bar', value: 'R4', gameBand: null, pull: 1, standard: false },
-      { key: 'VM_TRACTIONCONTROLMAP', name: 'TC', value: 'TC5 / P6', gameBand: 'TC5 / P4 to P8', pull: 0, standard: false },
+      { key: 'VM_REAR_ANTISWAY', name: 'Rear anti-roll bar', value: 'R4', gameBand: null, here: null, pull: 1, standard: false },
+      { key: 'VM_TRACTIONCONTROLMAP', name: 'TC', value: 'TC5 / P6', gameBand: 'TC5 / P4 to P8', here: null, pull: 0, standard: false },
     ]);
-    expect(phases.find(phase => phase.phase === 'fast')!.drivers).toEqual([{ key: 'VM_REAR_WING', name: 'Rear wing', value: 'W6', gameBand: 'W2 to W6', pull: -1, standard: false }]);
+    expect(phases.find(phase => phase.phase === 'fast')!.drivers).toEqual([{ key: 'VM_REAR_WING', name: 'Rear wing', value: 'W6', gameBand: 'W2 to W6', here: null, pull: -1, standard: false }]);
     // Within one control too: the TC map on its standard leaves the power cut at the top of the game's band whole.
     const cut = readSetupPhases({ settings: [TC, CUT] }, { VM_TRACTIONCONTROLMAP: 5, VM_TRACTIONCONTROLPOWERCUTMAP: 8 })[2];
     expect([cut.drivers[0].pull, cut.level]).toEqual([-1, -1]);
@@ -51,6 +51,18 @@ describe('setup reading', () => {
     // Moved off the standard it counts: three clicks less TC is livelier on exit, past anything the game runs.
     expect(level(readSetupPhases({ settings: [TC] }, { VM_TRACTIONCONTROLMAP: 2 }), 'exit')).toBe(2);
     expect(readSetupPhases({ settings: [WING] }, { VM_REAR_WING: 0 })[3].drivers[0].pull).toBe(2);
+  });
+
+  it("carries the layout's default value into each input, side by side for one control; none for the rake or without a layout", () => {
+    // Built for a layout: each setting's default there in words; a setting the game's setups never set has none.
+    const here = defaultsHere({ settings: [WING, TC, CUT, REAR_BAR, ...HEIGHTS] });
+    expect(here).toEqual({ VM_REAR_WING: 'W4', VM_TRACTIONCONTROLMAP: 'TC5', VM_TRACTIONCONTROLPOWERCUTMAP: 'P6' });
+    expect(defaultsHere({ settings: [setting('VM_REAR_WING', 10, 'W', { gameTracks: { min: 2, max: 6, here: null } })] })).toEqual({});
+    const phases = readSetupPhases({ settings: [WING, TC, CUT, ...HEIGHTS], gameRake: { min: 0.6, max: 2 } }, { VM_REAR_WING: 6, VM_TRACTIONCONTROLMAP: 5,
+      VM_TRACTIONCONTROLPOWERCUTMAP: 6, 'WM_RIDEHEIGHT-W_FL': 2, 'WM_RIDEHEIGHT-W_FR': 2, 'WM_RIDEHEIGHT-W_RL': 15, 'WM_RIDEHEIGHT-W_RR': 15 }, here);
+    expect(phases.find(phase => phase.phase === 'exit')!.drivers.map(driver => driver.here)).toEqual(['TC5 / P6']);
+    expect(phases.find(phase => phase.phase === 'fast')!.drivers.map(driver => [driver.key, driver.here]))
+      .toEqual(expect.arrayContaining([['VM_REAR_WING', 'W4'], ['rake', null]]));
   });
 
   it('reads ±2 only past the game: any setup inside every band reads at most ±1', () => {
@@ -68,7 +80,7 @@ describe('setup reading', () => {
       'WM_RIDEHEIGHT-W_FL': front, 'WM_RIDEHEIGHT-W_FR': right.front, 'WM_RIDEHEIGHT-W_RL': rear, 'WM_RIDEHEIGHT-W_RR': right.rear });
     expect(setupRake(HEIGHTS, { 'WM_RIDEHEIGHT-W_FL': 2, 'WM_RIDEHEIGHT-W_FR': 4, 'WM_RIDEHEIGHT-W_RL': 15, 'WM_RIDEHEIGHT-W_RR': 15 })).toBe(1.2);
     const middle = at(2, 15);
-    expect(middle.find(phase => phase.phase === 'fast')!.drivers).toEqual([{ key: 'rake', name: 'Rake', value: '1.3 cm', gameBand: '0.6 to 2 cm', pull: 0, standard: false }]);
+    expect(middle.find(phase => phase.phase === 'fast')!.drivers).toEqual([{ key: 'rake', name: 'Rake', value: '1.3 cm', gameBand: '0.6 to 2 cm', here: null, pull: 0, standard: false }]);
     expect(middle.find(phase => phase.phase === 'margin')).toMatchObject({ group: 'character', ends: ['Margin', 'Low car'] });
     // Both ends up alike: the rake stays, the margin grows.
     const higher = at(12, 25);
