@@ -3,8 +3,8 @@
 What each garage setting does to the car, why, and what it costs. Drafted 2026-12-02 from web sources, general
 vehicle dynamics and the package's own garage data (personal-v41, per-track game defaults from personal-v42). Every claim has a
 verdict in §10 (true, partly true, disputed, unverified). It is the evidence base for the reading's rules
-(`shared/domain/setups/setupReading.ts`, removed 2026-12-03 and parked; from §6.4 and §6.5) and for the planned setting-name explanations
-([CARS_SECTION.md](../plans/proposed/CARS_SECTION.md), open work); app wording uses only claims §10 marks true. The
+(`shared/domain/setups/setupReading.ts`, removed 2026-12-03 and parked; from §6.4 and §6.5) and for the setting-name explanations
+(`shared/domain/setups/settingExplanations.ts`, [CARS_SECTION.md](../plans/proposed/CARS_SECTION.md)); app wording uses only claims §10 marks true. The
 proposed physics replacement for the reading is [SETUP_BALANCE_MODEL.md](../plans/proposed/SETUP_BALANCE_MODEL.md).
 
 **Evidence levels**, on every claim:

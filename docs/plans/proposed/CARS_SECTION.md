@@ -25,6 +25,10 @@ Deterministic, no AI at runtime.
 - **Save**: the driver's setup library (`saved_setups`), user data never cleared by a rebuild.
 - **Build**: the setup builder on the package's setup definitions (personal-v42, schema 33), with track-picked levels
   and BoP lines applied.
+- **Setting explanations** (2026-12-03): each setting's name in the sheet, the pair view and the builder opens what it
+  is, what each direction tends to do and the settings it works with (`settingExplanations.ts`, `SettingName.tsx`),
+  drafted from SETUP_EFFECTS.md §10 (True claims only). The driver reviews the wording. Not built: the game's band
+  across tracks on the range meter and the click size.
 - **Reading**: removed 2026-12-03, parked (driver: stash the setup interpretation work); see
   [SETUP_BALANCE_MODEL.md](SETUP_BALANCE_MODEL.md), and [SETUP_EFFECTS.md](../../analysis/SETUP_EFFECTS.md) for the
   rule evidence.
@@ -90,10 +94,9 @@ Reading a setup:
 
 ## Open work
 
-1. **Setting-name hovers** (reading step 3; driver, 2026-12-03: "not yet"): per setting (about 45) what it is, what
-   higher and lower do by corner phase with the trade-off, and the settings it works with; the game's band across
-   tracks on the range meter ("the most of any track" only when true) and the click size. Claude drafts from
-   SETUP_EFFECTS.md, the driver reviews.
+1. **Range meter bands**: the game's band across tracks on the range meter ("the most of any track" only when true) and
+   the click size (the rest of the reading's step 3; the setting-name explanations are built, wording under the
+   driver's review).
 2. **A new setup from the track's default**, with a Game / Coach Dave choice; a track change moves untouched values to
    the new track's default. The package's `trackDefaults` (schema 33) is parsed but unused since the reading's removal;
    "New setup" starts at each setting's `defaultPosition`.

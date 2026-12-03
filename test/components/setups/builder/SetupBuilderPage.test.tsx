@@ -4,6 +4,7 @@ import type { CarSetupDefinition } from '../../../../shared/types/cars/setupDefi
 import { SetupBuilderPage } from '../../../../src/components/setups/builder/SetupBuilderPage.js';
 import { currentUrl } from '../../../helpers/location.js';
 import { CAR, DEFINITION, definitionPaths, footer, mockApi, renderBuilder, row, sent, setting } from './builderApi.js';
+import { nameNote } from '../setupViewFixture.js';
 
 // Invented lists, as the package names them.
 const lists = (labels: string[], axles: ReadonlyArray<'FRONT' | 'REAR'> = ['FRONT', 'REAR']): CarSetupDefinition => ({ ...DEFINITION,
@@ -43,7 +44,7 @@ describe('SetupBuilderPage, values', () => {
     expect(screen.queryByTestId('builder-upgrades')).toBeNull();
     expect(within(card).queryByText('Splitter')).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'All settings' }));
-    expect(within(row(card, 'Splitter')).getByText('Splitter')).toHaveAttribute('title', 'Splitter: not adjustable on this car');
+    expect(nameNote(within(row(card, 'Splitter')).getByText('Splitter'))).toBe('Splitter: not adjustable on this car');
   });
 
   it('steps by button and by key, both sides following while Symmetric is on, and counts the change against the start', async () => {

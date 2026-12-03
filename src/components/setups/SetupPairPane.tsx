@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CompoundSquare } from '../common/tyres/CompoundDot.js';
 import { SetupMeter } from './SetupMeter.js';
+import { SettingName } from './SettingName.js';
 import { nameHover, pairLabels, rowPairs, samePair, SLOT_NAMES, stepsText, stepsTone, type SheetCell, type SheetGroup, type SheetPair, type SheetRow } from './setupSheetRows.js';
 
 /** Per position of a pane: the marker, A's value, the arrow, B's value and the steps between them. */
@@ -180,7 +181,7 @@ const PairRow: React.FC<{ row: SheetRow; slots: 1 | 2 | 4 }> = ({ row, slots }) 
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${row.differs ? 'bg-lmu-info' : ''}`} data-testid={row.differs ? 'setup-difference-mark' : undefined} />
           {row.differs && <span className="sr-only">Differs: </span>}
-          <span title={nameHover(row)}>{row.name}</span>
+          <SettingName id={row.id} name={row.name} note={nameHover(row)} />
         </span>
       </th>
       {row.layout === 'single' && slots > 1

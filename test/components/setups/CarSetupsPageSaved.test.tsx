@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { CarSetupFile, CarSetups, SetupViewContent } from '../../../shared/types/cars/carSetup.js';
 import { CarSetupsPage } from '../../../src/components/setups/CarSetupsPage.js';
 import { currentUrl } from '../../helpers/location.js';
-import { savedSetup, setupUse, setupView } from './setupViewFixture.js';
+import { nameNote, savedSetup, setupUse, setupView } from './setupViewFixture.js';
 
 const FILE: CarSetupFile = { folder: 'Spa', name: 'Race', savedTimestamp: Date.UTC(2026, 10, 1), notes: '', carSetupKeys: [] };
 
@@ -142,6 +142,6 @@ describe('CarSetupsPage, saved setups', () => {
     expect(within(card).queryByText('Rear wing')).toBeNull();
     expect(within(card).getByText('TC map')).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: 'All settings' }));
-    expect(within(card).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: locked by the fixed setup session');
+    expect(nameNote(within(card).getByText('Rear wing'))).toBe('Rear wing: locked by the fixed setup session');
   });
 });

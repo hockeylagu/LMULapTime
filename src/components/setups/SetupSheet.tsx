@@ -4,6 +4,7 @@ import type { SetupSource } from './SetupColumnHead.js';
 import { SetupMeter } from './SetupMeter.js';
 import { CompoundSquare } from '../common/tyres/CompoundDot.js';
 import { SetupPairPane } from './SetupPairPane.js';
+import { SettingName } from './SettingName.js';
 import { buildSetupSheet, COMPOUND_ROW, hiddenByDefault, nameHover, SLOT_NAMES, visibleSheetGroups, type SheetCell, type SheetGroup, type SheetRow } from './setupSheetRows.js';
 import { hiddenDifferencesText, hiddenSameText } from './setupText.js';
 
@@ -90,7 +91,7 @@ const Row: React.FC<{ row: SheetRow }> = ({ row }) => (
     data-locked={row.locked || undefined} data-per-run={row.apart || undefined}>
     {/* The name is never cut: it keeps its whole width and the column takes the spare room. */}
     <th scope="row" className={`w-full whitespace-nowrap pr-2 text-left font-normal ${nameTone(row)}`}>
-      <span className="flex items-center gap-1.5"><span title={nameHover(row)}>{row.name}</span></span>
+      <span className="flex items-center gap-1.5"><SettingName id={row.id} name={row.name} note={nameHover(row)} /></span>
     </th>
     {row.cells[0].map((cell, index) => <Slot key={cell.slot ?? 'value'} row={row} cell={cell} last={index === row.cells[0].length - 1} />)}
   </tr>

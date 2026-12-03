@@ -5,7 +5,7 @@ import type { CarSetupView, SetupValue } from '../../../shared/types/cars/carSet
 import { SetupSheet, splitPanes } from '../../../src/components/setups/SetupSheet.js';
 import { SetupSheetSwitches } from '../../../src/components/setups/SetupSheetSwitches.js';
 import { setupViewValues } from '../../../shared/domain/setups/setupView.js';
-import { carRow, setupView, value, wheelRow } from './setupViewFixture.js';
+import { carRow, nameNote, setupView, value, wheelRow } from './setupViewFixture.js';
 
 /** The sheet with its switches, as a card wires them. */
 function Sheet({ setups, perRunApart = false, kinds, freeKeys }: {
@@ -54,7 +54,7 @@ describe('SetupSheet', () => {
     const splitter = rowNamed('Splitter') as HTMLElement;
     expect(splitter).toHaveAttribute('data-fixed', 'true');
     expect(within(splitter).getByText('Standard')).toHaveClass('text-lmu-faint');
-    expect(within(splitter).getByText('Splitter')).toHaveAttribute('title', 'Splitter: not adjustable on this car');
+    expect(nameNote(within(splitter).getByText('Splitter'))).toBe('Splitter: not adjustable on this car');
     expect(within(splitter).getByText('Standard').closest('td')).toHaveAttribute('title', 'Not adjustable on this car');
     expect(within(splitter).queryByTestId('setup-meter')).toBeNull();
     // Groups in the view's order; each pane is one table, so its value columns line up. Camber shows four wheels, so one
@@ -276,7 +276,7 @@ describe('SetupSheet', () => {
     expect(screen.getByRole('status')).toHaveTextContent('The two setups read the same: no setting differs.');
     fireEvent.click(screen.getByRole('button', { name: 'All settings' }));
     const stop = rowNamed('Stop 1 fuel') as HTMLElement;
-    expect(within(stop).getByText('Stop 1 fuel')).toHaveAttribute('title', "Stop 1 fuel: not shown in the game's garage");
+    expect(nameNote(within(stop).getByText('Stop 1 fuel'))).toBe("Stop 1 fuel: not shown in the game's garage");
     expect(within(stop).queryByTestId('setup-difference-mark')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Differences only' }));
     expect(screen.queryByText('Planned pit stops')).toBeNull();
@@ -289,7 +289,7 @@ describe('SetupSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'All settings' }));
     expect(rowNames()).toEqual(['Compound', 'Pressure', 'Splitter', 'Rear wing', 'Ride height', 'Camber', 'TC map', 'Engine mixture']);
     expect(rowNamed('Rear wing')).toHaveAttribute('data-locked', 'true');
-    expect(within(rowNamed('Rear wing') as HTMLElement).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: locked by the fixed setup session');
+    expect(nameNote(within(rowNamed('Rear wing') as HTMLElement).getByText('Rear wing'))).toBe('Rear wing: locked by the fixed setup session');
     expect(within(rowNamed('Rear wing') as HTMLElement).getByTestId('setup-meter')).toBeInTheDocument();
   });
 

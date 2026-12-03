@@ -1,6 +1,7 @@
 import React from 'react';
 import type { SetupWheel } from '../../../../shared/types/cars/carSetup.js';
 import { SetupMeter } from '../SetupMeter.js';
+import { SettingName } from '../SettingName.js';
 import { LOCKED, NOT_ADJUSTABLE, SLOT_NAMES, stepsText, stepsTone } from '../setupSheetRows.js';
 import { BuilderCompound, compoundHint } from './BuilderCompound.js';
 import { DEFAULT_MARK, type BuilderCell, type BuilderGroup, type BuilderRow } from './builderSheet.js';
@@ -101,7 +102,7 @@ const Row: React.FC<{ row: BuilderRow; slots: 1 | 2 | 4; edit: Edit }> = ({ row,
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${marked(row) ? 'bg-lmu-info' : ''}`} data-testid={marked(row) ? 'builder-change-mark' : undefined} />
           {marked(row) && <span className="sr-only">Changed: </span>}
-          <span title={row.fixed ? `${row.name}: ${NOT_ADJUSTABLE}` : row.locked ? `${row.name}: ${LOCKED}` : compoundHint(row)}>{row.name}</span>
+          <SettingName id={row.id} name={row.name} note={row.fixed ? `${row.name}: ${NOT_ADJUSTABLE}` : row.locked ? `${row.name}: ${LOCKED}` : compoundHint(row)} />
         </span>
       </th>
       {row.compound ? (

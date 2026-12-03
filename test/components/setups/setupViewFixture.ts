@@ -1,4 +1,17 @@
+import { fireEvent, screen } from '@testing-library/react';
 import type { CarSetupUse, SavedSetup, CarSetupView, SetupValue, SetupViewGroup, SetupViewRow } from '../../../shared/types/cars/carSetup.js';
+
+/**
+ * A setting name's own note (not adjustable, locked, not in the garage): the explanation panel's last line where the
+ * setting has an explanation (focus opens it, Escape closes it), else the name's hover.
+ */
+export function nameNote(name: HTMLElement): string | null {
+  if (name.hasAttribute('title')) return name.getAttribute('title');
+  fireEvent.focus(name);
+  const note = screen.getByRole('tooltip').lastElementChild?.textContent ?? null;
+  fireEvent.keyDown(name, { key: 'Escape' });
+  return note;
+}
 
 /** A value at `position` of `first`..`last`. */
 export const value = (key: string, label: string, position: number, last: number, first = 0): SetupValue =>

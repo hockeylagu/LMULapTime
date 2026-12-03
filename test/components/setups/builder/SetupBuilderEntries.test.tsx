@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { currentUrl } from '../../../helpers/location.js';
-import { savedSetup, setupUse } from '../setupViewFixture.js';
+import { nameNote, savedSetup, setupUse } from '../setupViewFixture.js';
 import { BAHRAIN, CAR, DEFINITION_PATH, definitionPaths, footer, locationState, mockApi, renderBuilder, row, sent, SPA } from './builderApi.js';
 
 /** A copy of a fixed setup session's setup: the TC map and the pressures free, the rest locked. */
@@ -102,7 +102,7 @@ describe('SetupBuilderPage, identity and saving', () => {
       const wing = row(card, 'Rear wing');
       expect(wing).toHaveAttribute('data-locked', 'true');
       expect(within(wing).queryByRole('spinbutton')).toBeNull();
-      expect(within(wing).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: locked by the fixed setup session');
+      expect(nameNote(within(wing).getByText('Rear wing'))).toBe('Rear wing: locked by the fixed setup session');
     });
 
     it('turns open: every value unlocks; fixed again, a locked value goes back to the start; the rule is saved', async () => {

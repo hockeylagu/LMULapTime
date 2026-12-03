@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SessionSetupRun, SessionSetups, SetupSettingDiff } from '../../../../shared/types/cars/carSetup.js';
 import { runSetupPhrase, ViewSetupButton } from '../../../../src/components/session-detail/setup/SessionSetupDialog.js';
-import { setupView } from '../../setups/setupViewFixture.js';
+import { nameNote, setupView } from '../../setups/setupViewFixture.js';
 
 const START = Date.UTC(2026, 10, 30, 14, 0);
 const change = (name: string, before: string, after: string, perRun = false): SetupSettingDiff =>
@@ -90,7 +90,10 @@ describe('SessionSetupDialog', () => {
     expect(rowNames(dialog)).toEqual(['Compound', 'Pressure', 'Splitter', 'Rear wing', 'Ride height', 'Camber', 'TC map', 'Engine mixture']);
     const wing = within(dialog).getAllByTestId('setup-row').find(row => row.textContent?.includes('Rear wing')) as HTMLElement;
     expect(wing).toHaveAttribute('data-locked', 'true');
-    expect(within(wing).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: locked by the fixed setup session');
+    // The note is the explanation panel's last line; the panel opens inside the dialog, and its Escape leaves the dialog open.
+    expect(nameNote(within(wing).getByText('Rear wing'))).toBe('Rear wing: locked by the fixed setup session');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(dialog).toBeInTheDocument();
     expect(within(wing).getByText('8.8 deg')).toHaveClass('text-lmu-faint');
   });
 
