@@ -82,13 +82,13 @@ The backend listens on loopback. Plugin endpoints use the same server access beh
 ## Contract
 
 ```json
-{ "schemaVersion": 31, "id": "personal-data", "version": "1" }
+{ "schemaVersion": 32, "id": "personal-data", "version": "1" }
 ```
 
 The manifest is exactly these three keys; the catalogs sit at fixed paths (`tracks/index.json`, `vehicles/index.json`,
 `vehicles/logos.json`, `vehicles/outlines.json`, `vehicles/setups.json`, `scenery/index.json`, `rendering/index.json`) and all seven
 are required; the loader also checks that every car body has exactly one outline and every vehicle id exactly one setup definition.
-Schema 31 is the only supported format: any other `schemaVersion`
+Schema 32 is the only supported format: any other `schemaVersion`
 invalidates the package, with no fallback. The file shapes, path rules and
 parsers are the pipeline's contract module (its `shared/contract/`), copied here verbatim as `shared/packageContract/` by the
 pipeline's `npm run package -- sync-contract` (never edited here; `sync-contract --check` there verifies the copy). The app's

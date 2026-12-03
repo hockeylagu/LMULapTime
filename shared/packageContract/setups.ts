@@ -36,6 +36,19 @@ export interface SetupDefinition {car: string; physics: string; upgrades: string
 
 export interface VehicleSetups {setups: SetupDefinition[]}
 
+/**
+ * Upgrade lines LMU's public Balance of Performance books give in full, which the app takes from those books and the package leaves out (user
+ * 2026-12-02: "drop what is fully in the bop, keep the rest in the package"): the tyre compound lines of "AI Tweaks" levels (the hypercars'
+ * dry compounds per track) and every level of the "Fuel tank capacity" type (the LMP2 WEC tank). Types match without case, as the game's do.
+ */
+const BOP_COMPOUND_TYPES = ['ai tweaks'], BOP_COMPOUND_SETTINGS = ['FrontTireCompound', 'RearTireCompound'], BOP_LEVEL_TYPES = ['fuel tank capacity'];
+/** Whether the BoP books cover a whole level of this type (`line` null) or one of its lines. */
+export function coveredByBop(type: string, line: {section: string; name: string} | null): boolean {
+  const key = type.toLowerCase();
+  if (BOP_LEVEL_TYPES.includes(key)) return true;
+  return line !== null && BOP_COMPOUND_TYPES.includes(key) && line.section === 'GENERAL' && BOP_COMPOUND_SETTINGS.includes(line.name);
+}
+
 const byCodeUnit = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 const MAX_DEFINITIONS = 512, MAX_SETTINGS = 1024, MAX_LABELS = 4096, MAX_LEVELS = 1024, MAX_IDS = 4096;
@@ -119,7 +132,9 @@ function parseLevel(value: unknown, what: string): UpgradeLevel {
     if (!circuits.length) throw Error(`${what}.circuits: a track-picked level applies to at least one layout`);
     if (circuits.some((key, i) => i > 0 && !(circuits[i - 1] < key))) throw Error(`${what}.circuits: not sorted and unique`);
   }
-  return {type: text(row.type, `${what}.type`, 128), level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), circuits, overrides};
+  const type = text(row.type, `${what}.type`, 128);
+  if (coveredByBop(type, null) || overrides.some(o => coveredByBop(type, o))) throw Error(`${what}: carries lines the BoP books cover (${type})`);
+  return {type, level: text(row.level, `${what}.level`, 128), index: count(row.index, `${what}.index`, 10_000), circuits, overrides};
 }
 
 function parseDefinition(value: unknown, what: string): SetupDefinition {
