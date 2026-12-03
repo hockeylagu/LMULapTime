@@ -19,7 +19,7 @@ export interface BuilderStepperProps {
 }
 
 // 24px hit targets inside the 28px row.
-const STEP_BUTTON = `inline-flex size-6 shrink-0 items-center justify-center rounded border border-lmu-border text-lmu-muted transition-colors cursor-pointer hover:border-lmu-rule hover:text-white disabled:cursor-not-allowed disabled:text-lmu-faint disabled:hover:border-lmu-border`;
+const STEP_BUTTON = `inline-flex size-6 shrink-0 items-center justify-center rounded border border-lmu-rule text-lmu-text-soft transition-colors cursor-pointer hover:border-lmu-muted hover:text-white disabled:cursor-not-allowed disabled:border-lmu-border disabled:text-lmu-faint/60 disabled:hover:border-lmu-border disabled:hover:text-lmu-faint/60`;
 
 /** The keys of a focused value: arrows one position, Page Up and Down a tenth of the range, Home and End its ends. */
 function keyMove(key: string, count: number): { delta: number } | { position: number } | null {
