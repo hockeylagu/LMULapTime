@@ -73,8 +73,12 @@ Not kept:
      ([REST reference](LMU_REST_API.md)).
 3. Add new content: a layout in `shared/domain/circuitDefinitions.ts`, a car through the vehicle
    catalog. Rebuild the data package when a track version or a car changed ([plugins](PLUGINS.md)).
-4. Refresh the benchmarks (Settings, or the server does it at start when its copy is older than 24 h)
+4. When LMU publishes a new Balance of Performance book (help centre, "Balance of Performance Books"),
+   fetch its PDF, run `node tools/release/readBopBook.mjs <book.pdf> <version>` (it writes
+   `shared/domain/bop/books/<version>.json` and stops on a track heading it does not know) and import the file in
+   `shared/domain/bop/bopBooks.ts`. The race plan scales earlier races' VE per lap by the stint energy change.
+5. Refresh the benchmarks (Settings, or the server does it at start when its copy is older than 24 h)
    and read the change list: rows whose label moved to the new version, and how far each target moved.
-5. Record any format change in its owning spec, with the parser or cache version bump the change needs.
+6. Record any format change in its owning spec, with the parser or cache version bump the change needs.
 
 Learning needs no action. Stored laps need no action.
