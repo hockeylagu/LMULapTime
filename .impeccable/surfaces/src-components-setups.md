@@ -21,7 +21,7 @@ The driver, after sessions, at the desk. Jobs (driver, 2026-12-01):
 - On a session: **what was the car set to**, and what did I change when I went out again.
 - On a car: **which setups have I driven where**, and what is different between two of them.
 
-The app only shows and compares. It gives no advice and no lap time per setup: a setup's pace is confounded with the
+The sheet only shows and compares (changing a setup is the builder's, reached by "Edit"). It gives no advice and no lap time per setup: a setup's pace is confounded with the
 day, the fuel and the driver, and belongs to the setup review (plan, part 6).
 
 ## Content and states
@@ -30,8 +30,10 @@ day, the fuel and the driver, and belongs to the setup review (plan, part 6).
   brakes, drivetrain, electronics, engine and cooling, steering, gearing, fuel and energy), each a small table of
   setting name and the game's own label of its position. A per-wheel setting is one row: front and rear when left
   and right read the same on both axles, else the four wheels. Only settings the car lets the driver change show;
-  a "Show fixed" switch adds the one-position ones, muted (driver, 2026-12-01). A driven setup whose session fixed
-  the setup shows only what the session left free; "Show fixed" shows the whole setup (driver, 2026-12-01). A setting's place in its range
+  an "All settings" switch adds the one-position ones, muted, "not adjustable on this car" on hover (driver,
+  2026-12-01; named "All settings" on 2026-12-02, "Show fixed" being unclear beside fixed setup sessions). A driven
+  setup whose session fixed the setup shows only what the session left free; "All settings" shows the whole setup,
+  a locked row "locked by the fixed setup session" on hover (driver, 2026-12-01). A setting's place in its range
   (position 24 of 30) is on hover and, for a setting with three or more positions, a hairline meter beside the label.
 - **Session setup** (the debrief's "View setup" dialog): the setup of the run with the most laps (driver, 2026-12-01), with which run it is and
   its laps. Under it one line per other run: run number, start time, laps, then what was different from the main run
@@ -81,8 +83,7 @@ What the review changed against the first build:
 - A per-run row on the car's setups page is always quiet and never a difference; one line under the sheet says the
   muted rows are set per run and show the latest run's values.
 - A one-position setting is a readout, never a change (the fuel in litres on a car with virtual energy; the setting
-  the driver sets there is the fuel ratio, and is named so). A gear's top speed is a readout too: it follows the gear
-  settings and is never marked (the verdict pass's one remaining point, fixed and checked on the Le Mans and Spa pair).
+  the driver sets there is the fuel ratio, and is named so).
 - Run lines break only between changes and name their per-run part in words ("Per run:").
 - Every value in a pane starts on one edge; a value never truncates, the setting name does.
 - The car's table links the last-driven date to the latest session; the session card says "Open setup" as it says
@@ -118,7 +119,7 @@ the debrief's side pane opens the setup in a dialog (up to 1440px wide, the body
 strategy" in a race, under a small "Setup" block (fixed or open, the setup's name) in qualifying and practice. And:
 "we have too much value there for the fixed setup race vs a open setup one", "trim it on the car's setups page too, in
 fixed we should what can be modified by default and with the toggle we can see the whole setup": a fixed setup hides
-what its session locked, as it hides what the car cannot change; "Show fixed" shows the whole setup; two fixed setups
+what its session locked, as it hides what the car cannot change; "All settings" shows the whole setup; two fixed setups
 that differ only in locked settings say how many differ instead of reading the same. Captures in
 `.impeccable/review/setups/debrief/`.
 
@@ -128,9 +129,10 @@ compound": the Compound row is a 2x2 square of the lap table's own lettered indi
 wheel's whole label on hover; the one 48px row of the sheet.
 
 Driver, 2026-12-01, on the session sheet: "the top speed per gear is cool info but not a setup per say?": the gears'
-top speeds left the setting groups for a readout strip under the sheet (gears across, one line per setup, km/h once),
-shown whatever the switches, never a difference. "tyre compound should use our tire indicator", "duplicates of
-compounds?": the axle compound readouts never show beside the per-wheel square.
+top speeds left the setting groups; then, 2026-12-02, "remove the top speed per gear in the setup for now, we will
+check where we put it if we do": no setup page shows them (sheet, comparison, builder); the server keeps them. "tyre
+compound should use our tire indicator", "duplicates of compounds?": the axle compound readouts never show beside the
+per-wheel square.
 
 Driver, 2026-12-01, on two Spa setups with "Differences only": "in the compare setup it's impossible to see clearly
 whats is different without really go row by row". The comparison pairs the values, not the setups: per position A's
@@ -141,6 +143,42 @@ facts, side by side over the sheet. Meter kept per value, 12px text in 28px rows
 "Match on recorded settings": a file names a driven setup when every recorded setting reads the same; beside it, a
 setting the recording does not carry reads "not recorded" on the driven side, never a difference. BEFORE and AFTER
 captures and measurements in `.impeccable/review/setups/compare/`.
+
+Setup builder (built 2026-12-02, first version; the look in DESIGN.md "Setup Builder", captures and measurements in
+`.impeccable/review/setups/builder/`). The direction contract above ("refuses sliders, steppers and any control") is
+the sheet's and stays so: the builder is its own surface (`setups/builder/`, `/car/:id/setups/edit?setup=<slot>` and
+`/car/:id/setups/new`), reached by "Edit" on any one setup or by "New setup", for a car the data package has a setup
+definition for. The driver's decisions (2026-12-01): a copy of an existing setup, the sheet made editable with a stepper on each value and the change in the
+comparison's language, every car the package defines, a saved start saved over or as new, a driven or file start
+always as new, Symmetric linked by default, a setting the start lacks at the car's default and marked. The load was
+first kept from the start; 2026-12-02 reversed it ("the fuel can be changed for a setup"): fuel, virtual energy,
+step like any setting, and editable per-run rows read in the normal colours (the quiet tier read as disabled), never
+marked. The planned pit stops and each stop's fuel left the builder the same day ("the stop fuel i cannot see them in
+the game, even the planned pit stop"): never a builder row; on the sheet only with "All settings", never a difference. Tyre compounds (2026-12-02, "the tyre dropdowns should stay in a square and on
+click we see the values"): the Compound row is the sheet's 2x2 square, each tyre's indicator the trigger of its
+axle's package list; with no list for the car, the start's square is kept as a readout. No upshift rows: no setup file writes them. Driver, 2026-12-02: < and > side by side after the
+value (as the game's garage), a changed row shows the value now and the signed count only, the start in the hover,
+and the count is the row's reset (no separate reset button). Upgrades (2026-12-02): one compact shared Select per
+upgrade type that changes a range or a label the builder shows, in a wrapping row under the identity, opened on
+the level the start fits, never saved with the setup. Not in this version: the shipped ranges file, learning a
+definition from telemetry, Export.
+
+Flow (2026-12-02; first "the flow is weird to see/edit setup from the car page … we should streamline these UX
+flow", then, on the first build: "the save a copy should be a edit, we have the section to make the save in another
+name/override, the track is duplicated. it seems like all this flow is patched together and not planned together"):
+one idea, a setup has an identity (name, track, session and conditions tags, note, fixed or open) and values, and the
+builder edits both. The car's Setups card keeps its three areas, My setups (New setup, Edit), Driven and Game files,
+compare across all three. One verb in: "New setup", or "Edit" on any one setup's sheet (and on My setups' rows). One
+of the driver's setups opens as it is; a driven setup opens on its values and track, named "Spa, 30 Nov" and marked
+"based on" it (a fixed session's setup opens fixed: "if we edit a fixed setup we can only edit the fixed setup
+values"); a game file opens on its values, named after it, on the track a new setup starts on (the car's last-driven
+circuit: "default to a track but should be able to change the track"). Driven setups and files never change. The
+identity sits in the builder's heading, always in view: Name, Track (the only track control, also the layout the
+definition is read on), Session, Conditions and Rule in one row, the note one line under it. One way out: "Save"
+overwrites one of the driver's setups (identity and values in one PUT; "Save as new" keeps another) or creates one
+from a new or based-on setup; no form, no confirmation, a refusal in the server's words beside the buttons. Gone:
+"Save a copy", "Duplicate", "Edit details", the save form and the second track dropdown. The sheet keeps Edit and,
+on the driver's setups, Delete.
 
 ## Unresolved
 

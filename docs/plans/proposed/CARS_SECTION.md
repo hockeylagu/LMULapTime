@@ -1,7 +1,7 @@
 # Cars section (proposal)
 
 Proposed 2026-12-01. Parts 1 and 2 (car list, car page) and, of part 5, the "See" step (setups driven) and the
-reader of the "Import" step (setup files and their names) are built; the rest is not. Decisions are the driver's answers of 2026-12-01.
+reader of the "Import" step (setup files and their names), Save and a first Build (on the package's setup definitions) are built; the rest is not. Decisions are the driver's answers of 2026-12-01.
 
 ## Outcome
 
@@ -169,7 +169,7 @@ the usual 3D controls. No new renderer and no second material path.
   "Reading a setup" below.
 - **Build**: the app's own garage pages, each setting stepping through the car's positions and showing the game's
   own label where one is known (the three levels in "Where a car's setup definition comes from" below). Start from
-  a preset, a driven setup, a setup file or a saved one.
+  a preset, a driven setup, a setup file or a saved one. A first version is built (2026-12-02), see "Build, as built" below.
 - **Save**: named setups in SQLite per car and layout, with notes and where they came from. Built 2026-12-01 (server
   and UI), see "Save, as built" below.
 - **Export**: write the `.svm` (decision above). The writer round-trips: a file read and written again is
@@ -190,10 +190,14 @@ Sheet", the entry's fields in the [telemetry format](../../TELEMETRY_FORMAT.md))
   energy, compounds, planned stops, brake balance and migration, traction control, ABS map, motor map, regeneration,
   pedal force, steering lock. Brake ducts, radiators, tyre pressures and wings are setup. Two runs are "the same
   setup" when everything else matches; that key is computed on read, never stored.
+- **Not in the game's garage** (driver, 2026-12-02: "the stop fuel i cannot see them in the game, even the planned pit
+  stop"): the planned stops and each stop's fuel (`isNotInGarageKey`) are recorded and kept, but show only with "All
+  settings", never as a difference, and the builder neither shows nor sets them; a new setup has none.
 - **Fixed or open**: the telemetry marks each setting free or not, which splits fixed-setup sessions from open ones
   cleanly; the app says "Fixed setup" or "Open setup". A fixed recording's free settings are kept too
   (`telemetry_file_free_settings`; recordings read before that are read once more on the next scan), and a fixed
-  setup shows only what its session left free; "Show fixed" shows the whole setup (driver: "we have too much value
+  setup shows only what its session left free; "All settings" (named "Show fixed" until 2026-12-02, unclear beside
+  fixed setup sessions) shows the whole setup (driver: "we have too much value
   there for the fixed setup race vs a open setup one", "in fixed we should what can be modified by default and with
   the toggle we can see the whole setup"). On the session's setup and on the car's setups page, alone or compared: a
   row shows when either side could change it, and two fixed setups that differ only in locked settings say so
@@ -203,7 +207,7 @@ Sheet", the entry's fields in the [telemetry format](../../TELEMETRY_FORMAT.md))
   [TELEMETRY_ANALYSIS](../../analysis/TELEMETRY_ANALYSIS.md)). A one-position setting stays hidden by default even
   when a recording flags it free.
 - **Session page** (driver: main run plus changes): the setup of the run with the most laps, then one line per other
-  run with what was different, the per-run values quieter. Adjustable settings only; "Show fixed" adds the rest.
+  run with what was different, the per-run values quieter. Adjustable settings only; "All settings" adds the rest.
   The driver's own car only. Not a page section (driver: "the setup should not be section as a whole but can be in
   the race strategy, as a button, same for the quali it would make sense there"): a "View setup" button in the
   debrief's side pane opens it in a dialog, beside "View full strategy" in a race, in a small "Setup" block (fixed or
@@ -218,9 +222,9 @@ Sheet", the entry's fields in the [telemetry format](../../TELEMETRY_FORMAT.md))
   difference. A setup with the per-wheel compound never shows the axle "Front compound" and "Rear compound" readouts
   (driver: "duplicates of compounds?"): they repeat it in 297 of 335 stored setups and contradict it in 38.
 - **Top speed per gear is information, not a setting** (driver: "the top speed per gear is cool info but not a setup
-  per say?"): a readout strip under the sheet, the gears across and one line per setup, km/h stated once; shown
-  whenever a setup has gears, fixed or not, whatever the switches; never a difference. Files and saved setups have
-  none (a dash beside a driven setup).
+  per say?"). Removed from the setup pages for now (driver, 2026-12-02: "remove the top speed per gear in the setup for
+  now, we will check where we put it if we do"): its placement is to be decided. The server still reads and stores
+  each driven setup's gear top speeds (`gears` in the API), so nothing needs migrating to bring it back.
 - **A comparison pairs the values, not the setups** (driver, on two Spa setups: "in the compare setup it's
   impossible to see clearly whats is different without really go row by row"): each position reads A's value, an
   arrow, B's value ("F 5.3 → 5.0 cm", the unit once), then the steps between the two positions ("−3", "+7") when both
@@ -247,7 +251,7 @@ Sheet", the entry's fields in the [telemetry format](../../TELEMETRY_FORMAT.md))
   tick shares the two ticks with the driven setups, so a file sits beside a driven setup or another file
   (`?a=file:<folder>/<name>`). A file has no ranges, so each setting takes its range from the car's latest driven
   setup that has it; a setting no driven setup has shows its label with no meter and is never fixed (no range is
-  guessed). A file has no gear top speeds. A car with files and no driven setup opens its latest saved file.
+  guessed). A car with files and no driven setup opens its latest saved file.
 - Files for a seven-gear car never match until a `Gear7Setting` line has been seen.
 
 **Save, as built: server** (2026-12-01; code in the Setups row of
@@ -263,23 +267,35 @@ qualifying or race tag and a dry or wet tag; a driven setup that reads the same 
   limited to its own circuit when it names a driven setup.
 - The circuit is a layout key with the venue and course, as the car's setup rows name it. A name is unique per car
   and circuit whatever its case (a clash answers 409); another layout of the same facility is another circuit.
-- The save form starts from the latest run of a setup: `qualifying` for a qualifying session, else `race`; `wet` when
-  the driver's best lap of that session was wet, else `dry` (the parser's flag, no new rule).
+- A driven setup opened in the builder starts with the tags of its latest run: `qualifying` for a qualifying session,
+  else `race`; `wet` when the driver's best lap of that session was wet, else `dry` (the parser's flag, no new rule).
+- A saved setup is overwritten in one request, its identity and values together (`PUT /api/car/:id/saved-setups/:id`,
+  2026-12-02); the earlier details-only `PATCH` and values-only `PUT …/settings` are gone.
 - The driver's own data, not a cache: the two tables link to no session, file or setup row, and nothing that clears
   or rebuilds derived data touches them. A saved setup outlives its source, and only the driver deletes it.
 
-**Save, as built: UI** (2026-12-01; the look in DESIGN.md "Setup Sheet" and "Car Setups card", captures in
-`.impeccable/review/setups/saved/`):
+**Save, as built: UI** (2026-12-01, reworked 2026-12-02; the look in DESIGN.md "Setup Sheet", "Car Setups card" and
+"Setup Builder"). The driver, 2026-12-02, on the first build: "the save a copy should be a edit, we have the section
+to make the save in another name/override, the track is duplicated. it seems like all this flow is patched together
+and not planned together". So one idea: a setup has an identity (name, track, session tag, conditions tag, note, fixed
+or open) and values, and the setup builder edits both.
 
-- One driven setup or setup file alone on the setups page has a "Save" button in the card heading. It opens the
-  save form inside the card, above the sheet: name, circuit (every layout by short name), session, conditions and a
-  note. A driven setup starts with its first saved or file name, its own circuit and the tags of its latest run; a
-  file starts with its name, no circuit, race and dry. A save opens the saved setup (`?a=saved:<id>`).
-- A saved setup opens in the sheet like a file: its name as the title, "Saved setup, circuit, session, conditions,
-  saved date", its note above the sheet. "Edit" opens the same form and sends only what changed; "Delete" asks in
-  place and says that driven setups and setup files are untouched.
-- On the car page a "Saved setups" block sits between the driven setups and the setup files, with the shared
-  Compare ticks. A driven setup shows its saved names before its file names, wherever names show.
+- On the car page, three areas in order: "My setups" (the saved setups, the only ones that change: New setup, and an
+  Edit column), "Driven" and "Game files" (never changed), with the shared Compare ticks across all three (driver:
+  "the flow is weird to see/edit setup from the car page, we seem to mix the setup we did drive … we should
+  streamline these UX flow"). A driven setup shows its saved names before its file names, wherever names show.
+- The sheet only shows and compares. Any setup shown alone has "Edit" (to the builder); one of the driver's setups also
+  has "Delete", which asks in place and says that driven setups and setup files are untouched. A saved setup opens in
+  the sheet like a file: its name as the title, "Saved setup, circuit, session, conditions, rule, saved date", its note
+  above the sheet.
+- One verb in, "Edit" (or "New setup"): a saved setup opens as it is; a driven setup opens on its values and track,
+  named after it ("Spa, 30 Nov") and marked "based on" it, a fixed session's setup fixed; a game file opens on its
+  values, named after the file, on the track a new setup starts on (a file names only the game's folder).
+- One way out, "Save": over a saved setup (identity and values in one PUT; "Save as new" beside it keeps another), or
+  a new one of the driver's setups from a new or based-on setup (a POST with its source). No save form and no
+  confirmation: the name is in the builder's heading; a refusal shows in the server's words beside the buttons.
+- A copy of a fixed driven setup keeps the session's free settings and is fixed (`saved_setup_free_settings`,
+  `fixed_setup`); the sheet trims it like the driven setup. Saved setups from before 2026-12-02 read as open.
 
 **Reading a setup: key points, comparison, explanations** (proposed 2026-12-01, not built; none of it needs the
 package, all of it is deterministic with wording that ships with the app):
@@ -364,6 +380,57 @@ Decided on that ("Yes that's a good compromise"), three levels, each adding to t
 
 Still to settle when step 5 starts: the generated file's shape and its tool; how a learned definition is kept (on
 read, like the setup key, or stored); what the builder shows for a car with no source at all.
+
+**Build, as built** (2026-12-02, first version; code in the Setups row of [CODE_MAP](../../CODE_MAP.md), the look in
+DESIGN.md "Setup Builder"). Of the three levels, only the package level exists. The builder opens by "Edit" on any one
+setup (`/car/:id/setups/edit?setup=<slot>`) or by "New setup" (`/car/:id/setups/new`), for a car the package has a
+setup definition for (else "New setup" is disabled with the reason, and no Edit shows); a driven setup or a file is
+never changed, its Save makes a new setup of the driver's (2026-12-02, above). It is the sheet made editable, < and > side
+by side after each value; a change shows the value now and its signed step count in the neutral accent, the start in
+the hover, the count being the row's reset. A saved setup saves over or as new, a new setup is saved (`{defaults:
+true}` as the source), a driven setup or a file is saved as new (its own source); the fuel and virtual energy step like any setting (driver, 2026-12-02: "the fuel can be changed
+for a setup", reversing the first build's "kept from the start"); the planned stops and stop fuel are not builder rows
+(not in the game's garage); "Symmetric" links the wheels by default; a setting the saved setup lacks starts at the car's
+default, marked until touched; unsaved changes (values, identity or rule) ask once before leaving by an
+in-app link or a reload (the browser's Back button cannot be held with the app's `BrowserRouter`).
+
+- New setup (2026-12-02, driver: "we should have a button to create a new setup, default to a track but should be able
+  to change the track"): every garage setting at the definition's `defaultPosition` (`defaultSetupRecord`), nothing
+  marked default; the heading's one Track control opens on the car's latest session's circuit, else the driver's
+  latest, else the first (`CarSetups.latestCircuit`). Another track refetches the definition with `?layout=` and
+  rebases; any setup's track moves the same way and is saved with it by "Save".
+- Fixed stays fixed (2026-12-02, driver: "if we edit a fixed setup we can only edit the fixed setup values"): a fixed
+  saved setup steps only its free values; locked rows are readouts hidden until "All settings" (hover "locked by the
+  fixed setup session"); the heading's Rule (Fixed | Open) turns it open, saved with the setup; the server refuses a
+  locked key. A driven setup of a fixed session opens fixed the same way.
+
+- A car takes the definition serving most of its vehicle ids; a note names how many of its versions use another.
+- Upgrades (2026-12-02, revised the same day): the game picks the upgrade levels per track, so the builder offers
+  none and a save carries none. Each garage upgrade type whose levels change a range or a label of a setting the
+  builder shows (tyre compound lists included; never one that only moves defaults; an AI-only type is the package's to
+  leave out) applies its level 0; a type the package lists no level 0 for applies nothing (its first level is the base
+  rows). A level applies its lines as the game reads them: a range replaces the count, first and step; a label replaces
+  the base's at its position, the others stay (the GTE Le Mans wings keep their P1 to P7 plates on the new range); `=`
+  and `-=` move the default. The first version offered one field per type and opened on the level the start fits; it
+  was removed with the choice.
+- Track-picked upgrades (2026-12-02, package schema 30): a type whose levels name `circuits` (layout keys) is the track's. The definition asked with a layout (`?layout=<layoutKey>`) applies the level naming that
+  layout over the base (only the axle compound lists); another layout or none keeps the base lists. The builder asks on
+  its track's layout (the saved setup's circuit, or the new setup's track). A save sends the
+  layout it was built on and is checked on its own circuit's layout: a compound pick moves to that list by name, and
+  one the list lacks is refused naming the compound and the circuit.
+- A position's label: the package's text, else derived as the car's stored labels write it once two stored positions
+  agree, else, when only one trailing bracketed part keeps the stored labels apart (fuel's laps, which follow the
+  recording's track: "8.0L (3.8 laps)"), the value alone at every position ("46.0L"), else the label seen at that
+  position, else "n of count". Only recordings with the definition's number of
+  positions count (the Ginetta brake pressure went from 21 to 26 positions after 2026-09-18: "78 kgf (98%)" then, "78
+  kgf (87%)" now, both right).
+- Tyre compounds: each wheel picks from its axle's list in its own dropdown, a tyre of the 2x2 square (`setBuilderCompound`), the package labels of the definition's front and rear
+  compound settings, matched to the start by label (a wheel's position indexes its tyre set; "98% Medium" is Medium);
+  saved under the wheel's key with the plain name, the axle line too once both wheels of the axle name one choice. A car
+  whose package has no lists keeps the start's compounds.
+- The per-gear upshift revs are left out: the definitions list them, but no setup file writes them and no recording
+  carries them.
+- Not in this version: the shipped ranges file and learning a definition from telemetry (levels 1 and 2), Export.
 
 ### 6. Setup review skill
 
