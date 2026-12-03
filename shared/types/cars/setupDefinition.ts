@@ -26,6 +26,17 @@ export interface SetupDefinitionSetting {
   caption?: string;
 }
 
+/** A setup the game's garage loads for the car on a track: its file name and the position it gives each setting. */
+export interface SetupTrackDefault {
+  /** The setup file's name without `.svm`. */
+  setup: string;
+  /** Positions by the definition's setting keys, each inside its setting's range; only settings the definition has. */
+  positions: Record<string, number>;
+}
+
+/** The kinds of track setup the game ships: its own (`game`) and Coach Dave Academy's race setups (`coachDave`). */
+export type SetupTrackDefaultKind = 'game' | 'coachDave';
+
 /** A definition setting with no app key: not editable. */
 export interface SetupDefinitionUnmapped { section: string; name: string; }
 
@@ -42,4 +53,9 @@ export interface CarSetupDefinition {
    */
   settings: SetupDefinitionSetting[];
   unmapped: SetupDefinitionUnmapped[];
+  /**
+   * The setups the game's garage loads for the car on the reply's layout, of each kind: the one naming the layout, else
+   * the "Default" one loaded on any layout no setup of its kind names; null for a kind with neither. Absent without a layout.
+   */
+  trackDefaults?: Record<SetupTrackDefaultKind, SetupTrackDefault | null>;
 }

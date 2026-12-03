@@ -1,16 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SlidersHorizontal } from 'lucide-react';
-import type { CarSetupUse, SavedSetup, SavedSetupBody, SetupCircuit, SetupViewContent } from '../../../../shared/types/cars/carSetup.js';
+import type { CarSetupUse, SavedSetup, SavedSetupBody, SetupCircuit } from '../../../../shared/types/cars/carSetup.js';
 import type { CarSetupDefinition } from '../../../../shared/types/cars/setupDefinition.js';
 import {
   builderDirty, builderRevertSettings, builderSettings, changedSettingCount, outOfRangeKeys, rebaseBuilder, resetBuilderKeys, setBuilderPosition, setBuilderSymmetric, startBuilder,
   setBuilderCompound, stepBuilderPosition, type BuilderStart, type BuilderState,
 } from '../../../../shared/domain/setups/setupBuilder.js';
-import { defaultSetupRecord } from '../../../../shared/domain/setups/setupDefaults.js';
+import { trackStartKind, type SetupStartKind } from '../../../../shared/domain/setups/setupDefaults.js';
 import { isLockedSetting } from '../../../../shared/domain/setups/setupLocks.js';
 import { isPerRunKey } from '../../../../shared/domain/setups/setupKeys.js';
-import { buildSetupView } from '../../../../shared/domain/setups/setupView.js';
 import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { createSavedSetup, fetchSetupDefinition, replaceSavedSetup } from '../../../api/savedSetupApi.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
@@ -25,6 +24,7 @@ import {
   basedOnText, circuitChoices, circuitLayout, entryFixed, entryFreeKeys, nameOnCircuit, sameIdentity, trimmedIdentity, type BuilderEntry, type SetupIdentity,
 } from './builderEntry.js';
 import { buildBuilderSheet, builderStartOf, visibleBuilderGroups } from './builderSheet.js';
+import { newSetupSettings, startBasedOn, startFallbackNote, startReason, startView } from './builderStart.js';
 import { useLeaveGuard } from './useLeaveGuard.js';
 
 export interface SetupBuilderCardProps {
@@ -41,11 +41,14 @@ export interface SetupBuilderCardProps {
 /** A save that created a setup is undone by deleting it. */
 const created = (result: SavedSetup): SavedUndo => ({ kind: 'delete', savedId: result.id });
 
-/** A new setup's start: the car's defaults on a definition (`defaultSetupRecord`), its own ranges. */
-const defaultsView = (definition: CarSetupDefinition): SetupViewContent => buildSetupView(defaultSetupRecord(definition));
+/** A new setup's start on a definition (`startView`: the defaults or a track setup), its own ranges. */
+const startOf = (definition: CarSetupDefinition, kind: SetupStartKind): BuilderStart => builderStartOf(startView(definition, kind), true);
 
-/** What the card heading says the builder is on, in the card's muted 12px subtitle (DESIGN.md, Cards): the saved setup edited, a new setup, or a copy of a driven setup or a file (saved as a new setup). */
-const Subtitle: React.FC<{ entry: BuilderEntry }> = ({ entry: { source } }) => {
+/**
+ * What the card heading says the builder is on, in the card's muted 12px subtitle (DESIGN.md, Cards): the saved setup
+ * edited, a new setup (what it starts from: `newStart`), or a copy of a driven setup or a file (saved as a new setup).
+ */
+const Subtitle: React.FC<{ entry: BuilderEntry; newStart: { text: string; file: string | null } | null }> = ({ entry: { source }, newStart }) => {
   if (source?.kind === 'saved') {
     return (
       <span className="flex min-w-0 items-baseline gap-1">
@@ -59,8 +62,8 @@ const Subtitle: React.FC<{ entry: BuilderEntry }> = ({ entry: { source } }) => {
     <span className="flex min-w-0 items-baseline gap-1">
       <span className="shrink-0">{basedOn ? 'Editing a copy' : 'New setup:'}</span>
       <span className="min-w-0 truncate" data-testid="builder-based-on"
-        title={basedOn ? 'Save keeps it as a new setup of yours; what it is a copy of stays as it is.' : undefined}>
-        {basedOn ? `of ${basedOn}` : "every setting at the car's default"}
+        title={basedOn ? 'Save keeps it as a new setup of yours; what it is a copy of stays as it is.' : newStart?.file ? `Setup file ${newStart.file}` : undefined}>
+        {basedOn ? `of ${basedOn}` : newStart?.text}
       </span>
     </span>
   );
@@ -79,11 +82,19 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
   const saved = source?.kind === 'saved' ? source.saved : null;
   const [definition, setDefinition] = useState(opened);
   const [identity, setIdentity] = useState(openedAs);
-  const view = useMemo(() => entryView ?? defaultsView(definition), [entryView, definition]);
-  // The defaults and a driven setup's recording state their ranges; a file's or saved setup's come from the car's driven setups.
+  // A new setup starts from the track's setup the driver picks ("Start from"; the game's until one is picked), else the defaults.
+  const [picked, setPicked] = useState<SetupStartKind | null>(null);
+  const startKind = entryView === null ? trackStartKind(definition, picked) : null;
+  const view = useMemo(() => entryView ?? startView(definition, startKind ?? 'defaults'), [entryView, definition, startKind]);
+  // A new setup's start and a driven setup's recording state their ranges; a file's or saved setup's come from the car's driven setups.
   const ownRanges = entryView === null || source?.kind === 'driven';
   const start = useMemo(() => builderStartOf(view, ownRanges), [view, ownRanges]);
-  const startOn = (next: CarSetupDefinition): BuilderStart => (entryView ? start : builderStartOf(defaultsView(next), true));
+  // A new setup's values move with its start (a track change, another pick): untouched ones take it, "Symmetric" as the start reads.
+  const startOn = (next: CarSetupDefinition, kind = picked): BuilderStart => (entryView ? start : startOf(next, trackStartKind(next, kind)));
+  const restart = (current: BuilderState, from: CarSetupDefinition, next: CarSetupDefinition, nextStart: BuilderStart): BuilderState => {
+    const rebased = rebaseBuilder(current, from, next, nextStart);
+    return entryView ? rebased : { ...rebased, symmetric: nextStart.symmetric };
+  };
   const [state, setState] = useState(() => startBuilder(opened, start));
   const fixable = entryFreeKeys(source);
   const [fixed, setFixed] = useState(() => entryFixed(source));
@@ -118,13 +129,17 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
     fetchSetupDefinition(carId, controller.signal, circuitLayout(on)).then(next => {
       setDefinition(next);
       setIdentity(current => ({ ...current, name: nameOnCircuit(source, current, on), circuit: on }));
-      setState(current => rebaseBuilder(current, definition, next, startOn(next)));
+      setState(current => restart(current, definition, next, startOn(next)));
       setSwitching(false);
     }, (error: unknown) => {
       if (isAbortError(error)) return;
       setSwitching(false);
       setFailure(apiErrorMessage(error, `The ${what} could not be loaded.`));
     });
+  };
+  const pickStart = (kind: SetupStartKind) => {
+    setPicked(kind);
+    setState(current => restart(current, definition, definition, startOn(definition, kind)));
   };
   // Fixed again: the values its session locked go back to the start.
   const changeRule = (next: boolean) => {
@@ -135,7 +150,8 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
 
   // The identity and the values together; the track's layout says which tyre compound lists the values were built on.
   const layout = circuitLayout(identity.circuit);
-  const body: SavedSetupBody = { ...trimmedIdentity(identity), settings, symmetric: state.symmetric,
+  const saveSettings = entryView ? settings : newSetupSettings(definition, start, state);
+  const body: SavedSetupBody = { ...trimmedIdentity(identity), settings: saveSettings, symmetric: state.symmetric,
     ...(layout === null ? {} : { layout }), fixed };
   // The setups page confirms the save with an undo: a new setup is deleted, an overwritten one written back as it opened.
   const save = (write: () => Promise<SavedSetup>, undoOf: (result: SavedSetup) => SavedUndo) => {
@@ -166,13 +182,14 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
 
   return (
     <>
-      <SectionCard icon={SlidersHorizontal} title="Setup builder" data-testid="setup-builder" subtitle={<Subtitle entry={entry} />}
+      <SectionCard icon={SlidersHorizontal} title="Setup builder" data-testid="setup-builder" subtitle={<Subtitle entry={entry} newStart={startKind && startBasedOn(definition, startKind, identity.circuit)} />}
         actions={(
           <BuilderSwitches symmetric={state.symmetric} onSymmetric={on => setState(current => setBuilderSymmetric(current, definition, on))}
             changesOnly={changesOnly} onChangesOnly={setChangesOnly} allSettings={allSettings} onAllSettings={setAllSettings} />
         )}>
         <BuilderIdentity identity={identity} onChange={fields => setIdentity(current => ({ ...current, ...fields }))} choices={choices} switching={switching}
-          onTrack={choice => load(choice.circuit, 'track')} fixed={fixable ? fixed : null} onFixed={changeRule} />
+          onTrack={choice => load(choice.circuit, 'track')} fixed={fixable ? fixed : null} onFixed={changeRule}
+          start={startKind && { kind: startKind, reason: kind => startReason(definition, kind, identity.circuit), note: startFallbackNote(definition, picked, identity.circuit), onChange: pickStart }} />
         {groups.length === 0 ? (
           <p role="status" className="py-6 text-center text-xs text-lmu-muted">{changesOnly ? 'No setting changed yet.' : 'No setting is adjustable here: "All settings" shows every setting.'}</p>
         ) : (

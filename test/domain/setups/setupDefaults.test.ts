@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SetupDefinitionSetting } from '../../../shared/types/cars/setupDefinition.js';
-import { defaultSetupRecord } from '../../../shared/domain/setups/setupDefaults.js';
+import type { CarSetupDefinition, SetupDefinitionSetting } from '../../../shared/types/cars/setupDefinition.js';
+import { defaultSetupRecord, startPositions, trackStartKind, type SetupStartKind } from '../../../shared/domain/setups/setupDefaults.js';
+import { rebaseBuilder, setBuilderPosition, startBuilder, type BuilderStart } from '../../../shared/domain/setups/setupBuilder.js';
 
 /** A synthetic setting whose labels read "<prefix><position>". */
 const setting = (key: string, count: number, defaultPosition: number | null, prefix = 'P'): SetupDefinitionSetting => ({
@@ -38,5 +39,48 @@ describe('defaultSetupRecord', () => {
     expect(defaultSetupRecord({ settings: [pressure] }).settings).toEqual([
       { key: 'VM_BRAKE_PRESSURE', position: 1, firstPosition: 0, lastPosition: 2, label: 'b', caption: 'Max Pedal Force' },
     ]);
+  });
+});
+
+/** A start as the builder takes it: the record's positions by key. */
+const startOf = (definition: Pick<CarSetupDefinition, 'settings' | 'trackDefaults'>, kind: SetupStartKind): BuilderStart => {
+  const record = defaultSetupRecord(definition, startPositions(definition, kind));
+  return { symmetric: record.symmetric, values: new Map(record.settings.map(entry => [entry.key, { position: entry.position, label: entry.label }])) };
+};
+const positions = (record: ReturnType<typeof defaultSetupRecord>) => Object.fromEntries(record.settings.map(entry => [entry.key, entry.position]));
+
+describe('a new setup from the track', () => {
+  const settings = [setting('VM_REAR_WING', 10, 4, 'W'), setting('VM_FRONT_3RD_SPRING', 5, 2, 'S'), ...['FL', 'FR'].map(wheel => setting(`WM_CAMBER-W_${wheel}`, 20, 10, 'C'))];
+  const spa: Pick<CarSetupDefinition, 'settings' | 'trackDefaults'> = { settings, trackDefaults: {
+    game: { setup: 'Spa', positions: { VM_REAR_WING: 6 } },
+    coachDave: { setup: 'CDA Spa', positions: { VM_REAR_WING: 8, VM_FRONT_3RD_SPRING: 4, 'WM_CAMBER-W_FL': 12 } },
+  } };
+  const bahrain: Pick<CarSetupDefinition, 'settings' | 'trackDefaults'> = { settings, trackDefaults: { game: { setup: 'Bahrain', positions: { VM_REAR_WING: 2 } }, coachDave: null } };
+
+  it("takes the pick the track has, else the game's setup, else the defaults; the game's until the driver picks", () => {
+    expect(trackStartKind(spa, null)).toBe('game');
+    expect(trackStartKind(spa, 'coachDave')).toBe('coachDave');
+    expect(trackStartKind(spa, 'defaults')).toBe('defaults');
+    expect(trackStartKind(bahrain, 'coachDave')).toBe('game');
+    expect(trackStartKind({}, 'coachDave')).toBe('defaults');
+    expect(trackStartKind({ trackDefaults: { game: null, coachDave: null } }, null)).toBe('defaults');
+  });
+
+  it("puts the settings the track setup gives at its positions, the others at their defaults, symmetric only while both sides agree", () => {
+    const coachDave = defaultSetupRecord(spa, startPositions(spa, 'coachDave'));
+    expect(positions(coachDave)).toEqual({ VM_REAR_WING: 8, VM_FRONT_3RD_SPRING: 4, 'WM_CAMBER-W_FL': 12, 'WM_CAMBER-W_FR': 10 });
+    expect(coachDave.symmetric).toBe(false);
+    expect(defaultSetupRecord(spa, startPositions(spa, 'game')).symmetric).toBe(true);
+    expect(startPositions(spa, 'defaults')).toEqual({});
+    expect(startPositions(bahrain, 'coachDave')).toEqual({});
+  });
+
+  it('moves the untouched values to another start (another pick, another track) and keeps the ones the driver set', () => {
+    const game = startOf(spa, 'game');
+    const set = setBuilderPosition(startBuilder(spa, game), spa, 'VM_FRONT_3RD_SPRING', 0);
+    expect(rebaseBuilder(set, spa, spa, startOf(spa, 'coachDave')).positions).toMatchObject({ VM_REAR_WING: 8, VM_FRONT_3RD_SPRING: 0, 'WM_CAMBER-W_FL': 12 });
+    // On Bahrain the Coach Dave pick falls back to the game's setup there.
+    const onBahrain = rebaseBuilder(set, spa, bahrain, startOf(bahrain, trackStartKind(bahrain, 'coachDave')));
+    expect(onBahrain.positions).toMatchObject({ VM_REAR_WING: 2, VM_FRONT_3RD_SPRING: 0, 'WM_CAMBER-W_FL': 10 });
   });
 });

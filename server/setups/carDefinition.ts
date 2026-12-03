@@ -1,5 +1,7 @@
 import type { SetupDefinition, SetupOverride, SetupSetting } from '../../shared/packageContract/index.js';
-import type { CarSetupDefinition, SetupDefinitionSetting, SetupDefinitionUnmapped } from '../../shared/types/cars/setupDefinition.js';
+import type {
+  CarSetupDefinition, SetupDefinitionSetting, SetupDefinitionUnmapped, SetupTrackDefault, SetupTrackDefaultKind,
+} from '../../shared/types/cars/setupDefinition.js';
 import { listedCarId, resolveVehicle } from '../../shared/domain/vehicleMapping.js';
 import { bopOverrides } from './bopOverrides.js';
 import { positionLabels, type StoredLabel } from './definitionLabels.js';
@@ -92,11 +94,33 @@ const trackOverrides = (definition: Pick<SetupDefinition, 'upgradeLevels'>, layo
   layout === null ? [] : definition.upgradeLevels.filter(level => level.circuits?.includes(layout)).flatMap(level => level.overrides);
 
 /**
+ * The setup of each kind the game's garage loads on `layout` (the entry naming the layout, else its kind's "Default"
+ * entry, `circuits` null), its positions moved onto the built settings (`lines`: each key's `SECTION.Name`) and clamped
+ * into their ranges; a line the built settings lack is left out.
+ */
+function trackDefaultsOn(definition: Pick<SetupDefinition, 'trackDefaults'>, settings: readonly SetupDefinitionSetting[],
+  lines: ReadonlyMap<string, string>, layout: string): Record<SetupTrackDefaultKind, SetupTrackDefault | null> {
+  const on = (kind: SetupTrackDefaultKind): SetupTrackDefault | null => {
+    const own = definition.trackDefaults.filter(entry => entry.kind === kind);
+    const entry = own.find(item => item.circuits?.includes(layout)) ?? own.find(item => item.circuits === null);
+    if (!entry) return null;
+    const positions: Record<string, number> = {};
+    for (const setting of settings) {
+      const position = entry.positions[lines.get(setting.key) ?? ''];
+      if (position !== undefined) positions[setting.key] = Math.min(Math.max(position, 0), setting.count - 1);
+    }
+    return { setup: entry.setup, positions };
+  };
+  return { game: on('game'), coachDave: on('coachDave') };
+}
+
+/**
  * A car's definition as the builder reads it: every setting with a count and an app key (`definitionSettingKey`; a key
  * two settings map to keeps the first with a count), each position's text from `positionLabels` with the car's stored
  * labels of that key (`stored`), and the game's caption the stored setups give it. The garage upgrade types that matter
  * apply their first level (`firstLevelOverrides`); on a `layout`, the levels the track picks there (`trackOverrides`),
- * then what the BoP book in force at `epochMs` sets there (`bopOverrides`: Hypercar compounds, LMP2 fuel tank).
+ * then what the BoP book in force at `epochMs` sets there (`bopOverrides`: Hypercar compounds, LMP2 fuel tank), and
+ * the setups the game's garage loads there (`trackDefaultsOn`).
  */
 export function buildCarDefinition(carId: string, { definition, otherVehicleIds }: PickedDefinition,
   stored: ReadonlyMap<string, readonly StoredLabel[]>, layout: string | null = null, epochMs = Date.now()): CarSetupDefinition {
@@ -105,11 +129,13 @@ export function buildCarDefinition(carId: string, { definition, otherVehicleIds 
   const settings: SetupDefinitionSetting[] = [];
   const unmapped: SetupDefinitionUnmapped[] = [];
   const keys = new Set<string>();
+  const lines = new Map<string, string>();
   for (const setting of applied) {
     const key = definitionSettingKey(setting.section, setting.name);
     if (!key) { unmapped.push({ section: setting.section, name: setting.name }); continue; }
     if (setting.count === null || setting.count < 1 || keys.has(key)) continue;
     keys.add(key);
+    lines.set(key, `${setting.section}.${setting.name}`);
     const count = setting.count;
     const defaultPosition = setting.default === null ? null : Math.min(Math.max(setting.default, 0), count - 1);
     const recorded = stored.get(key) ?? [];
@@ -118,5 +144,6 @@ export function buildCarDefinition(carId: string, { definition, otherVehicleIds 
   }
   return {
     carId, source: { car: definition.car, physics: definition.physics, upgrades: definition.upgrades }, otherVehicleIds, settings, unmapped,
+    ...(layout === null ? {} : { trackDefaults: trackDefaultsOn(definition, settings, lines, layout) }),
   };
 }

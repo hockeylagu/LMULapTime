@@ -32,13 +32,16 @@ const reply = (body: unknown, status = 200) => Promise.resolve({ ok: status < 30
 export interface Call { method: string; path: string; body: unknown; }
 
 export interface MockOptions {
-  definition?: CarSetupDefinition | null; saved?: SavedSetup[]; uses?: CarSetupUse[]; latestCircuit?: SetupCircuit | null;
+  definition?: CarSetupDefinition | null;
+  /** The definition on a layout (`?layout=`), over `definition`. */
+  onLayout?: Record<string, CarSetupDefinition>;
+  saved?: SavedSetup[]; uses?: CarSetupUse[]; latestCircuit?: SetupCircuit | null;
   /** The reply to a save: a refusal as the server words it. */
   refuse?: string;
 }
 
 /** The API as the builder uses it; every request is recorded. */
-export function mockApi({ definition = DEFINITION, saved = [savedSetup()], uses = [setupUse(7)], latestCircuit = SPA, refuse }: MockOptions = {}): Call[] {
+export function mockApi({ definition = DEFINITION, onLayout = {}, saved = [savedSetup()], uses = [setupUse(7)], latestCircuit = SPA, refuse }: MockOptions = {}): Call[] {
   const list: CarSetups = { id: CAR, setups: uses, files: [FILE], saved, latestCircuit };
   const calls: Call[] = [];
   global.fetch = vi.fn((path: string, init?: RequestInit) => {
@@ -46,7 +49,10 @@ export function mockApi({ definition = DEFINITION, saved = [savedSetup()], uses 
     calls.push({ method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
     if (path === `/api/car/${CAR}`) return reply({ car });
     if (path === `/api/car/${CAR}/setups`) return reply(list);
-    if (path === DEFINITION_PATH || path.startsWith(`${DEFINITION_PATH}?layout=`)) return definition ? reply(definition) : reply({ error: 'No setup definition for this car' }, 404);
+    if (path === DEFINITION_PATH || path.startsWith(`${DEFINITION_PATH}?layout=`)) {
+      const own = onLayout[new URLSearchParams(path.split('?')[1] ?? '').get('layout') ?? ''] ?? definition;
+      return own ? reply(own) : reply({ error: 'No setup definition for this car' }, 404);
+    }
     if (path === '/api/setups/7') return reply(setupView(7));
     if (path === `/api/car/${CAR}/setup-files/Spa/Race`) return reply({ symmetric: true, groups: setupView(9).groups, gears: [] });
     if (path === `/api/car/${CAR}/saved-setups/4` && method === 'GET') return reply({ symmetric: true, groups: setupView(4).groups, gears: [] });

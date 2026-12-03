@@ -122,4 +122,27 @@ describe('car setup definitions', () => {
       expect(lists('spa_gp', garage)).toEqual(lists('spa_gp'));
     });
   });
+
+  describe("the track's setups (invented ones)", () => {
+    const car = definition('Lexus', ['397_24_LEXUS'], [setting('REARWING', 'RW', 10, 6), setting('FRONTLEFT', 'Camber', 40, 20),
+      setting('ENGINE', 'EngineMap', 3)]);
+    const trackDefaults: SetupDefinition['trackDefaults'] = [
+      { kind: 'game', setup: 'Barcelona', circuits: ['barcelona_gp'], positions: { 'REARWING.RW': 3, 'FRONTLEFT.Camber': 12, 'ENGINE.EngineMap': 1 } },
+      { kind: 'game', setup: 'Default', circuits: null, positions: { 'REARWING.RW': 5 } },
+      { kind: 'coachDave', setup: 'CDA Barcelona', circuits: ['barcelona_gp', 'monza_gp'], positions: { 'REARWING.RW': 14, 'FRONTLEFT.Camber': 18 } },
+    ];
+    const on = (layout: string | null) => buildCarDefinition(LEXUS, { definition: { ...car, trackDefaults }, otherVehicleIds: 0 }, new Map(), layout).trackDefaults;
+
+    it("gives both kinds on a layout their entries name, keyed by the app's setting keys and clamped into the range", () => {
+      expect(on('barcelona_gp')).toEqual({
+        game: { setup: 'Barcelona', positions: { VM_REAR_WING: 3, 'WM_CAMBER-W_FL': 12 } },
+        coachDave: { setup: 'CDA Barcelona', positions: { VM_REAR_WING: 9, 'WM_CAMBER-W_FL': 18 } },
+      });
+    });
+
+    it('takes the "Default" entry where no entry of its kind names the layout, null for a kind with neither, none without a layout', () => {
+      expect(on('spa_gp')).toEqual({ game: { setup: 'Default', positions: { VM_REAR_WING: 5 } }, coachDave: null });
+      expect(on(null)).toBeUndefined();
+    });
+  });
 });
