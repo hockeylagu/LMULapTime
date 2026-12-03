@@ -12,7 +12,7 @@ related_targets: ["src/components/session-detail", "src/components/car-detail"]
 The setup the car left the garage with, read from the driver's own telemetry, in three places: a dialog opened from the
 session's debrief ("View setup"), a card on the car page, and a page that shows one setup or two side by side (`/car/:id/setups`). Operate mode.
 Inherits the app's design system (DESIGN.md) unchanged. Building, saving and exporting a setup are later surfaces
-([plan](../../docs/plans/proposed/CARS_SECTION.md), part 5).
+([plan](../../docs/plans/proposed/CARS_SECTION.md)).
 
 ## Audience and job
 
@@ -183,7 +183,7 @@ on the driver's setups, Delete.
 ## Unresolved
 
 - Setting names and groups are the app's own, and stay so: the garage pages will be the app's own too (driver,
-  2026-12-01). A car's positions and labels come from three levels (plan, part 5).
+  2026-12-01). A car's positions and labels come from three levels (see the plan).
 - Settled: a setting only a file has (the LMP2 file's front third spring, which the telemetry does not carry) reads
   "not recorded" on the driven side and never stops a match (driver, 2026-12-01: "Match on recorded settings").
 - A name for a setup: the telemetry carries none; a setup has one only when it reads the same as a setup file. Two

@@ -187,9 +187,11 @@ review, parked fidelity items and the night leftovers.
 
 ## Unstarted proposals
 
-- [Cars section](proposed/CARS_SECTION.md): car list by class (built 2026-12-01, `/cars`) and car page first, then package additions (pictures,
-  facts, setup definitions), the 3D showroom, setups (see, key points, compare, explanations, build, save, export as `.svm`) and a setup review skill
-  before any tuning rule; the driver's decisions of 2026-12-01 and the questions still open.
+- [Cars section](proposed/CARS_SECTION.md): car list, car page, setups sheet, compare, builder and saved setups are built; open: setting-name
+  explanations, a new setup from the track's default, `.svm` export, compare pickers, the setup review skill, package additions and the 3D
+  showroom; the driver's standing decisions.
+- [Setup balance model](proposed/SETUP_BALANCE_MODEL.md): safe or pointy per corner phase computed from a setup's physical values
+  (roll stiffness, brake and aero balance) instead of a diff against defaults; starts with a package request for the cars' physics lines.
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
   (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).
 - [Live voice calls](proposed/LIVE_VOICE_CALLS.md): the driver's call decisions and questions, phrasing and

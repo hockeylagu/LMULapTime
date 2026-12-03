@@ -1,10 +1,11 @@
-# Setup effects in LMU (research, for review)
+# Setup effects in LMU (research)
 
 What each garage setting does to the car, why, and what it costs. Drafted 2026-12-02 from web sources, general
 vehicle dynamics and the package's own garage data (personal-v41, per-track game defaults from personal-v42). Every claim has a
-verdict in §10 (true, partly true, disputed, unverified). Its purpose: explain a setup as linked choices (§6 is the first draft of that), then,
-as a next step, propose changes from the driver's own laps. It feeds "Reading a setup" in
-docs/plans/proposed/CARS_SECTION.md; app wording uses only claims §10 marks true.
+verdict in §10 (true, partly true, disputed, unverified). It is the evidence base for the reading's rules
+(`shared/domain/setups/setupReading.ts`, from §6.4 and §6.5) and for the planned setting-name explanations
+([CARS_SECTION.md](../plans/proposed/CARS_SECTION.md), open work); app wording uses only claims §10 marks true. The
+proposed physics replacement for the reading is [SETUP_BALANCE_MODEL.md](../plans/proposed/SETUP_BALANCE_MODEL.md).
 
 **Evidence levels**, on every claim:
 
@@ -180,7 +181,7 @@ more rotation, a less stable rear [LMU]. Any toe costs a little speed and heat; 
 
 **Brake balance** (front:rear). More front = stable under braking, entry understeer, front lock-ups; more rear =
 rotation on entry, rear lock-ups, worse as the stint wears the brakes [Physics][Community]. GT3s carry more rear bias
-thanks to ABS; Hypercars want safer values [Community]. Cockpit-adjustable, so per run.
+thanks to ABS; Hypercars want safer values [Community]. Cockpit-adjustable.
 
 **Brake migration** (Hypercars). Moves the balance forward with pedal pressure: more front at full pedal, back to the
 base as the pedal comes off, which helps the car turn while trail braking [Community]. "2.5% F" is the default and the
@@ -207,7 +208,7 @@ tips use more power lock to calm throttle oversteer [Community].
 **Traction control: map, power cut, slip angle.** How much wheelspin is allowed and how hard power is cut; slip angle
 acts on sideways slip [Community]. Right = more help [Game][Community]: safer, less tyre wear, slower out of corners;
 very high settings were reported to cost top speed [Community]. Low settings let the car rotate on throttle but give
-spins in slow corners [Community]. Cockpit-adjustable, so per run. The values players use differ a lot (§9 Q6).
+spins in slow corners [Community]. Cockpit-adjustable. The values players use differ a lot (§9 Q6).
 
 **ABS map.** Brake lock intervention, LMGT3 only [Game]. Right = more help; the game labels the top end "Understeer"
 and the middle "Balanced" [Game]: more help tends to keep the car from rotating on the brakes. Choose the map first,
@@ -228,8 +229,8 @@ temperatures [Physics].
 **Steering lock.** Wheel rotation: more = finer steering, less lock per degree of wheel. A driver preference.
 
 **Fuel and virtual energy.** Fuel is mass: a setup that feels good on low fuel can push or wallow on a full tank;
-endurance setups are checked on full fuel [Community]. Virtual energy is per run (the app treats fuel, energy and
-stops as per run).
+endurance setups are checked on full fuel [Community]. The app treats fuel, virtual energy and the planned stops as
+per run, not as the setup.
 
 ## 4. Settings that work together
 
@@ -262,21 +263,17 @@ stops as per run).
 | tyres overheat | open ducts; check pressure and camber | [LMU][Community] |
 | tyres won't warm | close ducts | [Community] |
 
-## 6. Your setup, explained: Aston Martin Vantage GTE at Road Atlanta (draft)
+## 6. One setup read in depth: Aston Martin Vantage GTE at Road Atlanta
 
-A first try at the explanation the app should give, for review before any of it becomes app wording. The setup is
-the one raced on 2026-12-01 (both races). It is the game's own Road Atlanta setup (`GTE_Vantage_HDF_Balanced_RoadAtlanta`)
-in every garage setting; only the fuel differs, and fuel is per run. Values come from the package (personal-v42), read
-across all 19 of the game's track setups for this car [Game]. The "why" is ours, from §1 to §5, to be checked
-[Physics].
-
-The explanation has two layers, because many values never change from track to track.
+The setup raced on 2026-12-01: the game's own `GTE_Vantage_HDF_Balanced_RoadAtlanta` in every garage setting (only
+the fuel differs). Values from the package (personal-v42), read across all 19 of the game's track setups for this car
+[Game]; the "why" is ours, from §1 to §5 [Physics]. A text explanation built on this shape was tried in the app and
+removed (CARS_SECTION.md); the facts below stay as evidence for §6.4.
 
 ### 6.1 The car's standard: the same at every track
 
-These are the same in every game track setup and every Coach Dave setup for this car. None of them is a Road Atlanta
-choice; they are how the game runs the car everywhere. The car's own file default differs (in brackets), but no track
-uses it.
+The same in every game and Coach Dave track setup for this car; the car's own file default (in brackets) is used by
+no track.
 
 | Setting | Every track | Car file default |
 |---|---|---|
@@ -287,18 +284,12 @@ uses it.
 | TC slip angle | 8 (the maximum) | 4 |
 | Rear brake duct | Open | 33 % |
 
-In one line: **a low, stiff-in-roll front on flat tyres at minimum pressure.** The low, hard front holds the splitter
-at one height (the same pattern as the Corvette, §7.3); flat camber and minimum pressure are the game's tyre choice
-for this class (§9 Q10). The app says this once, as "how this car is run", not as part of the track's story.
-
-Pressure is the same on every car, not only this one: every game and Coach Dave track setup uses one pressure per
-axle, the car's minimum. Camber is constant on this car, the Corvette C8.R and the 911 RSR, almost on the 488 GTE;
-on most other cars it moves with the track (§9 Q10).
+A low, stiff-in-roll front on flat tyres at minimum pressure: the low, hard front holds the splitter at one height
+(the Corvette pattern, §7.3). Pressure is the same on every car: every game and Coach Dave track setup uses one
+pressure per axle, the car's minimum. Camber is constant on this car, the Corvette C8.R and the 911 RSR, almost on the
+488 GTE; on most other cars it moves with the track (§9 Q10).
 
 ### 6.2 What Road Atlanta changes
-
-Where Road Atlanta sits in the range the game uses across its 19 tracks for this car is the useful part: it shows how
-far this track pushes each setting.
 
 | Setting | Road Atlanta | Game's range across tracks | Where RA sits |
 |---|---|---|---|
@@ -313,38 +304,11 @@ far this track pushes each setting.
 | Pedal force | 68 kgf (85 %) | 68 .. 72 | the least |
 | TC map / power cut | 6 / 6 | 6-8 / 5-8 | low end |
 
-Read as linked choices:
-
-1. **The softest car the game builds, with nothing to stop it.** Softest springs, softest dampers, no packers. *Why:*
-   mechanical grip and the tyres kept on the road over Road Atlanta's bumps, crests and kerbs. *Cost:* with the front
-   already at its minimum height (6.1) and no packers, nothing catches it if it bottoms.
-2. **The most downforce, balanced by rake.** Maximum wing for the fast esses, with a high rear (2.2 cm of rake) to move
-   aero grip forward so the car still turns at speed. *Cost:* the most drag, so the lowest top speed on the back
-   straight.
-3. **The most rotation this car gets anywhere.** The least diff preload, the most rearward brake balance, TC at the
-   low end of its range. *Why:* with a front bar always at its hardest (6.1), the car tends to push in slow corners,
-   and Road Atlanta has several. The game gives rotation back on entry (brakes) and mid-corner (less diff lock).
-   *Cost:* a livelier rear on a late, trailing brake and on throttle. *In the cockpit:* brake balance and TC can be
-   adjusted on track if the rear locks on entry or TC holds you back on exit, without changing the garage setup.
-4. **The softest brake pedal it gets.** No ABS on this car; the least pedal force of any track, which is less braking at
-   full pedal (measured, §9 Q9): fewer lock-ups, longer stops.
-
-**In one line:** at Road Atlanta, the game makes this car as soft, as planted at speed and as willing to rotate as it
-ever runs it.
-
-### 6.3 What your laps can confirm
-
-These lead to the next step, changes from driving:
-
-- Slow-corner understeer (the car's standard front bar, partly undone by 3): steering against speed and yaw in the
-  slowest corners.
-- Front bottoming (the price of 1): ride height or floor contact under braking and over crests.
-- Rear lock-ups or entry oversteer (the price of 3): rear wheel lock on braking, the app's lock-up detection.
-- TC working on exit (3): how often and where TC cuts power.
-- Top speed on the back straight against other GTEs (the price of 2).
-
-For review: is this the right depth and shape? The car's standard first, then the track's changes placed in the
-game's own range, then what your laps can show.
+Read together: the softest car the game builds with nothing to stop it (grip over bumps and kerbs; nothing catches
+it if it bottoms); the most downforce, balanced by 2.2 cm of rake (the most drag); the most rotation this car gets
+anywhere (least preload, most rearward balance, low TC) against a front bar always at its hardest; the least pedal
+force (fewer lock-ups, longer stops, §9 Q9). The laps can confirm the prices: slow-corner understeer, front bottoming,
+rear lock-ups on entry, TC cuts on exit, top speed on the back straight.
 
 ### 6.4 Safe or edgy: what makes the difference
 
@@ -381,11 +345,10 @@ differ, out of all pairs that carry the setting):
 | Fast corners | more rear wing; less rake | less wing; more rake |
 | Over kerbs and bumps | more ride height or packers | low, soft, no packers (bottoming is a sudden loss of grip) |
 
-Not safe or edgy: tyre pressures (always the minimum), cooling, gearing.
+Not safe or edgy: tyre pressures (always the minimum), cooling, gearing. Changed by the hub check (§11): a rearward
+brake balance reads pointier on entry with ABS too, and preload no longer reads on exit.
 
-**The app can read it per phase.** The car's standard and each value's place in the game's range across tracks are
-known (§6.1, §6.2), so each phase can be placed on the safe-to-edgy line from the moves above. The Road Atlanta Aston:
-entry edgy (the most rearward balance of any track, no ABS); exit safe (TC 6, the softest rear bar); fast corners
+Placed per phase against the game's range across tracks (§6.1, §6.2), the Road Atlanta Aston reads: entry edgy (the most rearward balance of any track, no ABS); exit safe (TC 6, the softest rear bar); fast corners
 neutral (maximum wing balanced by big rake); kerbs edgy (low, soft, no packers).
 
 ### 6.5 GT3 in open-setup races: what a change does
@@ -476,24 +439,16 @@ turns (Portimão, Sebring, COTA, Laguna Seca, Imola) [Game]. Top speed on the st
 turns. The suspension settings (bars, springs, preload) move much less on average per track. They follow each car more
 than any simple track measure.
 
-**For the explanation:** each trait of a setup is tied to the turns of this track it serves, from the turn list:
-- "maximum wing: for the four fast turns of the esses";
-- "the most rearward brake balance: for the nine medium-speed turns you brake into";
-- "the least wing of any track: for the straights, which weigh more than the eight fast turns here".
-
-And for tuning drivability: the phase and speed where this track has the most turns is where a change matters most.
-Changing the slow-corner rotation matters at COTA (8 slow turns) and hardly at Qatar (none). Where the driver
-personally loses time per turn is already measured by the corner analysis, which points to the turns to look at first.
+Tying a setup's traits to this track's turn counts was tried in the app's reading and removed (2026-12-03). The
+phase and speed where a track has the most turns is still where a change matters most (slow-corner rotation matters at
+COTA, 8 slow turns, and hardly at Qatar, none); the corner analysis already measures where the driver loses time per
+turn.
 
 ## 7. Worked examples: shared setups read against the car's default
 
-Three setups from Ultimate Setup Hub (read 2026-12-02), each set against the car's own default [Game]. The car's
-default, not the track's: these were read before the per-track defaults shipped (personal-v42). The track default
-may move ride height, wing or gearing at these tracks. §6 reads the Road Atlanta track default against the car's 19
-track setups. "Why" in
-quotes is the author's; the checks are ours. The hub's own value table is incomplete (it shows "N/A" for the
-Corvette's diff preload, which the car has), so values come from the setup's own page and the reasoning from the
-package.
+Three setups from Ultimate Setup Hub (read 2026-12-02), each against the car's own file default [Game], read before
+the per-track defaults shipped (the track default may move ride height, wing or gearing). "Why" in quotes is the
+author's; the checks are ours. Values come from each setup's own page (the hub's value table is incomplete).
 
 ### 7.1 Oreca 07 (ELMS) at Sebring: three versions of one setup
 
@@ -537,9 +492,7 @@ What we take from it:
   "lower brake pressure two clicks; do not move the bias", and the endurance text says "bias 54.1 % → 55.0 %". Moving
   the balance forward is the textbook fix [Physics]. Whether lowering the pedal force helps depends on what LMU's kgf
   means (§9 Q9).
-- **Fuel unit.** Two of the descriptions say the file stores fuel "in LITRES" and one says "an index". The file
-  stores an index [Game, SVM_FORMAT]. On this car the index starts at 5 L, so index 70 is 75 L. The "litres" claim is
-  5 L off.
+- **Fuel unit.** The file stores fuel as an index, not litres [Game, SVM_FORMAT]: on this car index 70 is 75 L.
 
 ### 7.2 Ferrari 296 GT3 at Barcelona: sprint against endurance
 
@@ -685,8 +638,6 @@ cost of each) is the right shape for §5. The settings and directions must come 
     community copying [Game]. The range itself is the car's realistic window, so its end nearest zero still has
     camber. Why the game picks that end is our inference: braking and traction on a flatter tyre, a cooler inside
     shoulder over a stint [Physics]. Still open: whether the driver's tyre temperatures across the tread agree.
-
-Each claim is checked for truth in §10, by evidence, not by vote; the laps settle what evidence cannot.
 
 ## 10. First pass: is each claim true? (2026-12-02)
 
