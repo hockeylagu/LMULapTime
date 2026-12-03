@@ -12,6 +12,7 @@ import type { LiveRestUpdate } from '../../shared/domain/live/liveStrategyTracke
 import type { PersonalBestLookup } from '../../shared/domain/live/liveIdentity.js';
 import type { PitLaneLossRow } from '../core/live/dbPitLaneStore.js';
 import { LiveSessionTracker, NO_SESSION_DETAILS } from '../../shared/domain/live/liveSessionTracker.js';
+import { listedCarId } from '../../shared/domain/vehicleMapping.js';
 import { DEFAULT_LIVE_SETTINGS, LIVE_HEARTBEAT_MS, LIVE_STREAM_EVENTS } from '../../shared/types/live.js';
 import type { LiveLifecycle, LivePedalBatch, LivePedalSample, LiveRadioOutcome, LiveRadioPageOutcome, LiveSessionKind, LiveSnapshot, LiveTiming } from '../../shared/types/live.js';
 import { TypedEmitter } from '../core/typedEmitter.js';
@@ -73,8 +74,8 @@ export interface LiveServiceOptions {
   };
   /** Saves the race plan shown before the start with the race recording (`server/core/live/dbRacePlanStore.ts`). */
   racePlan?: (recordingId: string, plan: LiveRaceStrategies) => void;
-  /** The player's earlier races on a layout in a class, measured (`readStrategyHistory`); none without it. */
-  raceHistory?: (layoutKey: string, carClass: string) => Promise<SessionStrategy[]>;
+  /** The player's earlier races on a layout in a class, preferring the car (`listedCarId`), measured (`readStrategyHistory`); none without it. */
+  raceHistory?: (layoutKey: string, carClass: string, carId: string | null) => Promise<SessionStrategy[]>;
   tyreWearProfile?: (layoutKey: string, carModel: string, compound: string, driverName: string, signal: AbortSignal) => Promise<TyreWearProfile | null>;
   tyreWearRevision?: () => string;
   /** The data plugin's hybrid deployment settings in kW for a car model and class; none without a plugin record. */
@@ -442,18 +443,19 @@ export class LiveService {
   }
 
   /**
-   * The race plan learns from the player's earlier races on the exact layout in the exact class, read once when they
-   * resolve (never a guess: none while either is unknown). An answer for a key no longer current is dropped; a failed
-   * read leaves the plan on the event's laps and the game's estimate.
+   * The race plan learns from the player's earlier races on the exact layout in the exact class, preferring the car,
+   * read once when they resolve (never a guess: none while layout or class is unknown). An answer for a key no longer
+   * current is dropped; a failed read leaves the plan on the event's laps and the game's estimate.
    */
-  private followRaceHistory(layoutKey: string | null, carClass: string | null): void {
+  private followRaceHistory(layoutKey: string | null, carClass: string | null, carModel: string | null): void {
     const read = this.options.raceHistory;
-    const key = layoutKey && carClass ? `${layoutKey}|${carClass}` : null;
+    const carId = listedCarId(carClass, carModel);
+    const key = layoutKey && carClass ? `${layoutKey}|${carClass}|${carId ?? ''}` : null;
     if (!read || key === this.raceHistoryKey) return;
     this.raceHistoryKey = key;
     this.strategy.setRaceHistory([]);
     if (!layoutKey || !carClass) return;
-    read(layoutKey, carClass).then(races => {
+    read(layoutKey, carClass, carId).then(races => {
       if (this.raceHistoryKey === key) this.strategy.setRaceHistory(races);
     }, (error: unknown) => console.warn('[Live] Race history read failed:', error));
   }
@@ -568,7 +570,7 @@ export class LiveService {
     // The previous strategy: the planned stop it holds shortens the race distance (`LiveSessionTracker`).
     const details = this.tracker.apply(reading, state, previous.strategy ?? null, this.strategy.qualifyingPole());
     this.followPitLane(identity?.layoutKey ?? null, identity?.carClass ?? null);
-    this.followRaceHistory(identity?.layoutKey ?? null, identity?.carClass ?? null);
+    this.followRaceHistory(identity?.layoutKey ?? null, identity?.carClass ?? null, identity?.vehicleModel ?? null);
     this.followTyreWear(identity?.layoutKey ?? null, identity?.vehicleModel ?? null,
       this.strategy.tyreCompound(), reading?.player?.driverName ?? null, state.lifecycle);
     this.followDeploymentKw(identity?.vehicleModel ?? null, identity?.carClass ?? null);

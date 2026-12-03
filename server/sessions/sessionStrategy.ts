@@ -1,6 +1,7 @@
 import type { SessionStrategy, StrategyLapState } from '../../shared/types/index.js';
 import { measureSessionStrategy } from '../../shared/domain/strategy/sessionStrategy.js';
-import { STRATEGY_HISTORY_RACES } from '../../shared/domain/strategy/strategyHistory.js';
+import { scaleHistoryVe, selectStrategyHistory } from '../../shared/domain/strategy/strategyHistoryRaces.js';
+import { listedCarId, resolveVehicle } from '../../shared/domain/vehicleMapping.js';
 import type { SessionDatabase } from '../core/db.js';
 import { DuckDbReader } from '../telemetry/duckdbReader.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
@@ -52,20 +53,21 @@ export async function readSessionLapStates(sessionDb: SessionStrategySource, ses
 }
 
 /**
- * The player's newest races on one layout in one class that have a native telemetry recording, measured, newest
- * first: what the live race plan uses before the event has a lap. Read once per layout and class (about 0.2 s a race).
+ * The player's earlier races on one layout in one class that have a native telemetry recording, measured, newest
+ * first: what the live race plan uses before the event has a lap. The races in the player's car when enough of them
+ * measured, else the class's (`selectStrategyHistory`); VE per lap in today's BoP for that car (`scaleHistoryVe`).
+ * Read once per layout, class and car (about 0.2 s a race).
  */
-export async function readStrategyHistory(sessionDb: SessionDatabase, layoutKey: string, carClass: string): Promise<SessionStrategy[]> {
-  const ids = sessionDb.getDb().prepare(`SELECT s.id FROM sessions s WHERE s.layout_key = ? AND s.player_car_class = ?
-      AND s.session_type = 'Race' AND EXISTS (SELECT 1 FROM telemetry_metadata t WHERE t.matched_session_id = s.id)
-    ORDER BY s.timestamp DESC`).all(layoutKey, carClass) as Array<{ id: string }>;
-  const races: SessionStrategy[] = [];
-  // A linked race whose telemetry no longer reads gives way to an older one.
-  for (const { id } of ids) {
-    if (races.length === STRATEGY_HISTORY_RACES) break;
-    // oxlint-disable-next-line eslint/no-await-in-loop -- One race at a time: the reads share the DuckDB files' I/O.
-    const strategy = await readSessionStrategy(sessionDb, id);
-    if (strategy) races.push(strategy);
-  }
-  return races;
+export async function readStrategyHistory(sessionDb: SessionDatabase, layoutKey: string, carClass: string, carId: string | null,
+  now = Date.now()): Promise<SessionStrategy[]> {
+  const rows = sessionDb.getDb().prepare(`SELECT s.id, s.player_car_type, s.timestamp FROM sessions s
+    WHERE s.layout_key = ? AND s.player_car_class = ? AND s.session_type = 'Race'
+      AND EXISTS (SELECT 1 FROM telemetry_metadata t WHERE t.matched_session_id = s.id)
+    ORDER BY s.timestamp DESC`).all(layoutKey, carClass) as Array<{ id: string; player_car_type: string | null; timestamp: number }>;
+  const candidates = rows.map(row => ({
+    id: row.id, timestamp: row.timestamp,
+    carId: listedCarId(carClass, resolveVehicle(row.player_car_type)?.model ?? row.player_car_type),
+  }));
+  const races = await selectStrategyHistory(candidates, carId, async candidate => await readSessionStrategy(sessionDb, candidate.id) ?? null);
+  return races.map(({ candidate, strategy }) => scaleHistoryVe(strategy, candidate.timestamp, layoutKey, carId, now));
 }

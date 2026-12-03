@@ -715,18 +715,18 @@ describe('LiveService', () => {
       void service.stop();
     });
 
-    it('reads the earlier races of the exact layout and class once, for the race plan', async () => {
+    it('reads the earlier races of the exact layout, class and car once, for the race plan', async () => {
       const readNavigation = vi.fn(() => Promise.resolve({ ok: true as const, navigation: { sceneDesc: 'LEMANSWEC', classes: [], vehFile: null } }));
       const raceHistory = vi.fn(() => Promise.resolve([]));
       const history = vi.spyOn(LiveStrategyTracker.prototype, 'setRaceHistory');
       const { service, frame } = setup({ identity: { readNavigation }, raceHistory });
-      frame(lap(3, { vehicleName: 'Ginetta G61', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe' }));
+      frame(lap(3, { vehicleName: 'Ginetta G61-LT-P325 Evo', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe' }));
       await vi.advanceTimersByTimeAsync(0);
-      frame(lap(3, { vehicleName: 'Ginetta G61', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe', currentEt: 20 }));
-      frame(lap(3, { vehicleName: 'Ginetta G61', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe', currentEt: 21 }));
+      frame(lap(3, { vehicleName: 'Ginetta G61-LT-P325 Evo', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe', currentEt: 20 }));
+      frame(lap(3, { vehicleName: 'Ginetta G61-LT-P325 Evo', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe', currentEt: 21 }));
       await vi.advanceTimersByTimeAsync(0);
       expect(raceHistory).toHaveBeenCalledTimes(1);
-      expect(raceHistory).toHaveBeenCalledWith('sarthe_full', 'LMP3');
+      expect(raceHistory).toHaveBeenCalledWith('sarthe_full', 'LMP3', 'lmp3-ginetta-g61-lt-p325-evo');
       expect(history).toHaveBeenLastCalledWith([]);
       history.mockRestore();
       void service.stop();

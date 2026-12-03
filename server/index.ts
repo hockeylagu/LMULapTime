@@ -158,7 +158,7 @@ const liveService = new LiveService({
     record: row => recordPitLaneLoss(sessionDb.getDb(), row),
   },
   racePlan: (recordingId, plan) => saveRacePlan(sessionDb.getDb(), recordingId, plan, Date.now()),
-  raceHistory: (layoutKey, carClass) => readStrategyHistory(sessionDb, layoutKey, carClass),
+  raceHistory: (layoutKey, carClass, carId) => readStrategyHistory(sessionDb, layoutKey, carClass, carId),
   tyreWearProfile: (layoutKey, carModel, compound, driverName, signal) => readTyreWearProfile(sessionDb, layoutKey, carModel, compound, driverName, signal),
   deploymentKw: (carModel, carClass) => dataPlugin.deploymentKw({ carType: carModel, carClass }),
   tyreWearRevision: () => `${sessionDb.getSessionRevision()}:${sessionDb.getTelemetryMetadataRevision()}`,

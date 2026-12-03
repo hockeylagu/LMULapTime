@@ -255,9 +255,14 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
   `livePitPoller.ts` + `lmuHttp.ts` ([REST reference](LMU_REST_API.md)), `lmuNavigation.ts`,
   `liveIdentityResolver.ts`; recorder tool `tools/telemetryRecorder.ts`.
 - Strategy engines (`shared/domain/live/`, `shared/domain/strategy/`): `liveLapTiming.ts`, `liveLapsLeft.ts`,
-  `liveResourcePlan.ts`, `livePitTime.ts`, `raceStrategy.ts`, `strategyHistory.ts` (+ `readStrategyHistory`),
+  `liveResourcePlan.ts`, `livePitTime.ts`, `raceStrategy.ts`, `strategyHistory.ts` (+ `readStrategyHistory`;
+  `strategyHistoryRaces.ts` picks the same car's races when two measured, else the class's, and scales VE per lap
+  to today's BoP),
   `liveCarCondition.ts`, `liveWeather.ts`, `liveInsights.ts`, `liveTyreCrossover.ts`, `livePitLane.ts`
   (+ `dbPitLaneStore.ts`), `liveAudit.ts`; race plan saved by `server/core/live/dbRacePlanStore.ts`.
+- Balance of Performance: `shared/domain/bop/bopBooks.ts` (`bopBookAt`, `bopTrack`, `bopCarRows`,
+  `bopStintEnergyMJ`) over LMU's public books in `shared/domain/bop/books/<version>.json`, read from the PDF by
+  `node tools/release/readBopBook.mjs <book.pdf> <version>`.
 - Deployment advice: `shared/domain/live/energy/` (`deploymentGuidance.ts`, `deploymentTracker.ts`),
   `src/components/live/race/deploymentReadout.ts`.
 - Tyre wear: `server/sessions/sessionTyreWear.ts`, `shared/domain/strategy/tyreWear.ts`; wheel slip
