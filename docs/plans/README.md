@@ -191,7 +191,7 @@ review, parked fidelity items and the night leftovers.
   explanations, a new setup from the track's default, `.svm` export, compare pickers, the setup review skill, package additions and the 3D
   showroom; the driver's standing decisions.
 - [Setup balance model](proposed/SETUP_BALANCE_MODEL.md): safe or pointy per corner phase computed from a setup's physical values
-  (roll stiffness, brake and aero balance) instead of a diff against defaults; starts with a package request for the cars' physics lines.
+  (roll stiffness, brake and aero balance) instead of a diff against defaults; parked 2026-12-03 after the phase 1 proof (no common scale across cars).
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
   (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).
 - [Live voice calls](proposed/LIVE_VOICE_CALLS.md): the driver's call decisions and questions, phrasing and

@@ -25,9 +25,9 @@ Deterministic, no AI at runtime.
 - **Save**: the driver's setup library (`saved_setups`), user data never cleared by a rebuild.
 - **Build**: the setup builder on the package's setup definitions (personal-v42, schema 33), with track-picked levels
   and BoP lines applied.
-- **Reading**: four-axis bars (balance per phase, downforce, ride height, stiffness) against the car's default setups
-  across its tracks, with hovers; in the builder (plus a line for the last change), on the setups page, in a
-  comparison and in the session's setup dialog. Rules in `shared/domain/setups/setupReading.ts`.
+- **Reading**: removed 2026-12-03, parked (driver: stash the setup interpretation work); see
+  [SETUP_BALANCE_MODEL.md](SETUP_BALANCE_MODEL.md), and [SETUP_EFFECTS.md](../../analysis/SETUP_EFFECTS.md) for the
+  rule evidence.
 
 ## Standing decisions (driver)
 
@@ -95,10 +95,10 @@ Reading a setup:
    tracks on the range meter ("the most of any track" only when true) and the click size. Claude drafts from
    SETUP_EFFECTS.md, the driver reviews.
 2. **A new setup from the track's default**, with a Game / Coach Dave choice; a track change moves untouched values to
-   the new track's default. The package's `trackDefaults` (schema 33) is read for the reading, but "New setup" still
-   starts at each setting's `defaultPosition`.
-3. **Balance model**: [SETUP_BALANCE_MODEL.md](SETUP_BALANCE_MODEL.md); its Part 2 package request waits on the
-   driver's go.
+   the new track's default. The package's `trackDefaults` (schema 33) is parsed but unused since the reading's removal;
+   "New setup" starts at each setting's `defaultPosition`.
+3. **Balance model** (parked 2026-12-03): [SETUP_BALANCE_MODEL.md](SETUP_BALANCE_MODEL.md); its Part 2 package request
+   waits on the driver's go.
 4. **Export**: write the `.svm`; the writer round-trips byte-identical apart from the name, checked on the game's
    setups, pilot car (BMW M4 GT3) first. A setup from a driven Oreca 07 cannot state the front third spring, which the
    telemetry does not carry ([SVM_ANALYSIS](../../analysis/SVM_ANALYSIS.md)).

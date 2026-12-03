@@ -1,6 +1,7 @@
 # Setup balance model: safe or pointy from the setup's numbers
 
-Proposed 2026-12-03. Owner: the setups work ([CARS_SECTION.md](CARS_SECTION.md)). Not started.
+Proposed 2026-12-03. Owner: the setups work ([CARS_SECTION.md](CARS_SECTION.md)). **Parked 2026-12-03** (driver: "we will
+stash this work on setup interpretation") after the phase 1 proof below; the rules-based reading was removed from the app the same day (the code is in Git history: f422e5bb7, 591a8c846).
 
 ## Outcome
 
@@ -8,8 +9,8 @@ Describe any setup, driven or not (a saved setup, a hub setup, a game default), 
 corner, as physical quantities computed from its values: not a distance from a default. The driver has not driven his
 custom setups, so the model works from the setup's numbers alone; laps only check it.
 
-Why: today's reading (`shared/domain/setups/setupReading.ts`) places each setting against the game's default setups
-and adds fixed directions. That is a diff, not a measure: it cannot say whether the default itself is safe or pointy
+Why: the reading (`shared/domain/setups/setupReading.ts`, removed 2026-12-03) placed each setting against the game's default setups
+and added fixed directions. That was a diff, not a measure: it cannot say whether the default itself is safe or pointy
 (driver, 2026-12-03: "then it's not satisfying"). A text summary built on it was tried five ways and removed
 (DESIGN.md, Setup Sheet).
 
@@ -21,7 +22,7 @@ and adds fixed directions. That is a diff, not a measure: it cannot say whether 
   asks (Part 2) and reads.
 - Every quantity per car definition, with the track's upgrade levels and BoP lines applied (`buildCarDefinition`
   already applies them to settings; physics lines must follow the same overrides).
-- The current rules reading stays until a phase of the model passes its checks; then that phase replaces it.
+- Nothing of the reading is in the app since 2026-12-03; a phase of the model ships only once it passes its checks.
 
 ## Part 1 — the model
 
@@ -79,6 +80,27 @@ Two lessons, both to resolve before any UI:
 - The hub author's sharp sprint setup and calm endurance setup read the same on this one number. Their difference is
   the diff preload (60 vs 80 Nm), the TC and the bar split, not the total share. One number per phase is not enough:
   exit and entry need their own terms (diff, brakes), and transient terms (dampers) may matter.
+
+### Phase 1 proof on the schema 34 subset (2026-12-03, before parking)
+
+The exporter built schema 34 (pipeline 2c649b7: `vehicles/physics.json`, and setup labels with `value`/`sets`) for a
+subset (296, Vantage, M4, 720S; all layouts) at `F:/LMUTrackPipeline/pipeline-data/review/schema34-subset/`; not
+released, the full build waits for the driver. Proof scripts: `docs/local/setup-balance-proof/` (local).
+
+- The 296 Barcelona "Balanced" default reads 63.3 % front roll stiffness, as by hand; bar label values match the hdv.
+- The game names its defaults "Balanced" (`GT3_296_Balanced_<track>`); Coach Dave's `Race_Safe` setups read more front
+  share than them in 18 of 20 car × track pairs, and the hub "Safe Race Setup" (M4, Le Mans) reads high: the quantity
+  orders "safe" the right way within a car.
+- **No scale across cars**: "Balanced" defaults sit +15 to +19 points over front weight on the 296, Vantage and M4,
+  +1 to +3 on the 720S (the only car with `SpringMult` ≠ 1: 1.21 / 1.03; bar values about a quarter of the others').
+  The exporter: springs act along the hdv pushrod line, whose motion ratio needs the unpublished chassis .ini body
+  positions; **where the anti-roll bar acts is in no file**, so bar installation cannot be known.
+- Hub sprint vs endurance (same author, Barcelona) still read the same (63.6 / 63.8 %): entry and exit terms needed.
+
+Where it stopped: per-car calibration (neutral = the car's mean "Balanced" default, computed, no hand tuning) was the
+next step. Confidence then: direction within a car high; relative size medium; "Balanced = neutral" medium-low; feel
+low (untested); across cars none. Cheapest check before building more: the computed share against the understeer
+estimate on the driver's 24 driven setups.
 
 ### Checks before a phase ships
 

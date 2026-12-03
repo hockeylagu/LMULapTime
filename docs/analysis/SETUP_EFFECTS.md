@@ -3,7 +3,7 @@
 What each garage setting does to the car, why, and what it costs. Drafted 2026-12-02 from web sources, general
 vehicle dynamics and the package's own garage data (personal-v41, per-track game defaults from personal-v42). Every claim has a
 verdict in §10 (true, partly true, disputed, unverified). It is the evidence base for the reading's rules
-(`shared/domain/setups/setupReading.ts`, from §6.4 and §6.5) and for the planned setting-name explanations
+(`shared/domain/setups/setupReading.ts`, removed 2026-12-03 and parked; from §6.4 and §6.5) and for the planned setting-name explanations
 ([CARS_SECTION.md](../plans/proposed/CARS_SECTION.md), open work); app wording uses only claims §10 marks true. The
 proposed physics replacement for the reading is [SETUP_BALANCE_MODEL.md](../plans/proposed/SETUP_BALANCE_MODEL.md).
 
@@ -752,7 +752,7 @@ marked True or True in LMU can be used to explain a setup now.
 
 ## 11. The app's reading checked against hub setups (2026-12-02)
 
-The builder and setups page read a setup on four axes (`shared/domain/setups/setupReading.ts`): the balance per
+The builder and setups page read a setup on four axes (`shared/domain/setups/setupReading.ts`, removed 2026-12-03): the balance per
 phase of a corner, then downforce, ride height and stiffness, each against the band the game's own setups of the car
 span across its tracks. To check it, eight of the most downloaded GT3 setups on Ultimate Setup Hub (455 setups listed,
 201 GT3) were read three ways: by the app's rules; blind, by an analyst given only the values, the ranges and the game's
