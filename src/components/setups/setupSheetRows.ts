@@ -48,8 +48,8 @@ export interface SheetRow {
   /** One position in every setup that has the setting: not adjustable on the car. */
   fixed: boolean;
   perRun: boolean;
-  /** A per-run row shown apart from the setup (`perRunApart`): the quiet tier, never a difference. */
-  quiet: boolean;
+  /** A per-run row kept apart from the setup (`perRunApart`): never a difference. */
+  apart: boolean;
   /** Locked by the session in every setup that has the setting (`isLockedRow`): hidden with the non-adjustable rows. */
   locked: boolean;
   /** Not in the game's garage (`isNotInGarageKey`: the planned stops and their fuel): hidden with the non-adjustable rows, never a difference. */
@@ -183,7 +183,7 @@ function withoutAxleCompounds(setup: SetupViewContent): SetupViewContent {
  * One setup, or two on the same rows, as the sheet reads them: groups in the view's order, a per-wheel row as front
  * and rear when left and right read the same on both axles in every setup shown, else the four wheels. With two,
  * `compareSetups` marks what differs. With `perRunApart` (a car's setups, where a per-run value is only the latest
- * run's), a per-run row is quiet and never a difference: what is set per run is not the setup. With `freeKeys` (per
+ * run's), a per-run row is never a difference: what is set per run is not the setup. With `freeKeys` (per
  * setup, null for a whole one), a row every setup that has it locks (`isLockedRow`) is locked: shown by default when
  * either side could change it.
  */
@@ -209,15 +209,15 @@ export function buildSetupSheet(setups: readonly SetupViewContent[], { perRunApa
       const first = present[0];
       // The compound is one square of the four wheels per setup, whatever `symmetric` says.
       const layout: SheetRowLayout = first.value || rowId === COMPOUND_ROW ? 'single' : present.every(axleSymmetric) ? 'axles' : 'wheels';
-      const quiet = perRunApart && first.perRun;
+      const apart = perRunApart && first.perRun;
       const missing = rows.map((_, index) => unrecorded(index, rowId));
       const cells = rows.map((row, index) => {
-        const slots = rowCells(row, rowId, layout, quiet || missing.some(Boolean) ? never : differs);
+        const slots = rowCells(row, rowId, layout, apart || missing.some(Boolean) ? never : differs);
         return missing[index] ? slots.map(slot => ({ ...slot, notRecorded: true, title: NOT_RECORDED })) : slots;
       });
       const locked = rows.every((row, index) => row === undefined || isLockedRow(row, freeKeys[index] ?? null));
       return {
-        id: rowId, name: first.name, fixed: present.every(row => row.fixed), perRun: first.perRun, quiet, locked, offGarage: isNotInGarageKey(rowId), layout, cells,
+        id: rowId, name: first.name, fixed: present.every(row => row.fixed), perRun: first.perRun, apart, locked, offGarage: isNotInGarageKey(rowId), layout, cells,
         differs: cells.some(slots => slots.some(slot => slot.differs)),
       };
     }),

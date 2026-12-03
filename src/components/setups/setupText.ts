@@ -85,7 +85,7 @@ const sameChange = (a: SetupSettingDiff | undefined, b: SetupSettingDiff | undef
 /**
  * A run's differences as the driver reads them ("Rear wing 8.8 deg → 9.5 deg"): a per-wheel setting once when all four
  * wheels moved alike, else per axle when both its wheels moved alike, else per wheel. Setup changes first, then the
- * per-run ones (the load and the cockpit adjustments), each in the sheet's order.
+ * per-run ones (the load: fuel, virtual energy), each in the sheet's order.
  */
 export function describeRunChanges(changes: readonly SetupSettingDiff[]): RunChange[] {
   const settings = new Map<string, SetupSettingDiff[]>();

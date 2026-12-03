@@ -24,7 +24,7 @@ describe('buildSetupView', () => {
     expect(camber).toMatchObject({ id: 'WM_CAMBER', name: 'Camber', fixed: false, perRun: false });
     expect(Object.keys(camber.wheels ?? {}).sort()).toEqual(['FL', 'FR']);
     expect(camber.value).toBeUndefined();
-    expect(view.groups[0].rows[0]).toMatchObject({ id: 'WM_COMPOUND', perRun: true });
+    expect(view.groups[0].rows[0]).toMatchObject({ id: 'WM_COMPOUND', perRun: false });
     expect(view.groups[3].rows[0]).toMatchObject({ id: 'VM_FUEL_LEVEL', perRun: true, value: { key: 'VM_FUEL_LEVEL', label: '50.0L' } });
   });
 
@@ -54,15 +54,14 @@ describe('buildSetupView', () => {
     expect(SETUP_GROUPS.at(-1)?.id).toBe('other');
     expect(setupSettingInfo('VM_CHASSIS_ADJ_07')).toMatchObject({ groupId: 'chassis', name: 'Chassis adjustment 7' });
     expect(setupSettingInfo('VM_GEAR_UPSHIFT_RPM_3')).toMatchObject({ groupId: 'gearing', name: 'Upshift revs, gear 3' });
-    // The load, and what the driver adjusts from the cockpit.
-    for (const key of ['VM_FUEL_LEVEL', 'VM_FUEL_CAPACITY', 'VM_VIRTUAL_ENERGY', 'VM_NUM_PITSTOPS', 'VM_PITSTOP_1', 'WM_COMPOUND-W_RR',
-      'VM_FRONT_TIRE_COMPOUND', 'VM_BRAKE_BALANCE', 'VM_BRAKE_MIGRATION', 'VM_TRACTIONCONTROLMAP', 'VM_TRACTIONCONTROLPOWERCUTMAP',
-      'VM_TRACTIONCONTROLSLIPANGLEMAP', 'VM_ANTILOCKBRAKESYSTEMMAP', 'VM_ELECTRIC_MOTOR_MAP', 'VM_REGEN_LEVEL',
-      'VM_BRAKE_PRESSURE', 'VM_STEER_LOCK']) {
+    // The load: fuel, energy, the planned stops and their fuel.
+    for (const key of ['VM_FUEL_LEVEL', 'VM_FUEL_CAPACITY', 'VM_VIRTUAL_ENERGY', 'VM_NUM_PITSTOPS', 'VM_PITSTOP_1', 'VM_PITSTOP_3']) {
       expect(isPerRunKey(key)).toBe(true);
     }
-    // The setup proper.
-    for (const key of ['VM_REAR_WING', 'WM_PRESSURE-W_FL', 'VM_BRAKE_DUCTS', 'VM_BRAKE_DUCTS_REAR', 'VM_WATER_RADIATOR', 'VM_OIL_RADIATOR']) {
+    // The setup, cockpit adjustments, compounds, pedal force and steering lock included.
+    for (const key of ['VM_REAR_WING', 'WM_PRESSURE-W_FL', 'VM_BRAKE_DUCTS', 'VM_BRAKE_DUCTS_REAR', 'VM_WATER_RADIATOR', 'VM_OIL_RADIATOR',
+      'WM_COMPOUND-W_RR', 'VM_FRONT_TIRE_COMPOUND', 'VM_BRAKE_BALANCE', 'VM_BRAKE_MIGRATION', 'VM_TRACTIONCONTROLMAP', 'VM_TRACTIONCONTROLPOWERCUTMAP',
+      'VM_TRACTIONCONTROLSLIPANGLEMAP', 'VM_ANTILOCKBRAKESYSTEMMAP', 'VM_ELECTRIC_MOTOR_MAP', 'VM_REGEN_LEVEL', 'VM_BRAKE_PRESSURE', 'VM_STEER_LOCK']) {
       expect(isPerRunKey(key)).toBe(false);
     }
   });

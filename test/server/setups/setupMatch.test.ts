@@ -7,8 +7,8 @@ import { setupFile, svmText } from './svmFixture.js';
 const driven = (changes: Record<string, RawSetupEntry | undefined> = {}) => decodeCarSetup(carSetupJson(changes))!.setup;
 
 describe('a driven setup reads the same as a setup file', () => {
-  it('when every setting not per run has the same label, whatever the fuel, compounds and indexes', () => {
-    // The file's fuel and compounds differ from the driven setup's: per run, never the setup.
+  it('when every setting not per run has the same label, whatever the fuel and indexes', () => {
+    // The file's fuel differs from the driven setup's: per run, never the setup.
     expect(readsSameAs(driven(), setupFile(svmText()))).toBe(true);
     expect(readsSameAs(driven({ VM_REAR_WING: { value: 3, maxValue: 30, stringValue: '8.8 deg' } }), setupFile(svmText()))).toBe(true);
   });

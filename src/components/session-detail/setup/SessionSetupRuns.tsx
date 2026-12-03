@@ -8,8 +8,8 @@ export const lapCount = (count: number): string => `${count} ${count === 1 ? 'la
 const Separator = () => <span aria-hidden="true" className="text-lmu-faint"> · </span>;
 
 /**
- * What a run did differently from the main run: its setup changes in full text, then after a muted "Per run:" the ones
- * set for each run, quieter. Each change is one unit: a line breaks only between changes.
+ * What a run did differently from the main run: its setup changes, then after a muted "Per run:" the ones set for
+ * each run (the load), in the same text. Each change is one unit: a line breaks only between changes.
  */
 const RunChanges: React.FC<{ run: SessionSetupRun }> = ({ run }) => {
   if (run.setupId === null) return <span className="text-lmu-faint">No setup recorded</span>;
@@ -29,7 +29,7 @@ const RunChanges: React.FC<{ run: SessionSetupRun }> = ({ run }) => {
       {perRun.map((change, index) => (
         <React.Fragment key={change.text}>
           {index > 0 && <Separator />}
-          <span className="whitespace-nowrap text-lmu-muted" data-testid="run-per-run-change">{change.text}</span>
+          <span className="whitespace-nowrap text-lmu-text" data-testid="run-per-run-change">{change.text}</span>
         </React.Fragment>
       ))}
     </>

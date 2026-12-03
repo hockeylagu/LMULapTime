@@ -17,12 +17,12 @@ const moreWing = decodeCarSetup(carSetupJson({ VM_REAR_WING: { value: 24, maxVal
 const otherBalance = decodeCarSetup(carSetupJson({ VM_BRAKE_BALANCE: { value: 23, maxValue: 61, stringValue: '53.5:46.5' } }))!;
 
 describe('car setup store', () => {
-  it('keeps the same-setup key across per-run settings and changes it with the setup', () => {
+  it('keeps the same-setup key across per-run settings (the load) and changes it with the setup (compounds and brake balance included)', () => {
     const setups = [base, moreFuel, otherCompound, otherBalance, moreWing];
     expect(new Set(setups.map(decoded => setupContentHash(decoded.setup))).size).toBe(5);
     const keys = setups.map(decoded => carSetupKey(decoded.setup));
-    expect(keys.slice(1, 4)).toEqual([keys[0], keys[0], keys[0]]);
-    expect(keys[4]).not.toBe(keys[0]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(new Set([keys[0], ...keys.slice(2)]).size).toBe(4);
   });
 
   it('stores a setup once per content and links each file to it, or to none', () => withDb(db => {

@@ -22,12 +22,12 @@ function placePairs(row: SheetRow, slots: 1 | 2 | 4): Array<SheetPair | null> {
   return placed;
 }
 
-/** A row's tier: fixed and locked rows faint, per-run rows and rows that read the same quiet, a differing row bright. */
+/** A row's tier: fixed and locked rows faint, rows that read the same quiet, a differing row bright. */
 type PairTone = 'faint' | 'quiet' | 'equal' | 'changed';
 
 function pairTone(row: SheetRow, pair: SheetPair): PairTone {
   if (row.fixed || row.offGarage || (row.locked && !row.differs)) return 'faint';
-  if (row.quiet || !row.differs) return 'quiet';
+  if (!row.differs) return 'quiet';
   return pair.differs ? 'changed' : 'equal';
 }
 
@@ -38,7 +38,6 @@ const VALUE_TONE: Record<PairTone, string> = {
 
 const nameTone = (row: SheetRow): string => {
   if (row.fixed || row.offGarage) return 'text-lmu-faint';
-  if (row.quiet) return 'text-lmu-muted';
   if (row.differs) return 'text-lmu-text font-semibold';
   return row.locked ? 'text-lmu-faint' : 'text-lmu-muted';
 };
@@ -80,7 +79,7 @@ function pairMode(row: SheetRow, pair: SheetPair, tone: PairTone): PairMode {
   if (samePair(pair)) return 'same';
   if (pair.a.wheels || pair.b.wheels || pair.a.notRecorded || pair.b.notRecorded || pair.a.label === null || pair.b.label === null) return 'both';
   if (tone === 'changed' && pair.steps !== null) return 'count';
-  return row.quiet ? 'hover' : 'both';
+  return row.apart ? 'hover' : 'both';
 }
 
 /** The pair's parts: its tier, how it reads, the two labels (the unit once when both share it) and whether it changed. */
@@ -176,7 +175,7 @@ const PairRow: React.FC<{ row: SheetRow; slots: 1 | 2 | 4 }> = ({ row, slots }) 
   return (
     // The compound row is the one taller row: its squares of four tyre indicators (42px) with the usual padding.
     <tr className={`${row.cells[0][0]?.wheels || row.cells[1][0]?.wheels ? 'h-14' : 'h-7'} ${row.differs ? 'bg-lmu-raised/40' : ''}`} data-testid="setup-row" data-differs={row.differs || undefined}
-      data-fixed={row.fixed || undefined} data-locked={row.locked || undefined} data-per-run={row.quiet || undefined}>
+      data-fixed={row.fixed || undefined} data-locked={row.locked || undefined} data-per-run={row.apart || undefined}>
       <th scope="row" className={`w-full whitespace-nowrap pr-3 text-left font-normal ${nameTone(row)}`}>
         <span className="flex items-center gap-1.5">
           <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${row.differs ? 'bg-lmu-info' : ''}`} data-testid={row.differs ? 'setup-difference-mark' : undefined} />

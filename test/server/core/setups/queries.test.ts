@@ -141,12 +141,15 @@ describe('setup queries', () => {
     insertRun(db, 'l1', 'l1a.duckdb', '2026-06-04T12:00:00Z', carSetupJson(), { carName: 'BMW M4 LMGT3' });
     const result = queryCarSetups(db, BMW, [])!;
     expect(result.id).toBe(BMW);
-    expect(result.setups.map(use => [use.layoutKey, use.sessions, use.runs, use.latestSessionId])).toEqual([
+    expect(result.setups.map(use => use.layoutKey)).toEqual(['monza_gp', 'monza_gp', 'monza_curvagrande']);
+    // Both Monza setups were last driven in m2 (the session's time): that tie goes by key, so read them by their runs.
+    const [wing, base] = result.setups.slice(0, 2).sort((a, b) => a.runs - b.runs);
+    const curva = result.setups[2];
+    expect([wing, base, curva].map(use => [use.layoutKey, use.sessions, use.runs, use.latestSessionId])).toEqual([
       ['monza_gp', 1, 1, 'm2'],
       ['monza_gp', 2, 3, 'm2'],
       ['monza_curvagrande', 1, 1, 'c1'],
     ]);
-    const [wing, base, curva] = result.setups;
     expect(base.carSetupKey).toBe(curva.carSetupKey);
     expect(wing.carSetupKey).not.toBe(base.carSetupKey);
     expect(base).toMatchObject({ trackVenue: 'Monza', trackCourse: 'GP', fixedSetup: false });

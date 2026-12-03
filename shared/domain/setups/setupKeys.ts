@@ -112,19 +112,13 @@ const KNOWN = new Map<string, KnownSetting>(TABLE.flatMap(([groupId, entries]) =
   entries.map(([id, name]) => [id, { groupId, name }] as const)).map(([id, known], order) => [id, { ...known, order }]));
 
 /**
- * Per run: the load, the cockpit adjustments, and the driver's own pedal force and steering lock; not the setup. Fuel
- * level and capacity, virtual energy, planned stops and their fuel, every tyre compound; brake balance and migration,
- * the traction control settings, the ABS map, the electric motor map, the regeneration level; brake pressure (pedal
- * force) and steering lock. In a fixed-setup session these stay free while the setup does not. Two runs that differ
- * only here drove the same setup.
+ * Per run: the load, not the setup. Fuel level and capacity, virtual energy, and the planned stops with their fuel (each
+ * stop is a fuel load). Brake balance and migration, the traction control and ABS maps, the motor map, the regeneration
+ * level, the tyre compounds, pedal force and steering lock are the setup (driver, 2026-12-03: only fuel and energy
+ * really change from run to run). Two runs that differ only here drove the same setup.
  */
 const PER_RUN = new Set<string>([
   'VM_FUEL_LEVEL', 'VM_FUEL_CAPACITY', 'VM_VIRTUAL_ENERGY', 'VM_NUM_PITSTOPS', 'VM_PITSTOP_1', 'VM_PITSTOP_2', 'VM_PITSTOP_3',
-  'VM_FRONT_TIRE_COMPOUND', 'VM_REAR_TIRE_COMPOUND', 'WM_COMPOUND',
-  'VM_BRAKE_BALANCE', 'VM_BRAKE_MIGRATION',
-  'VM_TRACTIONCONTROLMAP', 'VM_TRACTIONCONTROLPOWERCUTMAP', 'VM_TRACTIONCONTROLSLIPANGLEMAP', 'VM_ANTILOCKBRAKESYSTEMMAP',
-  'VM_ELECTRIC_MOTOR_MAP', 'VM_REGEN_LEVEL',
-  'VM_BRAKE_PRESSURE', 'VM_STEER_LOCK',
 ]);
 
 /** A setting key split into its setting (`WM_CAMBER`) and wheel; a whole-car key has no wheel. */

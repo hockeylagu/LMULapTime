@@ -64,17 +64,18 @@ describe('SetupBuilderPage, values', () => {
     expect(within(tc).getByRole('rowheader')).toHaveClass('text-lmu-text-soft');
     fireEvent.keyDown(within(tc).getByRole('spinbutton'), { key: 'ArrowDown' });
     expect(within(row(card, 'TC map')).getByTestId('builder-steps')).toHaveClass('text-lmu-info');
-    expect(within(row(card, 'TC map')).queryByTestId('builder-change-mark')).toBeNull();
-    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('2 settings changed · 1 per-run value');
+    // The TC map is the setup: marked and counted.
+    expect(within(row(card, 'TC map')).getByTestId('builder-change-mark')).toBeInTheDocument();
+    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^3 settings changed$/);
     fireEvent.click(within(card).getByRole('button', { name: 'Changes only' }));
-    expect(within(card).getAllByTestId('builder-row').map(element => element.querySelector('th')?.textContent)).toEqual(['Changed: Rear wing', 'Changed: Camber', 'TC map']);
+    expect(within(card).getAllByTestId('builder-row').map(element => element.querySelector('th')?.textContent)).toEqual(['Changed: Rear wing', 'Changed: Camber', 'Changed: TC map']);
     fireEvent.click(within(row(card, 'Rear wing')).getByTestId('builder-steps'));
-    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('1 setting changed · 1 per-run value');
+    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^2 settings changed$/);
     fireEvent.click(within(footer()).getByRole('button', { name: /Reset/ }));
     expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('No setting changed');
     // The reset is taken back while nothing changed since.
     fireEvent.click(within(footer()).getByRole('button', { name: 'Undo reset' }));
-    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('1 setting changed · 1 per-run value');
+    expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^2 settings changed$/);
     expect(within(footer()).queryByRole('button', { name: 'Undo reset' })).toBeNull();
   });
 
@@ -133,14 +134,14 @@ describe('SetupBuilderPage, values', () => {
       expect(screen.queryByRole('listbox')).toBeNull();
     });
 
-    it('sets only the picked wheel (Symmetric on), counts it as a per-run value and saves it', async () => {
+    it('sets only the picked wheel (Symmetric on), counts the compound as one setting changed and saves it', async () => {
       const calls = mockApi({ definition: lists(['Soft', 'Medium', 'Wet']) });
       const card = await renderBuilder();
       await pick(card, NAMES[0], 'Wet');
       expect(shown(card, NAMES[0])).toBe('Front left: Wet');
       for (const name of NAMES.slice(1)) expect(shown(card, name)).toMatch(/: Medium$/);
       await pick(card, NAMES[3], 'Soft');
-      expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('No setting changed · 2 per-run values');
+      expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^1 setting changed$/);
       await saveAsNew();
       const body = sent(calls, 'POST')?.body as { settings: unknown } | undefined;
       expect(body?.settings).toEqual({ 'WM_COMPOUND-W_FL': 2, 'WM_COMPOUND-W_RR': 0 });

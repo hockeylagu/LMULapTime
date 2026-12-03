@@ -107,7 +107,6 @@ describe('CarSetupsPage, saved setups', () => {
     expect(note).toHaveTextContent('Softer rear for the long run');
     expect(note).toHaveClass('whitespace-pre-line');
     expect(note).not.toHaveClass('truncate');
-    expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('they show the values it was saved with.');
   });
 
   it('deletes a saved setup after asking, then goes back to the default setup', async () => {
@@ -139,7 +138,6 @@ describe('CarSetupsPage, saved setups', () => {
     expect(within(heads[1]).getByTestId('saved-setup-facts')).toHaveTextContent(/^Saved setup·Bahrain·Race·Dry·Open·Saved Dec 1, 2026$/);
     expect(heads.map(head => within(head).getByTestId('setup-tag').textContent)).toEqual(['A', 'B']);
     expect(within(card).queryByTestId('saved-setup-note')).toBeNull();
-    expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('the latest run for the driven setup, the saved values for the saved setup.');
     expect(within(heads[1]).getByRole('button', { name: 'Remove the Bahrain race saved setup from the comparison' })).toBeInTheDocument();
     unmount();
     mockApi();

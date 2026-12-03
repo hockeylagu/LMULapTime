@@ -1,13 +1,13 @@
 /**
  * Synthetic game setup file text (docs/SVM_FORMAT.md) that reads the same as `RAW_SETUP` (test/helpers/carSetupFixture.ts),
- * apart from its per-run fuel and compounds. Never a copy of a real file.
+ * apart from its per-run fuel. Never a copy of a real file.
  */
 import type { SetupFile } from '../../../server/setups/setupFolder.js';
 import { parseSvm, svmCar } from '../../../server/setups/svmReader.js';
 
 type Sections = Record<string, Record<string, string | undefined>>;
 
-const wheel = (camber: string) => ({ CamberSetting: camber, CompoundSetting: '0//Soft' });
+const wheel = (camber: string) => ({ CamberSetting: camber, CompoundSetting: '0//Medium' });
 
 const BASE: Sections = {
   GENERAL: { Notes: '""', Symmetric: '1', FuelSetting: '40//30.0L (12.0 laps)', Pitstop2Setting: '50//N/A', WedgeSetting: '0//N/A' },

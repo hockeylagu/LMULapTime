@@ -16,12 +16,11 @@ export interface SetupSheetProps {
   /** With two setups: the "A" and "B" heads, side by side over the sheet. */
   heads?: readonly [React.ReactNode, React.ReactNode];
   /**
-   * A car's setups: a per-run row (the load, the cockpit adjustments) is quiet and never a difference, with a line
-   * saying whose values it shows: a driven setup's latest run, a setup file's or a saved setup's stored ones. A
+   * A car's setups: a per-run row (the load) is never a difference: a driven setup's shows its latest run's value. A
    * session's sheet leaves it off: there the values are that run's.
    */
   perRunApart?: boolean;
-  /** Per setup, what it is (`perRunApart`'s line); driven setups when absent. */
+  /** Per setup, what it is (a driven setup's row it does not record reads "not recorded" beside another kind); driven setups when absent. */
   kinds?: readonly SetupKind[];
   /**
    * Per setup, the settings its session left free when it fixed the setup (`SessionSetupRun.freeKeys`); null or absent
@@ -36,25 +35,6 @@ type SetupKind = SetupSource['kind'];
 const DRIVEN: readonly SetupKind[] = [];
 /** Every setup is whole. */
 const NONE_LOCKED: readonly (readonly string[] | null)[] = [];
-
-const PER_RUN_ROWS = 'fuel, brake balance, traction control and the like';
-
-/** Whose stored values a file or a saved setup shows, alone and beside a driven setup. */
-const STORED = { file: ['the values the file was saved with', 'the saved values for the file'], saved: ['the values it was saved with', 'the saved values for the saved setup'] } as const;
-
-/** The per-run line under a car's sheet: whose per-run values each column shows. */
-function perRunNote(size: 1 | 2, kinds: readonly SetupKind[]): string {
-  const [first = 'driven', second = 'driven'] = kinds;
-  if (size === 1) {
-    return `Muted rows (${PER_RUN_ROWS}) are set for each run, not in the setup: they show ${first === 'driven' ? 'the latest run' : STORED[first][0]}.`;
-  }
-  const stored = [first, second].filter((kind): kind is keyof typeof STORED => kind !== 'driven');
-  let whose: string;
-  if (stored.length === 0) whose = "each setup's latest run";
-  else if (stored.length === 1) whose = `the latest run for the driven setup, ${STORED[stored[0]][1]}`;
-  else whose = stored.every(kind => kind === 'file') ? 'the values each file was saved with' : 'the values each was saved with';
-  return `Fuel, brake balance, traction control and the like are set for each run, not in the setup: they are never marked and show ${whose}.`;
-}
 
 /** Whole class names per pane count, so Tailwind finds them. */
 const PANE_COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' } as const;
@@ -78,15 +58,9 @@ export function splitPanes<G extends { rows: readonly unknown[] }>(groups: reado
 }
 
 /** A row hidden until "All settings" (locked, not in the garage) reads like a non-adjustable one, faint. */
-const valueTone = (row: SheetRow): string => {
-  if (hiddenByDefault(row)) return 'text-lmu-faint';
-  return row.quiet ? 'text-lmu-text-soft' : 'text-lmu-text';
-};
+const valueTone = (row: SheetRow): string => (hiddenByDefault(row) ? 'text-lmu-faint' : 'text-lmu-text');
 
-const nameTone = (row: SheetRow): string => {
-  if (hiddenByDefault(row)) return 'text-lmu-faint';
-  return row.quiet ? 'text-lmu-muted' : 'text-lmu-text-soft';
-};
+const nameTone = (row: SheetRow): string => (hiddenByDefault(row) ? 'text-lmu-faint' : 'text-lmu-text-soft');
 
 /**
  * One value: the wheel or axle marker (its width kept on a whole-car value, so every value starts on one edge), the
@@ -113,7 +87,7 @@ const Slot: React.FC<{ row: SheetRow; cell: SheetCell; last: boolean }> = ({ row
 const Row: React.FC<{ row: SheetRow }> = ({ row }) => (
   // The compound row is the one taller row: its square of four tyre indicators (42px) with the usual padding.
   <tr className={row.id === COMPOUND_ROW ? 'h-14' : 'h-7'} data-testid="setup-row" data-differs={row.differs || undefined} data-fixed={row.fixed || undefined}
-    data-locked={row.locked || undefined} data-per-run={row.quiet || undefined}>
+    data-locked={row.locked || undefined} data-per-run={row.apart || undefined}>
     {/* The name is never cut: it keeps its whole width and the column takes the spare room. */}
     <th scope="row" className={`w-full whitespace-nowrap pr-2 text-left font-normal ${nameTone(row)}`}>
       <span className="flex items-center gap-1.5"><span title={nameHover(row)}>{row.name}</span></span>
@@ -157,7 +131,6 @@ export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, allSettings, dif
   const wheels = groups.some(group => group.rows.some(row => row.layout === 'wheels'));
   const paneCount = ((size === 2 ? 2 : 3) - (wheels ? 1 : 0)) as 1 | 2 | 3;
   const panes = splitPanes(groups, paneCount);
-  const perRunShown = groups.some(group => group.rows.some(row => row.quiet));
 
   return (
     <div className="space-y-3" data-testid="setup-sheet">
@@ -187,9 +160,6 @@ export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, allSettings, dif
             </div>
           ))}
         </div>
-      )}
-      {perRunApart && perRunShown && (
-        <p className="text-xs text-lmu-muted" data-testid="setup-per-run-note">{perRunNote(size, kinds)}</p>
       )}
     </div>
   );

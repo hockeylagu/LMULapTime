@@ -10,14 +10,15 @@ const DEFINITION = { settings: [
 
 describe('builder sheet', () => {
   it("reads the start's rows in garage order, adds the definition's settings the start lacks, and keeps the rest as readouts", () => {
-    const view = setupView(1, { electronics: [carRow('VM_TRACTIONCONTROLMAP', 'TC map', '6', 6, 11, { perRun: true })] });
+    const view = setupView(1, { fuel: [carRow('VM_FUEL_LEVEL', 'Fuel', '50.0L', 50, 120, { perRun: true })] });
     const start = builderStartOf(view);
     const groups = buildBuilderSheet(DEFINITION, view, start, startBuilder(DEFINITION, start));
     const rows = groups.flatMap(group => group.rows);
-    expect(groups.map(group => group.id)).toEqual(['tyres', 'aerodynamics', 'suspension', 'electronics', 'engine']);
+    expect(groups.map(group => group.id)).toEqual(['tyres', 'aerodynamics', 'suspension', 'electronics', 'engine', 'fuel']);
     expect(rows.find(row => row.id === 'VM_REAR_3RD_SPRING')).toMatchObject({ name: 'Rear third spring', editable: true, fromDefault: true, layout: 'single' });
     expect(rows.find(row => row.id === 'VM_FRONT_WING')).toMatchObject({ editable: false, fixed: true, cells: [{ title: 'not adjustable on this car; not changed here' }] });
-    expect(rows.find(row => row.id === 'VM_TRACTIONCONTROLMAP')).toMatchObject({ editable: false, fixed: false, perRun: true });
+    expect(rows.find(row => row.id === 'VM_TRACTIONCONTROLMAP')).toMatchObject({ editable: false, fixed: false, perRun: false });
+    expect(rows.find(row => row.id === 'VM_FUEL_LEVEL')).toMatchObject({ editable: false, fixed: false, perRun: true });
     expect(rows.find(row => row.id === 'WM_RIDEHEIGHT')).toMatchObject({ layout: 'axles', editable: false });
     const shown = visibleBuilderGroups(groups, { allSettings: false, changesOnly: false }).flatMap(group => group.rows.map(row => row.id));
     expect(shown).not.toContain('VM_FRONT_WING');
@@ -35,7 +36,7 @@ describe('builder sheet', () => {
     const start = builderStartOf(view);
     const state = setBuilderCompound(startBuilder(definition, start), definition, 'RL', 0);
     const compound = buildBuilderSheet(definition, view, start, state).flatMap(group => group.rows).find(row => row.id === 'WM_COMPOUND');
-    expect(compound).toMatchObject({ editable: true, changed: true, perRun: true, keys: ['WM_COMPOUND-W_RL', 'WM_COMPOUND-W_RR'],
+    expect(compound).toMatchObject({ editable: true, changed: true, perRun: false, keys: ['WM_COMPOUND-W_RL', 'WM_COMPOUND-W_RR'],
       compound: { editable: ['RL', 'RR'], start: { RL: 'Medium' }, now: { FL: 'Medium', RL: 'Soft', RR: 'Medium' },
         choices: { RL: { names: ['Soft', 'Medium'], chosen: 0 }, RR: { names: ['Soft', 'Medium'], chosen: 1 } } } });
   });

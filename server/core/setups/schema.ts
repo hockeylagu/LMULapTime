@@ -10,8 +10,8 @@ import type { Database } from 'better-sqlite3';
  * - `telemetry_file_setups.fixed_setup`: the file's session fixed the setup. The session's rule, so it sits on the link
  *   and never splits the content dedupe.
  * - `telemetry_file_free_settings`: for a fixed file only, the keys of the settings its session left free (the car has
- *   them and `isFreeSetting` is not false), written with the link. A fixed session always frees the per-run settings,
- *   so a fixed file without a row has not been read since the table exists: the catalog reads it once more
+ *   them and `isFreeSetting` is not false), written with the link. A fixed session always frees some settings (fuel,
+ *   brake balance and the like), so a fixed file without a row has not been read since the table exists: the catalog reads it once more
  *   (`readSetupReadFilenames`). A fixed file whose recording is gone keeps no row: its free settings stay unknown.
  *
  * Saved setups (`savedStore.ts`) are the driver's own library, not a cache: nothing that rebuilds or clears derived

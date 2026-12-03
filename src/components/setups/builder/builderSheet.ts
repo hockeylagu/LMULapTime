@@ -43,7 +43,7 @@ export interface BuilderRow {
   editable: boolean;
   layout: 'single' | 'axles' | 'wheels';
   cells: BuilderCell[];
-  /** A value differs from the start (per-run ones included: quiet, never counted). */
+  /** A value differs from the start (per-run ones included: never marked nor counted). */
   changed: boolean;
   fromDefault: boolean;
   /** The editable keys of the row (its reset). */

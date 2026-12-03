@@ -62,7 +62,7 @@ export interface SetupViewRow {
   name: string;
   /** Every value has one position: the car cannot change it. */
   fixed: boolean;
-  /** Per run (`isPerRunKey`): the load, a cockpit adjustment or the driver's pedal force or steering lock; not the setup. */
+  /** Per run (`isPerRunKey`): the load (fuel, virtual energy, the planned stops' fuel); not the setup. */
   perRun: boolean;
   /** A whole-car setting's value; absent on a per-wheel row. */
   value?: SetupValue;
@@ -108,7 +108,7 @@ export interface SetupSettingDiff {
   /** The second setup's label; null when it does not have the setting. */
   after: string | null;
   same: boolean;
-  /** Per run (`isPerRunKey`): the load, a cockpit adjustment or the driver's pedal force or steering lock; not the setup. */
+  /** Per run (`isPerRunKey`): the load (fuel, virtual energy, the planned stops' fuel); not the setup. */
   perRun: boolean;
 }
 

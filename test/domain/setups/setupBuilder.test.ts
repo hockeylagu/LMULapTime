@@ -91,10 +91,12 @@ describe('setup builder', () => {
     expect(builderDirty(builderSettings(DEFINITION, START, state), state, START)).toBe(true);
     state = setBuilderPosition(state, DEFINITION, 'VM_GEAR_6', 2);
     state = stepBuilderPosition(state, DEFINITION, 'WM_CAMBER-W_FL', 1);
-    state = stepBuilderPosition(state, DEFINITION, 'VM_BRAKE_BALANCE', -2);
+    state = stepBuilderPosition(state, DEFINITION, 'VM_FUEL_LEVEL', -2);
     const settings = builderSettings(DEFINITION, START, state);
     expect(changedSettingCount(settings)).toBe(2);
-    const reset = resetBuilderKeys(state, DEFINITION, START, ['WM_CAMBER-W_FL', 'WM_CAMBER-W_FR', 'VM_BRAKE_BALANCE']);
+    // Brake balance is the setup: it counts.
+    expect(changedSettingCount(builderSettings(DEFINITION, START, stepBuilderPosition(state, DEFINITION, 'VM_BRAKE_BALANCE', -2)))).toBe(3);
+    const reset = resetBuilderKeys(state, DEFINITION, START, ['WM_CAMBER-W_FL', 'WM_CAMBER-W_FR', 'VM_FUEL_LEVEL']);
     expect(builderSettings(DEFINITION, START, reset)).toEqual({ VM_GEAR_6: 2 });
     expect(reset.touched).toEqual(['VM_GEAR_6']);
     expect(builderDirty({}, startBuilder(DEFINITION, START), START)).toBe(false);
@@ -140,8 +142,8 @@ describe('setup builder tyre compounds', () => {
     expect(builderCompound(COMPOUNDS, TYRES, state, 'FL')).toMatchObject({ now: 'Soft', choice: 0 });
     state = setBuilderCompound(state, COMPOUNDS, 'FR', 2);
     expect(builderSettings(COMPOUNDS, TYRES, state)).toEqual({ 'WM_COMPOUND-W_FL': 0, 'WM_COMPOUND-W_FR': 2 });
-    // Per run: never a setup change.
-    expect(changedSettingCount(builderSettings(COMPOUNDS, TYRES, state))).toBe(0);
+    // The compound is the setup: one setting changed, whatever the wheels.
+    expect(changedSettingCount(builderSettings(COMPOUNDS, TYRES, state))).toBe(1);
     // Back to the start's compound: not a change, whatever its wear.
     expect(builderSettings(COMPOUNDS, TYRES, setBuilderCompound(state, COMPOUNDS, 'FL', 1))).toEqual({ 'WM_COMPOUND-W_FR': 2 });
     // Turning Symmetric off and on leaves differing compounds as they are, and reports no compound key.

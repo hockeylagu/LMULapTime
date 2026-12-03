@@ -60,7 +60,7 @@ export function storeTelemetryFileSetup(db: Database, filename: string, decoded:
 /**
  * The telemetry files already read for a setup (with one or without), which the catalog does not read again. A fixed
  * file without free-setting rows is left out, so the next scan reads it once more and writes them: a fixed session
- * always frees the per-run settings (fuel, brake balance and the like), so "fixed with no rows" can only mean the
+ * always frees some settings (fuel, brake balance and the like), so "fixed with no rows" can only mean the
  * file was read before the rows were kept. The new read gives the same content, so the same setup id.
  */
 export function readSetupReadFilenames(db: Database): Set<string> {

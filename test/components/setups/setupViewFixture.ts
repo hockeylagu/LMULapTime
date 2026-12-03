@@ -18,11 +18,11 @@ export const wheelRow = (id: string, name: string, labels: [string, string, stri
   };
 };
 
-/** A small setup: tyres, the wings, ride height and camber, the engine mixture, a TC map; two gears. */
+/** A small setup: tyres, the wings, ride height and camber, a TC map, the engine mixture, fuel only when given; two gears. */
 export function setupView(id = 1, groups: Partial<Record<string, SetupViewRow[]>> = {}): CarSetupView {
   const base: SetupViewGroup[] = [
     { id: 'tyres', name: 'Tyres', rows: groups.tyres ?? [
-      wheelRow('WM_COMPOUND', 'Compound', ['Medium', 'Medium', 'Medium', 'Medium'], 3, { perRun: true }),
+      wheelRow('WM_COMPOUND', 'Compound', ['Medium', 'Medium', 'Medium', 'Medium'], 3),
       wheelRow('WM_PRESSURE', 'Pressure', ['136 kPa', '136 kPa', '136 kPa', '136 kPa'], 74),
     ] },
     { id: 'aerodynamics', name: 'Aerodynamics', rows: groups.aerodynamics ?? [
@@ -33,8 +33,9 @@ export function setupView(id = 1, groups: Partial<Record<string, SetupViewRow[]>
       wheelRow('WM_RIDEHEIGHT', 'Ride height', ['5.0 cm', '5.0 cm', '7.2 cm', '7.2 cm'], 40),
       wheelRow('WM_CAMBER', 'Camber', ['-2.20 deg', '-2.10 deg', '-1.90 deg', '-1.90 deg'], 40),
     ] },
-    { id: 'electronics', name: 'Electronics', rows: groups.electronics ?? [carRow('VM_TRACTIONCONTROLMAP', 'TC map', '6', 6, 11, { perRun: true })] },
+    { id: 'electronics', name: 'Electronics', rows: groups.electronics ?? [carRow('VM_TRACTIONCONTROLMAP', 'TC map', '6', 6, 11)] },
     { id: 'engine', name: 'Engine and cooling', rows: groups.engine ?? [carRow('VM_ENGINE_MIXTURE', 'Engine mixture', 'Race', 1, 1)] },
+    { id: 'fuel', name: 'Fuel', rows: groups.fuel ?? [] },
   ];
   return { id, carSetupKey: `key-${id}`, symmetric: true, groups: base.filter(group => group.rows.length > 0),
     gears: [{ gear: 1, topSpeedKph: 106.99 }, { gear: 2, topSpeedKph: 138.42 }] };

@@ -117,7 +117,6 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
   const groups = visibleBuilderGroups(rows, { allSettings, changesOnly });
   const wheels = groups.some(group => group.rows.some(row => row.layout === 'wheels'));
   const panes = splitPanes(groups, wheels ? 1 : 2);
-  const perRunShown = groups.some(group => group.rows.some(row => row.perRun && row.editable));
   const unlabeledShown = groups.some(group => group.rows.some(row => row.cells.some(cell => cell.unlabeled)));
 
   // Another track: the definition there (the levels the track picks) replaces this one, the values carried over (`rebaseBuilder`).
@@ -202,9 +201,6 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
               </div>
             ))}
           </div>
-        )}
-        {perRunShown && (
-          <p className="text-xs text-lmu-muted">Fuel, brake balance, traction control and the like are set for each run: they are saved, never counted as a setup change.</p>
         )}
         {unlabeledShown && (
           <p className="text-xs text-lmu-muted" data-testid="builder-unlabeled-note">

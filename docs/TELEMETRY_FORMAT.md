@@ -124,10 +124,8 @@ not read. `symmetric` is a boolean (true in every file checked).
 The app (`server/telemetry/carSetup.ts` → `server/core/setups/`) stores per setting it has its key, position, first
 and last position, trimmed label and trimmed caption (none when blank), per forward gear its top speed to 0.01 kph,
 and `symmetric`. A setup is stored once per content (`car_setups.content_hash`). Settings that are per run (the load,
-the cockpit adjustments and the driver's own pedal force and steering lock; not the setup: fuel level and capacity,
-virtual energy, planned stops and their fuel, every tyre compound, brake balance and migration, the traction control
-settings, the ABS map, the electric motor map, the regeneration level, brake pressure, steering lock: `isPerRunKey`)
-are left out of the same-setup key, which is computed when read and never stored (`carSetupKey`), so two runs that
+not the setup: fuel level and capacity, virtual energy, planned stops and their fuel: `isPerRunKey`; the cockpit
+adjustments, compounds, pedal force and steering lock are setup) are left out of the same-setup key, which is computed when read and never stored (`carSetupKey`), so two runs that
 differ only per run drove the same setup. Each file links to its setup in `telemetry_file_setups` (no setup: NULL, not
 read again), with `fixed_setup` set when a setting the car has is not free: the session's rule, kept on the link so it
 never splits a setup's content. For a fixed file the reader also keeps the keys of the settings the car has that stay

@@ -35,6 +35,8 @@ const lowerRear = (wheel: 'RL' | 'RR') => value(`WM_RIDEHEIGHT-W_${wheel}`, '7.0
 const rowNames = () => screen.getAllByTestId('setup-row').map(row => within(row).getByRole('rowheader').textContent?.replace('Differs: ', ''));
 
 /** A setup with planned stops and the first stop's fuel. */
+/** A setup with a fuel row: per run. */
+const withFuel = (id: number, label: string, position: number) => setupView(id, { fuel: [carRow('VM_FUEL_LEVEL', 'Fuel', label, position, 120, { perRun: true })] });
 const stops = (count: string, fuel: string) => setupView(1, { engine: [carRow('VM_NUM_PITSTOPS', 'Planned pit stops', count, 1, 3, { perRun: true }),
   carRow('VM_PITSTOP_1', 'Stop 1 fuel', fuel, 20, 120, { perRun: true })] });
 
@@ -225,27 +227,24 @@ describe('SetupSheet', () => {
     expect(ids(splitPanes([group('a', 1)], 2))).toEqual([['a'], []]);
   });
 
-  it("keeps per-run rows quiet and apart on a car's setups: never a difference, with a line saying why", () => {
-    const after = setupView(2, { electronics: [carRow('VM_TRACTIONCONTROLMAP', 'TC map', '4', 4, 11, { perRun: true })] });
-    render(<Sheet setups={[setupView(1), after]} perRunApart />);
-    const tc = rowNamed('TC map') as HTMLElement;
-    expect(tc).toHaveAttribute('data-per-run', 'true');
-    expect(tc).not.toHaveAttribute('data-differs');
-    expect(within(tc).queryByTestId('setup-difference-mark')).toBeNull();
-    expect(within(tc).getByRole('rowheader')).toHaveClass('text-lmu-muted');
-    // A's value, quiet, with no count; B's on hover.
-    const tcValue = within(tc).getByTestId('setup-pair-a-with-b');
-    expect(tcValue.getAttribute('title')).toMatch(/\nB: 4 /);
-    expect(tcValue.querySelector('.font-mono')).toHaveClass('text-lmu-text-soft');
-    expect(tcValue.querySelector('.font-mono')).not.toHaveClass('font-bold');
-    expect(within(tc).getByTestId('setup-pair-steps')).toBeEmptyDOMElement();
-    // Only a per-run value differs: the setups read the same.
+  it("keeps per-run rows (the load) apart on a car's setups: never a difference, in the usual tier, with no line", () => {
+    render(<Sheet setups={[withFuel(1, '50.0L', 50), withFuel(2, '30.0L', 30)]} perRunApart />);
+    const row = rowNamed('Fuel') as HTMLElement;
+    expect(row).toHaveAttribute('data-per-run', 'true');
+    expect(row).not.toHaveAttribute('data-differs');
+    expect(within(row).queryByTestId('setup-difference-mark')).toBeNull();
+    // The tier of any row that reads the same: the name and A's value as the rear wing's.
+    expect(within(row).getByRole('rowheader').className).toBe(within(rowNamed('Rear wing') as HTMLElement).getByRole('rowheader').className);
+    // A's value with no count; B's on hover.
+    const pair = within(row).getByTestId('setup-pair-a-with-b');
+    expect(pair.getAttribute('title')).toMatch(/\nB: 30\.0L /);
+    expect(pair.querySelector('.font-mono')).not.toHaveClass('font-bold');
+    expect(within(row).getByTestId('setup-pair-steps')).toBeEmptyDOMElement();
+    // Only a per-run value differs: the setups read the same, and no line explains the row.
     expect(screen.getByRole('status')).toHaveTextContent('The two setups read the same: no setting differs.');
-    expect(screen.getByTestId('setup-per-run-note')).toHaveTextContent(
-      "Fuel, brake balance, traction control and the like are set for each run, not in the setup: they are never marked and show each setup's latest run.");
+    expect(screen.queryByTestId('setup-per-run-note')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Differences only' }));
     expect(screen.getByText('No setting differs.')).toBeInTheDocument();
-    expect(screen.queryByTestId('setup-per-run-note')).toBeNull();
   });
 
   it('shows a value of unknown range by its label alone: no meter (its width kept), no position, never fixed', () => {
@@ -269,20 +268,6 @@ describe('SetupSheet', () => {
     expect(within(spring).getAllByRole('cell').map(td => td.getAttribute('title'))).toEqual([
       'Front: range not known: no driven setup of this car has this setting', 'Rear: range not known: no driven setup of this car has this setting',
     ]);
-  });
-
-  it("says whose per-run values a car's sheet shows: a driven setup's latest run, a file's or a saved setup's stored ones", () => {
-    const { unmount } = render(<Sheet setups={[setupView(1)]} perRunApart kinds={['file']} />);
-    expect(screen.getByTestId('setup-per-run-note')).toHaveTextContent('they show the values the file was saved with.');
-    unmount();
-    const saved = render(<Sheet setups={[setupView(1)]} perRunApart kinds={['saved']} />);
-    expect(screen.getByTestId('setup-per-run-note')).toHaveTextContent('they show the values it was saved with.');
-    saved.unmount();
-    const pair = render(<Sheet setups={[setupView(1), setupView(2)]} perRunApart kinds={['driven', 'saved']} />);
-    expect(screen.getByTestId('setup-per-run-note')).toHaveTextContent('show the latest run for the driven setup, the saved values for the saved setup.');
-    pair.unmount();
-    render(<Sheet setups={[setupView(1), { ...setupView(2), gears: [] }]} perRunApart kinds={['driven', 'file']} />);
-    expect(screen.getByTestId('setup-per-run-note')).toHaveTextContent('they are never marked and show the latest run for the driven setup, the saved values for the file.');
   });
 
   it("shows the planned stops and their fuel only with \"All settings\", faint, and never as a difference: not in the game's garage", () => {
@@ -354,8 +339,8 @@ describe('SetupSheet', () => {
     expect(rowNamed('Pressure')).toHaveClass('h-7');
   });
 
-  it("gives each side of a comparison its own square, a used tyre's wear in the hover only, and keeps it per run", () => {
-    const view = setupView(1, { tyres: [wheelRow('WM_COMPOUND', 'Compound', ['98% Medium', 'Medium', '99% Soft', 'Intermediate'], 3, { perRun: true })] });
+  it("gives each side of a comparison its own square, a used tyre's wear in the hover only, and marks it as the setup", () => {
+    const view = setupView(1, { tyres: [wheelRow('WM_COMPOUND', 'Compound', ['98% Medium', 'Medium', '99% Soft', 'Intermediate'], 3)] });
     render(<Sheet setups={[view, setupView(2)]} perRunApart />);
     const compound = rowNamed('Compound') as HTMLElement;
     const [used, fresh] = within(compound).getAllByTestId('compound-square');
@@ -364,9 +349,9 @@ describe('SetupSheet', () => {
     expect(within(used).getByRole('img', { name: 'Rear right: Intermediate' })).toHaveTextContent('?');
     expect(within(fresh).getAllByRole('img').map(ring => ring.textContent)).toEqual(['M', 'M', 'M', 'M']);
     expect(compound).not.toHaveTextContent('%');
-    // Per run on a car's setups: quiet, never a setup difference.
-    expect(compound).toHaveAttribute('data-per-run', 'true');
-    expect(compound).not.toHaveAttribute('data-differs');
+    // The compound is the setup, on a car's setups too: a difference.
+    expect(compound).not.toHaveAttribute('data-per-run');
+    expect(compound).toHaveAttribute('data-differs', 'true');
   });
 
   it('leaves out the axle compound readouts of a setup with the per-wheel compound, even with "All settings"', () => {
@@ -393,17 +378,17 @@ describe('SetupSheet', () => {
     expect(rowNames()).not.toContain('Rear wing');
   });
 
-  it('marks the compound row when a wheel differs where per-run rows are marked (a session pair)', () => {
-    const view = setupView(1, { tyres: [wheelRow('WM_COMPOUND', 'Compound', ['Medium', 'Medium', 'Soft', 'Medium'], 3, { perRun: true })] });
-    render(<Sheet setups={[view, setupView(2)]} />);
-    expect(rowNamed('Compound')).toHaveAttribute('data-differs', 'true');
-  });
-
-  it("shows a session's per-run values in the normal tier, without the line", () => {
-    render(<Sheet setups={[setupView()]} />);
-    const tc = rowNamed('TC map') as HTMLElement;
-    expect(tc).not.toHaveAttribute('data-per-run');
-    expect(within(tc).getByText('6')).toHaveClass('text-lmu-text');
+  it("shows per-run values in the usual tier on a session's sheet and on a car's, without a line", () => {
+    const view = setupView(1, { fuel: [carRow('VM_FUEL_LEVEL', 'Fuel', '50.0L', 50, 120, { perRun: true })] });
+    const { unmount } = render(<Sheet setups={[view]} />);
+    expect(rowNamed('Fuel')).not.toHaveAttribute('data-per-run');
+    expect(within(rowNamed('Fuel') as HTMLElement).getByText('50.0L')).toHaveClass('text-lmu-text');
+    unmount();
+    render(<Sheet setups={[view]} perRunApart kinds={['file']} />);
+    const fuel = rowNamed('Fuel') as HTMLElement;
+    expect(fuel).toHaveAttribute('data-per-run', 'true');
+    expect(within(fuel).getByText('50.0L')).toHaveClass('text-lmu-text');
+    expect(within(fuel).getByRole('rowheader')).toHaveClass('text-lmu-text-soft');
     expect(screen.queryByTestId('setup-per-run-note')).toBeNull();
   });
 });

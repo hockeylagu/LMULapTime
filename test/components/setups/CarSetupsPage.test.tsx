@@ -79,7 +79,7 @@ describe('CarSetupsPage', () => {
     expect(within(card).getByText('Open')).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Latest session' })).toHaveAttribute('href', '/session/session-7');
     expect(within(card).queryByRole('button', { name: 'Differences only' })).toBeNull();
-    expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('they show the latest run.');
+    expect(within(card).queryByTestId('setup-per-run-note')).toBeNull();
     await vi.waitFor(() => expect(currentUrl()).toBe(`/car/${CAR}/setups?a=7`));
   });
 
@@ -146,7 +146,7 @@ describe('CarSetupsPage', () => {
     expect(screen.getByRole('link', { name: 'Return to the car' })).toHaveAttribute('href', `/car/${CAR}`);
   });
 
-  it('opens a setup file alone: its name, "Setup file", its folder and saved date, and its own per-run values', async () => {
+  it('opens a setup file alone: its name, "Setup file", its folder and saved date', async () => {
     const fetchMock = mockApi({ listReply: withFiles });
     renderPage(`?a=${fileSlot('Bahrain', FILE)}`);
     const card = await screen.findByRole('region', { name: 'Setup' });
@@ -155,7 +155,6 @@ describe('CarSetupsPage', () => {
     const facts = within(card).getByTestId('setup-file-facts');
     expect(facts).toHaveTextContent(/^Setup file·Bahrain·Saved Nov 25, 2026$/);
     expect(within(facts).getByText('Nov 25, 2026').closest('span.font-mono')).toHaveClass('tabular-nums');
-    expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('they show the values the file was saved with.');
   });
 
   it('puts a file beside a driven setup under the A and B heads, and says when they read the same', async () => {
@@ -169,7 +168,6 @@ describe('CarSetupsPage', () => {
     expect(heads.map(head => within(head).getByTestId('setup-tag').textContent)).toEqual(['A', 'B']);
     expect(within(heads[1]).getByTestId('setup-names')).toBeInTheDocument();
     expect(within(card).getByText('The two setups read the same: no setting differs.')).toBeInTheDocument();
-    expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('the latest run for the driven setup, the saved values for the file.');
     fireEvent.click(within(heads[0]).getByRole('button', { name: `Remove the ${FILE} setup file from the comparison` }));
     await vi.waitFor(() => expect(currentUrl()).toBe(`/car/${CAR}/setups?a=7`));
     unmount();

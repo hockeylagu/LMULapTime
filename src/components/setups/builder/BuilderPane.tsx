@@ -28,15 +28,11 @@ const paneSlots = (groups: readonly BuilderGroup[]): 1 | 2 | 4 => {
   return rows.some(row => row.layout === 'axles') ? 2 : 1;
 };
 
-/**
- * A setup change is marked with the neutral accent; a per-run one never is (DESIGN.md, Neutral Difference Rule). An
- * editable per-run row reads like any editable row; a per-run readout keeps the quiet tier.
- */
+/** A setup change is marked with the neutral accent; a per-run one never is (DESIGN.md, Neutral Difference Rule). */
 const marked = (row: BuilderRow) => row.changed && !row.perRun;
 
 function nameTone(row: BuilderRow): string {
   if (row.fixed || row.locked) return 'text-lmu-faint';
-  if (row.perRun && !row.editable) return 'text-lmu-muted';
   return marked(row) ? 'text-lmu-text font-semibold' : 'text-lmu-text-soft';
 }
 

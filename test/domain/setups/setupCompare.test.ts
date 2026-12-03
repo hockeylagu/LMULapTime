@@ -13,7 +13,7 @@ describe('compareSetups', () => {
     const before = view([setting('VM_REAR_WING', '8.8 deg', 23), setting('WM_COMPOUND-W_FL', 'Medium', 0), setting('VM_FUEL_LEVEL', '50.0L')]);
     const after = view([setting('VM_FUEL_LEVEL', '60.0L', 2), setting('WM_COMPOUND-W_FL', 'Medium', 1), setting('VM_REAR_WING', '9.3 deg', 24)]);
     expect(compareSetups(before, after)).toEqual([
-      { key: 'WM_COMPOUND-W_FL', groupId: 'tyres', name: 'Compound', wheel: 'FL', before: 'Medium', after: 'Medium', same: true, perRun: true },
+      { key: 'WM_COMPOUND-W_FL', groupId: 'tyres', name: 'Compound', wheel: 'FL', before: 'Medium', after: 'Medium', same: true, perRun: false },
       { key: 'VM_REAR_WING', groupId: 'aerodynamics', name: 'Rear wing', wheel: null, before: '8.8 deg', after: '9.3 deg', same: false, perRun: false },
       { key: 'VM_FUEL_LEVEL', groupId: 'fuel', name: 'Fuel', wheel: null, before: '50.0L', after: '60.0L', same: false, perRun: true },
     ]);
