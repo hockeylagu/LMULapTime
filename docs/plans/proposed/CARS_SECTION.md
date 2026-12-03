@@ -297,53 +297,97 @@ or open) and values, and the setup builder edits both.
 - A copy of a fixed driven setup keeps the session's free settings and is fixed (`saved_setup_free_settings`,
   `fixed_setup`); the sheet trims it like the driven setup. Saved setups from before 2026-12-02 read as open.
 
-**Reading a setup: key points, comparison, explanations** (proposed 2026-12-01, not built; none of it needs the
-package, all of it is deterministic with wording that ships with the app):
+**Reading a setup: key points, comparison, explanations** (proposed 2026-12-01; a first key points build (2026-12-02) was taken out the same day: the driver found it "a lot like surface", the reasons repeating the values, with no real why. Before it returns: wire the baseline from the game's per-track default setups (package schema 33, now shipped; falls back to the car's prior driven setup when no package is installed), review the setting effects research first ([SETUP_EFFECTS.md](../../analysis/SETUP_EFFECTS.md)), and connect the driver's own telemetry as evidence; not built; all wording is deterministic and ships with the app):
 
-*Key points.* Up to six lines above the sheet (the setup page, and the session's setup dialog), so the
-170 values need opening only to check one:
+*Key points.* A short, natural summary above the sheet (the setup page and the session's setup dialog), so the 170
+values need opening only to check one. Follows the two-layer shape accepted in
+[SETUP_EFFECTS.md §6](../../analysis/SETUP_EFFECTS.md#6-your-setup-explained-aston-martin-vantage-gte-at-road-atlanta-draft):
 
-- **What the car is set to**, each with its place in its range in a word (the two ends named per setting: low/high,
-  soft/stiff, open/closed): rear wing (and front aero where the car adjusts it); ride height front and rear with the
-  rake between them; springs and anti-roll bars as a front-to-rear balance ("stiffer front"); tyre pressures and
-  camber; differential; brake ducts and radiators.
-- **What stands out**: a setting at an end of its range; left and right set differently.
-- **What changed**: against the setup driven before on this circuit in this car ("Since 18 Sept: rear wing 3.3 to
-  3.9 deg, front bar one step softer"). Later also against the game's preset, once the package carries presets.
-- Per-run values stay out (the driver's rule); the session card says them apart in one line (fuel, brake balance,
-  traction control).
-- The car's setups table takes a short signature from the same points (wing, ride heights), so two unnamed setups
+- **The car's standard**: the values the game keeps the same at every track (e.g. minimum pressure on every car,
+  constant camber on GTEs), stated once as how this car is run rather than repeated as a track choice.
+- **What this track or setup changes**: 3 to 5 linked driving-feel choices — leading with how the car behaves by
+  corner phase (braking, turn-in, mid-corner, exit, fast corners), why, and its trade-off — placing each value in the
+  game's range across tracks for that car ("the most wing of any track"), or against the game's per-track default /
+  prior driven setup on this circuit.
+- **What stands out**: settings at an end of their range, or asymmetric left/right values, explained in driving terms.
+- **One line + telemetry checks**: a single-sentence character summary, followed by what the driver's own laps can
+  confirm (bottoming, lock-ups, TC cuts, slow-corner push, straight-line speed).
+- **Garage vs. cockpit**: per-run values stay out of the setup's identity (the session card shows fuel, brake balance
+  and TC apart), and takeaways note when a trade-off can be adjusted in the cockpit on track.
+- The car's setups table takes a short signature from the headline points (wing, ride heights), so two unnamed setups
   on one circuit can be told apart.
 
 *Comparison.* Built: tick two setups on the car page. Proposed additions:
 
 - **Start it where the question is**: "Compare with" in the session's setup dialog and on a setup's own page, each
   side with its own picker (the pattern of the lap comparison) instead of going back to the table.
-- **Quick picks**: the setup driven before on this circuit, the setup of the driver's best session there in this
-  car, the car's latest setup, a setup file.
+- **Quick picks**: the game's per-track default (schema 33), the setup driven before on this circuit, the setup of the
+  driver's best session there in this car, the car's latest setup, a setup file.
 - **A setup file as one side**: built with the import (a file opens in the sheet, its ranges from the car's driven
   setups until the package has them); a quick pick for it is still proposed.
 - **The differences in words** above the two columns: how many per group, then one line per difference with what it
   does (the explanations below). Only setups of one car compare: ranges and labels differ between cars.
 
-*Explanations.* One entry per setting (about 45), written once and reviewed by the driver, generic vehicle dynamics
-and not game data: what the setting is, in one sentence; what more of it does and what less does, in driving terms
-by corner phase (entry, mid-corner, exit) with its cost (top speed, tyre wear, kerbs). Shown only when asked:
+*Explanations.* One entry per setting (about 45), written once and reviewed by the driver from
+[SETUP_EFFECTS.md](../../analysis/SETUP_EFFECTS.md): a tight 3-part card — **what it is** (one plain sentence),
+**higher / lower** (driving feel by corner phase and its trade-off), and **works with** (1–2 related settings). Shown
+only when asked:
 
-- **On a setting's name**: hover after a short delay, keyboard focus or a click opens a small panel with the entry
-  and the value's place in its range. No icon per row and nothing moves; the name's cursor is the only hint.
-- **On a difference**: in a comparison and on a session's run lines the entry is applied to the actual change, in
-  its direction ("Rear wing 3.3 to 3.9 deg: more rear downforce, steadier in fast corners, slower on the
-  straights"), behind an "Explain changes" switch that is off by default.
-- **A plain list** of every entry by group, linked from the setups page ("What the settings do"), to read once.
-- The direction of a change is read from the numbers in the two labels; for a setting whose positions are names
-  (bar positions, maps) the entry states which way is more, checked on the pilot car first. Where that is not
-  known both lines show and none is picked.
+- **On a setting's name** (in scope now): hover after a short delay, keyboard focus or a click opens a small panel
+  with the entry and the value's place in its range. No icon per row and nothing moves; the name's cursor is the only
+  hint.
+- **Deferred** (per 2026-12-02 decision, not in the first build): an "Explain changes" switch on comparison rows and
+  a standalone "What the settings do" glossary page.
+- **Direction comes from garage position + per-setting metadata, never raw label numbers**: some cars count down as
+  a setting stiffens (e.g. Vantage GTE dampers `B41` softest → `B1` stiffest) or locks more (LMP2/LMP3 diff ramp
+  angles `60 deg` → `25 deg`). Where direction is not known, both ends show and none is picked.
 - The wording says "tends to": a setting's effect depends on the others, and the app claims no lap time for it
   (that stays with the review, part 6).
 
 Among themselves: key points, then the comparison's pickers and quick picks, then the explanations (the wording is
 the long part), on the pilot car first.
+
+**Next, decided 2026-12-02** (driver, by question dialog): **Reading a setup** comes next, before Export, and within
+it **key points first**, then the comparison additions, then the explanations. Revised the same day after the first key points build (driver: "are we coding too quicly?", then "yes start that, we will review it to make sure we understand the ins and out"): the setting effects research comes first (docs/analysis/SETUP_EFFECTS.md), each claim given a verdict by evidence, not by the driver's vote (driver: "the agrees means nothing"); app wording uses only the claims marked true; key points and explanations are built from it afterwards.
+Shape of a setup's explanation, accepted the same day ("Yes, keep it", on the Aston Martin GTE Road Atlanta draft,
+SETUP_EFFECTS.md §6): first **the car's standard**, the values the game keeps the same at every track (pressure on
+every car, camber on the GTEs), said once as how the car is run; then **what the track changes**, as a few linked
+choices, each with why, cost and links, each value placed in the range the game uses across its track setups for that
+car ("the most wing of any track"), not against the car's file default; then one line; then **what the driver's laps
+can confirm**, which leads to proposing changes from driving (the step after).
+End goal, refined the same day (driver): GT3s in open-setup races first; the explanation is about **drivability, not
+lap time** ("time has too much variable to isolate to setups"). It tells the driver how safe or pointy the car is in
+each phase (braking and entry, slow mid-corner, exit, fast corners, kerbs; SETUP_EFFECTS.md §6.4), and which way each
+change moves it (§6.5), so the setup can be matched to the driver's style: "this setup could help our driving style or
+make the car pointier", as the esports setups aim for.
+What the UI shows (proposed and accepted 2026-12-02, "that looks good"), built in this order:
+1. **Builder first** (open-setup races): a phase strip (braking and entry, slow corners, exit, fast corners, kerbs),
+   each placed safe ↔ pointy against the game's own setups of the car across tracks, moving live as values change;
+   and one line for the last change ("Rear bar P2 → P3: more rotation mid-corner and on exit; one click is 10 % on
+   this car"). Data: each setting's range across the game's track setups and, for springs and bars, the size of one
+   click, both added to the car's setup definition from the package (schema 33 `trackDefaults`, Range values).
+   Rules: SETUP_EFFECTS.md §6.4 and §6.5, claims marked True in §10 only.
+2. **A Reading block** above the setup sheet (car setups page, "View setup"): one line, the phase strip with the
+   track's turns by speed, 3-5 linked choices tied to the turns they serve, the car's standard in one quiet line.
+3. **Sheet rows**: the game's band across tracks on the range meter, "the most of any track" only when true, and on
+   hover of a name what a change does, the click size, the linked settings.
+4. **Compare**: both phase strips side by side.
+Not shown: lap time claims, disputed claims, evidence percentages, pressures and cooling.
+Built 2026-12-02: steps 1 and 4, and the strip above the setups page's sheet. The strip became four axes (driver:
+"Yes 4, 6 is too much"): the balance per phase, then downforce, ride height and stiffness, each against the game's
+track setups of the car; levels only as marked steps. Checked against eight hub setups (SETUP_EFFECTS.md §11). Left:
+step 2's summary line, turns by speed, linked choices and the car's standard line (and the session's setup dialog),
+step 3, and a new setup from the track's game or Coach Dave default.
+- Key points: "everything noticable, i'm not an expert in setup so we will tweak as necessary": every point proposed
+  below, tuned after the driver reads them.
+- Explanations: on **hover of a setting's name** only (no "Explain changes" switch, no page of all entries for now).
+  Claude drafts the wording from online setup guidance and vehicle dynamics: what each setting does, what more and
+  less do, and which settings move together; the driver reviews it.
+- Builder fuel, virtual energy and stops: **keep as today** (the start's values, editable), not from the race plan.
+- Shared setups: **no owner** field; everything saved counts as the driver's, the note can say where it came from.
+- Seasons: **latest season only** inside a car's setup pages.
+- New setup start: the game's default setup for the chosen track, with a Game / Coach Dave choice (package schema 33
+  `trackDefaults` is shipped; builder wiring remains).
 
 **Order of the remaining setup steps** (driver, 2026-12-01: the three items above are a scope change, not the next
 build; "continue the steps in order that make sense"):
