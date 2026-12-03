@@ -26,6 +26,9 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
     : 'text-lmu-muted hover:text-white hover:bg-lmu-raised/60'
   }`;
 
+/** The pages of the top tabs, whose query is filters the other tabs share. */
+const TAB_PATHS = new Set(['/', '/dashboard', '/tracks', '/cars', '/leaderboard', '/settings']);
+
 export const Navbar: React.FC<NavbarProps> = ({
   status,
   replayScanStatus,
@@ -33,7 +36,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   isRefreshing,
 }) => {
   const location = useLocation();
-  const tabSearch = location.pathname === '/telemetry' ? '' : location.search;
+  // Only a tab's own page passes its filters on; a detail page's query (a setup's slots, a lap) stays there.
+  const tabSearch = TAB_PATHS.has(location.pathname) ? location.search : '';
   const isScanRunning = Boolean(
     replayScanStatus?.running ||
     ('sessionScan' in (replayScanStatus || {}) && (replayScanStatus as ScanStatus)?.sessionScan?.running) ||

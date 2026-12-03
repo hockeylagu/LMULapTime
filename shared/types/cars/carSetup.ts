@@ -194,8 +194,8 @@ export type SetupSessionTag = 'qualifying' | 'race';
 /** The conditions a saved setup is meant for. */
 export type SetupConditionsTag = 'dry' | 'wet';
 
-/** Where a saved setup came from: a setup driven with telemetry, or a setup file. */
-export type SavedSetupSourceKind = 'driven' | 'file';
+/** Where a saved setup came from: a setup driven with telemetry, a setup file, or the car's defaults (a new setup). */
+export type SavedSetupSourceKind = 'driven' | 'file' | 'defaults';
 
 /** A circuit layout as the setups name it (`CarSetupUse`): `getCircuitSpecification(layoutKey)` reads it. */
 export interface SetupCircuit {
@@ -206,9 +206,9 @@ export interface SetupCircuit {
 }
 
 /**
- * A setup in the app's own library for one car: a named copy of every value of a driven setup or a setup file, for one
- * circuit, session and conditions. It reads like a setup file: positions and labels, no ranges and no gears. A driven
- * setup reads the same as it by the rule of a setup file (`CarSetupFile`).
+ * A setup in the app's own library for one car: a named copy of every value of a driven setup, a setup file or the
+ * car's defaults, for one circuit, session and conditions. It reads like a setup file: positions and labels, no ranges
+ * and no gears. A driven setup reads the same as it by the rule of a setup file (`CarSetupFile`).
  */
 export interface SavedSetup extends SetupCircuit {
   id: number;
@@ -221,32 +221,62 @@ export interface SavedSetup extends SetupCircuit {
   session: SetupSessionTag;
   conditions: SetupConditionsTag;
   sourceKind: SavedSetupSourceKind;
-  /** For a setup file `<folder>/<name>` at the time it was saved; null for a driven setup. */
+  /** For a setup file `<folder>/<name>` at the time it was saved; null for a driven setup and the car's defaults. */
   sourceLabel: string | null;
+  /**
+   * The setting keys the fixed setup session it was copied from left free, sorted (`CarSetupUse.freeKeys`); null when
+   * none: a copy of an open or unknown driven setup, of a setup file, or a new setup. Kept when it turns open.
+   */
+  freeKeys: string[] | null;
+  /** A fixed setup: only its `freeKeys` change. Never true without them; a copy of a fixed driven setup starts fixed. */
+  fixed: boolean;
   /** Epoch ms. */
   createdTimestamp: number;
-  /** The last change of the name, note, circuit or tags (epoch ms); the values never change. */
+  /** The last change of the name, note, circuit, tags or values (epoch ms); equal to `createdTimestamp` until one. */
   updatedTimestamp: number;
   /** The `carSetupKey`s of the car's driven setups that read the same as it: sorted, each once. */
   carSetupKeys: string[];
 }
 
-/** What a saved setup is copied from: a driven setup of the car (`CarSetupUse.setupId`), or a setup file of the car. */
-export type SavedSetupSource = { setupId: number } | { folder: string; name: string };
+/**
+ * What a saved setup is copied from: a driven setup of the car (`CarSetupUse.setupId`), a setup file of the car,
+ * another saved setup of the car (the copy keeps that one's origin and rule), or the car's defaults (a new setup: every
+ * setting of the car's setup definition at its default position, `defaultSetupRecord`).
+ */
+export type SavedSetupSource = { setupId: number } | { folder: string; name: string } | { savedId: number } | { defaults: true };
 
-/** `POST /api/car/:id/saved-setups`. */
-export interface SavedSetupCreate {
-  source: SavedSetupSource;
+/**
+ * A saved setup's identity and values, as the setup builder writes them: `PUT /api/car/:id/saved-setups/:savedId`
+ * overwrites one with it ("Save"), and a create carries it with its source.
+ */
+export interface SavedSetupBody {
   name: string;
   /** May be empty. */
   note: string;
   circuit: SetupCircuit;
   session: SetupSessionTag;
   conditions: SetupConditionsTag;
+  /**
+   * Built in the setup builder: positions by key over the source's values (a saved setup's own when overwriting), each
+   * checked against the car's setup definition on the circuit and labelled from it (a position equal to the source's
+   * keeps the source's label). The source is never changed; its values as they are when absent.
+   */
+  settings?: Record<string, number>;
+  /** Left and right linked; the source's flag when absent. */
+  symmetric?: boolean;
+  /**
+   * The layout key whose track-picked tyre compound lists the settings were built on (the base lists when absent); never
+   * stored. The compounds are checked against the lists of the circuit's own layout, moved there by name.
+   */
+  layout?: string;
+  /** Fixed (only the source's free keys change) or open; the source's rule when absent. Fixed needs a source with free keys. */
+  fixed?: boolean;
 }
 
-/** `PATCH /api/car/:id/saved-setups/:savedId`: any of the fields; the values of the setup never change. */
-export type SavedSetupPatch = Partial<Omit<SavedSetupCreate, 'source'>>;
+/** `POST /api/car/:id/saved-setups`: a new saved setup from its source; the source is never changed. */
+export interface SavedSetupCreate extends SavedSetupBody {
+  source: SavedSetupSource;
+}
 
 /**
  * A setup file of the car in the game's settings folder (docs/SVM_FORMAT.md), read from disk when asked. A driven setup
@@ -274,4 +304,6 @@ export interface CarSetups {
   files: CarSetupFile[];
   /** The car's saved setups, latest saved first. */
   saved: SavedSetup[];
+  /** Where a new setup starts: the circuit of the car's latest session, else of the driver's latest session; null with none. */
+  latestCircuit: SetupCircuit | null;
 }

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, LoaderCircle } from 'lucide-react';
 import {
   DROPDOWN_CAPTION, DROPDOWN_CHEVRON, DROPDOWN_GROUP_LABEL, DROPDOWN_LIST_INSET, DROPDOWN_OPTION, DROPDOWN_OPTION_SELECTED, DROPDOWN_PANEL,
-  DROPDOWN_TRIGGER, DROPDOWN_TRIGGER_COMPACT, DROPDOWN_TRIGGER_FILTER,
+  DROPDOWN_TRIGGER, DROPDOWN_TRIGGER_COMPACT, DROPDOWN_TRIGGER_FILTER, DROPDOWN_TRIGGER_INDICATOR,
 } from './dropdownStyles.js';
 import { useAnchoredPanel, useOutsidePress } from './useAnchoredPanel.js';
 import { replayKeysOn } from '../../../utils/replayShortcuts.js';
@@ -44,7 +44,8 @@ export interface SelectProps<T extends SelectValue> {
   caption?: ReactNode;
   /** The closed field's text; defaults to the selected option's label. */
   renderValue?: (option: SelectOption<T> | undefined) => ReactNode;
-  size?: 'default' | 'compact' | 'filter';
+  /** `indicator`: the value alone (`renderValue`) in a 24px chromeless round trigger, no caption or chevron. */
+  size?: 'default' | 'compact' | 'filter' | 'indicator';
   /** Monospace value text, for speeds and scales. */
   mono?: boolean;
   disabled?: boolean;
@@ -162,7 +163,8 @@ export function Select<T extends SelectValue>({
   };
 
   const shown = renderValue ? renderValue(selected) : selected?.label ?? placeholder;
-  const trigger = size === 'compact' ? DROPDOWN_TRIGGER_COMPACT : size === 'filter' ? DROPDOWN_TRIGGER_FILTER : DROPDOWN_TRIGGER;
+  const triggers = { default: DROPDOWN_TRIGGER, compact: DROPDOWN_TRIGGER_COMPACT, filter: DROPDOWN_TRIGGER_FILTER, indicator: DROPDOWN_TRIGGER_INDICATOR };
+  const indicator = size === 'indicator';
   return <>
     <button ref={node => {
       buttonRef.current = node;
@@ -170,12 +172,14 @@ export function Select<T extends SelectValue>({
     }} id={id} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
       aria-activedescendant={open && active >= 0 ? `${baseId}-${active}` : undefined} aria-busy={busy || undefined}
       aria-label={aria['aria-label']} title={title ?? (selected ? selected.title ?? textOf(selected) : undefined)} disabled={disabled} data-value={value ?? ''}
-      className={`${trigger} ${className}`} onClick={() => open ? setOpen(false) : openList()} onKeyDown={onKeyDown}
+      className={`${triggers[size]} ${className}`} onClick={() => open ? setOpen(false) : openList()} onKeyDown={onKeyDown}
       onPointerDown={() => { pointerFocused.current = true; }} onBlur={() => { pointerFocused.current = false; }}>
-      {icon}
-      {caption && <span className={DROPDOWN_CAPTION}>{caption}</span>}
-      <span className={`min-w-0 flex-1 truncate text-left ${mono ? 'font-mono' : ''} ${selected ? '' : 'text-lmu-muted'}`}>{shown}</span>
-      {busy ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin`} /> : <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
+      {indicator ? shown : <>
+        {icon}
+        {caption && <span className={DROPDOWN_CAPTION}>{caption}</span>}
+        <span className={`min-w-0 flex-1 truncate text-left ${mono ? 'font-mono' : ''} ${selected ? '' : 'text-lmu-muted'}`}>{shown}</span>
+        {busy ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin`} /> : <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
+      </>}
     </button>
     {open && host && createPortal(
       <div ref={panelRef} id={listId} role="listbox" aria-label={aria['aria-label']} aria-labelledby={aria['aria-label'] ? undefined : id} tabIndex={-1}

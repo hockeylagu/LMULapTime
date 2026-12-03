@@ -1,12 +1,12 @@
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import type { DetailedSession, LapData } from '../../../../shared/types/index.js';
-import type { CarSetupUse, SavedSetup, SavedSetupCreate, SetupCircuit } from '../../../../shared/types/cars/carSetup.js';
+import type { CarSetupUse, SavedSetup, SavedSetupBody, SavedSetupCreate, SetupCircuit } from '../../../../shared/types/cars/carSetup.js';
 import { setupViewValues } from '../../../../shared/domain/setups/setupView.js';
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { clearSessions, upsertSession } from '../../../../server/core/dbSessionStore.js';
 import { clearTelemetryCache, upsertTelemetryMetadata } from '../../../../server/core/dbTelemetryStore.js';
-import { editSavedSetup, queryCarSetupFile, queryCarSetups, querySavedSetupView, querySessionSetups, querySetupView, saveCarSetup,
+import { queryCarSetupFile, queryCarSetups, querySavedSetupView, querySessionSetups, querySetupView, replaceSavedSetup, saveCarSetup,
   type SavedSetupWrite } from '../../../../server/core/setups/queries.js';
 import { deleteSavedSetup } from '../../../../server/core/setups/savedStore.js';
 import { readCarSetup, storeTelemetryFileSetup } from '../../../../server/core/setups/store.js';
@@ -202,7 +202,9 @@ describe('setup queries', () => {
     const mercedes = carModelId('GT3', 'Mercedes-AMG LMGT3');
     const amg = setupFile(svmText({ veh: null, vehicleClass: 'Mercedes_AMG_GT3 GT3' }), { folder: 'Fuji', name: 'Base', savedTimestamp: 4 });
     expect(queryCarSetups(db, mercedes, [...files, amg])).toEqual({ id: mercedes, setups: [],
-      files: [{ folder: 'Fuji', name: 'Base', savedTimestamp: 4, notes: '', carSetupKeys: [] }], saved: [] });
+      files: [{ folder: 'Fuji', name: 'Base', savedTimestamp: 4, notes: '', carSetupKeys: [] }], saved: [],
+      // Never driven: a new setup starts where the driver last drove.
+      latestCircuit: expect.objectContaining({ layoutKey: expect.any(String) as unknown }) as unknown });
     expect(queryCarSetups(db, 'gt3-no-such-car', files)).toBeNull();
   }));
 
@@ -288,7 +290,7 @@ describe('saved setups', () => {
     const { base, wing } = drive(db);
     const saved = written(saveCarSetup(db, BMW, create({ setupId: base.setupId }, { note: 'Long run' }), [], 1000));
     expect(saved).toEqual<SavedSetup>({ id: saved.id, name: 'Race', note: 'Long run', ...MONZA, track: base.track, session: 'race', conditions: 'dry',
-      sourceKind: 'driven', sourceLabel: null, createdTimestamp: 1000, updatedTimestamp: 1000, carSetupKeys: [base.carSetupKey] });
+      sourceKind: 'driven', sourceLabel: null, freeKeys: null, fixed: false, createdTimestamp: 1000, updatedTimestamp: 1000, carSetupKeys: [base.carSetupKey] });
     // Every setting of the stored setup, per-run ones included (Export needs them), as position and label only.
     const record = readCarSetup(db, base.setupId)!;
     expect(storedLines(db, saved.id)).toEqual(record.settings.map(setting => ({ key: setting.key, position: setting.position, label: setting.label })));
@@ -358,7 +360,7 @@ describe('saved setups', () => {
     expect(db.prepare('SELECT count(*) n FROM saved_setups').get()).toEqual({ n: 0 });
   }));
 
-  it('keeps a name unique per car and circuit whatever its case, and edits only the name, note, circuit and tags', () => withDb(db => {
+  it('keeps a name unique per car and circuit whatever its case, and overwrites the identity, the values kept', () => withDb(db => {
     const { base, wing } = drive(db);
     const race = written(saveCarSetup(db, BMW, create({ setupId: base.setupId }), [], 1000));
     expect(saveCarSetup(db, BMW, create({ setupId: wing.setupId }, { name: 'RACE' }), [], 2000))
@@ -370,25 +372,46 @@ describe('saved setups', () => {
     written(saveCarSetup(db, BMW, create({ setupId: wing.setupId }, { circuit: { ...unknownA, trackCourse: 'B' } }), [], 2000));
     expect(saveCarSetup(db, BMW, create({ setupId: wing.setupId }, { circuit: unknownA, name: 'race' }), [], 2000)).toMatchObject({ status: 409 });
     const lines = storedLines(db, race.id);
-    // Each field alone; the values and the creation time never change.
-    expect(written(editSavedSetup(db, BMW, race.id, { name: 'race' }, [], 3000))).toMatchObject({ name: 'race', updatedTimestamp: 3000, createdTimestamp: 1000 });
-    expect(written(editSavedSetup(db, BMW, race.id, { note: 'Softer rear' }, [], 3001))).toMatchObject({ name: 'race', note: 'Softer rear', updatedTimestamp: 3001 });
-    expect(written(editSavedSetup(db, BMW, race.id, { session: 'qualifying' }, [], 3002))).toMatchObject({ session: 'qualifying', conditions: 'dry' });
-    expect(written(editSavedSetup(db, BMW, race.id, { conditions: 'wet' }, [], 3003))).toMatchObject({ session: 'qualifying', conditions: 'wet' });
+    // The whole identity at once, its values kept when none are sent; the creation time never changes.
+    const over = (id: number, body: Partial<SavedSetupBody>, now: number) => replaceSavedSetup(db, BMW, id, { ...create({ defaults: true }), ...body }, [], [], now);
+    expect(written(over(race.id, { name: 'race', note: 'Softer rear', session: 'qualifying', conditions: 'wet' }, 3000)))
+      .toMatchObject({ name: 'race', note: 'Softer rear', session: 'qualifying', conditions: 'wet', updatedTimestamp: 3000, createdTimestamp: 1000 });
     // Moving onto a circuit where the name is taken is a clash; elsewhere it moves.
-    expect(editSavedSetup(db, BMW, race.id, { circuit: CURVA }, [], 3004)).toMatchObject({ status: 409 });
-    expect(editSavedSetup(db, BMW, curva.id, { name: 'Race', circuit: MONZA }, [], 3004)).toMatchObject({ status: 409 });
-    const moved = written(editSavedSetup(db, BMW, race.id, { circuit: { ...unknownA, trackCourse: 'C' } }, [], 3005));
+    expect(over(race.id, { name: 'race', circuit: CURVA }, 3004)).toMatchObject({ status: 409 });
+    expect(over(curva.id, { circuit: MONZA }, 3004)).toMatchObject({ status: 409 });
+    const moved = written(over(race.id, { note: 'Softer rear', circuit: { ...unknownA, trackCourse: 'C' } }, 3005));
     expect(moved).toMatchObject({ layoutKey: 'unknown', trackVenue: 'Nowhere', trackCourse: 'C', note: 'Softer rear', carSetupKeys: [base.carSetupKey] });
     expect(storedLines(db, race.id)).toEqual(lines);
-    expect(editSavedSetup(db, LEXUS, race.id, { note: 'x' }, [], 1)).toEqual({ status: 404, error: 'Saved setup not found' });
-    expect(editSavedSetup(db, 'gt3-no-such-car', race.id, { note: 'x' }, [], 1)).toEqual({ status: 404, error: 'Car not found' });
+    expect(over(race.id, { fixed: true }, 3006)).toMatchObject({ status: 400 });
+    expect(replaceSavedSetup(db, LEXUS, race.id, create({ defaults: true }), [], [], 1)).toEqual({ status: 404, error: 'Saved setup not found' });
+    expect(replaceSavedSetup(db, 'gt3-no-such-car', race.id, create({ defaults: true }), [], [], 1)).toEqual({ status: 404, error: 'Car not found' });
     // Deleted with its lines; only by its own car.
     expect(deleteSavedSetup(db, { carClass: 'GT3', model: 'Lexus RCF LMGT3' }, race.id)).toBe(false);
     expect(deleteSavedSetup(db, BMW_CAR, race.id)).toBe(true);
     expect(deleteSavedSetup(db, BMW_CAR, race.id)).toBe(false);
     expect(storedLines(db, race.id)).toEqual([]);
     expect(queryCarSetups(db, BMW, [])!.saved.some(item => item.id === race.id)).toBe(false);
+  }));
+
+  it('keeps a copy of a fixed driven setup fixed with its free keys, open on request, and deletes the keys with it', () => withDb(db => {
+    insertSession(db, { id: 'f1', day: '2026-06-01' });
+    insertRun(db, 'f1', 'a.duckdb', '2026-06-01T12:00:00Z', carSetupJson({ VM_REAR_WING: FIXED_WING }));
+    const [use] = queryCarSetups(db, BMW, [])!.setups;
+    const fixed = written(saveCarSetup(db, BMW, create({ setupId: use.setupId }), [], 1000));
+    expect(fixed).toMatchObject({ fixed: true, freeKeys: use.freeKeys });
+    expect(written(saveCarSetup(db, BMW, create({ savedId: fixed.id }, { name: 'Copy' }), [], 1000))).toMatchObject({ fixed: true, freeKeys: use.freeKeys });
+    expect(written(saveCarSetup(db, BMW, create({ setupId: use.setupId }, { name: 'Open', fixed: false }), [], 1000))).toMatchObject({ fixed: false, freeKeys: use.freeKeys });
+    // Without a definition no value is built, but a locked one is refused first, in plain words.
+    expect(saveCarSetup(db, BMW, create({ setupId: use.setupId }, { name: 'Wing', settings: { VM_REAR_WING: 2 } }), [], 1000)).toMatchObject({ status: 400,
+      error: expect.stringContaining('Locked by the fixed setup session: VM_REAR_WING.') as unknown });
+  }));
+
+  it("starts a new setup on the car's latest circuit, else the driver's, else none", () => withDb(db => {
+    expect(queryCarSetups(db, BMW, [])?.latestCircuit ?? null).toBeNull();
+    insertSession(db, { id: 'l1', day: '2026-06-02', car: 'Lexus RCF LMGT3', venue: 'Spa', course: '' });
+    insertSession(db, { id: 'm1', day: '2026-06-01' });
+    expect(queryCarSetups(db, BMW, [])!.latestCircuit).toEqual(MONZA);
+    expect(queryCarSetups(db, carModelId('GT3', 'Mercedes-AMG LMGT3'), [])!.latestCircuit).toMatchObject({ trackVenue: 'Spa' });
   }));
 
   it("survives clearing the sessions and the telemetry cache: the driver's own data, not a cache", () => withDb(db => {

@@ -10,6 +10,7 @@ import {
   CarsPage,
   CarDetailPage,
   CarSetupsPage,
+  SetupBuilderPage,
   SessionDetail,
   TrackDetail,
   Settings,
@@ -99,6 +100,12 @@ function CarSetupsRoute() {
   const { carId } = useParams();
   if (!carId) return <Navigate to="/cars" replace />;
   return <CarSetupsPage carId={carId} />;
+}
+
+function SetupBuilderRoute({ newSetup }: { newSetup: boolean }) {
+  const { carId } = useParams();
+  if (!carId) return <Navigate to="/cars" replace />;
+  return <SetupBuilderPage carId={carId} newSetup={newSetup} />;
 }
 
 function AnalysisApp() {
@@ -205,6 +212,8 @@ function AnalysisApp() {
             } />
             <Route path="/car/:carId" element={<CarRoute onSelectSession={handleSelectSession} />} />
             <Route path="/car/:carId/setups" element={<CarSetupsRoute />} />
+            <Route path="/car/:carId/setups/edit" element={<SetupBuilderRoute newSetup={false} />} />
+            <Route path="/car/:carId/setups/new" element={<SetupBuilderRoute newSetup />} />
             <Route path="/leaderboard" element={
               <LeaderboardRoute
 

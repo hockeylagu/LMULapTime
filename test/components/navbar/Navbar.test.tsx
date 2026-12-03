@@ -28,6 +28,18 @@ describe('Navbar component', () => {
     expect(screen.getByRole('link', { name: /tracks/i })).toHaveAttribute('href', '/tracks');
   });
 
+  it("passes a tab page's filters to the other tabs, never a detail page's query", () => {
+    const status = { resultsExist: true, replaysExist: true, sessionsCount: 1 };
+    window.history.replaceState(null, '', '/dashboard?class=GT3');
+    const { unmount } = render(<Navbar status={status} onRefresh={vi.fn()} isRefreshing={false} />);
+    expect(screen.getByRole('link', { name: /tracks/i })).toHaveAttribute('href', '/tracks?class=GT3');
+    unmount();
+    window.history.replaceState(null, '', '/car/gt3-bmw-m4-lmgt3/setups/edit?setup=7');
+    render(<Navbar status={status} onRefresh={vi.fn()} isRefreshing={false} />);
+    expect(screen.getByRole('link', { name: /tracks/i })).toHaveAttribute('href', '/tracks');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('handles refresh button click and triggers onRefresh', () => {
     const onRefresh = vi.fn();
 

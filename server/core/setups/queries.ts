@@ -1,7 +1,9 @@
 import type { Database } from 'better-sqlite3';
-import type { CarSetupFile, CarSetups, CarSetupSetting, CarSetupUse, CarSetupView, SavedSetup, SavedSetupCreate, SavedSetupPatch, SessionSetupRun,
+import type { SetupDefinition } from '../../../shared/packageContract/index.js';
+import type { CarSetupFile, CarSetups, CarSetupSetting, CarSetupUse, CarSetupView, SavedSetup, SavedSetupBody, SavedSetupCreate, SessionSetupRun,
   SessionSetups, SetupCircuit, SetupViewContent } from '../../../shared/types/cars/carSetup.js';
 import { compareSetups } from '../../../shared/domain/setups/setupCompare.js';
+import { defaultSetupRecord } from '../../../shared/domain/setups/setupDefaults.js';
 import { buildSetupView } from '../../../shared/domain/setups/setupView.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { SESSION_TYPE_BY_KIND } from '../../../shared/domain/compareLapScope.js';
@@ -12,7 +14,10 @@ import { carSetupFiles, type SetupFile } from '../../setups/setupFolder.js';
 import { readsSameAs } from '../../setups/setupMatch.js';
 import type { SetupLines, SvmCar } from '../../setups/svmReader.js';
 import { carSetupKey, readCarSetup, readFreeSettingKeys } from './store.js';
-import { insertSavedSetup, readSavedSetups, savedNameClash, updateSavedSetup, type SavedSetupFields, type StoredSavedSetup } from './savedStore.js';
+import {
+  insertSavedSetup, readSavedSetups, savedNameClash, updateSavedSetup, type SavedSetupFields, type SavedSetupOrigin, type StoredSavedSetup,
+} from './savedStore.js';
+import { applyBuiltSettings, moveCompoundPicks, queryCarSetupDefinition } from './definitionQueries.js';
 
 /** One stored setup grouped for reading, with its same-setup key (computed, never stored); null for an unknown id. */
 export function querySetupView(db: Database, id: number): CarSetupView | null {
@@ -159,7 +164,18 @@ export function queryCarSetups(db: Database, id: string, files: readonly SetupFi
     notes: file.notes, carSetupKeys: keysOf(file, matching) }));
   setupFiles.sort((a, b) => b.savedTimestamp - a.savedTimestamp || a.folder.localeCompare(b.folder) || a.name.localeCompare(b.name));
   const saved = stored.map<SavedSetup>(item => ({ ...item.setup, carSetupKeys: keysOf(item, matchingSaved) }));
-  return { id, setups, files: setupFiles, saved };
+  return { id, setups, files: setupFiles, saved, latestCircuit: latestCircuit(db, car) };
+}
+
+/** The latest session with laps, narrowed by `where`. */
+const latestSessionSql = (where: string) => `SELECT layout_key,track_venue,track_course FROM session_summary_facts WHERE laps_count>0${where}
+  ORDER BY event_timestamp DESC LIMIT 1`;
+
+/** Where a new setup starts (`CarSetups.latestCircuit`): the car's latest session with laps, else the driver's; null with none. */
+function latestCircuit(db: Database, car: SvmCar): SetupCircuit | null {
+  const row = (db.prepare(latestSessionSql(' AND car_class=? AND car_type=?')).get(car.carClass, car.model)
+    ?? db.prepare(latestSessionSql('')).get()) as LayoutRow | undefined;
+  return row ? { layoutKey: row.layout_key, trackVenue: row.track_venue, trackCourse: row.track_course } : null;
 }
 
 /** The car's driven settings by key, each from the latest driven setup that has it: a range does not depend on the session. */
@@ -193,13 +209,59 @@ export function querySavedSetupView(db: Database, id: string, savedId: number): 
   return car && saved ? buildSetupFileView(saved, drivenSettings(db, car)) : null;
 }
 
-/** A saved setup written, or why not: 404 (no such car, source or saved setup) or 409 (the name is taken on the circuit). */
-export type SavedSetupWrite = { saved: SavedSetup } | { status: 404 | 409; error: string };
+/**
+ * A saved setup written, or why not: 400 (built values the car's setup definition refuses, or a car without one), 404
+ * (no such car, source or saved setup) or 409 (the name is taken on the circuit).
+ */
+export type SavedSetupWrite = { saved: SavedSetup } | { status: 400 | 404 | 409; error: string };
+
+const NO_DEFINITION = 'This car has no setup definition in the data package: its values cannot be changed.';
 
 /** The circuit goes by its short name, as everywhere but the track page (DESIGN.md, Circuit names). */
+const circuitName = (circuit: SetupCircuit): string =>
+  getCircuitSpecification(circuit.trackVenue, circuit.trackCourse, null, null, circuit.layoutKey).shortName;
+
+/** The layout whose track-picked levels apply on a circuit: none for a track the definitions do not know. */
+const circuitLayout = (circuit: SetupCircuit): string | null => (circuit.layoutKey === 'unknown' ? null : circuit.layoutKey);
+
+/** The plain message for built values a fixed setup locks (`freeKeys`: the keys its session left free); null when none is locked. */
+function lockedError(settings: Readonly<Record<string, number>> | undefined, freeKeys: readonly string[] | null): string | null {
+  const locked = freeKeys ? Object.keys(settings ?? {}).filter(key => !freeKeys.includes(key)) : [];
+  if (!locked.length) return null;
+  return `Locked by the fixed setup session: ${locked.join(', ')}. A fixed setup changes only the values the session left free; turn it open to change the others.`;
+}
+
+/**
+ * Built values over `lines` (`applyBuiltSettings`), checked against the car's setup definition on the body's circuit
+ * (its layout's track-picked levels; none for an unknown track). Compound picks built on another layout's lists
+ * (`layout`, none: the base) move to the circuit's by name (`moveCompoundPicks`), refused when its list lacks them. A
+ * fixed setup (`freeKeys`, its session's free keys; null for an open one) refuses a value its session locked. The lines
+ * as they are without values.
+ */
+function withBuiltValues(db: Database, id: string, lines: SetupLines, values: SavedSetupBody,
+  definitions: readonly SetupDefinition[], freeKeys: readonly string[] | null): { lines: SetupLines } | { status: 400; error: string } {
+  const locked = lockedError(values.settings, freeKeys);
+  if (locked) return { status: 400, error: locked };
+  if (values.settings === undefined && values.symmetric === undefined) return { lines };
+  const { circuit } = values;
+  const layout = circuitLayout(circuit);
+  const definition = queryCarSetupDefinition(db, id, definitions, layout);
+  if (!definition) return { status: 400, error: NO_DEFINITION };
+  let settings = values.settings ?? {};
+  if ((values.layout ?? null) !== layout) {
+    const from = queryCarSetupDefinition(db, id, definitions, values.layout ?? null);
+    if (!from) return { status: 400, error: NO_DEFINITION };
+    const moved = moveCompoundPicks(settings, from, definition, circuitName(circuit));
+    if ('error' in moved) return { status: 400, error: moved.error };
+    settings = moved.settings;
+  }
+  const built = applyBuiltSettings(lines, settings, definition, values.symmetric);
+  return 'error' in built ? { status: 400, error: built.error } : built;
+}
+
 const clashError = (name: string, circuit: SetupCircuit): SavedSetupWrite => ({
   status: 409,
-  error: `A saved setup named "${name}" already exists for this car on ${getCircuitSpecification(circuit.trackVenue, circuit.trackCourse, null, null, circuit.layoutKey).shortName}.`,
+  error: `A saved setup named "${name}" already exists for this car on ${circuitName(circuit)}.`,
 });
 
 /** The saved setup as listed (`CarSetups.saved`), with the driven setups that read the same as it. */
@@ -209,50 +271,100 @@ function listedSaved(db: Database, id: string, savedId: number, files: readonly 
 }
 
 /**
- * Saves a copy of a driven setup of the car (driven in it: `carRuns`) or of one of its setup files (found by exact
- * folder and name among `files`, never by a path): every line, "N/A" and per-run ones included. Names are trimmed and
- * checked by the caller; this checks the name is free on the circuit.
+ * The free keys of a driven setup of the car whose session fixed the setup (`CarSetupUse.freeKeys`: the use with that
+ * setup on the circuit, else any); null for an open setup or one whose free keys are unknown.
  */
-export function saveCarSetup(db: Database, id: string, input: SavedSetupCreate, files: readonly SetupFile[], now: number): SavedSetupWrite {
+function drivenFreeKeys(db: Database, id: string, setupId: number, circuit: SetupCircuit): string[] | null {
+  const uses = queryCarSetups(db, id, [])?.setups.filter(use => use.setupId === setupId) ?? [];
+  const use = uses.find(entry => entry.layoutKey === circuit.layoutKey) ?? uses[0];
+  return use?.fixedSetup ? use.freeKeys : null;
+}
+
+/** A source's lines, its origin and the rule a copy takes by default; why not (404, or 400 for the defaults of a car without a definition). */
+type SourceRead = { lines: SetupLines; origin: SavedSetupOrigin; fixed: boolean } | { status: 400 | 404; error: string };
+
+function readSource(db: Database, id: string, car: SvmCar, input: SavedSetupCreate, files: readonly SetupFile[],
+  definitions: readonly SetupDefinition[]): SourceRead {
+  const { source } = input;
+  if ('setupId' in source) {
+    const setup = carRuns(db, car).some(run => run.setup_id === source.setupId) ? readCarSetup(db, source.setupId) : null;
+    if (!setup) return { status: 404, error: 'Setup not found' };
+    const freeKeys = drivenFreeKeys(db, id, source.setupId, input.circuit);
+    const lines = { symmetric: setup.symmetric, settings: new Map(setup.settings.map(setting => [setting.key, { index: setting.position, label: setting.label }])) };
+    return { lines, origin: { kind: 'driven', label: null, freeKeys }, fixed: freeKeys !== null };
+  }
+  if ('savedId' in source) {
+    const saved = readSavedSetups(db, car).find(item => item.setup.id === source.savedId);
+    if (!saved) return { status: 404, error: 'Saved setup not found' };
+    // A copy of a saved setup keeps where that one came from, and its rule.
+    return { lines: saved, origin: { kind: saved.setup.sourceKind, label: saved.setup.sourceLabel, freeKeys: saved.setup.freeKeys }, fixed: saved.setup.fixed };
+  }
+  if ('defaults' in source) {
+    const definition = queryCarSetupDefinition(db, id, definitions, circuitLayout(input.circuit));
+    if (!definition) return { status: 400, error: NO_DEFINITION };
+    const record = defaultSetupRecord(definition);
+    const lines = { symmetric: record.symmetric, settings: new Map(record.settings.map(setting => [setting.key, { index: setting.position, label: setting.label }])) };
+    return { lines, origin: { kind: 'defaults', label: null, freeKeys: null }, fixed: false };
+  }
+  const file = carSetupFiles(files, car).find(candidate => candidate.folder === source.folder && candidate.name === source.name);
+  if (!file) return { status: 404, error: 'Setup file not found' };
+  return { lines: file, origin: { kind: 'file', label: `${file.folder}/${file.name}`, freeKeys: null }, fixed: false };
+}
+
+/** A body's identity, as stored. */
+const fieldsOf = (body: SavedSetupBody): SavedSetupFields =>
+  ({ name: body.name, note: body.note, circuit: body.circuit, session: body.session, conditions: body.conditions });
+
+const NOT_FIXABLE = 'Only a copy of a fixed setup session\'s setup can be fixed: this one has no free settings to keep.';
+
+/**
+ * Saves a copy of a driven setup of the car (driven in it: `carRuns`), of another saved setup of the car, of one of its
+ * setup files (found by exact folder and name among `files`, never by a path) or of the car's defaults (a new setup,
+ * `defaultSetupRecord` on the circuit's definition): every line, "N/A" and per-run ones included. Names are trimmed and
+ * checked by the caller; this checks the name is free on the circuit. A copy of a fixed driven setup keeps its free keys
+ * and is fixed unless `fixed` is false. Values built in the setup builder (`settings`, `symmetric`, checked on its
+ * `upgrades`) go over the source's lines (`withBuiltValues`); the source is never changed.
+ */
+export function saveCarSetup(db: Database, id: string, input: SavedSetupCreate, files: readonly SetupFile[], now: number,
+  definitions: readonly SetupDefinition[] = []): SavedSetupWrite {
   const car = resolveCarId(db, id);
   if (!car) return { status: 404, error: 'Car not found' };
-  let lines: SetupLines;
-  let source: { kind: 'driven' | 'file'; label: string | null };
-  if ('setupId' in input.source) {
-    const { setupId } = input.source;
-    const setup = carRuns(db, car).some(run => run.setup_id === setupId) ? readCarSetup(db, setupId) : null;
-    if (!setup) return { status: 404, error: 'Setup not found' };
-    lines = { symmetric: setup.symmetric, settings: new Map(setup.settings.map(setting => [setting.key, { index: setting.position, label: setting.label }])) };
-    source = { kind: 'driven', label: null };
-  } else {
-    const { folder, name } = input.source;
-    const file = carSetupFiles(files, car).find(candidate => candidate.folder === folder && candidate.name === name);
-    if (!file) return { status: 404, error: 'Setup file not found' };
-    lines = file;
-    source = { kind: 'file', label: `${file.folder}/${file.name}` };
-  }
-  const fields: SavedSetupFields = { name: input.name, note: input.note, circuit: input.circuit, session: input.session, conditions: input.conditions };
+  const source = readSource(db, id, car, input, files, definitions);
+  if ('error' in source) return source;
+  const fixed = input.fixed ?? source.fixed;
+  if (fixed && source.origin.freeKeys === null) return { status: 400, error: NOT_FIXABLE };
+  const built = withBuiltValues(db, id, source.lines, input, definitions, fixed ? source.origin.freeKeys : null);
+  if ('error' in built) return built;
+  const { lines } = built;
+  const fields = fieldsOf(input);
   const savedId = db.transaction(() => {
     const clash = savedNameClash(db, car, fields.circuit, fields.name);
-    return clash === null ? insertSavedSetup(db, car, fields, source, lines, now) : clash;
+    return clash === null ? insertSavedSetup(db, car, fields, source.origin, fixed, lines, now) : clash;
   })();
   if (typeof savedId === 'string') return clashError(savedId, fields.circuit);
   return listedSaved(db, id, savedId, files);
 }
 
-/** Changes the name, note, circuit or tags of a saved setup of the car (never its values), checking the name is free on its circuit. */
-export function editSavedSetup(db: Database, id: string, savedId: number, patch: SavedSetupPatch, files: readonly SetupFile[], now: number): SavedSetupWrite {
+/**
+ * Overwrites a saved setup of the car (`PUT /api/car/:id/saved-setups/:savedId`, "Save" in the setup builder): its
+ * identity (the name checked free on its circuit) and its values together, positions by key over its own lines
+ * (`withBuiltValues`, checked on that circuit), its symmetry and its rule (fixed or open, its own when absent); a fixed
+ * one refuses a locked value. `updated_at` moves. Driven setups and files are never touched.
+ */
+export function replaceSavedSetup(db: Database, id: string, savedId: number, body: SavedSetupBody, files: readonly SetupFile[],
+  definitions: readonly SetupDefinition[], now: number): SavedSetupWrite {
   const car = resolveCarId(db, id);
   if (!car) return { status: 404, error: 'Car not found' };
-  const result = db.transaction((): SavedSetupWrite | null => {
-    const current = readSavedSetups(db, car).find(item => item.setup.id === savedId)?.setup;
-    if (!current) return { status: 404, error: 'Saved setup not found' };
-    const circuit = patch.circuit ?? current;
-    const name = patch.name ?? current.name;
-    const clash = savedNameClash(db, car, circuit, name, savedId);
-    if (clash !== null) return clashError(clash, circuit);
-    updateSavedSetup(db, car, savedId, patch, now);
-    return null;
+  const current = readSavedSetups(db, car).find(item => item.setup.id === savedId);
+  if (!current) return { status: 404, error: 'Saved setup not found' };
+  const fixed = body.fixed ?? current.setup.fixed;
+  if (fixed && current.setup.freeKeys === null) return { status: 400, error: NOT_FIXABLE };
+  const built = withBuiltValues(db, id, current, body, definitions, fixed ? current.setup.freeKeys : null);
+  if ('error' in built) return built;
+  const clash = db.transaction(() => {
+    const taken = savedNameClash(db, car, body.circuit, body.name, savedId);
+    if (taken === null) updateSavedSetup(db, car, savedId, fieldsOf(body), built.lines, fixed, now);
+    return taken;
   })();
-  return result ?? listedSaved(db, id, savedId, files);
+  return clash === null ? listedSaved(db, id, savedId, files) : clashError(clash, body.circuit);
 }

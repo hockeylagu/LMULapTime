@@ -1,5 +1,5 @@
 import type { SetupSettingDiff, SetupValue, SetupViewContent, SetupWheel } from '../../types/cars/carSetup.js';
-import { SETUP_GROUPS, setupSettingInfo } from './setupKeys.js';
+import { isNotInGarageKey, SETUP_GROUPS, setupSettingInfo } from './setupKeys.js';
 import { positionCount, setupViewValues } from './setupView.js';
 
 const WHEEL_ORDER: readonly SetupWheel[] = ['FL', 'FR', 'RL', 'RR'];
@@ -14,7 +14,7 @@ const readout = (value: SetupValue | undefined): boolean => value !== undefined 
  * Two setups setting by setting, in the views' order: the same when both labels read the same, whatever their positions
  * (a compound can carry one label at two positions). A setting only one side has is a difference, its other label null.
  * A setting with one position in both is a readout and never a difference: it is left out, so no run change, mark or
- * "Differences only" row ever shows it.
+ * "Differences only" row ever shows it; so is a setting not in the game's garage (`isNotInGarageKey`).
  */
 export function compareSetups(before: SetupViewContent, after: SetupViewContent): SetupSettingDiff[] {
   const a = setupViewValues(before), b = setupViewValues(after);
@@ -22,7 +22,7 @@ export function compareSetups(before: SetupViewContent, after: SetupViewContent)
   for (const key of new Set([...a.keys(), ...b.keys()])) {
     const first = a.get(key), second = b.get(key);
     const entry = second ?? first;
-    if (!entry || (readout(first?.value) && readout(second?.value))) continue;
+    if (!entry || isNotInGarageKey(key) || (readout(first?.value) && readout(second?.value))) continue;
     const beforeLabel = first?.value.label ?? null, afterLabel = second?.value.label ?? null;
     diffs.push({
       key, groupId: entry.groupId, name: entry.row.name, wheel: entry.wheel,

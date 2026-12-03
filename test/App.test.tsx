@@ -267,7 +267,7 @@ describe('App component', () => {
     window.history.replaceState(null, '', '/car/hyper-ferrari-499p/setups');
     render(<App />);
 
-    expect(await screen.findByText('No setup recorded')).toBeInTheDocument();
+    expect(await screen.findByText('No setup yet')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Ferrari 499P' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Ferrari 499P' })).toHaveAttribute('href', '/car/hyper-ferrari-499p');
   });

@@ -48,7 +48,7 @@ describe('SessionSetupDialog', () => {
     expect(within(dialog).getByTestId('session-setup-facts')).toHaveTextContent('Run 2 of 5, the most laps · 18 laps·Open setup·setup changed in run 1');
     expect(within(dialog).getByText('Open setup')).toHaveAttribute('title', 'The event left the setup open: the driver could change it.');
     expect(within(dialog).getByRole('link', { name: 'Car setups' })).toHaveAttribute('href', '/car/gt3-bmw-m4-lmgt3/setups?a=12');
-    expect(within(dialog).getByRole('button', { name: 'Show fixed' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(dialog).getByRole('button', { name: 'All settings' })).toHaveAttribute('aria-pressed', 'false');
     expect(within(dialog).getByRole('region', { name: 'Setup details' })).toContainElement(within(dialog).getByTestId('setup-sheet'));
 
     const lines = within(dialog).getAllByTestId('setup-run');
@@ -78,20 +78,18 @@ describe('SessionSetupDialog', () => {
     expect(within(dialog).getByTestId('session-setup-facts')).toHaveTextContent(/18 laps·Open setup·Saved setup: Bahrain race\. Setup files: GT3_M4_Balanced_Bahrain, Other.*\+1·setup changed in run 1/);
   });
 
-  it('trims a fixed setup to what the session left free; "Show fixed" shows the whole setup', () => {
+  it('trims a fixed setup to what the session left free; "All settings" shows the whole setup', () => {
     const { dialog } = openDialog(fixed);
     expect(within(dialog).getByTestId('session-setup-facts')).toHaveTextContent('15 laps·Fixed setup');
     expect(within(dialog).getByText('Fixed setup')).toHaveAttribute('title', 'The event fixed the setup: fuel, tyres and cockpit adjustments stay free.');
     expect(within(dialog).queryByTestId('setup-run-phrase')).toBeNull();
     expect(within(dialog).queryByRole('list', { name: 'Other runs' })).toBeNull();
     expect(rowNames(dialog)).toEqual(['Compound', 'Pressure', 'TC map']);
-    // The gears' top speeds are a readout under the sheet, whatever the session fixed.
-    expect(within(dialog).getByTestId('setup-gear-speeds')).toHaveTextContent('107138');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Show fixed' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'All settings' }));
     expect(rowNames(dialog)).toEqual(['Compound', 'Pressure', 'Splitter', 'Rear wing', 'Ride height', 'Camber', 'TC map', 'Engine mixture']);
     const wing = within(dialog).getAllByTestId('setup-row').find(row => row.textContent?.includes('Rear wing')) as HTMLElement;
     expect(wing).toHaveAttribute('data-locked', 'true');
-    expect(within(wing).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: fixed by the session');
+    expect(within(wing).getByText('Rear wing')).toHaveAttribute('title', 'Rear wing: locked by the fixed setup session');
     expect(within(wing).getByText('8.8 deg')).toHaveClass('text-lmu-faint');
   });
 

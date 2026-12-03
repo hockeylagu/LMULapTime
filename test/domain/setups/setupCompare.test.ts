@@ -36,4 +36,10 @@ describe('compareSetups', () => {
     // The wing is fixed on one side only: still a setting that differs.
     expect(compareSetups(before, after).map(diff => [diff.key, diff.same])).toEqual([['VM_REAR_WING', false]]);
   });
+
+  it("never lists the planned stops or their fuel: not in the game's garage", () => {
+    const before = view([setting('VM_NUM_PITSTOPS', '1'), setting('VM_PITSTOP_1', '20L'), setting('VM_PITSTOP_3', '5L')]);
+    const after = view([setting('VM_NUM_PITSTOPS', '2'), setting('VM_PITSTOP_1', '40L'), setting('VM_PITSTOP_2', '10L')]);
+    expect(compareSetups(before, after)).toEqual([]);
+  });
 });

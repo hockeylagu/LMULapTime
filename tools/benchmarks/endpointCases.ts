@@ -96,6 +96,7 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
   const car = mostDrivenCar(store);
   add('car', '/api/car/:id', car ? `/api/car/${encodeURIComponent(car)}` : undefined);
   add('car-setups', '/api/car/:id/setups', car ? `/api/car/${encodeURIComponent(car)}/setups` : undefined);
+  add('car-setup-definition', '/api/car/:id/setup-definition', car ? `/api/car/${encodeURIComponent(car)}/setup-definition` : undefined);
   add('car-setup-file', '/api/car/:id/setup-files/:folder/:name', undefined, "The harness has no game settings folder, so no setup file to read; covered by route tests.");
   // Read from the benchmarked database each run, like the car.
   const setupSubjects = largestSetupSubjects(store);

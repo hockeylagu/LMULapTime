@@ -40,6 +40,7 @@ const tracks = routePage(() => import('./components/track-summaries/TrackSummari
 const cars = routePage(() => import('./components/cars/CarsPage.js'), (m) => m.CarsPage);
 const car = routePage(() => import('./components/car-detail/CarDetailPage.js'), (m) => m.CarDetailPage);
 const carSetups = routePage(() => import('./components/setups/CarSetupsPage.js'), (m) => m.CarSetupsPage);
+const setupBuilder = routePage(() => import('./components/setups/builder/SetupBuilderPage.js'), (m) => m.SetupBuilderPage);
 const session = routePage(() => import('./components/session-detail/SessionDetail.js'), (m) => m.SessionDetail);
 const track = routePage(() => import('./components/track-detail/TrackDetail.js'), (m) => m.TrackDetail);
 const leaderboard = routePage(() => import('./components/leaderboard/LeaderboardPage.js'), (m) => m.LeaderboardPage);
@@ -47,14 +48,18 @@ const settings = routePage(() => import('./components/settings/Settings.js'), (m
 const live = routePage(() => import('./components/live/LivePage.js'), (m) => m.LivePage);
 const telemetry = routePage(() => import('./components/replay/ReplayInspectorPage.js'), (m) => m.ReplayInspectorPage);
 
-/** Pages by the first segment of their route path; a page under a parameter by its first and third (`/car/:carId/setups`). */
-const pagesByRoute = { dashboard, tracks, cars, car, 'car/setups': carSetups, session, track, leaderboard, settings, telemetry, live };
+/**
+ * Pages by the first segment of their route path; a page under a parameter by its first and third (`/car/:carId/setups`),
+ * and fourth (`/car/:carId/setups/edit`, `/car/:carId/setups/new`).
+ */
+const pagesByRoute = { dashboard, tracks, cars, car, 'car/setups': carSetups, 'car/setups/edit': setupBuilder, 'car/setups/new': setupBuilder, session, track, leaderboard, settings, telemetry, live };
 
 export const Dashboard = dashboard.Page;
 export const TrackSummaries = tracks.Page;
 export const CarsPage = cars.Page;
 export const CarDetailPage = car.Page;
 export const CarSetupsPage = carSetups.Page;
+export const SetupBuilderPage = setupBuilder.Page;
 export const SessionDetail = session.Page;
 export const TrackDetail = track.Page;
 export const LeaderboardPage = leaderboard.Page;
@@ -64,11 +69,12 @@ export const LivePage = live.Page;
 
 const isRoute = (key: string): key is keyof typeof pagesByRoute => key in pagesByRoute;
 
-/** Starts fetching the page for `pathname` (first and third segments, else the first, dashboard by default). */
+/** Starts fetching the page for `pathname` (first, third and fourth segments, else first and third, else the first, dashboard by default). */
 export function preloadRoutePage(pathname: string): void {
-  const [, first = '', , third] = pathname.split('/');
+  const [, first = '', , third, fourth] = pathname.split('/');
   const nested = `${first}/${third ?? ''}`;
-  const page = isRoute(nested) ? pagesByRoute[nested] : isRoute(first) ? pagesByRoute[first] : dashboard;
+  const deeper = `${nested}/${fourth ?? ''}`;
+  const page = isRoute(deeper) ? pagesByRoute[deeper] : isRoute(nested) ? pagesByRoute[nested] : isRoute(first) ? pagesByRoute[first] : dashboard;
   page.load().catch(() => undefined);
 }
 

@@ -16,6 +16,13 @@ export const DROPDOWN_TRIGGER_FILTER = `${TRIGGER_BASE} h-9 rounded-xl px-3 text
 /** 24px trigger for rows that cannot take 32px: trace titles and the telemetry toolbar. */
 export const DROPDOWN_TRIGGER_COMPACT = `${TRIGGER_BASE} h-6 rounded-lg px-2 text-[11px]`;
 
+/**
+ * A 24px round trigger with no chrome and no chevron, its value an indicator alone (a tyre of the setup builder's
+ * compound square): hover and the open state lift it one tonal step.
+ */
+export const DROPDOWN_TRIGGER_INDICATOR =
+  `inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-lmu-raised aria-expanded:bg-lmu-raised ${FOCUS_RING}`;
+
 /** The single muted chevron; decorative, so screen readers skip it. */
 export const DROPDOWN_CHEVRON = 'h-3.5 w-3.5 shrink-0 text-lmu-muted';
 

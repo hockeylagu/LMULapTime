@@ -137,6 +137,17 @@ export function isPerRunKey(key: string): boolean {
   return PER_RUN.has(splitSetupKey(key).id);
 }
 
+/**
+ * Recorded but not in the game's garage: the planned pit stops and each stop's fuel (driver, 2026-12-02: "the stop fuel
+ * i cannot see them in the game, even the planned pit stop"). Never a builder value nor a difference between setups;
+ * the sheet shows them only with "All settings".
+ */
+const NOT_IN_GARAGE = new Set<string>(['VM_NUM_PITSTOPS', 'VM_PITSTOP_1', 'VM_PITSTOP_2', 'VM_PITSTOP_3']);
+
+export function isNotInGarageKey(key: string): boolean {
+  return NOT_IN_GARAGE.has(splitSetupKey(key).id);
+}
+
 /** Sentence case: "DIVE PLANE" and "Wheel Range (Lock)" read "Dive plane" and "Wheel range (lock)". */
 export function sentenceCase(text: string): string {
   const lower = text.toLowerCase();

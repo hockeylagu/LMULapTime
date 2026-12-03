@@ -45,11 +45,11 @@ export function postJson<T>(path: string, body?: unknown, init?: RequestInit): P
   });
 }
 
-/** PATCHes `body` as JSON and returns the parsed JSON response; throws ApiError on a non-2xx status. */
-export function patchJson<T>(path: string, body: unknown, init?: RequestInit): Promise<T> {
+/** PUTs `body` as JSON and returns the parsed JSON response; throws ApiError on a non-2xx status. */
+export function putJson<T>(path: string, body: unknown, init?: RequestInit): Promise<T> {
   return fetchJson<T>(path, {
     ...init,
-    method: 'PATCH',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...(init?.headers as Record<string, string> | undefined) },
     body: JSON.stringify(body),
   });

@@ -11,17 +11,18 @@ export const SURFACE_FOCUS_RING = 'focus:outline-none [&:focus-visible:not([data
 
 /**
  * A quiet switch in a card heading (DESIGN.md, Chart switches): mono 10px caps, the pressed one on `lmu-raised`.
- * The chart's choice segments and the setup sheet's on/off switches share it.
+ * The chart's choice segments use it; the setup pages have their own, larger switches (`setups/SetupSheetSwitches.tsx`).
  */
 export const quietSwitchClass = (pressed: boolean): string =>
   `px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${pressed ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text-soft'} ${FOCUS_RING}`;
 
 /**
  * Primary button (DESIGN.md): red fill, 12px radius, bold uppercase tracked label, 10px x 20px.
- * Disabled turns neutral rather than fading the red; a running action sets `data-busy="true"` and keeps full strength.
+ * Disabled reads as a disabled secondary button (card fill, hairline, faint label) rather than fading the red; a running
+ * action sets `data-busy="true"` and keeps full strength.
  */
 export const PRIMARY_BUTTON =
-  `inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-lmu-accent text-white text-xs font-bold uppercase tracking-wider hover:bg-lmu-accent/90 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:bg-lmu-raised disabled:text-lmu-faint disabled:hover:bg-lmu-raised disabled:data-[busy=true]:cursor-default disabled:data-[busy=true]:bg-lmu-accent disabled:data-[busy=true]:text-white ${FOCUS_RING}`;
+  `inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-lmu-accent text-white text-xs font-bold uppercase tracking-wider hover:bg-lmu-accent/90 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:bg-lmu-card disabled:text-lmu-faint disabled:ring-1 disabled:ring-inset disabled:ring-lmu-rule disabled:hover:bg-lmu-card disabled:data-[busy=true]:cursor-default disabled:data-[busy=true]:bg-lmu-accent disabled:data-[busy=true]:text-white disabled:data-[busy=true]:ring-0 ${FOCUS_RING}`;
 
 /** Secondary button: a neutral 32px `lmu-card` button with a hairline, sentence-case label. */
 export const SECONDARY_BUTTON =

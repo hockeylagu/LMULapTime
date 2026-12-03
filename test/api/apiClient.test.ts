@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiErrorMessage, deleteRequest, fetchJson, isAbortError, patchJson, postJson } from '../../src/api/apiClient.js';
+import { ApiError, apiErrorMessage, deleteRequest, fetchJson, isAbortError, postJson, putJson } from '../../src/api/apiClient.js';
 import { sessionTelemetryPath } from '../../src/api/replayApi.js';
 import { invalidateReferenceLaptimes, loadReferenceLaptimes, peekReferenceLaptimes } from '../../src/api/referenceApi.js';
 
@@ -53,10 +53,10 @@ describe('apiClient', () => {
     expect(init).toMatchObject({ cache: 'no-store' });
   });
 
-  it('patches a JSON body, and deletes without reading a body', async () => {
+  it('puts a JSON body, and deletes without reading a body', async () => {
     const fetchMock = stubFetch().mockResolvedValueOnce(jsonResponse({ id: 4 })).mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await expect(patchJson('/api/car/x/saved-setups/4', { name: 'Q' })).resolves.toEqual({ id: 4 });
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'PATCH', body: '{"name":"Q"}', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' });
+    await expect(putJson('/api/car/x/saved-setups/4', { name: 'Q' })).resolves.toEqual({ id: 4 });
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: '{"name":"Q"}', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' });
     await expect(deleteRequest('/api/car/x/saved-setups/4')).resolves.toBeUndefined();
     expect(fetchMock.mock.calls[1]).toEqual(['/api/car/x/saved-setups/4', { cache: 'no-store', method: 'DELETE' }]);
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Saved setup not found' }, 404));

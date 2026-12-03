@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { GitCompareArrows, SlidersHorizontal, X } from 'lucide-react';
 import type { SessionSetupRun, SessionSetups } from '../../../../shared/types/cars/carSetup.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
@@ -12,7 +12,6 @@ import { SetupSheetSwitches } from '../../setups/SetupSheetSwitches.js';
 import { carSetupsHref, FIXED_SETUP_HINT, OPEN_SETUP_HINT } from '../../setups/setupText.js';
 import { lapCount, SessionSetupRuns } from './SessionSetupRuns.js';
 
-const LINK = `text-xs font-semibold text-lmu-text-soft hover:text-white underline underline-offset-4 decoration-lmu-rule rounded-sm ${FOCUS_RING}`;
 
 /** "2", "2 and 3", "2, 3 and 5". */
 const runList = (runs: readonly number[]): string =>
@@ -67,11 +66,11 @@ interface SessionSetupDialogProps { setups: SessionSetups; carId: string; open: 
 
 /**
  * The session's setup in a dialog: the main run's sheet (trimmed to what the session left free when it fixed the setup,
- * "Show fixed" for the whole setup), the "Car setups" link, then how every other run differed.
+ * "All settings" for the whole setup), the "Car setups" link, then how every other run differed.
  */
 function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialogProps) {
   const dialogRef = useModalFocus(open, onClose);
-  const [showFixed, setShowFixed] = useState(false);
+  const [allSettings, setAllSettings] = useState(false);
   if (!open || !setups.setup) return null;
   const main = setups.runs.find(run => run.main);
   return createPortal(
@@ -95,10 +94,10 @@ function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialog
         onClick={event => event.stopPropagation()}
         actions={(
           <>
-            <SetupSheetSwitches showFixed={showFixed} onShowFixed={setShowFixed} />
+            <SetupSheetSwitches allSettings={allSettings} onAllSettings={setAllSettings} />
             {main?.setupId != null && (
-              <Link to={carSetupsHref(carId, { setupId: main.setupId })} className={LINK} title="This setup among the car's setups, to compare it with another">
-                Car setups
+              <Link to={carSetupsHref(carId, { setupId: main.setupId })} className={SECONDARY_BUTTON} title="This setup among the car's setups, to compare it with another or edit a copy">
+                <GitCompareArrows className="size-3.5" aria-hidden="true" />Car setups
               </Link>
             )}
             <button type="button" onClick={onClose} aria-label="Close setup" className={`rounded-lg p-2 text-lmu-muted hover:bg-lmu-raised hover:text-white ${FOCUS_RING}`}>
@@ -108,7 +107,7 @@ function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialog
         )}
       >
         <div role="region" aria-label="Setup details" tabIndex={0} className={`min-h-0 space-y-3 overflow-y-auto ${FOCUS_RING}`}>
-          <SetupSheet setups={[setups.setup]} showFixed={showFixed} freeKeys={[main?.freeKeys ?? null]} />
+          <SetupSheet setups={[setups.setup]} allSettings={allSettings} freeKeys={[main?.freeKeys ?? null]} />
           <SessionSetupRuns runs={setups.runs} />
         </div>
       </SectionCard>

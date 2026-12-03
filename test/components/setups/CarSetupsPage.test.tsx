@@ -11,6 +11,7 @@ const list: CarSetups = {
   id: CAR,
   files: [],
   saved: [],
+  latestCircuit: null,
   setups: [
     setupUse(7),
     setupUse(5, { layoutKey: 'sebring_school', trackVenue: 'Sebring International Raceway', trackCourse: 'Sebring School Circuit',
@@ -100,6 +101,16 @@ describe('CarSetupsPage', () => {
     expect(await screen.findByRole('region', { name: 'Setup' })).toBeInTheDocument();
   });
 
+  it('explains its scale, counts the differences and swaps A and B', async () => {
+    mockApi();
+    renderPage('?a=7&b=5');
+    const card = await screen.findByRole('region', { name: 'Setups compared' });
+    expect(within(card).getByTestId('setup-compare-legend')).toHaveTextContent("Each value is A's, B's on hover; the number after it is B's garage clicks from A: +3 higher, −3 lower.");
+    expect(within(card).getByTestId('setup-difference-count')).toHaveTextContent('1');
+    fireEvent.click(within(card).getByRole('button', { name: 'Swap' }));
+    await vi.waitFor(() => expect(currentUrl()).toBe(`/car/${CAR}/setups?a=5&b=7`));
+  });
+
   it('names the setup file that reads the same first among the facts, in the single view and the comparison', async () => {
     mockApi({ listReply: { ...list, setups: [setupUse(7, { fileNames: ['GT3_M4_Balanced_Bahrain'] }), list.setups[1]] } });
     const { unmount } = renderPage('?a=7');
@@ -145,8 +156,6 @@ describe('CarSetupsPage', () => {
     expect(facts).toHaveTextContent(/^Setup file·Bahrain·Saved Nov 25, 2026$/);
     expect(within(facts).getByText('Nov 25, 2026').closest('span.font-mono')).toHaveClass('tabular-nums');
     expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('they show the values the file was saved with.');
-    // A file has no gear graph: no top speed strip.
-    expect(within(card).queryByTestId('setup-gear-speeds')).toBeNull();
   });
 
   it('puts a file beside a driven setup under the A and B heads, and says when they read the same', async () => {
@@ -161,9 +170,6 @@ describe('CarSetupsPage', () => {
     expect(within(heads[1]).getByTestId('setup-names')).toBeInTheDocument();
     expect(within(card).getByText('The two setups read the same: no setting differs.')).toBeInTheDocument();
     expect(within(card).getByTestId('setup-per-run-note')).toHaveTextContent('the latest run for the driven setup, the saved values for the file.');
-    // The file has no gear graph: its line of top speeds reads one dash.
-    const lines = within(card).getAllByTestId('setup-gear-line');
-    expect(lines.map(line => line.textContent)).toEqual(['A—', 'B107138']);
     fireEvent.click(within(heads[0]).getByRole('button', { name: `Remove the ${FILE} setup file from the comparison` }));
     await vi.waitFor(() => expect(currentUrl()).toBe(`/car/${CAR}/setups?a=7`));
     unmount();
@@ -175,7 +181,7 @@ describe('CarSetupsPage', () => {
   });
 
   it("opens a car's latest saved file when it has files but no driven setup, and says when a file is not the car's", async () => {
-    mockApi({ listReply: { id: CAR, setups: [], files: withFiles.files.toReversed(), saved: [] } });
+    mockApi({ listReply: { id: CAR, setups: [], files: withFiles.files.toReversed(), saved: [], latestCircuit: null } });
     const { unmount } = renderPage();
     const card = await screen.findByRole('region', { name: 'Setup' });
     expect(within(card).getByText('Low drag')).toBeInTheDocument();
@@ -200,9 +206,11 @@ describe('CarSetupsPage', () => {
     expect(await screen.findByText('Car not found')).toBeInTheDocument();
     first.unmount();
 
-    mockApi({ listReply: { id: CAR, setups: [], files: [], saved: [] } });
+    mockApi({ listReply: { id: CAR, setups: [], files: [], saved: [], latestCircuit: null } });
     const second = renderPage();
-    expect(await screen.findByText('No setup recorded')).toBeInTheDocument();
+    expect(await screen.findByText('No setup yet')).toBeInTheDocument();
+    // A car with no setup at all still offers a new one.
+    expect(screen.getByTestId('new-setup')).toHaveTextContent('New setup');
     second.unmount();
 
     mockApi({ listReply: { status: 500, error: 'Database busy' } });
@@ -212,14 +220,14 @@ describe('CarSetupsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('region', { name: 'Setup' })).toBeInTheDocument();
   });
-  it("trims a driven setup to what its fixed sessions left free, the whole setup with \"Show fixed\"", async () => {
+  it("trims a driven setup to what its fixed sessions left free, the whole setup with \"All settings\"", async () => {
     const free = ['VM_TRACTIONCONTROLMAP', ...['FL', 'FR', 'RL', 'RR'].flatMap(wheel => [`WM_COMPOUND-W_${wheel}`, `WM_PRESSURE-W_${wheel}`])];
     mockApi({ listReply: { ...list, setups: [setupUse(7, { fixedSetup: true, freeKeys: free }), list.setups[1]] } });
     renderPage('?a=7');
     const card = await screen.findByRole('region', { name: 'Setup' });
     const names = () => within(card).getAllByTestId('setup-row').map(row => within(row).getByRole('rowheader').textContent);
     expect(names()).toEqual(['Compound', 'Pressure', 'TC map']);
-    fireEvent.click(within(card).getByRole('button', { name: 'Show fixed' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'All settings' }));
     expect(names()).toContain('Rear wing');
   });
 });

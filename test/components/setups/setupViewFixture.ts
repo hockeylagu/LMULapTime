@@ -53,5 +53,5 @@ export const setupUse = (setupId: number, extra: Partial<CarSetupUse> = {}): Car
 export const savedSetup = (extra: Partial<SavedSetup> = {}): SavedSetup => ({
   id: 4, name: 'Bahrain race', note: 'Softer rear\nfor the long run', layoutKey: 'bahrain_wec', trackVenue: 'Bahrain International Circuit',
   trackCourse: 'Bahrain WEC', track: 'Bahrain International Circuit (WEC)', session: 'race', conditions: 'dry', sourceKind: 'driven',
-  sourceLabel: null, createdTimestamp: Date.UTC(2026, 11, 1, 12), updatedTimestamp: Date.UTC(2026, 11, 1, 12), carSetupKeys: ['key-201'], ...extra,
+  sourceLabel: null, freeKeys: null, fixed: false, createdTimestamp: Date.UTC(2026, 11, 1, 12), updatedTimestamp: Date.UTC(2026, 11, 1, 12), carSetupKeys: ['key-201'], ...extra,
 });

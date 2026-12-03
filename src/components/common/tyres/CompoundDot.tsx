@@ -51,6 +51,18 @@ const compoundOfLabel = (label: string): string => label.trim().split(/\s+/).pop
 const WHEEL_NAMES: Record<SetupWheel, string> = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 'Rear right' };
 const SQUARE: readonly SetupWheel[] = ['FL', 'FR', 'RL', 'RR'];
 
+/** A wheel's indicator text: its wheel and whole label ("Front left: 98% Medium"). */
+export const wheelCompoundText = (wheel: SetupWheel, label: string | undefined): string => `${WHEEL_NAMES[wheel]}: ${label ?? 'not on this setup'}`;
+
+/** One wheel's indicator of the square: its compound's ring, or a faint ring around "?" (`CompoundSquare`). */
+export const WheelCompound: React.FC<{ wheel: SetupWheel; label: string | undefined }> = ({ wheel, label }) => {
+  const text = wheelCompoundText(wheel, label);
+  const compound = label ? compoundOfLabel(label) : '';
+  return isKnownCompound(compound)
+    ? <CompoundDot compound={compound} title={text} label={text} />
+    : <span className={`${RING} ${UNKNOWN_STYLE}`} title={text} role="img" aria-label={text}>?</span>;
+};
+
 /**
  * The four wheels' compounds as a 2x2 square of the tyre indicator, 2px apart, as seen from above: front left and
  * front right on top, rear left and rear right under them. Each indicator's hover and screen-reader text is its wheel
@@ -59,13 +71,6 @@ const SQUARE: readonly SetupWheel[] = ['FL', 'FR', 'RL', 'RR'];
  */
 export const CompoundSquare: React.FC<{ wheels: Partial<Record<SetupWheel, string>> }> = ({ wheels }) => (
   <span role="group" aria-label="Tyre compounds" className="inline-grid grid-cols-2 gap-0.5" data-testid="compound-square">
-    {SQUARE.map(wheel => {
-      const label = wheels[wheel];
-      const text = `${WHEEL_NAMES[wheel]}: ${label ?? 'not on this setup'}`;
-      const compound = label ? compoundOfLabel(label) : '';
-      return isKnownCompound(compound)
-        ? <CompoundDot key={wheel} compound={compound} title={text} label={text} />
-        : <span key={wheel} className={`${RING} ${UNKNOWN_STYLE}`} title={text} role="img" aria-label={text}>?</span>;
-    })}
+    {SQUARE.map(wheel => <WheelCompound key={wheel} wheel={wheel} label={wheels[wheel]} />)}
   </span>
 );

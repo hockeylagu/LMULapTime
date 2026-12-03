@@ -1,5 +1,6 @@
-import type { SavedSetupCreate, SavedSetupPatch, SavedSetupSource, SetupCircuit, SetupConditionsTag, SetupSessionTag } from '../../shared/types/cars/carSetup.js';
+import type { SavedSetupBody, SavedSetupCreate, SavedSetupSource, SetupCircuit, SetupConditionsTag, SetupSessionTag } from '../../shared/types/cars/carSetup.js';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
+import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 
 const SAVED_NAME_MAX = 80;
 const SAVED_NOTE_MAX = 2000;
@@ -42,12 +43,17 @@ function readCircuit(value: unknown): Read<SetupCircuit> {
 }
 
 function readSource(value: unknown): Read<SavedSetupSource> {
-  const error = { error: 'The source must be { setupId } or { folder, name }.' };
+  const error = { error: 'The source must be { setupId }, { folder, name }, { savedId } or { defaults: true }.' };
   if (!isRecord(value)) return error;
   const keys = Object.keys(value).sort().join(',');
+  if (keys === 'defaults') return value.defaults === true ? { value: { defaults: true } } : error;
   if (keys === 'setupId') {
     const { setupId } = value;
     return typeof setupId === 'number' && Number.isSafeInteger(setupId) && setupId > 0 ? { value: { setupId } } : error;
+  }
+  if (keys === 'savedId') {
+    const { savedId } = value;
+    return typeof savedId === 'number' && Number.isSafeInteger(savedId) && savedId > 0 ? { value: { savedId } } : error;
   }
   if (keys === 'folder,name') {
     const { folder, name } = value;
@@ -56,47 +62,101 @@ function readSource(value: unknown): Read<SavedSetupSource> {
   return error;
 }
 
-const READERS = {
-  name: readName,
-  note: readNote,
-  circuit: readCircuit,
-  session: (value: unknown) => readTag(value, SESSION_TAGS, 'session'),
-  conditions: (value: unknown) => readTag(value, CONDITIONS_TAGS, 'conditions'),
-} as const;
+const SETTINGS_MAX = 1024;
+const SETTING_KEY = /^[A-Z0-9_-]{1,64}$/;
 
-type FieldName = keyof typeof READERS;
-const FIELDS = Object.keys(READERS) as FieldName[];
-
-/** Reads the fields present in `body`; the first error stops it. */
-function readFields(body: Record<string, unknown>, required: boolean): Read<SavedSetupPatch> {
-  const fields: SavedSetupPatch = {};
-  for (const field of FIELDS) {
-    if (body[field] === undefined && !required) continue;
-    const read = READERS[field](body[field]);
-    if ('error' in read) return read;
-    Object.assign(fields, { [field]: read.value });
+/** Built values: positions (whole numbers) by setting key; the car's definition checks them later. */
+function readSettings(value: unknown): Read<Record<string, number>> {
+  const error = { error: `The settings must be an object of at most ${SETTINGS_MAX} setting keys, each a whole position.` };
+  if (!isRecord(value)) return error;
+  const entries = Object.entries(value);
+  if (entries.length > SETTINGS_MAX) return error;
+  for (const [key, position] of entries) {
+    if (!SETTING_KEY.test(key) || typeof position !== 'number' || !Number.isSafeInteger(position)) return error;
   }
-  return { value: fields };
+  return { value: Object.fromEntries(entries) as Record<string, number> };
 }
 
-/** `POST /api/car/:id/saved-setups`: every field required; the name and note trimmed. */
+function readSymmetric(value: unknown): Read<boolean> {
+  return typeof value === 'boolean' ? { value } : { error: 'Symmetric must be true or false.' };
+}
+
+function readFixed(value: unknown): Read<boolean> {
+  return typeof value === 'boolean' ? { value } : { error: 'Fixed must be true or false.' };
+}
+
+/** A layout key of the app's circuit definitions; the plain message for anything else. */
+function readLayout(value: unknown): Read<string> {
+  const error = { error: `The layout must be a circuit layout key the app knows, not ${JSON.stringify(value)}.` };
+  if (typeof value !== 'string' || !value) return error;
+  // A key no circuit has comes back as the unknown circuit, which keeps the key asked (a prototype name gives no circuit).
+  const spec = getCircuitSpecification(null, null, null, null, value);
+  return spec.layoutKey === value && spec.circuitId !== 'unknown' ? { value } : error;
+}
+
+/** `GET /api/car/:id/setup-definition?layout=<layoutKey>`: the layout whose track-picked levels apply; null without the parameter. */
+export function readLayoutQuery(value: unknown): Read<string | null> {
+  return value === undefined ? { value: null } : readLayout(value);
+}
+
+/** The built values of a saved setup's body. */
+type BuiltValues = Pick<SavedSetupBody, 'settings' | 'symmetric' | 'layout' | 'fixed'>;
+
+/** The optional built values of a body: `settings`, `symmetric`, `layout` and `fixed`, each when present. */
+function readValues(body: Record<string, unknown>): Read<BuiltValues> {
+  const values: BuiltValues = {};
+  if (body.settings !== undefined) {
+    const settings = readSettings(body.settings);
+    if ('error' in settings) return settings;
+    values.settings = settings.value;
+  }
+  if (body.symmetric !== undefined) {
+    const symmetric = readSymmetric(body.symmetric);
+    if ('error' in symmetric) return symmetric;
+    values.symmetric = symmetric.value;
+  }
+  if (body.layout !== undefined) {
+    const layout = readLayout(body.layout);
+    if ('error' in layout) return layout;
+    values.layout = layout.value;
+  }
+  if (body.fixed !== undefined) {
+    const fixed = readFixed(body.fixed);
+    if ('error' in fixed) return fixed;
+    values.fixed = fixed.value;
+  }
+  return { value: values };
+}
+
+/**
+ * `PUT /api/car/:id/saved-setups/:savedId`: a saved setup's identity and built values (`SavedSetupBody`), written
+ * together. The name, note, circuit, session and conditions required (the name and note trimmed), the built values
+ * optional, nothing else besides `allowed` (a create's `source`).
+ */
+export function readSavedSetupBody(body: unknown, allowed: readonly string[] = []): Read<SavedSetupBody> {
+  if (!isRecord(body)) return { error: 'The body must be a JSON object.' };
+  const fields = ['name', 'note', 'circuit', 'session', 'conditions', 'settings', 'symmetric', 'layout', 'fixed', ...allowed];
+  const unknown = Object.keys(body).filter(key => !fields.includes(key));
+  if (unknown.length) return { error: `Only ${fields.join(', ')} can be sent, not ${unknown.join(', ')}.` };
+  const name = readName(body.name);
+  if ('error' in name) return name;
+  const note = readNote(body.note);
+  if ('error' in note) return note;
+  const circuit = readCircuit(body.circuit);
+  if ('error' in circuit) return circuit;
+  const session = readTag(body.session, SESSION_TAGS, 'session');
+  if ('error' in session) return session;
+  const conditions = readTag(body.conditions, CONDITIONS_TAGS, 'conditions');
+  if ('error' in conditions) return conditions;
+  const values = readValues(body);
+  if ('error' in values) return values;
+  return { value: { name: name.value, note: note.value, circuit: circuit.value, session: session.value, conditions: conditions.value, ...values.value } };
+}
+
+/** `POST /api/car/:id/saved-setups`: the source and the saved setup's body. */
 export function readSavedSetupCreate(body: unknown): Read<SavedSetupCreate> {
-  if (!isRecord(body)) return { error: 'The body must be a JSON object.' };
-  const source = readSource(body.source);
-  if ('error' in source) return source;
-  const fields = readFields(body, true);
-  if ('error' in fields) return fields;
-  const { name, note, circuit, session, conditions } = fields.value;
-  if (name === undefined || note === undefined || !circuit || !session || !conditions) return { error: 'Every field is required.' };
-  return { value: { source: source.value, name, note, circuit, session, conditions } };
-}
-
-/** `PATCH /api/car/:id/saved-setups/:savedId`: any of the fields, at least one; never a value of the setup. */
-export function readSavedSetupPatch(body: unknown): Read<SavedSetupPatch> {
-  if (!isRecord(body)) return { error: 'The body must be a JSON object.' };
-  const unknown = Object.keys(body).filter(key => !(FIELDS as string[]).includes(key));
-  if (unknown.length) return { error: `Only ${FIELDS.join(', ')} can change, not ${unknown.join(', ')}.` };
-  const fields = readFields(body, false);
-  if ('error' in fields) return fields;
-  return Object.keys(fields.value).length ? fields : { error: `Send at least one of: ${FIELDS.join(', ')}.` };
+  const read = readSavedSetupBody(body, ['source']);
+  if ('error' in read) return read;
+  const source = readSource((body as Record<string, unknown>).source);
+  return 'error' in source ? source : { value: { source: source.value, ...read.value } };
 }

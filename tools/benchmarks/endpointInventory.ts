@@ -18,7 +18,7 @@ const exclusions: Record<string, string> = {
   '/api/habit-focus/pin': "Changes the driver's focus corners.",
   '/api/habit-focus/unpin': "Changes the driver's focus corners.",
   '/api/car/:id/saved-setups': "Saves a setup to the driver's library.",
-  '/api/car/:id/saved-setups/:savedId': "Renames, retags or deletes a setup of the driver's library.",
+  '/api/car/:id/saved-setups/:savedId': "Overwrites or deletes a setup of the driver's library.",
   '/api/live/settings': 'Changes the live dashboard settings.',
   '/api/live/calls/:id/outcome': 'Records what a dashboard page did with a radio call in the call log.',
   '/api/live/calls/ready': 'Has the live radio propose again the calls no page could say.',

@@ -19,10 +19,11 @@ import { getSessionLiveCaptures } from '../core/live/dbLiveCaptureStore.js';
 import { readSessionStrategy } from '../sessions/sessionStrategy.js';
 import { readSessionRacePlan } from '../core/live/dbRacePlanStore.js';
 import { readSessionRadioCalls } from '../core/live/dbRadioLogStore.js';
-import { editSavedSetup, queryCarSetupFile, queryCarSetups, querySavedSetupView, querySessionSetups, querySetupView, saveCarSetup } from '../core/setups/queries.js';
+import { queryCarSetupFile, queryCarSetups, querySavedSetupView, querySessionSetups, querySetupView, replaceSavedSetup, saveCarSetup } from '../core/setups/queries.js';
+import { queryCarSetupDefinition } from '../core/setups/definitionQueries.js';
 import { deleteSavedSetup } from '../core/setups/savedStore.js';
 import { listSetupFiles } from '../setups/setupFolder.js';
-import { readSavedSetupCreate, readSavedSetupPatch } from './savedSetupBody.js';
+import { readLayoutQuery, readSavedSetupBody, readSavedSetupCreate } from './savedSetupBody.js';
 
 function pageNumber(value: unknown, fallback: number, max = 500): number {
   const parsed = Number(value);
@@ -106,11 +107,21 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!view) return res.status(404).json({ error: 'Setup file not found' });
     return res.json(view);
   });
-  // The driver's setup library: a copy of a driven setup or a setup file, its values never edited here.
+  // The car's garage settings from the data package, for the setup builder, with the levels the track picks on a layout
+  // (`?layout=<layoutKey>`, the base lists without); the game picks the other upgrade levels, so none is asked. 404 for
+  // a car the package has no definition for, 400 for an unknown layout.
+  router.get('/car/:id/setup-definition', (req, res) => {
+    const layout = readLayoutQuery(req.query.layout);
+    if ('error' in layout) return res.status(400).json({ error: layout.error });
+    const definition = queryCarSetupDefinition(db, req.params.id, dataPlugin.setupDefinitions(), layout.value);
+    if (!definition) return res.status(404).json({ error: 'No setup definition for this car' });
+    return res.json(definition);
+  });
+  // The driver's setup library: a new setup from the car's defaults, a driven setup, a setup file or another saved setup, with values built in the setup builder; the source never changes.
   router.post('/car/:id/saved-setups', async (req, res) => {
     const input = readSavedSetupCreate(req.body);
     if ('error' in input) return res.status(400).json({ error: input.error });
-    const result = saveCarSetup(db, req.params.id, input.value, await listSetupFiles(context.settingsDir), Date.now());
+    const result = saveCarSetup(db, req.params.id, input.value, await listSetupFiles(context.settingsDir), Date.now(), dataPlugin.setupDefinitions());
     return 'saved' in result ? res.status(201).json(result.saved) : res.status(result.status).json({ error: result.error });
   });
   router.get('/car/:id/saved-setups/:savedId', (req, res) => {
@@ -119,12 +130,13 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!view) return res.status(404).json({ error: 'Saved setup not found' });
     return res.json(view);
   });
-  router.patch('/car/:id/saved-setups/:savedId', async (req, res) => {
+  // "Save" in the setup builder: a saved setup's identity and values overwritten together, checked against the car's setup definition.
+  router.put('/car/:id/saved-setups/:savedId', async (req, res) => {
     const id = savedId(req.params.savedId);
     if (id === null) return res.status(404).json({ error: 'Saved setup not found' });
-    const patch = readSavedSetupPatch(req.body);
-    if ('error' in patch) return res.status(400).json({ error: patch.error });
-    const result = editSavedSetup(db, req.params.id, id, patch.value, await listSetupFiles(context.settingsDir), Date.now());
+    const body = readSavedSetupBody(req.body);
+    if ('error' in body) return res.status(400).json({ error: body.error });
+    const result = replaceSavedSetup(db, req.params.id, id, body.value, await listSetupFiles(context.settingsDir), dataPlugin.setupDefinitions(), Date.now());
     return 'saved' in result ? res.json(result.saved) : res.status(result.status).json({ error: result.error });
   });
   router.delete('/car/:id/saved-setups/:savedId', (req, res) => {

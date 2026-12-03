@@ -33,6 +33,16 @@ export function carSetupsHref(carId: string, a?: SetupSlot, b?: SetupSlot): stri
   return `/car/${encodeURIComponent(carId)}/setups${query ? `?${query}` : ''}`;
 }
 
+/**
+ * The setup builder on one of the car's setups (`?setup=`, the slot as the address writes it): a saved setup to
+ * overwrite, or a driven setup or setup file to start a new one from. The one place a setup's values change.
+ */
+export const setupEditHref = (carId: string, slot: SetupSlot): string =>
+  `/car/${encodeURIComponent(carId)}/setups/edit?${new URLSearchParams({ setup: setupSlotParam(slot) }).toString()}`;
+
+/** The setup builder on a new setup: the car's defaults, on a circuit picked there. */
+export const newSetupHref = (carId: string): string => `/car/${encodeURIComponent(carId)}/setups/new`;
+
 /** A saved setup's tags in words. */
 export const SESSION_WORDS: Record<SetupSessionTag, string> = { qualifying: 'Qualifying', race: 'Race' };
 export const CONDITIONS_WORDS: Record<SetupConditionsTag, string> = { dry: 'Dry', wet: 'Wet' };
@@ -41,15 +51,24 @@ export const CONDITIONS_WORDS: Record<SetupConditionsTag, string> = { dry: 'Dry'
 export const FIXED_SETUP_HINT = 'The event fixed the setup: fuel, tyres and cockpit adjustments stay free.';
 export const OPEN_SETUP_HINT = 'The event left the setup open: the driver could change it.';
 
+/** A saved setup's rule on hover: a copy of a fixed setup session's setup changes only what the session left free. */
+export const savedRuleHint = (fixed: boolean): string => (fixed
+  ? 'Fixed: a copy of a fixed setup session\'s setup; only the values the session left free change.'
+  : 'Open: every value of the setup can change.');
+
 /**
- * Two setups whose differences include rows hidden until "Show fixed" (fixed on the car or locked by a session): never
- * "read the same". `shownDiffer`: a row shown by default differs too.
+ * Two setups whose differences include rows hidden until "All settings" (not adjustable on the car or locked by a
+ * session): never "read the same". `shownDiffer`: a row shown by default differs too.
  */
 export function hiddenDifferencesText(count: number, shownDiffer: boolean): string {
-  const fixed = `${count} fixed ${count === 1 ? 'setting differs' : 'settings differ'}`;
-  const lists = `"Show fixed" lists ${count === 1 ? 'it' : 'them'}`;
-  return shownDiffer ? `${fixed} too: ${lists}.` : `The settings either setup could change read the same, but ${fixed}: ${lists}.`;
+  const hidden = `${count} hidden ${count === 1 ? 'setting differs' : 'settings differ'}`;
+  const lists = `"All settings" shows ${count === 1 ? 'it' : 'them'}`;
+  return shownDiffer ? `${hidden} too: ${lists}.` : `The settings either setup could change read the same, but ${hidden}: ${lists}.`;
 }
+
+/** Two setups under "All settings": the rows neither could change that read the same in both stay hidden. */
+export const hiddenSameText = (count: number): string =>
+  `Not shown: ${count} ${count === 1 ? 'setting' : 'settings'} not adjustable or locked, the same in both.`;
 
 const WHEEL_WORDS: Record<SetupWheel, string> = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' };
 const AXLES = [['front', 'FL', 'FR'], ['rear', 'RL', 'RR']] as const;

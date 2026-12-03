@@ -3,15 +3,15 @@ import type { SetupViewContent } from '../../../shared/types/cars/carSetup.js';
 import type { SetupSource } from './SetupColumnHead.js';
 import { SetupMeter } from './SetupMeter.js';
 import { CompoundSquare } from '../common/tyres/CompoundDot.js';
-import { SetupGearSpeeds } from './SetupGearSpeeds.js';
 import { SetupPairPane } from './SetupPairPane.js';
 import { buildSetupSheet, COMPOUND_ROW, hiddenByDefault, nameHover, SLOT_NAMES, visibleSheetGroups, type SheetCell, type SheetGroup, type SheetRow } from './setupSheetRows.js';
-import { hiddenDifferencesText } from './setupText.js';
+import { hiddenDifferencesText, hiddenSameText } from './setupText.js';
 
 export interface SetupSheetProps {
   /** One setup, or two side by side on the same rows. */
   setups: readonly SetupViewContent[];
-  showFixed: boolean;
+  /** Also the rows hidden by default: not adjustable on the car, or locked by a fixed setup session. */
+  allSettings: boolean;
   differencesOnly?: boolean;
   /** With two setups: the "A" and "B" heads, side by side over the sheet. */
   heads?: readonly [React.ReactNode, React.ReactNode];
@@ -25,7 +25,7 @@ export interface SetupSheetProps {
   kinds?: readonly SetupKind[];
   /**
    * Per setup, the settings its session left free when it fixed the setup (`SessionSetupRun.freeKeys`); null or absent
-   * for a whole setup. The others hide with the fixed rows until "Show fixed".
+   * for a whole setup. The others hide with the non-adjustable rows until "All settings".
    */
   freeKeys?: readonly (readonly string[] | null)[];
 }
@@ -62,12 +62,12 @@ const PANE_COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' } as
 const SPAN = { single: 4, axles: 2, wheels: 1 } as const;
 
 /** A group's height in rows: its heading, its rows and the gap under it. */
-const groupHeight = (group: SheetGroup) => group.rows.length + 2;
+const groupHeight = (group: { rows: readonly unknown[] }) => group.rows.length + 2;
 
 /** Groups in order across `count` panes of about equal height: each group goes to the pane its middle falls in, the first to the first. */
-export function splitPanes(groups: readonly SheetGroup[], count: number): SheetGroup[][] {
+export function splitPanes<G extends { rows: readonly unknown[] }>(groups: readonly G[], count: number): G[][] {
   const total = groups.reduce((sum, group) => sum + groupHeight(group), 0);
-  const panes: SheetGroup[][] = Array.from({ length: count }, () => []);
+  const panes: G[][] = Array.from({ length: count }, () => []);
   let start = 0;
   for (const group of groups) {
     const middle = start + groupHeight(group) / 2;
@@ -77,14 +77,14 @@ export function splitPanes(groups: readonly SheetGroup[], count: number): SheetG
   return panes;
 }
 
-/** A locked row ("Show fixed") reads like a fixed one, faint. */
+/** A row hidden until "All settings" (locked, not in the garage) reads like a non-adjustable one, faint. */
 const valueTone = (row: SheetRow): string => {
-  if (row.fixed || row.locked) return 'text-lmu-faint';
+  if (hiddenByDefault(row)) return 'text-lmu-faint';
   return row.quiet ? 'text-lmu-text-soft' : 'text-lmu-text';
 };
 
 const nameTone = (row: SheetRow): string => {
-  if (row.fixed || row.locked) return 'text-lmu-faint';
+  if (hiddenByDefault(row)) return 'text-lmu-faint';
   return row.quiet ? 'text-lmu-muted' : 'text-lmu-text-soft';
 };
 
@@ -112,7 +112,7 @@ const Slot: React.FC<{ row: SheetRow; cell: SheetCell; last: boolean }> = ({ row
 
 const Row: React.FC<{ row: SheetRow }> = ({ row }) => (
   // The compound row is the one taller row: its square of four tyre indicators (42px) with the usual padding.
-  <tr className={row.id === COMPOUND_ROW ? 'h-12' : 'h-7'} data-testid="setup-row" data-differs={row.differs || undefined} data-fixed={row.fixed || undefined}
+  <tr className={row.id === COMPOUND_ROW ? 'h-14' : 'h-7'} data-testid="setup-row" data-differs={row.differs || undefined} data-fixed={row.fixed || undefined}
     data-locked={row.locked || undefined} data-per-run={row.quiet || undefined}>
     {/* The name is never cut: it keeps its whole width and the column takes the spare room. */}
     <th scope="row" className={`w-full whitespace-nowrap pr-2 text-left font-normal ${nameTone(row)}`}>
@@ -142,17 +142,16 @@ const Pane: React.FC<{ groups: SheetGroup[] }> = ({ groups }) => (
  * is one row (front and rear, or the four wheels); a value's place in its range is on hover, with a hairline meter for
  * a setting of three or more positions. With two setups, each position pairs A's value with B's ("5.3 → 5.0 cm", the
  * steps between them after a differing pair), under the "A" and "B" heads (`SetupPairPane`); a change is marked by
- * text tier and one neutral accent, never a signal colour. The gears' top speeds are a readout strip under the sheet
- * (`SetupGearSpeeds`), never a row. Nothing here suggests a value can be changed. A setting the session locked
- * (`freeKeys`) hides with the fixed ones; two setups that differ only there never read the same.
+ * text tier and one neutral accent, never a signal colour. Nothing here suggests a value can be changed. A setting the
+ * session locked (`freeKeys`) hides with the non-adjustable ones; two setups that differ only there never read the same.
  */
-export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, showFixed, differencesOnly = false, heads, perRunApart = false, kinds = DRIVEN, freeKeys = NONE_LOCKED }) => {
+export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, allSettings, differencesOnly = false, heads, perRunApart = false, kinds = DRIVEN, freeKeys = NONE_LOCKED }) => {
   const size = setups.length === 2 ? 2 : 1;
   const model = useMemo(() => buildSetupSheet(setups, { perRunApart, freeKeys, kinds }), [setups, perRunApart, freeKeys, kinds]);
-  const groups = visibleSheetGroups(model.groups, { showFixed, differencesOnly: size === 2 && differencesOnly });
-  const hidden = size === 2 && !showFixed && model.hiddenDifferences > 0;
+  const groups = visibleSheetGroups(model.groups, { allSettings, differencesOnly: size === 2 && differencesOnly, pair: size === 2 });
+  const hidden = size === 2 && !allSettings && model.hiddenDifferences > 0;
   const shownDiffer = model.groups.some(group => group.rows.some(row => row.differs && !hiddenByDefault(row)));
-  let empty = model.anyLocked ? 'Every setting is fixed on this car or by the session: "Show fixed" lists them.' : 'Every setting is fixed on this car: "Show fixed" lists them.';
+  let empty = model.anyLocked ? 'No setting is adjustable on this car or left open by the session: "All settings" shows every setting.' : 'No setting is adjustable on this car: "All settings" shows every setting.';
   if (size === 2 && differencesOnly) empty = hidden ? 'No setting either setup could change differs.' : 'No setting differs.';
   // Three panes for one setup, two for a pair; one fewer when a row shows four wheels, so no value is ever cut.
   const wheels = groups.some(group => group.rows.some(row => row.layout === 'wheels'));
@@ -166,8 +165,17 @@ export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, showFixed, diffe
         <div className="grid grid-cols-2 gap-x-6 border-b border-lmu-border pb-2" data-testid="setup-heads">{heads}</div>
       )}
       {model.identical && <p role="status" className="text-xs text-lmu-text-soft">The two setups read the same: no setting differs.</p>}
+      {size === 2 && !model.identical && (
+        <p className="text-xs text-lmu-muted" data-testid="setup-compare-legend">
+          Each value is A&apos;s, B&apos;s on hover; the number after it is B&apos;s garage clicks from A:{' '}
+          <span className="font-mono tabular-nums text-lmu-orange">+3</span> higher, <span className="font-mono tabular-nums text-lmu-info">−3</span> lower.
+        </p>
+      )}
       {hidden && (
         <p role="status" className="text-xs text-lmu-text-soft" data-testid="setup-hidden-differences">{hiddenDifferencesText(model.hiddenDifferences, shownDiffer)}</p>
+      )}
+      {size === 2 && allSettings && model.hiddenSame > 0 && (
+        <p className="text-xs text-lmu-muted" data-testid="setup-hidden-same">{hiddenSameText(model.hiddenSame)}</p>
       )}
       {groups.length === 0 ? (
         <p role="status" className="py-6 text-center text-xs text-lmu-muted">{empty}</p>
@@ -180,7 +188,6 @@ export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, showFixed, diffe
           ))}
         </div>
       )}
-      {model.gearSpeeds && <SetupGearSpeeds speeds={model.gearSpeeds} />}
       {perRunApart && perRunShown && (
         <p className="text-xs text-lmu-muted" data-testid="setup-per-run-note">{perRunNote(size, kinds)}</p>
       )}

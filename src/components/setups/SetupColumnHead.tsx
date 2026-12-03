@@ -6,7 +6,7 @@ import type { CarSetupFile, CarSetupUse, SavedSetup, SetupCircuit } from '../../
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { LastDriven } from '../cars/CarCard.js';
 import { SetupNames } from './SetupNames.js';
-import { CONDITIONS_WORDS, FIXED_SETUP_HINT, OPEN_SETUP_HINT, SESSION_WORDS } from './setupText.js';
+import { CONDITIONS_WORDS, FIXED_SETUP_HINT, OPEN_SETUP_HINT, savedRuleHint, SESSION_WORDS } from './setupText.js';
 
 const LINK = `rounded-sm text-lmu-text-soft hover:text-white underline underline-offset-4 decoration-lmu-rule ${FOCUS_RING}`;
 
@@ -59,7 +59,7 @@ const SetupFileFacts: React.FC<{ file: CarSetupFile }> = ({ file }) => (
   </span>
 );
 
-/** What a saved setup is: "Saved setup", its circuit (the part that gives way), its session and conditions, and when it was saved. */
+/** What a saved setup is: "Saved setup", its circuit (the part that gives way), its session and conditions, fixed or open, and when it was saved. */
 const SavedSetupFacts: React.FC<{ saved: SavedSetup }> = ({ saved }) => (
   <span className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-[11px] text-lmu-muted" data-testid="saved-setup-facts">
     <span className="inline-flex shrink-0 items-baseline gap-1 text-lmu-text-soft">
@@ -72,7 +72,17 @@ const SavedSetupFacts: React.FC<{ saved: SavedSetup }> = ({ saved }) => (
     <Dot />
     <span className="shrink-0">{CONDITIONS_WORDS[saved.conditions]}</span>
     <Dot />
+    <span className="shrink-0 cursor-help" title={savedRuleHint(saved.fixed)}>{saved.fixed ? 'Fixed' : 'Open'}</span>
+    <Dot />
     <span className="shrink-0 font-mono tabular-nums" title="Saved"><span className="sr-only">Saved </span><LastDriven timestamp={saved.createdTimestamp} /></span>
+    {saved.updatedTimestamp !== saved.createdTimestamp && (
+      <>
+        <Dot />
+        <span className="shrink-0" title="Last changed: its values, name, circuit, tags or note" data-testid="saved-setup-edited">
+          Edited <span className="font-mono tabular-nums"><LastDriven timestamp={saved.updatedTimestamp} /></span>
+        </span>
+      </>
+    )}
   </span>
 );
 

@@ -50,9 +50,9 @@ describe('describeRunChanges', () => {
 });
 
 describe('hiddenDifferencesText', () => {
-  it('never says two setups read the same when settings hidden until "Show fixed" differ', () => {
-    expect(hiddenDifferencesText(1, false)).toBe('The settings either setup could change read the same, but 1 fixed setting differs: "Show fixed" lists it.');
-    expect(hiddenDifferencesText(3, false)).toBe('The settings either setup could change read the same, but 3 fixed settings differ: "Show fixed" lists them.');
-    expect(hiddenDifferencesText(2, true)).toBe('2 fixed settings differ too: "Show fixed" lists them.');
+  it('never says two setups read the same when settings hidden until "All settings" differ', () => {
+    expect(hiddenDifferencesText(1, false)).toBe('The settings either setup could change read the same, but 1 hidden setting differs: "All settings" shows it.');
+    expect(hiddenDifferencesText(3, false)).toBe('The settings either setup could change read the same, but 3 hidden settings differ: "All settings" shows them.');
+    expect(hiddenDifferencesText(2, true)).toBe('2 hidden settings differ too: "All settings" shows them.');
   });
 });
