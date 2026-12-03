@@ -160,7 +160,7 @@ export function syntheticPackage() {
     write('vehicles/logos.json', logos);
     write('vehicles/outlines.json', { outlines: { [car.folder]: `<svg viewBox="${VEHICLE_OUTLINE_VIEWBOX}" fill="none" stroke="currentColor"><path d="M-2400 0L2400 0"/></svg>` } });
     write('vehicles/setups.json', { setups: [{ car: car.folder, physics: 'Test_Car.hdv', upgrades: null, vehicleIds: vehicles.flatMap(spec => spec.vehicleIds).sort(),
-      settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [] }] });
+      settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [], trackDefaults: [] }] });
     write('manifest.json', manifest);
   };
   commit();
@@ -241,7 +241,7 @@ export function reusableSyntheticPackage() {
       write('vehicles/logos.json', pkg.logos);
       write('vehicles/outlines.json', { outlines: { [pkg.car.folder]: `<svg viewBox="${VEHICLE_OUTLINE_VIEWBOX}" fill="none" stroke="currentColor"><path d="M-2400 0L2400 0"/></svg>` } });
       write('vehicles/setups.json', { setups: [{ car: pkg.car.folder, physics: 'Test_Car.hdv', upgrades: null, vehicleIds: pkg.vehicles.flatMap(spec => spec.vehicleIds).sort(),
-        settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [] }] });
+        settings: [{ section: 'FRONTWING', name: 'FW', first: 0, step: 1, count: 10, default: 3, labels: [] }], upgradeLevels: [], trackDefaults: [] }] });
       write('manifest.json', pkg.manifest);
     },
     reset() {

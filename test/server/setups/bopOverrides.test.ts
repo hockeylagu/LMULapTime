@@ -15,7 +15,7 @@ const setting = (name: string, first: number, count: number, labels: string[] = 
 
 /** A car with the base lists every layout starts from: the package's, with no track level. */
 const base = (labels: string[], fuel: [number, number], stops: number): SetupDefinition => ({
-  car: 'X', physics: 'x.hdv', upgrades: null, vehicleIds: [], upgradeLevels: [],
+  car: 'X', physics: 'x.hdv', upgrades: null, vehicleIds: [], upgradeLevels: [], trackDefaults: [],
   settings: [setting('FrontTireCompound', 0, labels.length, labels), setting('RearTireCompound', 0, labels.length, labels),
     setting('Fuel', fuel[0], fuel[1]), setting('Pitstop1', 0, stops), setting('Pitstop2', 0, stops), setting('Pitstop3', 0, stops)],
 });

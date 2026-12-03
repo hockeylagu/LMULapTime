@@ -31,8 +31,20 @@ export interface SetupOverride {section: string; name: string; range?: [number, 
  */
 export interface UpgradeLevel {type: string; level: string; index: number; circuits: string[] | null; overrides: SetupOverride[]}
 
+/**
+ * A setup the game's garage loads for a car on a track, from the default setup map its VEH files name (`DefaultSetupForTrack.json`, the
+ * Oreca 07 ELMS car's `DefaultSetupForTrackELMS.json`): `kind` "game" (its "default" column) or
+ * "coachDave" (its "cda" column, Coach Dave Academy's race setups); `setup` the setup file's name without `.svm`. `circuits` are the layouts
+ * it is named for (code-unit sorted; a layout in at most one entry of its kind), or null for the file's "Default" entry, which applies on any
+ * layout no entry of its kind names (at most one per kind). `positions` maps `SECTION.Name` to a position of that setting, for every line of
+ * the file whose setting the definition has, in settings order (the file's per-wheel compound lines as the axle compound settings); the file
+ * was saved with the track's upgrade levels applied.
+ */
+export interface TrackDefault {kind: 'game' | 'coachDave'; setup: string; circuits: string[] | null; positions: Record<string, number>}
+export const TRACK_DEFAULT_KINDS = ['game', 'coachDave'] as const;
+
 /** The settings of the cars (vehicle ids) that use one physics file and upgrades file in one car package. */
-export interface SetupDefinition {car: string; physics: string; upgrades: string | null; vehicleIds: string[]; settings: SetupSetting[]; upgradeLevels: UpgradeLevel[]}
+export interface SetupDefinition {car: string; physics: string; upgrades: string | null; vehicleIds: string[]; settings: SetupSetting[]; upgradeLevels: UpgradeLevel[]; trackDefaults: TrackDefault[]}
 
 export interface VehicleSetups {setups: SetupDefinition[]}
 
@@ -139,7 +151,7 @@ function parseLevel(value: unknown, what: string): UpgradeLevel {
 
 function parseDefinition(value: unknown, what: string): SetupDefinition {
   const row = record(value, what);
-  orderedKeys(row, ['car', 'physics', 'upgrades', 'vehicleIds', 'settings', 'upgradeLevels'], what);
+  orderedKeys(row, ['car', 'physics', 'upgrades', 'vehicleIds', 'settings', 'upgradeLevels', 'trackDefaults'], what);
   const car = text(row.car, `${what}.car`, 128), physics = text(row.physics, `${what}.physics`, 128);
   const upgrades = nullable(row.upgrades, (v, w) => text(v, w, 128), `${what}.upgrades`);
   if (!FILE.test(physics) || !/\.hdv$/i.test(physics) || (upgrades !== null && (!FILE.test(upgrades) || !/\.ini$/i.test(upgrades)))) throw Error(`${what}: invalid physics or upgrades file name`);
@@ -166,7 +178,48 @@ function parseDefinition(value: unknown, what: string): SetupDefinition {
       seen.layouts.add(key);
     }
   }
-  return {car, physics, upgrades, vehicleIds, settings, upgradeLevels};
+  const trackDefaults = array(row.trackDefaults, `${what}.trackDefaults`, MAX_LEVELS).map((item, i) => parseTrackDefault(item, `${what}.trackDefaults[${i}]`, settings));
+  // Sorted by kind, the "Default" entry first, then setup name; a layout in at most one entry of its kind, at most one "Default" per kind.
+  const sortKey = (d: TrackDefault) => [TRACK_DEFAULT_KINDS.indexOf(d.kind), d.circuits === null ? 0 : 1, d.setup] as const;
+  for (let i = 1; i < trackDefaults.length; i++) {
+    const a = sortKey(trackDefaults[i - 1]), b = sortKey(trackDefaults[i]);
+    if ((a[0] - b[0] || a[1] - b[1] || byCodeUnit(a[2], b[2])) >= 0) throw Error(`${what}.trackDefaults[${i}]: not sorted by kind, Default first and setup, or repeated`);
+  }
+  for (const kind of TRACK_DEFAULT_KINDS) {
+    const ofKind = trackDefaults.filter(d => d.kind === kind), layouts = ofKind.flatMap(d => d.circuits ?? []);
+    if (ofKind.filter(d => d.circuits === null).length > 1) throw Error(`${what}.trackDefaults: two ${kind} Default entries`);
+    if (new Set(layouts).size !== layouts.length) throw Error(`${what}.trackDefaults: a layout in two ${kind} entries`);
+  }
+  return {car, physics, upgrades, vehicleIds, settings, upgradeLevels, trackDefaults};
+}
+
+function parseTrackDefault(value: unknown, what: string, settings: SetupSetting[]): TrackDefault {
+  const row = record(value, what);
+  orderedKeys(row, ['kind', 'setup', 'circuits', 'positions'], what);
+  const kind = text(row.kind, `${what}.kind`, 16) as TrackDefault['kind'];
+  if (!TRACK_DEFAULT_KINDS.includes(kind)) throw Error(`${what}.kind: expected game or coachDave`);
+  const setup = text(row.setup, `${what}.setup`, 128);
+  if (!/^[\w .()+-]{1,128}$/.test(setup)) throw Error(`${what}.setup: invalid setup file name`);
+  const circuits = nullable(row.circuits, (v, w) => array(v, w, 64).map((key, i) => {
+    const layout = text(key, `${w}[${i}]`, 64);
+    if (!LAYOUT.test(layout)) throw Error(`${w}[${i}]: invalid layout key`);
+    return layout;
+  }), `${what}.circuits`);
+  if (circuits !== null && (!circuits.length || circuits.some((key, i) => i > 0 && !(circuits[i - 1] < key)))) throw Error(`${what}.circuits: empty, or not sorted and unique`);
+  const rows = record(row.positions, `${what}.positions`), index = new Map(settings.map((s, i) => [`${s.section}.${s.name}`, i]));
+  const positions: Record<string, number> = {};
+  let last = -1;
+  for (const [key, position] of Object.entries(rows)) {
+    const at = index.get(key);
+    if (at === undefined) throw Error(`${what}.positions.${key}: not a setting of this definition`);
+    if (at <= last) throw Error(`${what}.positions.${key}: not in settings order`);
+    last = at;
+    const n = count(position, `${what}.positions.${key}`, 100_000), limit = settings[at].count;
+    if (limit !== null && n >= limit) throw Error(`${what}.positions.${key}: position ${n} outside the setting's ${limit}`);
+    positions[key] = n;
+  }
+  if (!Object.keys(positions).length) throw Error(`${what}.positions: sets no setting`);
+  return {kind, setup, circuits, positions};
 }
 
 /** `vehicles/setups.json`: `{setups}`, sorted by car, physics file and upgrades file (code-unit order). Which vehicle ids it covers is a package check (vehicleSetupProblems). */

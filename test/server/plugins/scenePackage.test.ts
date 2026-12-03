@@ -13,7 +13,7 @@ import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
 type Package = ReturnType<typeof reusableSyntheticPackage>;
 let sharedPackage: Package;
-const setup = (vehicleIds: string[]) => ({car: 'Test_Car', physics: 'Test_Car.hdv', upgrades: null, vehicleIds, settings: [], upgradeLevels: []});
+const setup = (vehicleIds: string[]) => ({car: 'Test_Car', physics: 'Test_Car.hdv', upgrades: null, vehicleIds, settings: [], upgradeLevels: [], trackDefaults: []});
 beforeAll(() => { sharedPackage = reusableSyntheticPackage(); });
 afterAll(() => { sharedPackage?.dispose(); });
 afterEach(() => { sharedPackage?.reset(); });
@@ -64,7 +64,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, '32', undefined, 33])('rejects manifest schema %s: only schema 32 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, '33', undefined, 34])('rejects manifest schema %s: only schema 33 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');

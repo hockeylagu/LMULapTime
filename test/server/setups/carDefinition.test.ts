@@ -10,7 +10,7 @@ const setting = (section: string, name: string, count: number | null, def: numbe
   ({ section, name, first: count === null ? null : 0, step: count === null ? null : 1, count, default: def, labels });
 
 const definition = (car: string, vehicleIds: string[], settings: SetupSetting[] = [], upgradeLevels: SetupDefinition['upgradeLevels'] = []): SetupDefinition =>
-  ({ car, physics: `${car}.hdv`, upgrades: null, vehicleIds, settings, upgradeLevels });
+  ({ car, physics: `${car}.hdv`, upgrades: null, vehicleIds, settings, upgradeLevels, trackDefaults: [] });
 
 const labelled = (...texts: string[]) => texts.map((text, position) => ({ position, text }));
 /** A track-picked level's overrides: both axle compound lists. */

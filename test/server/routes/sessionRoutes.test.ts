@@ -526,7 +526,7 @@ describe('sessionRoutes and filterSessions', () => {
       storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
       const wing = { section: 'REARWING', name: 'RW', first: 0, step: 0.5, count: 30, default: 10, labels: [{ position: 24, text: '9.3 deg' }] };
       const definitions = vi.spyOn(dataPlugin, 'setupDefinitions').mockReturnValue([{ car: 'F499P', physics: 'F499P.hdv', upgrades: null, vehicleIds: ['397_23_499P'],
-        settings: [wing, { section: 'GENERAL', name: 'Fuel', first: 0, step: 1, count: 120, default: 0, labels: [] }], upgradeLevels: [] }]);
+        settings: [wing, { section: 'GENERAL', name: 'Fuel', first: 0, step: 1, count: 120, default: 0, labels: [] }], upgradeLevels: [], trackDefaults: [] }]);
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
@@ -580,7 +580,7 @@ describe('sessionRoutes and filterSessions', () => {
       const wing = { section: 'REARWING', name: 'RW', first: 0, step: 0.5, count: 30, default: 10, labels: [{ position: 10, text: '5.0 deg' }] };
       const definitions = vi.spyOn(dataPlugin, 'setupDefinitions').mockReturnValue([{ car: 'F499P', physics: 'F499P.hdv', upgrades: null, vehicleIds: ['397_23_499P'],
         settings: [wing, { section: 'GENERAL', name: 'Fuel', first: 0, step: 1, count: 120, default: 40, labels: [] },
-          { section: 'GENERAL', name: 'Pitstop1', first: 0, step: 1, count: 120, default: 0, labels: [] }], upgradeLevels: [] }]);
+          { section: 'GENERAL', name: 'Pitstop1', first: 0, step: 1, count: 120, default: 0, labels: [] }], upgradeLevels: [], trackDefaults: [] }]);
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
@@ -645,7 +645,7 @@ describe('sessionRoutes and filterSessions', () => {
       const definitions = vi.spyOn(dataPlugin, 'setupDefinitions').mockReturnValue([{ car: 'F499P', physics: 'F499P.hdv', upgrades: 'F499P.ini', vehicleIds: ['397_23_499P'],
         settings: [wing], upgradeLevels: [
           { type: 'Aero: kit', level: 'Low drag', index: 0, circuits: null, overrides: [{ section: 'REARWING', name: 'RW', range: [0, 0.5, 20], labels: [{ position: 0, text: 'Flat' }] }] },
-          { type: 'Aero: kit', level: 'Sprint', index: 1, circuits: null, overrides: [{ section: 'REARWING', name: 'RW', range: [0, 0.5, 10] }] }] }]);
+          { type: 'Aero: kit', level: 'Sprint', index: 1, circuits: null, overrides: [{ section: 'REARWING', name: 'RW', range: [0, 0.5, 10] }] }], trackDefaults: [] }]);
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
@@ -690,7 +690,7 @@ describe('sessionRoutes and filterSessions', () => {
       const definitions = vi.spyOn(dataPlugin, 'setupDefinitions').mockReturnValue([{ car: 'F499P', physics: 'F499P.hdv', upgrades: 'F499P.ini', vehicleIds: ['397_23_499P'],
         settings: axles(['Soft', 'Medium', 'Hard', 'Wet']).map(({ range: [first, step, count], ...rest }) => ({ ...rest, first, step, count, default: 1 })),
         upgradeLevels: [{ type: 'Track tyres', level: 'Hot', index: 0, circuits: ['spa_gp'], overrides: axles(['Medium', 'Hard', 'Wet']) },
-          { type: 'Track tyres', level: 'Endurance', index: 1, circuits: ['sarthe_full'], overrides: axles(['Hard', 'Wet']) }] }]);
+          { type: 'Track tyres', level: 'Endurance', index: 1, circuits: ['sarthe_full'], overrides: axles(['Hard', 'Wet']) }], trackDefaults: [] }]);
       const front = async (query: string) => {
         const read = (await request(api).get(`${base}/setup-definition${query}`)).body as CarSetupDefinition;
         return { labels: read.settings.find(entry => entry.key === 'VM_FRONT_TIRE_COMPOUND')?.labels };
