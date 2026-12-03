@@ -39,8 +39,7 @@ describe('SetupBuilderPage, values', () => {
     expect(within(row(card, 'Engine mixture') ?? card).queryByRole('spinbutton')).toBeNull();
     expect(within(row(card, 'Compound')).getByText('kept from the start')).toBeInTheDocument();
     expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent('No setting changed');
-    // No top speed per gear (the reading's "Top speed" end is the downforce trade-off).
-    expect(screen.queryAllByText(/Top speed/).filter(element => !element.closest('[data-testid="setup-reading"]'))).toEqual([]);
+    expect(screen.queryByText(/Top speed/)).toBeNull();
     expect(screen.queryByTestId('builder-upgrades')).toBeNull();
     expect(within(card).queryByText('Splitter')).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'All settings' }));
@@ -77,18 +76,6 @@ describe('SetupBuilderPage, values', () => {
     fireEvent.click(within(footer()).getByRole('button', { name: 'Undo reset' }));
     expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^2 settings changed$/);
     expect(within(footer()).queryByRole('button', { name: 'Undo reset' })).toBeNull();
-  });
-
-  it('reads the setup safe or pointy per phase and says what the last change does', async () => {
-    mockApi();
-    const card = await renderBuilder();
-    const reading = within(card).getByTestId('setup-reading');
-    expect(within(reading).getAllByTestId('setup-phase').map(phase => phase.getAttribute('data-phase'))).toEqual(['entry', 'slow', 'exit', 'fast', 'downforce', 'margin', 'compliance']);
-    expect(within(reading).getByTestId('builder-last-change')).toHaveTextContent('Change a value to see what it does.');
-    fireEvent.click(within(row(card, 'Rear wing')).getByTestId('builder-step-up'));
-    expect(within(reading).getByTestId('builder-last-change')).toHaveTextContent(/^Rear wing .+ \(more wing\)\. A more planted rear in fast corners; more downforce; less top speed\.$/);
-    fireEvent.click(within(footer()).getByRole('button', { name: /Reset/ }));
-    expect(within(reading).getByTestId('builder-last-change')).toHaveTextContent('Change a value to see what it does.');
   });
 
   it('edits the four wheels apart with Symmetric off', async () => {

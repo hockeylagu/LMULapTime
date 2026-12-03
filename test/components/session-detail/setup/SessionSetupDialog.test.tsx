@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { SessionSetupRun, SessionSetups, SetupSettingDiff } from '../../../../shared/types/cars/carSetup.js';
 import { runSetupPhrase, ViewSetupButton } from '../../../../src/components/session-detail/setup/SessionSetupDialog.js';
 import { setupView } from '../../setups/setupViewFixture.js';
@@ -31,31 +31,8 @@ const fixed: SessionSetups = { ...answer, fixedSetup: true, runs: [run(1, { main
 const rowNames = (scope: HTMLElement) => within(scope).getAllByTestId('setup-row').map(row => within(row).getByRole('rowheader').textContent);
 
 const CAR = 'gt3-bmw-m4-lmgt3';
-const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
-
-/**
- * The car's definition: a rear wing the default setups put at 10 to 14 across the car's tracks, a pressure always at
- * 136 kPa; on a layout, at `here` there (the wing at 12).
- */
-const definition = (here: number | null) => ({ carId: CAR, unmapped: [], settings: [
-  { key: 'VM_REAR_WING', count: 30, defaultPosition: 12, labels: Array.from({ length: 30 }, (_, n) => `W${n}`), sources: [], gameTracks: { min: 10, max: 14, here } },
-  ...['FL', 'FR', 'RL', 'RR'].map(wheel => ({ key: `WM_PRESSURE-W_${wheel}`, count: 75, defaultPosition: 1, labels: Array.from({ length: 75 }, (_, n) => `${135 + n} kPa`),
-    sources: [], gameTracks: { min: 1, max: 1, here: here === null ? null : 1 } })),
-] });
-
-/** The server: the car's definition (on Spa too) when `known`, else 404 for all. */
-function serve(known: boolean) {
-  const fetchMock = vi.fn((input: string) => {
-    if (known && input === `/api/car/${CAR}/setup-definition`) return json(definition(null));
-    if (known && input === `/api/car/${CAR}/setup-definition?layout=spa_gp`) return json(definition(12));
-    return json({ error: 'Not found' }, 404);
-  });
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
-
 function openDialog(setups: SessionSetups) {
-  render(<ViewSetupButton setups={setups} carId={CAR} layoutKey="spa_gp" />);
+  render(<ViewSetupButton setups={setups} carId={CAR} />);
   const button = screen.getByRole('button', { name: 'View setup' });
   expect(button).toHaveAttribute('aria-haspopup', 'dialog');
   button.focus();
@@ -64,40 +41,7 @@ function openDialog(setups: SessionSetups) {
 }
 
 describe('SessionSetupDialog', () => {
-  beforeEach(() => { serve(false); });
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-
-  it("reads how the setup drives above the sheet, its hovers with the layout's default setup, loading only when opened", async () => {
-    const fetchMock = serve(true);
-    render(<ViewSetupButton setups={answer} carId={CAR} layoutKey="spa_gp" />);
-    expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'View setup' }));
-    const dialog = screen.getByRole('dialog', { name: 'Setup' });
-    const reading = await within(dialog).findByTestId('setup-reading');
-    expect(reading.compareDocumentPosition(within(dialog).getByTestId('setup-sheet')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The bars alone, no text under them; the wing's hover names Spa's default beside the band across tracks.
-    expect(within(reading).queryByRole('list')).toBeNull();
-    const fast = () => within(reading).getAllByTestId('setup-phase').find(phase => phase.getAttribute('data-phase') === 'fast');
-    await waitFor(() => expect(fast()).toHaveAttribute('title', expect.stringContaining('Rear wing W23 (default here W12; defaults W10 to W14): safer')));
-  });
-
-  it('reads the hovers without a default here for a session of no known layout', async () => {
-    const fetchMock = serve(true);
-    render(<ViewSetupButton setups={answer} carId={CAR} layoutKey="unknown" />);
-    fireEvent.click(screen.getByRole('button', { name: 'View setup' }));
-    const reading = await within(screen.getByRole('dialog', { name: 'Setup' })).findByTestId('setup-reading');
-    const fast = within(reading).getAllByTestId('setup-phase').find(phase => phase.getAttribute('data-phase') === 'fast');
-    expect(fast).toHaveAttribute('title', expect.stringContaining('Rear wing W23 (defaults: W10 to W14): safer'));
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows no reading for a car without a setup definition', async () => {
-    const fetchMock = serve(false);
-    const { dialog } = openDialog(answer);
-    // The definition, and the one built for the session's layout.
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(within(dialog).queryByTestId('setup-reading')).toBeNull();
-  });
+  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
   it('opens on "View setup" to the facts, the link, the sheet and how every other run differed', () => {
     const { button, dialog } = openDialog(answer);

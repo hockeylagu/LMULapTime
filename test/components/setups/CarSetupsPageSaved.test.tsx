@@ -11,18 +11,11 @@ const CAR = 'gt3-bmw-m4-lmgt3';
 const car = { model: 'BMW M4 LMGT3', carClass: 'GT3', sessions: 1, laps: 10, km: 50, layouts: 1, lastDrivenTimestamp: null, paceLevel: null, records: 0, bestPace: null };
 const SAVED_VIEW: SetupViewContent = { symmetric: true, groups: setupView(7).groups, gears: [] };
 
-/** The definition when `buildable`: a rear wing the default setups put at positions 10 to 14 across the car's tracks; on a layout, at `here` there. */
-const definition = (here: number | null) => ({ carId: CAR, settings: [{ key: 'VM_REAR_WING', count: 30, defaultPosition: 12,
-  labels: Array.from({ length: 30 }, (_, n) => `W${n}`), sources: Array.from({ length: 30 }, () => 'package'), gameTracks: { min: 10, max: 14, here } }], unmapped: [] });
-
 const reply = (body: unknown, status = 200) => Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) });
 
 interface Call { method: string; path: string; body: unknown; }
 
-/**
- * The API as the page uses it: the list changes with each delete; the car has a setup definition when `buildable`, on
- * Spa with its default setup's wing at W12.
- */
+/** The API as the page uses it: the list changes with each delete; the car has a setup definition when `buildable`. */
 function mockApi(start: Partial<CarSetups> = {}, buildable = false) {
   let list: CarSetups = { id: CAR, setups: [setupUse(7, { savedNames: [] })], files: [FILE], saved: [], latestCircuit: null, ...start };
   const calls: Call[] = [];
@@ -32,8 +25,7 @@ function mockApi(start: Partial<CarSetups> = {}, buildable = false) {
     calls.push({ method, path, body });
     if (path === `/api/car/${CAR}`) return reply({ car });
     if (path === `/api/car/${CAR}/setups`) return reply(list);
-    if (path === `/api/car/${CAR}/setup-definition`) return buildable ? reply(definition(null)) : reply({ error: 'No setup definition for this car' }, 404);
-    if (path === `/api/car/${CAR}/setup-definition?layout=spa_gp`) return reply(definition(12));
+    if (path === `/api/car/${CAR}/setup-definition`) return buildable ? reply({ settings: [] }) : reply({ error: 'No setup definition for this car' }, 404);
     if (path === `/api/setups/7`) return reply(setupView(7));
     if (path === `/api/car/${CAR}/setup-files/Spa/Race`) return reply(SAVED_VIEW);
     const match = /\/saved-setups\/(\d+)$/.exec(path);
@@ -47,9 +39,6 @@ function mockApi(start: Partial<CarSetups> = {}, buildable = false) {
   }) as unknown as typeof fetch;
   return calls;
 }
-
-/** A reading's fast corners line (its hover lists the settings). */
-const fastPhase = (reading: HTMLElement) => within(reading).getAllByTestId('setup-phase').find(phase => phase.getAttribute('data-phase') === 'fast');
 
 const renderPage = (search: string) => {
   window.history.replaceState(null, '', `/car/${CAR}/setups${search}`);
@@ -87,35 +76,6 @@ describe('CarSetupsPage, saved setups', () => {
     const pair = await screen.findByRole('region', { name: 'Setups compared' });
     expect(within(pair).queryByRole('link', { name: 'Edit' })).toBeNull();
     expect(within(pair).queryByRole('button', { name: 'Delete' })).toBeNull();
-    // Both setups read safe or pointy, each under its tag.
-    const readings = within(within(pair).getByTestId('setup-readings')).getAllByTestId('setup-reading');
-    expect(readings.map(reading => within(reading).getByTestId('setup-tag').textContent)).toEqual(['A', 'B']);
-    // Each side's hovers name its own layout's default: Spa's for the driven setup, none known for the Bahrain one.
-    await waitFor(() => expect(fastPhase(readings[0])).toHaveAttribute('title', expect.stringContaining('(default here W12; defaults W10 to W14)')));
-    expect(fastPhase(readings[1])).toHaveAttribute('title', expect.not.stringContaining('default here'));
-  });
-
-  it("reads the setup shown safe or pointy against the car's default setups, its hovers with the layout's default", async () => {
-    mockApi({}, true);
-    renderPage('?a=7');
-    const card = await screen.findByRole('region', { name: 'Setup' });
-    const reading = await within(card).findByTestId('setup-reading');
-    // The driven wing at position 23, far above the defaults' 10 to 14: much safer in fast corners.
-    const fast = fastPhase(reading);
-    expect(fast).toHaveAttribute('data-level', '-2');
-    expect(fast).toHaveTextContent('Much safer');
-    expect(within(reading).getByText("Against the car's default setups across its tracks")).toBeInTheDocument();
-    // The hover: the driven setup's Spa default beside the band across tracks; no text under the bars.
-    await waitFor(() => expect(fast).toHaveAttribute('title', expect.stringContaining('Rear wing W23 (default here W12; defaults W10 to W14): safer')));
-    expect(within(reading).queryByRole('list')).toBeNull();
-  });
-
-  it('reads no default here for a setup file, which names no layout', async () => {
-    const calls = mockApi({}, true);
-    renderPage('?a=file%3ASpa%2FRace');
-    const file = await screen.findByRole('region', { name: 'Setup' });
-    expect(fastPhase(await within(file).findByTestId('setup-reading'))).toHaveAttribute('title', expect.stringContaining('(defaults: W10 to W14)'));
-    expect(calls.some(call => call.path.includes('?layout='))).toBe(false);
   });
 
   it('shows a saved setup: its name, facts and note', async () => {
@@ -172,7 +132,6 @@ describe('CarSetupsPage, saved setups', () => {
     const card = await screen.findByRole('region', { name: 'Setup' });
     expect(within(card).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(within(card).queryByRole('link', { name: 'Edit' })).toBeNull();
-    expect(within(card).queryByTestId('setup-reading')).toBeNull();
   });
 
   it('trims a fixed saved setup to the values its session left free until "All settings", and says Fixed', async () => {

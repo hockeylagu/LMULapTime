@@ -10,7 +10,6 @@ import {
 import { defaultSetupRecord } from '../../../../shared/domain/setups/setupDefaults.js';
 import { isLockedSetting } from '../../../../shared/domain/setups/setupLocks.js';
 import { isPerRunKey } from '../../../../shared/domain/setups/setupKeys.js';
-import { defaultsHere, describeSetupChange, readSetupPhases } from '../../../../shared/domain/setups/setupReading.js';
 import { buildSetupView } from '../../../../shared/domain/setups/setupView.js';
 import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { createSavedSetup, fetchSetupDefinition, replaceSavedSetup } from '../../../api/savedSetupApi.js';
@@ -21,7 +20,6 @@ import { carSetupsHref } from '../setupText.js';
 import { BuilderFooter } from './BuilderFooter.js';
 import { BuilderIdentity } from './BuilderIdentity.js';
 import { BuilderPane } from './BuilderPane.js';
-import { BuilderReading } from './BuilderReading.js';
 import { BuilderSwitches } from './BuilderSwitches.js';
 import {
   basedOnText, circuitChoices, circuitLayout, entryFixed, entryFreeKeys, nameOnCircuit, sameIdentity, trimmedIdentity, type BuilderEntry, type SetupIdentity,
@@ -104,16 +102,6 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
   const dirty = valuesChanged || !sameIdentity(identity, openedAs) || fixed !== entryFixed(source);
   const guard = useLeaveGuard(dirty);
   const outOfRange = outOfRangeKeys(definition, state);
-  // The definition is built on the setup's track: its hovers name that track's default.
-  const phases = useMemo(() => readSetupPhases(definition, state.positions, defaultsHere(definition)), [definition, state.positions]);
-  // The last value the driver moved, for the line that says what it does; a reset or another track clears it.
-  const [lastChange, setLastChange] = useState<{ key: string; from: number; to: number } | null>(null);
-  const changedSetting = lastChange ? definition.settings.find(setting => setting.key === lastChange.key) : undefined;
-  const lastChangeText = lastChange && changedSetting ? describeSetupChange(changedSetting, lastChange.from, lastChange.to, !state.symmetric) : null;
-  const move = (key: string, next: BuilderState) => {
-    if (next.positions[key] !== state.positions[key]) setLastChange({ key, from: state.positions[key], to: next.positions[key] });
-    setState(next);
-  };
 
   const groups = visibleBuilderGroups(rows, { allSettings, changesOnly });
   const wheels = groups.some(group => group.rows.some(row => row.layout === 'wheels'));
@@ -131,7 +119,6 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
       setDefinition(next);
       setIdentity(current => ({ ...current, name: nameOnCircuit(source, current, on), circuit: on }));
       setState(current => rebaseBuilder(current, definition, next, startOn(next)));
-      setLastChange(null);
       setSwitching(false);
     }, (error: unknown) => {
       if (isAbortError(error)) return;
@@ -174,7 +161,7 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
   const onSaveAsNew = () => save(create, created);
   // "Reset" is undone while nothing else changed since.
   const [reset, setReset] = useState<{ before: BuilderState; after: BuilderState } | null>(null);
-  const onReset = () => { const after = startBuilder(definition, start); setReset({ before: state, after }); setState(after); setLastChange(null); };
+  const onReset = () => { const after = startBuilder(definition, start); setReset({ before: state, after }); setState(after); };
   const onUndoReset = reset?.after === state ? () => { setState(reset.before); setReset(null); } : null;
 
   return (
@@ -186,7 +173,6 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
         )}>
         <BuilderIdentity identity={identity} onChange={fields => setIdentity(current => ({ ...current, ...fields }))} choices={choices} switching={switching}
           onTrack={choice => load(choice.circuit, 'track')} fixed={fixable ? fixed : null} onFixed={changeRule} />
-        <BuilderReading phases={phases} lastChange={lastChangeText} />
         {groups.length === 0 ? (
           <p role="status" className="py-6 text-center text-xs text-lmu-muted">{changesOnly ? 'No setting changed yet.' : 'No setting is adjustable here: "All settings" shows every setting.'}</p>
         ) : (
@@ -194,10 +180,10 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
             {panes.map((pane, index) => (
               <div key={index} className="min-w-0">
                 {pane.length > 0 && (
-                  <BuilderPane groups={pane} onSet={(key, position) => move(key, setBuilderPosition(state, definition, key, position))}
-                    onStep={(key, delta) => move(key, stepBuilderPosition(state, definition, key, delta))}
+                  <BuilderPane groups={pane} onSet={(key, position) => setState(current => setBuilderPosition(current, definition, key, position))}
+                    onStep={(key, delta) => setState(current => stepBuilderPosition(current, definition, key, delta))}
                     onCompound={(wheel, choice) => setState(current => setBuilderCompound(current, definition, wheel, choice))}
-                    onReset={row => { setState(current => resetBuilderKeys(current, definition, start, row.keys)); setLastChange(null); }} />
+                    onReset={row => setState(current => resetBuilderKeys(current, definition, start, row.keys))} />
                 )}
               </div>
             ))}

@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
 import type { CarSetups, SavedSetup } from '../../../shared/types/cars/carSetup.js';
-import type { CarSetupDefinition } from '../../../shared/types/cars/setupDefinition.js';
 import { ApiError, apiErrorMessage, fetchJson } from '../../api/apiClient.js';
 import { fetchSetupDefinition } from '../../api/savedSetupApi.js';
 import { useRequest } from '../../api/useRequest.js';
@@ -25,21 +24,18 @@ export interface CarSetupsPageProps {
   carId: string;
 }
 
-/**
- * The car, its setups, and its setup definition from the data package (the setup builder's "Edit" and "New setup", and
- * the safe-or-pointy reading); null for a car without one.
- */
-interface CarAndSetups { car: CarDetail['car']; list: CarSetups; definition: CarSetupDefinition | null; }
+/** The car, its setups, and whether the data package has its setup definition (the setup builder's "Edit" and "New setup"). */
+interface CarAndSetups { car: CarDetail['car']; list: CarSetups; buildable: boolean; }
 
 const loadCarAndSetups = async (carId: string, signal: AbortSignal): Promise<CarAndSetups> => {
   const id = encodeURIComponent(carId);
-  const [detail, list, definition] = await Promise.all([
+  const [detail, list, buildable] = await Promise.all([
     fetchJson<CarDetail>(`/api/car/${id}`, { signal }),
     fetchJson<CarSetups>(`/api/car/${id}/setups`, { signal }),
-    // A car without one (404) has no "Edit", no "New setup" and no reading; any other failure neither.
-    fetchSetupDefinition(carId, signal).catch(() => null),
+    // Only whether it exists: a car without one (404) has no "Edit" and no "New setup"; any other failure neither.
+    fetchSetupDefinition(carId, signal).then(() => true, () => false),
   ]);
-  return { car: detail.car, list, definition };
+  return { car: detail.car, list, buildable };
 };
 
 const loadViews = ({ carId, slots }: { carId: string; slots: SetupSlot[] }, signal: AbortSignal): Promise<LoadedView[]> =>
@@ -129,8 +125,7 @@ export const CarSetupsPage: React.FC<CarSetupsPageProps> = ({ carId }) => {
     );
   }
 
-  const { car, list, definition } = page.data;
-  const buildable = definition !== null;
+  const { car, list, buildable } = page.data;
   const sources = views.data?.map(loaded => findSource(list, loaded)).filter((source): source is SetupSource => source !== undefined);
   const known = sources !== undefined && sources.length === views.data?.length;
   return (
@@ -146,7 +141,7 @@ export const CarSetupsPage: React.FC<CarSetupsPageProps> = ({ carId }) => {
         <PageMessage carId={carId} title="No setup yet" action={<NewSetupButton carId={carId} buildable={buildable} />}
           text="No setup recorded in this car yet: driven setups come from the game's telemetry recordings. Start a new one from the car's defaults." />
       ) : views.data && sources && known ? (
-        <SetupSheetCard carId={carId} views={views.data.map(loaded => loaded.view)} sources={sources} same={same} definition={definition}
+        <SetupSheetCard carId={carId} views={views.data.map(loaded => loaded.view)} sources={sources} same={same}
           editHref={buildable && slots?.length === 1 ? setupEditHref(carId, slots[0]) : null}
           onRemove={remove} onDeleted={onDeleted}
           onSwap={() => { if (a && b) updateSearchParams(searchParams, setSearchParams, { a: setupSlotParam(b), b: setupSlotParam(a) }); }} />

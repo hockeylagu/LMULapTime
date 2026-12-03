@@ -1,5 +1,4 @@
 import { ClipboardList } from 'lucide-react';
-import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.js';
 import { carModelId } from '../../../../shared/domain/vehicleMapping.js';
 import type { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { fetchSessionRadio, fetchSessionSetups, fetchSessionStrategy } from '../../../api/sessionStrategyApi.js';
@@ -22,9 +21,7 @@ function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: 
   // The setup comes from the native telemetry too: "View setup" shows once it is read, never while loading or after an error.
   const setups = useRequest(session.duckdbFilename ? session.id : null, fetchSessionSetups);
   const carId = carModelId(driver.carClass, driver.carType);
-  // The session's layout: the setup reading's turns by speed ('unknown': none).
-  const { layoutKey } = getCircuitSpecification(session.trackVenue, session.trackCourse, null, null, null, session.trackLengthMeters);
-  const setupButton = setups.data?.setup ? <ViewSetupButton setups={setups.data} carId={carId} layoutKey={layoutKey} /> : null;
+  const setupButton = setups.data?.setup ? <ViewSetupButton setups={setups.data} carId={carId} /> : null;
   // The radio log exists only for sessions recorded live.
   const radio = useRequest(session.liveCaptures?.length ? session.id : null, fetchSessionRadio);
   const hasRadio = (radio.data?.length ?? 0) > 0 || radio.error !== null;
@@ -49,7 +46,7 @@ function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: 
         {hasSidePane && (
           <aside aria-label="Race and lap details" className="min-w-0 rounded-b-2xl border-t border-lmu-border bg-lmu-bg/45 px-6 pt-4 pb-5 lg:rounded-bl-none lg:border-t-0 lg:border-l">
             {hasStrategy && <SessionStrategyCard state={strategy} setup={setupButton} />}
-            {hasSetupBlock && setups.data && <SessionSetupBlock setups={setups.data} carId={carId} layoutKey={layoutKey} />}
+            {hasSetupBlock && setups.data && <SessionSetupBlock setups={setups.data} carId={carId} />}
             {hasRadio && <div className={hasFirst ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><SessionRadioCard state={radio} /></div>}
             {mistake && <div className={hasFirst || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
           </aside>

@@ -12,10 +12,6 @@ const setting = (section: string, name: string, count: number | null, def: numbe
 const definition = (car: string, vehicleIds: string[], settings: SetupSetting[] = [], upgradeLevels: SetupDefinition['upgradeLevels'] = []): SetupDefinition =>
   ({ car, physics: `${car}.hdv`, upgrades: null, vehicleIds, settings, upgradeLevels, trackDefaults: [] });
 
-/** The four ride heights of a track setup: front and rear positions. */
-const heightPositions = (front: number, rear: number) => ({ 'FRONTLEFT.RideHeight': front, 'FRONTRIGHT.RideHeight': front, 'REARLEFT.RideHeight': rear, 'REARRIGHT.RideHeight': rear });
-const builtOn = (on: SetupDefinition) => buildCarDefinition(LEXUS, { definition: on, otherVehicleIds: 0 }, new Map());
-
 const labelled = (...texts: string[]) => texts.map((text, position) => ({ position, text }));
 /** A track-picked level's overrides: both axle compound lists. */
 const compounds = (texts: string[]): SetupDefinition['upgradeLevels'][number]['overrides'] => ['FrontTireCompound', 'RearTireCompound']
@@ -63,44 +59,6 @@ describe('car setup definitions', () => {
     expect(built.unmapped).toEqual([{ section: 'ENGINE', name: 'EngineMap' }, { section: 'DRIVELINE', name: 'Gear1UpshiftRPM' }]);
     expect(built).toMatchObject({ carId: LEXUS, source: { car: 'Lexus', physics: 'Lexus.hdv', upgrades: null }, otherVehicleIds: 0 });
     expect(built).not.toHaveProperty('upgrades');
-  });
-
-  it("places each setting among the game's own track setups (lowest, highest, here or the Default) and sizes a spring or bar click", () => {
-    const bar = { ...setting('FRONTLEFT', 'Spring', 11), first: 100, step: 10 };
-    const detached = { ...setting('SUSPENSION', 'FrontAntiSway', 5), first: 0, step: 20 };
-    const trackDefaults: SetupDefinition['trackDefaults'] = [
-      { kind: 'game', setup: 'Default_Balanced', circuits: null, positions: { 'REARWING.RW': 4 } },
-      { kind: 'game', setup: 'Monza_Balanced', circuits: ['monza_gp'], positions: { 'REARWING.RW': 1, 'FRONTLEFT.Spring': 3 } },
-      { kind: 'game', setup: 'Portimao_Balanced', circuits: ['portimao_gp'], positions: { 'REARWING.RW': 15 } },
-      { kind: 'coachDave', setup: 'CDA_Race_Safe', circuits: ['monza_gp'], positions: { 'REARWING.RW': 0, 'CONTROLS.TractionControlMap': 5 } },
-    ];
-    const car = { ...definition('Lexus', ['397_24_LEXUS'], [setting('REARWING', 'RW', 10), bar, detached, setting('CONTROLS', 'TractionControlMap', 12)]), trackDefaults };
-    const on = (layout: string | null) => new Map(buildCarDefinition(LEXUS, { definition: car, otherVehicleIds: 0 }, new Map(), layout)
-      .settings.map(entry => [entry.key, entry]));
-    // Past the range is clamped; Coach Dave's setups are not the game's.
-    expect(on('monza_gp').get('VM_REAR_WING')?.gameTracks).toEqual({ min: 1, max: 9, here: 1 });
-    expect(on('spa_gp').get('VM_REAR_WING')?.gameTracks).toEqual({ min: 1, max: 9, here: 4 });
-    expect(on(null).get('VM_REAR_WING')?.gameTracks).toEqual({ min: 1, max: 9, here: null });
-    // Set by Monza only: the Default leaves it, so Spa has no position of its own.
-    expect(on('spa_gp').get('WM_SPRING-W_FL')?.gameTracks).toEqual({ min: 3, max: 3, here: null });
-    expect(on(null).get('VM_TRACTIONCONTROLMAP')).not.toHaveProperty('gameTracks');
-    // 10 over the middle of 100..200; a Detached first value is left out: 20 over the middle of 20..80.
-    expect(on(null).get('WM_SPRING-W_FL')?.clickPercent).toBe(7);
-    expect(on(null).get('VM_FRONT_ANTISWAY')?.clickPercent).toBe(40);
-    expect(on(null).get('VM_REAR_WING')?.clickPercent).toBeUndefined();
-  });
-
-  it("gives the rake the game's own setups take across tracks, from the heights their labels state", () => {
-    const heights = ['FRONTLEFT', 'FRONTRIGHT', 'REARLEFT', 'REARRIGHT'].map(section =>
-      setting(section, 'RideHeight', 3, 0, labelled('5.0 cm', '5.5 cm', '6.0 cm')));
-    const trackDefaults: SetupDefinition['trackDefaults'] = [
-      { kind: 'game', setup: 'Default_Balanced', circuits: null, positions: heightPositions(0, 2) },
-      { kind: 'game', setup: 'Monza_Balanced', circuits: ['monza_gp'], positions: heightPositions(1, 1) },
-      { kind: 'coachDave', setup: 'CDA_Race_Safe', circuits: ['monza_gp'], positions: heightPositions(2, 0) },
-    ];
-    expect(builtOn({ ...definition('Lexus', ['397_24_LEXUS'], heights), trackDefaults }).gameRake).toEqual({ min: 0, max: 1 });
-    // Heights without a stated unit (the bare places) give none.
-    expect(builtOn({ ...definition('Lexus', ['397_24_LEXUS'], heights.map(entry => ({ ...entry, labels: [] }))), trackDefaults })).not.toHaveProperty('gameRake');
   });
 
   describe('upgrade levels (invented ones)', () => {

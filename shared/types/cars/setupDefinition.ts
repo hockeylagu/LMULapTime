@@ -24,17 +24,6 @@ export interface SetupDefinitionSetting {
   sources: SetupLabelSource[];
   /** The game's caption for the setting on this car ("Max Pedal Force"), from its driven setups; absent when none has one. */
   caption?: string;
-  /**
-   * The positions the game's own setups of the car take across its tracks (the package's track defaults of kind
-   * "game"): the lowest, the highest, and the one on the reply's layout (null without a layout). Absent when no game
-   * setup sets the setting.
-   */
-  gameTracks?: { min: number; max: number; here: number | null };
-  /**
-   * Springs and anti-roll bars: one step as a share of the middle of the range, in percent (from the package's Range
-   * values: the game's own stiffness numbers, compared within one car). Absent for other settings.
-   */
-  clickPercent?: number;
 }
 
 /** A definition setting with no app key: not editable. */
@@ -53,9 +42,4 @@ export interface CarSetupDefinition {
    */
   settings: SetupDefinitionSetting[];
   unmapped: SetupDefinitionUnmapped[];
-  /**
-   * The rake (rear ride height less front, `setupRake`, in the ride height labels' unit) the game's own setups of the
-   * car take across its tracks: the lowest and the highest. Absent when they state no heights.
-   */
-  gameRake?: { min: number; max: number };
 }

@@ -5,7 +5,7 @@ import { MainRunNames, SetupRule, ViewSetupButton } from '../setup/SessionSetupD
  * The side pane's Setup block where no Race strategy block carries "View setup" (qualifying, practice): the session's
  * rule and the main run's names on one line, then the button.
  */
-export function SessionSetupBlock({ setups, carId, layoutKey }: { setups: SessionSetups; carId: string; layoutKey: string }) {
+export function SessionSetupBlock({ setups, carId }: { setups: SessionSetups; carId: string }) {
   return (
     <section aria-labelledby="debrief-setup" className="space-y-2.5" data-testid="session-setup-block">
       <h3 id="debrief-setup" className="text-sm font-semibold text-white">Setup</h3>
@@ -13,7 +13,7 @@ export function SessionSetupBlock({ setups, carId, layoutKey }: { setups: Sessio
         <SetupRule fixed={setups.fixedSetup} />
         <MainRunNames main={setups.runs.find(run => run.main)} />
       </p>
-      <ViewSetupButton setups={setups} carId={carId} layoutKey={layoutKey} />
+      <ViewSetupButton setups={setups} carId={carId} />
     </section>
   );
 }

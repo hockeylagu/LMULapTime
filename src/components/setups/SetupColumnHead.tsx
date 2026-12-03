@@ -99,7 +99,7 @@ export const SetupSourceFacts: React.FC<{ source: SetupSource }> = ({ source }) 
 export type SetupSide = 'A' | 'B';
 
 /** A side's tag: the letter on a raised chip, before the head's title and before its line of gear speeds. */
-export const SetupTag: React.FC<{ side: SetupSide }> = ({ side }) => (
+const SetupTag: React.FC<{ side: SetupSide }> = ({ side }) => (
   <span className="inline-flex size-5 shrink-0 items-center justify-center rounded bg-lmu-raised font-mono text-[11px] font-bold text-lmu-text" data-testid="setup-tag">
     {side}
   </span>

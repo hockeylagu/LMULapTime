@@ -1,15 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { GitCompareArrows, SlidersHorizontal, X } from 'lucide-react';
-import type { CarSetupView, SessionSetupRun, SessionSetups } from '../../../../shared/types/cars/carSetup.js';
-import { fetchSetupDefinition } from '../../../api/savedSetupApi.js';
-import { useRequest } from '../../../api/useRequest.js';
+import type { SessionSetupRun, SessionSetups } from '../../../../shared/types/cars/carSetup.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 import { useModalFocus } from '../../common/useModalFocus.js';
 import { SetupNames } from '../../setups/SetupNames.js';
-import { readViewPhases, SetupReading, useDefaultsHere } from '../../setups/SetupReading.js';
 import { SetupSheet } from '../../setups/SetupSheet.js';
 import { SetupSheetSwitches } from '../../setups/SetupSheetSwitches.js';
 import { carSetupsHref, FIXED_SETUP_HINT, OPEN_SETUP_HINT } from '../../setups/setupText.js';
@@ -65,27 +62,13 @@ const SetupFacts: React.FC<{ setups: SessionSetups }> = ({ setups }) => {
   );
 };
 
-const loadDefinition = (carId: string, signal: AbortSignal) => fetchSetupDefinition(carId, signal);
-
-/**
- * How the session's setup drives, a driven setup read on the car's setup definition, its hovers with the default setup of
- * the session's layout. Mounted with the open dialog, so it loads only then; nothing for a car without a definition (or
- * while it loads).
- */
-const SessionSetupReading: React.FC<{ setup: CarSetupView; carId: string; layoutKey: string }> = ({ setup, carId, layoutKey }) => {
-  const definition = useRequest(carId, loadDefinition).data;
-  const here = useDefaultsHere(carId, layoutKey);
-  const phases = useMemo(() => (definition ? readViewPhases(definition, setup, true, here) : null), [definition, setup, here]);
-  return phases ? <SetupReading phases={phases} /> : null;
-};
-
-interface SessionSetupDialogProps { setups: SessionSetups; carId: string; layoutKey: string; open: boolean; onClose: () => void; }
+interface SessionSetupDialogProps { setups: SessionSetups; carId: string; open: boolean; onClose: () => void; }
 
 /**
  * The session's setup in a dialog: the main run's sheet (trimmed to what the session left free when it fixed the setup,
- * "All settings" for the whole setup) under how it drives, the "Car setups" link, then how every other run differed.
+ * "All settings" for the whole setup), the "Car setups" link, then how every other run differed.
  */
-function SessionSetupDialog({ setups, carId, layoutKey, open, onClose }: SessionSetupDialogProps) {
+function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialogProps) {
   const dialogRef = useModalFocus(open, onClose);
   const [allSettings, setAllSettings] = useState(false);
   if (!open || !setups.setup) return null;
@@ -123,8 +106,7 @@ function SessionSetupDialog({ setups, carId, layoutKey, open, onClose }: Session
           </>
         )}
       >
-        <div role="region" aria-label="Setup details" tabIndex={0} className={`min-h-0 space-y-3 overflow-y-auto pt-2 ${FOCUS_RING}`}>
-          <SessionSetupReading setup={setups.setup} carId={carId} layoutKey={layoutKey} />
+        <div role="region" aria-label="Setup details" tabIndex={0} className={`min-h-0 space-y-3 overflow-y-auto ${FOCUS_RING}`}>
           <SetupSheet setups={[setups.setup]} allSettings={allSettings} freeKeys={[main?.freeKeys ?? null]} />
           <SessionSetupRuns runs={setups.runs} />
         </div>
@@ -135,12 +117,12 @@ function SessionSetupDialog({ setups, carId, layoutKey, open, onClose }: Session
 }
 
 /** "View setup": opens the session's setup dialog; focus comes back to it on close. */
-export function ViewSetupButton({ setups, carId, layoutKey }: { setups: SessionSetups; carId: string; layoutKey: string }) {
+export function ViewSetupButton({ setups, carId }: { setups: SessionSetups; carId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={SECONDARY_BUTTON}>View setup</button>
-      <SessionSetupDialog setups={setups} carId={carId} layoutKey={layoutKey} open={open} onClose={() => setOpen(false)} />
+      <SessionSetupDialog setups={setups} carId={carId} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

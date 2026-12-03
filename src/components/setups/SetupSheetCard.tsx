@@ -2,14 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeftRight, SlidersHorizontal, SlidersVertical, Trash2 } from 'lucide-react';
 import type { SavedSetup, SetupViewContent } from '../../../shared/types/cars/carSetup.js';
-import type { CarSetupDefinition } from '../../../shared/types/cars/setupDefinition.js';
 import { apiErrorMessage } from '../../api/apiClient.js';
 import { deleteSavedSetup } from '../../api/savedSetupApi.js';
 import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { InlineConfirm } from '../settings/controls/InlineConfirm.js';
-import { SetupColumnHead, SetupSourceFacts, SetupTag, setupSourceTitle, type SetupSource } from './SetupColumnHead.js';
-import { readViewPhases, SetupReading, useDefaultsHere } from './SetupReading.js';
+import { SetupColumnHead, SetupSourceFacts, setupSourceTitle, type SetupSource } from './SetupColumnHead.js';
 import { SetupSheet } from './SetupSheet.js';
 import { SetupSheetSwitches } from './SetupSheetSwitches.js';
 import { buildSetupSheet, differenceCount } from './setupSheetRows.js';
@@ -21,8 +19,6 @@ export interface SetupSheetCardProps {
   /** The setup builder on the one setup shown ("Edit"); null in a comparison or for a car without a setup definition. */
   editHref: string | null;
   same: boolean;
-  /** The car's setup definition: the safe-or-pointy reading of each setup shown; null for a car without one. */
-  definition: CarSetupDefinition | null;
   onRemove: (index: 0 | 1) => void;
   /** Two setups: B becomes A and A becomes B. */
   onSwap: () => void;
@@ -32,10 +28,6 @@ export interface SetupSheetCardProps {
 /** The free keys that trim a setup: a driven setup's fixed session's, a fixed saved setup's; null for a whole one. */
 const trimKeys = (source: SetupSource): readonly string[] | null =>
   (source.kind === 'driven' ? source.use.freeKeys : source.kind === 'saved' && source.saved.fixed ? source.saved.freeKeys : null);
-
-/** The layout of a setup, for its reading's default there: a saved setup's or a driven setup's ('unknown': none); a file names none. */
-const layoutOf = (source: SetupSource): string | null =>
-  (source.kind === 'saved' ? source.saved.layoutKey : source.kind === 'driven' ? source.use.layoutKey : null);
 
 /** What "Edit" does, on hover: one of the driver's setups changes; a driven setup or a game file starts a new one. */
 const EDIT_HINT = {
@@ -49,7 +41,7 @@ const EDIT_HINT = {
  * (the setup builder, for a car the data package has a setup definition for); one of the driver's setups also has
  * "Delete", asked in place. Nothing is changed or saved here.
  */
-export const SetupSheetCard: React.FC<SetupSheetCardProps> = ({ carId, views, sources, editHref, same, definition, onRemove, onSwap, onDeleted }) => {
+export const SetupSheetCard: React.FC<SetupSheetCardProps> = ({ carId, views, sources, editHref, same, onRemove, onSwap, onDeleted }) => {
   const [allSettings, setAllSettings] = useState(false);
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -63,10 +55,6 @@ export const SetupSheetCard: React.FC<SetupSheetCardProps> = ({ carId, views, so
   const freeKeys = useMemo(() => sources.map(trimKeys), [sources]);
   const kinds = useMemo(() => sources.map(entry => entry.kind), [sources]);
   const groups = useMemo(() => (pair ? buildSetupSheet(views, { perRunApart: true, freeKeys, kinds }).groups : []), [pair, views, freeKeys, kinds]);
-  const hereA = useDefaultsHere(carId, layoutOf(source));
-  const hereB = useDefaultsHere(carId, sources[1] ? layoutOf(sources[1]) : null);
-  const readings = useMemo(() => (definition ? views.map((view, index) => readViewPhases(definition, view, sources[index]?.kind === 'driven',
-    index === 0 ? hereA : hereB)) : null), [definition, views, sources, hereA, hereB]);
   const head = (index: 0 | 1) => <SetupColumnHead key={index} source={sources[index]} side={index === 0 ? 'A' : 'B'} onRemove={() => onRemove(index)} />;
   const title = setupSourceTitle(source);
 
@@ -129,11 +117,6 @@ export const SetupSheetCard: React.FC<SetupSheetCardProps> = ({ carId, views, so
       {saved && saved.note !== '' && (
         <p className="whitespace-pre-line break-words text-xs text-lmu-muted" data-testid="saved-setup-note">{saved.note}</p>
       )}
-      {readings && (pair ? (
-        <div className="grid grid-cols-2 gap-6" data-testid="setup-readings">
-          {readings.map((phases, index) => <SetupReading key={index} phases={phases} compact tag={<SetupTag side={index === 0 ? 'A' : 'B'} />} />)}
-        </div>
-      ) : <SetupReading phases={readings[0]} />)}
       {same && <p role="status" className="text-xs text-lmu-text-soft">Both picks are the same setup: it shows once.</p>}
       <SetupSheet setups={views} allSettings={allSettings} differencesOnly={differencesOnly} perRunApart
         kinds={kinds} heads={pair ? [head(0), head(1)] : undefined} freeKeys={freeKeys} />
