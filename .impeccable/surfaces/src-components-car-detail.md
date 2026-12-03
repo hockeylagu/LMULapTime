@@ -10,7 +10,7 @@ related_targets: ["src/components/cars"]
 ## Scope and mode
 
 One car of the game with the driver's numbers in it, Operate mode. Inherits the app's design system (DESIGN.md)
-unchanged. The 3D showroom and the setups are later surfaces ([plan](../../docs/plans/proposed/CARS_SECTION.md)).
+unchanged. The 3D showroom and the setups are later surfaces ([plan](../../docs/plans/README.md#cars-and-setups-on-hold)).
 
 ## Audience and job
 

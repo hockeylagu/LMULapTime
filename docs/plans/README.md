@@ -185,13 +185,43 @@ events (driver-confirmed: the mapped wheel preset switches as intended). Nothing
 the performance goal is met. Open: the incident replays (next UX pick), the 10 vs 20 Hz pose check, the night performance
 review, parked fidelity items and the night leftovers.
 
+## Cars and setups (on hold)
+
+The driver stopped this work on 2026-12-03 ("i dont have enough expertise and we are doing yoyo"); nothing here starts
+until he restarts it. What is built is in [DESIGN.md](../../DESIGN.md) and the Cars, Car page, Car setups and Setup
+review rows of the [code map](../CODE_MAP.md); the `.svm` contract is [SVM_FORMAT](../SVM_FORMAT.md), the setting
+evidence [SETUP_EFFECTS](../analysis/SETUP_EFFECTS.md).
+
+Left:
+- **Export**: write a new `.svm` into the game's settings folder, never over a file the app did not write; round-trips
+  byte-identical apart from the name, BMW M4 GT3 first. A driven Oreca 07 cannot state its front third spring.
+- **Definitions without a package**: a shipped ranges file plus ranges learned here; settle its shape, stored or
+  computed, and what the builder shows with no source.
+- **Compare pickers**: "Compare with" from the session's setup dialog and a setup's page, with quick picks.
+- **Rules in the app**: only when several setup reviews agree (the skill's agreement rule), coaching priority form,
+  fixed wording.
+- **Package requests**: car facts and a full-detail picture; neither asked for yet.
+- **3D showroom** on the car page, on the replay renderer and the usual 3D controls.
+- Smaller, "not now": top speed per gear, dry/wet split of the circuits table, builder speed (hold-to-repeat, typed
+  values, Ctrl+S).
+
+Decisions that hold (driver, 2026-12-01/02): game values only through the package, except per-car setup ranges and
+steps, which may ship as a file generated here (labels and gear ratios stay package-only; Simulator Controller is
+precedent, never a source); setup wording is fixed, says "tends to" and uses only claims SETUP_EFFECTS §10 marks true;
+about drivability, not lap time, GT3s first; no text summary of a setup (five tries removed); a missing car fact shows
+no row; the car picture is the package's outline until a full-detail one is asked for.
+
+### Parked: balance model
+
+The setup reading (bars against the default setups, f3d0f464c removed it) was a diff, not a measure. Its replacement,
+front share of roll stiffness `(k_spring + k_bar)·t²/2` from the `.hdv`, ordered "safe" right within a car (18 of 20
+pairs) but has no scale across cars: where the anti-roll bar acts is in no file. Next check if restarted: the share
+against the understeer estimate on the 24 driven setups. Schema 34 reverted as pipeline commit 0f90107; subset in
+`F:/LMUTrackPipeline/pipeline-data/review/schema34-subset/`; proof scripts in `docs/local/setup-balance-proof/`; the
+full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md`).
+
 ## Unstarted proposals
 
-- [Cars section](proposed/CARS_SECTION.md): car list, car page, setups sheet, compare, builder and saved setups are built; open: setting-name
-  explanations, a new setup from the track's default, `.svm` export, compare pickers, the setup review skill, package additions and the 3D
-  showroom; the driver's standing decisions.
-- [Setup balance model](proposed/SETUP_BALANCE_MODEL.md): safe or pointy per corner phase computed from a setup's physical values
-  (roll stiffness, brake and aero balance) instead of a diff against defaults; parked 2026-12-03 after the phase 1 proof (no common scale across cars).
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
   (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).
 - [Live voice calls](proposed/LIVE_VOICE_CALLS.md): the driver's call decisions and questions, phrasing and

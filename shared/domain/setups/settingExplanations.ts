@@ -1,6 +1,6 @@
 /**
  * What each setup setting is and what it tends to do, shown on the setting's name in the setup sheet and the builder
- * (docs/plans/proposed/CARS_SECTION.md, open work 1). Fixed, reviewed wording that ships with the app: no runtime AI
+ * (DESIGN.md, Setup Sheet). Fixed, reviewed wording that ships with the app: no runtime AI
  * (AGENTS.md §3C). The evidence is docs/analysis/SETUP_EFFECTS.md: an effect is here only when §10 marks it True or
  * True in LMU (or §11 confirms it, as brake balance rearward); disputed or unverified effects are left out, and a
  * setting with nothing established beyond what it is has `what` alone.

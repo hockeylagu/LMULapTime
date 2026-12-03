@@ -9,7 +9,7 @@ related_targets: ["src/components/cars/CarsPage.tsx"]
 
 ## Scope and mode
 
-The car list page, Operate mode. Inherits the app's design system (DESIGN.md) unchanged. The car page (`/car/:id`), showroom and setups are later surfaces with their own decisions ([plan](../../docs/plans/proposed/CARS_SECTION.md)).
+The car list page, Operate mode. Inherits the app's design system (DESIGN.md) unchanged. The car page (`/car/:id`), showroom and setups are later surfaces with their own decisions ([plan](../../docs/plans/README.md#cars-and-setups-on-hold)).
 
 ## Audience and job
 

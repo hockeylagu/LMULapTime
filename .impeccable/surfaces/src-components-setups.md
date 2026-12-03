@@ -12,7 +12,7 @@ related_targets: ["src/components/session-detail", "src/components/car-detail"]
 The setup the car left the garage with, read from the driver's own telemetry, in three places: a dialog opened from the
 session's debrief ("View setup"), a card on the car page, and a page that shows one setup or two side by side (`/car/:id/setups`). Operate mode.
 Inherits the app's design system (DESIGN.md) unchanged. Building, saving and exporting a setup are later surfaces
-([plan](../../docs/plans/proposed/CARS_SECTION.md)).
+([plan](../../docs/plans/README.md#cars-and-setups-on-hold)).
 
 ## Audience and job
 

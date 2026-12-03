@@ -2,10 +2,9 @@
 
 What each garage setting does to the car, why, and what it costs. Drafted 2026-12-02 from web sources, general
 vehicle dynamics and the package's own garage data (personal-v41, per-track game defaults from personal-v42). Every claim has a
-verdict in §10 (true, partly true, disputed, unverified). It is the evidence base for the reading's rules
-(`shared/domain/setups/setupReading.ts`, removed 2026-12-03 and parked; from §6.4 and §6.5) and for the setting-name explanations
-(`shared/domain/setups/settingExplanations.ts`, [CARS_SECTION.md](../plans/proposed/CARS_SECTION.md)); app wording uses only claims §10 marks true. The
-proposed physics replacement for the reading is [SETUP_BALANCE_MODEL.md](../plans/proposed/SETUP_BALANCE_MODEL.md).
+verdict in §10 (true, partly true, disputed, unverified). It is the evidence base for the setting-name explanations
+(`shared/domain/setups/settingExplanations.ts`) and the setup-review skill; app wording uses only claims §10 marks true.
+The setup reading built on §6.4 and §6.5 was removed and is parked ([work queue](../plans/README.md#parked-balance-model)).
 
 **Evidence levels**, on every claim:
 
@@ -267,8 +266,7 @@ per run, not as the setup.
 
 The setup raced on 2026-12-01: the game's own `GTE_Vantage_HDF_Balanced_RoadAtlanta` in every garage setting (only
 the fuel differs). Values from the package (personal-v42), read across all 19 of the game's track setups for this car
-[Game]; the "why" is ours, from §1 to §5 [Physics]. A text explanation built on this shape was tried in the app and
-removed (CARS_SECTION.md); the facts below stay as evidence for §6.4.
+[Game]; the "why" is ours, from §1 to §5 [Physics].
 
 ### 6.1 The car's standard: the same at every track
 
@@ -348,9 +346,6 @@ differ, out of all pairs that carry the setting):
 Not safe or edgy: tyre pressures (always the minimum), cooling, gearing. Changed by the hub check (§11): a rearward
 brake balance reads pointier on entry with ABS too, and preload no longer reads on exit.
 
-Placed per phase against the game's range across tracks (§6.1, §6.2), the Road Atlanta Aston reads: entry edgy (the most rearward balance of any track, no ABS); exit safe (TC 6, the softest rear bar); fast corners
-neutral (maximum wing balanced by big rake); kerbs edgy (low, soft, no packers).
-
 ### 6.5 GT3 in open-setup races: what a change does
 
 The driver's main use (2026-12-02): GT3s in open-setup races, mostly the Ferrari 296 (288 laps, open) and the Aston
@@ -393,8 +388,7 @@ GT3. How much one click does is set by each car: the package gives the stiffness
 anti-roll bar click changes the bar by about 1-2 % on the Corvette (29 positions), 5 % front and 10 % rear on the
 Ferrari 296, 6-7 % on the Aston Vantage, and 15-17 % on the BMW M4 and the Porsche 911. A bar's whole range spans
 1.5 times stiffer on the Corvette and the 296, against 12 to 15 times on the BMW and the McLaren. Spring clicks run
-from 3 % (296) to 22 % (Corvette front). So the explanation says "one click on this car is small or large", from these
-numbers. The car's own balance (engine position, weight distribution) also sets how far it is from pushing or
+from 3 % (296) to 22 % (Corvette front). The car's own balance (engine position, weight distribution) also sets how far it is from pushing or
 sliding, which the game's base setup already reflects. These are the game's parameter values; how each maps to the
 wheel (the suspension geometry) is not in the package, so the comparison is within one car, roughly between cars.
 
@@ -439,8 +433,7 @@ turns (Portimão, Sebring, COTA, Laguna Seca, Imola) [Game]. Top speed on the st
 turns. The suspension settings (bars, springs, preload) move much less on average per track. They follow each car more
 than any simple track measure.
 
-Tying a setup's traits to this track's turn counts was tried in the app's reading and removed (2026-12-03). The
-phase and speed where a track has the most turns is still where a change matters most (slow-corner rotation matters at
+The phase and speed where a track has the most turns is where a change matters most (slow-corner rotation matters at
 COTA, 8 slow turns, and hardly at Qatar, none); the corner analysis already measures where the driver loses time per
 turn.
 
@@ -750,11 +743,10 @@ car and track, or shared families like the HGR ones (§7). The app's wording may
 The disputed damper pairs and the power-lock direction stay out of app wording until the laps settle them. Everything
 marked True or True in LMU can be used to explain a setup now.
 
-## 11. The app's reading checked against hub setups (2026-12-02)
+## 11. Hub setups checked against the game's bands (2026-12-02)
 
-The builder and setups page read a setup on four axes (`shared/domain/setups/setupReading.ts`, removed 2026-12-03): the balance per
-phase of a corner, then downforce, ride height and stiffness, each against the band the game's own setups of the car
-span across its tracks. To check it, eight of the most downloaded GT3 setups on Ultimate Setup Hub (455 setups listed,
+The app's reading (removed 2026-12-03) placed a setup on four axes: the balance per phase of a corner, then downforce,
+ride height and stiffness, each against the band the game's own setups of the car span across its tracks. To check it, eight of the most downloaded GT3 setups on Ultimate Setup Hub (455 setups listed,
 201 GT3) were read three ways: by the app's rules; blind, by an analyst given only the values, the ranges and the game's
 bands (no names, no descriptions); and against what the authors wrote, where they wrote anything.
 
@@ -777,18 +769,13 @@ read setups 2 and 3 as stiff-fronted low-drag trims that push in slow corners, a
 stiffness softer: what the author says changed. Setup 1: more downforce and a much pointier entry (no rear toe, little
 TC), which fits "smoothness at the corner after the straight"; both reads find it pointier than "quite safe".
 
-**What it changed in the rules.**
-- Stiffness counts each axle's slow dampers (one input with bump and rebound): both opposite readings on stiffness
-  came from dampers the app did not read (the M4's front slow rebound 15 against the game's 3-6; the 720S's dampers
-  softer than any the game runs). Dampers shape the transitions, which is what response means (§10).
-- Diff preload no longer reads on exit: more lock on power is disputed by cause (§10), and the blind read took high
-  preload as a power-oversteer risk.
+**What it settled.**
 - Brake balance moved rearward stays pointier on entry, ABS or not. The game data alone did not settle it (Coach Dave's
   safe setups move it rearward on ABS cars, §6.4; the M4 "Safe" setup runs 45.5:54.5); the blind read and the driver
   both take it as pointy (driver, 2026-12-02: "with gt3 back bias is pointy"). Where it shows: under trail braking, not in a
   straight line (driver, 2026-12-02: "Bias rearward is nervous in the tail brake, in straight it's fine"), as the
   friction circle says: braking straight, the rear only brakes and ABS caps it; trail braking, braking takes the rear
-  grip that turning needs. The change line says so.
+  grip that turning needs.
 
 **What the hub setups do that the game's own do not** (each against the game's band for that car):
 
@@ -799,19 +786,16 @@ TC), which fits "smoothness at the corner after the straight"; both reads find i
 | Front ride height at the floor | 6 of 8 at the minimum, 2 one millimetre above | the rear height sets the rake: rake is the aero balance tool, not the front |
 | Wing below anything the game runs, with a stiff front and a free rear | 296 Monza and Le Mans (0.60 deg against 1.25-4.50, front bar P7, rear bar detached), M4 Le Mans (-2.3 against -0.4) | low-drag trims hold a light aero rear with mechanical understeer: the Corvette pattern of §7.3 |
 | Wing at the game's maximum | 296 Spa and both Barcelona builds (4.50 deg) | the game's own top, never past it |
-| Camber outside the game's band, both ways | 296: rear -2.0 to -2.1 against -1.5 to -1.7 in all five; M4: -1.0 / -0.4, flatter than the game; 720S, Vantage at the game's least negative end | no one rule (§9 Q10): the 296 setups add rear grip, the others flatten both ends. The reading leaves camber out |
+| Camber outside the game's band, both ways | 296: rear -2.0 to -2.1 against -1.5 to -1.7 in all five; M4: -1.0 / -0.4, flatter than the game; 720S, Vantage at the game's least negative end | no one rule (§9 Q10): the 296 setups add rear grip, the others flatten both ends |
 | Pedal force at the maximum | all 8 (M4 120 against the game's 102-113) | ABS does the lock-up work (§7.4) |
 | Cold pressures at the minimum | all 8 | as the game (§7.4) |
 
 The hub's own type tag (Sprint, Endurance) is the uploader's: the 720S and the Vantage are tagged Endurance and read
 low-TC and pointy in slow corners respectively; only the Barcelona pair, by one author, reads in the order its tags say.
 
-Camber stays out of the reading (driver, 2026-12-02: "If uncertain keep it out"): mid-corner its direction is
+Camber was kept out of the reading (driver, 2026-12-02: "If uncertain keep it out"): mid-corner its direction is
 clear (more negative front pointier, more negative rear safer), but the game's band is too narrow to place a click,
 the right amount is read from tyre temperatures, not from the value, and §9 Q10 is open.
-
-Left as is: the third opposite reading is exit on setups 2 and 8, where the blind read weighs low TC above a soft rear;
-nothing here settles which weighs more.
 
 ## 12. Sources
 
