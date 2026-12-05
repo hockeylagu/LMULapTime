@@ -5,8 +5,8 @@ import { surfaceMaterial } from '../../../../../src/components/replay/view3d/sce
 import { shaderParts, surfaceTextureUnits } from '../../../../../src/components/replay/view3d/scenery/materials/shaderParts.js';
 import type { SurfaceConfig, SurfaceMap } from '../../../../../src/components/replay/view3d/scenery/materials/surfaceConfig.js';
 import {
-  ASSUMED_RUBBER, createRealRoadSurface, fillVertexStates, fillVertexWater, gatherPointStates, medianWater, REALROAD_POINT_ATTRIBUTE,
-  REALROAD_STATE_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE,
+  ASSUMED_RUBBER, createPointGraph, createRealRoadSurface, fillVertexStates, fillVertexWater, gatherPointStates, medianWater, REALROAD_POINT_ATTRIBUTE,
+  REALROAD_STATE_ATTRIBUTE, smoothPointWater, SURFACE_WATER_ATTRIBUTE,
 } from '../../../../../src/components/replay/view3d/scenery/realRoad.js';
 import { wetRoadPart } from '../../../../../src/components/replay/view3d/scenery/materials/wetRoad.js';
 import { sceneValue } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
@@ -51,31 +51,55 @@ describe('surface state attribute', () => {
     expect(plain.getAttribute(REALROAD_STATE_ATTRIBUTE)).toBeUndefined();
     expect(sceneValue('surface_realRoadMedian')).toBe(Math.fround(ASSUMED_RUBBER / 255));
   });
-  it('writes each vertex its element water, none without an element or without water', () => {
-    const out = new Uint8Array(4).fill(9), table = Uint32Array.from([1, REALROAD_NONE, 0]);
-    fillVertexWater(Float32Array.from([0, 1, 2, -1]), table, Uint8Array.from([40, 200]), out);
+  it('writes each vertex its point water, none without a point or past the points', () => {
+    const out = new Uint8Array(4).fill(9);
+    fillVertexWater(Float32Array.from([0, 1, 2, -1]), Uint8Array.from([200, 0, 40]), out);
     expect([...out]).toEqual([200, 0, 40, 0]);
-    fillVertexWater(Float32Array.from([0, 1, 2, -1]), table, null, out);
-    expect([...out]).toEqual([0, 0, 0, 0]);
+    fillVertexWater(Float32Array.from([0, 5]), Uint8Array.from([7]), out);
+    expect([...out.subarray(0, 2)]).toEqual([7, 0]);
   });
-  it('rewrites the water of every prepared mesh, new meshes take the water set, and refuses water for another layout', () => {
-    const surfaceState = createRealRoadSurface(Uint32Array.from([0, REALROAD_NONE, 1]), 2);
+  it('links each point to its triangle neighbours once, indexed or not, never to a point outside the layout', () => {
+    const graph = createPointGraph(Uint32Array.from([0, 1, 2, REALROAD_NONE]));
+    expect(graph.addTriangles(Float32Array.from([0, 1, 2]), null)).toBe(true);
+    expect(graph.addTriangles(Float32Array.from([2, 1, 0, 3]), Uint32Array.from([0, 1, 2, 0, 1, 3]))).toBe(false);
+    expect([...graph.degree]).toEqual([2, 2, 2, 0]);
+  });
+  it('smooths the water over the neighbours, keeps a dry neighbourhood dry, and is none for a dry road', () => {
+    // A strip of five points in a row (triangles 0-1-2, 1-2-3, 2-3-4): wet at one end, dry at the other.
+    const table = Uint32Array.from([0, 1, 2, 3, 4]), graph = createPointGraph(table), out = new Uint8Array(5);
+    graph.addTriangles(Float32Array.from([0, 1, 2, 1, 2, 3, 2, 3, 4]), null);
+    smoothPointWater(table, Uint8Array.from([170, 170, 0, 0, 0]), graph, out);
+    expect([...out]).toEqual([89, 77, 62, 49, 37]);
+    smoothPointWater(table, Uint8Array.from([0, 0, 0, 0, 0]), graph, out);
+    expect([...out]).toEqual([0, 0, 0, 0, 0]);
+    smoothPointWater(table, null, graph, out.fill(9));
+    expect([...out]).toEqual([0, 0, 0, 0, 0]);
+  });
+  it('rewrites the water of every prepared mesh, smoothed again once new neighbours are prepared, and refuses water for another layout', () => {
+    const surfaceState = createRealRoadSurface(Uint32Array.from([0, REALROAD_NONE, 1, 2]), 3);
     const prepared = (ids: number[]) => {
       const geometry = new BufferGeometry();
       geometry.setAttribute(REALROAD_POINT_ATTRIBUTE, new BufferAttribute(Float32Array.from(ids), 1));
       surfaceState.prepare(new Group().add(new Mesh(geometry)));
       return geometry;
     };
-    const first = prepared([2, 0, 1]), root = new Group().add(new Mesh(first));
+    const first = prepared([0, 1, 2]), root = new Group().add(new Mesh(first));
     expect([water(first).itemSize, water(first).normalized, [...water(first).array]]).toEqual([1, true, [0, 0, 0]]);
     const version = water(first).version;
-    surfaceState.setWater(root, Uint8Array.from([60, 255]));
-    expect([...water(first).array]).toEqual([255, 60, 0]);
+    // Points 0 and 2 neighbour each other (point 1 has no element): two passes leave both at the mean.
+    surfaceState.setWater(root, Uint8Array.from([60, 240, 0]));
+    expect([...water(first).array]).toEqual([150, 0, 150]);
     expect(water(first).version).toBeGreaterThan(version);
-    expect([...water(prepared([0, 2])).array]).toEqual([60, 255]);
+    // A later chunk links point 2 to point 3 (dry): it reads the water smoothed so far until the refresh smooths it in.
+    const second = prepared([2, 3, 3]);
+    root.add(new Mesh(second));
+    expect([...water(second).array]).toEqual([150, 0, 0]);
+    surfaceState.refresh(root);
+    expect([...water(first).array]).toEqual([125, 0, 123]);
+    expect([...water(second).array]).toEqual([123, 110, 110]);
     surfaceState.setWater(root, null);
     expect([...water(first).array]).toEqual([0, 0, 0]);
-    expect(() => surfaceState.setWater(root, new Uint8Array(3))).toThrow(/3 elements for a layout of 2/);
+    expect(() => surfaceState.setWater(root, new Uint8Array(4))).toThrow(/4 elements for a layout of 3/);
   });
   it('refuses a table naming an element past the count', () => {
     expect(() => createRealRoadSurface(Uint32Array.from([0, 3]), 3)).toThrow(/element 3 of 3/);

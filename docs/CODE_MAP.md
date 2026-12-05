@@ -163,7 +163,7 @@ Binary .Vcr ──> Worker Decode ──> Facts & Trajectory Blobs (SQLite) ─�
 - Road water: `replaySurface.ts` (surface events, §4.21; `buildRoadWater`) → `dbRoadWaterStore.ts` (`replay_road_water`,
   [format](REPLAY_CACHE_FORMAT.md#road-water)) → `GET /api/sessions/:sessionId/replay/road-water?t=`. Built once a replay's laps
   are stored (`server/replay/roadWaterBuild.ts`, on the file ingest worker); `LMU_CACHE_DB` points the server at another
-  database (a copy). Client: `scenery/roadWater.ts` (interpolation) → `useRaceScene` / `useReplayScene` → `realRoad.ts` `setWater` (per vertex) and `medianWater` (the track median road decals take) → `materials/wetRoad.ts`.
+  database (a copy). Client: `scenery/roadWater.ts` (interpolation) → `useRaceScene` / `useReplayScene` → `realRoad.ts` `setWater` (per vertex, smoothed over the road triangles' neighbours, `refresh` as chunks arrive) and `medianWater` (the track median road decals take) → `materials/wetRoad.ts`.
 
 ### Corners (`server/corners/`, `shared/domain/cornerAnalysis/`, `shared/domain/cornerSequences/`)
 Design rules are in the module comments (`turnLists.ts`, `cornerPasses.ts`, `sequenceMapService.ts`,

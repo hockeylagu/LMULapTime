@@ -334,7 +334,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       nightSwitch.add(root);
       return root;
     },
-    changed: () => { batches.sync(); freezeScenery(); scheduleRefresh(); reflection.stale(); invalidate(); report(); },
+    changed: () => { batches.sync(); realRoad.refresh(sceneryRoot); freezeScenery(); scheduleRefresh(); reflection.stale(); invalidate(); report(); },
     failed: (chunk, error) => { if (!disposed) onFailure(`3D scenery chunk ${chunk.id} failed: ${error.message}`); },
   });
   /** Frees what exists from the start; `dispose` adds what the finished scene owns. */
