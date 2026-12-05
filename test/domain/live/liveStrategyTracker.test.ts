@@ -114,12 +114,12 @@ describe('LiveStrategyTracker', () => {
     }))));
     const qualifying = at(5, { sessionCode: 5, inRealtime: false, endEt: 600, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
     const garage = context(tracker, qualifying, { lapsLeft: null })?.garage;
-    expect(garage?.raceStrategy).toMatchObject({ chosen: { treadAtFlag: 0.952 },
+    expect(garage?.raceStrategy).toMatchObject({ chosen: { treadAtFlag: 0.948 },
       basis: { wear: 'learned', sessions: 1 } });
     expect(garage?.tyreCoverage?.projectedTread).toBeGreaterThan(0.95);
     tracker.setTyreWearProfile(null);
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({
-      chosen: { treadAtFlag: 0.76 }, basis: { wear: 'history' } });
+      chosen: { treadAtFlag: 0.74 }, basis: { wear: 'history' } });
   });
   it('uses learned consumption for advice but freezes the original baseline and preserves raw measurements', () => {
     const tracker = new LiveStrategyTracker((_kind, predicted) => ({ perLap: predicted + 0.2, adjustment: 0.2 }));
@@ -267,15 +267,16 @@ describe('LiveStrategyTracker', () => {
     const tracker = new LiveStrategyTracker();
     tracker.applyRest({ type: 'tireManagement', vePerLap: 2.5, fuelPerLap: 2.1, newSets: 40, selected: null });
     tracker.applyRest({ type: 'garage', veStart: 50, fuelStart: null });
-    // The race garage before the start: the schedule's 15 minutes, twelve laps at 1:15 plus the formation lap (no VE on it).
+    // The race garage before the start: the schedule's 15 minutes. The leader's 100 s laps cross at the clock, within 1 % of
+    // it, so its next crossing at 1000 s is the flag: 14 laps at 1:15 plus the formation lap (no VE on it).
     tracker.applyRest({ type: 'schedule', raceMinutes: 15, hasQualifying: true });
     const garage = at(0, { inRealtime: false, gamePhase: 0, endEt: 64, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
     const strategy = context(tracker, garage, { lapsLeft: null });
     expect(strategy?.resource).toBeNull();
-    expect(strategy?.garage).toMatchObject({ kind: 've', sessionMinutes: 15, laps: 13, lapSeconds: 75, perLap: 2.5, needed: 32, setInGarage: 50 });
+    expect(strategy?.garage).toMatchObject({ kind: 've', sessionMinutes: 15, laps: 15, lapSeconds: 75, perLap: 2.5, needed: 37, setInGarage: 50 });
     // On the grid the plan stays: the driver can still go back to the garage before the start.
     const grid = at(0, { gamePhase: 0, endEt: 64, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
-    expect(context(tracker, grid, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 15, laps: 13, needed: 32, setInGarage: 50 });
+    expect(context(tracker, grid, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 15, laps: 15, needed: 37, setInGarage: 50 });
     // Once the race runs there is no garage plan.
     expect(context(tracker, at(10, { gamePhase: 5 }))?.garage).toBeNull();
   });
@@ -309,13 +310,15 @@ describe('LiveStrategyTracker', () => {
     // In the race garage LMU can report the paused phase with the clock at 0 and the end at 5 s (seen 2026-10-17).
     const paused = at(0, { inRealtime: false, gamePhase: 9, endEt: 5, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 103 }) });
     expect(context(tracker, paused, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: null, laps: null });
-    // The event's schedule gives the race length: 5 minutes, three laps at 1:43 plus the formation lap.
+    // The event's schedule gives the race length: 5 minutes. The leader's 100 s laps cross at the clock, so the flag is its
+    // next crossing at 400 s: four laps at 1:43 plus the formation lap.
     tracker.applyRest({ type: 'schedule', raceMinutes: 5, hasQualifying: true });
-    expect(context(tracker, paused, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 4 });
-    expect(context(tracker, grid, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 4 });
-    // Back in the garage with the race clock running: the formation lap is behind, 5 minutes left are three laps to the flag.
+    expect(context(tracker, paused, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 5 });
+    expect(context(tracker, grid, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 5 });
+    // Back in the garage with the race clock running: the formation lap is behind. The leader's third crossing falls on the
+    // clock 5 minutes from now, so its fourth is the flag: four laps.
     const racing = at(60, { inRealtime: false, gamePhase: 5, endEt: 360, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 103 }) });
-    expect(context(tracker, racing, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 3 });
+    expect(context(tracker, racing, { lapsLeft: null })?.garage).toMatchObject({ sessionMinutes: 5, laps: 4 });
   });
 
   it('plans the qualifying load from the practice garage before it (Daytona online 2026-11-05: 3, 9 and 60 minutes)', () => {
@@ -353,15 +356,16 @@ describe('LiveStrategyTracker', () => {
   it('plans the race leader at the qualifying pole lap when faster than its estimate (Le Mans 2026-11-24: 5 planned, 6 run)', () => {
     // The leader at 238.29 s starts a sixth lap before the clock ends: 6 racing laps and the formation lap.
     expect(poleGarageLaps(true)).toBe(7);
-    // Without qualifying the estimate stays: 5 racing laps.
-    expect(poleGarageLaps(false)).toBe(6);
+    // Without qualifying the estimate stays: 5 x 241.2 s crosses 6 s after the clock, within 1 %, so 6 racing laps too.
+    expect(poleGarageLaps(false)).toBe(7);
   });
 
   it('plans a leader of a faster class slower than its pole, for lapping (Spa 2026-11-30: 17 planned, 18 run)', () => {
     // The Hypercar at 120.47 s x 1.015: its 20th lap ends at 2445.6 s, 17.25 of the GT3's laps: 18 racing laps and the formation lap.
     expect(lappingGarageLaps('Hyper')).toBe(19);
-    // At the pole itself the flag was at 2409.4 s, 16.99 laps: the 17 planned. A leader of the player's class keeps it.
-    expect(lappingGarageLaps('GT3')).toBe(18);
+    // At the pole itself the flag was at 2409.4 s, 16.99 laps: the 17 planned. A leader of the player's class keeps the pole,
+    // and 9.4 s after the clock is within 1 % of it: the next crossing at 2529.9 s, 18 racing laps.
+    expect(lappingGarageLaps('GT3')).toBe(19);
   });
 
   it('plans a wet race garage from the event wet laps, not the dry estimates (Le Mans 2026-11-11: 18 planned, 16 run)', () => {
@@ -378,10 +382,11 @@ describe('LiveStrategyTracker', () => {
       fuelInsert: 0, veInsert: 0, fourTyreChange: 12 });
     const qualifying = at(5, { sessionCode: 5, inRealtime: false, endEt: 600, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toBeNull();
-    // 15 minutes at 1:15, the leader at that pace: 12 racing laps on 2.5 % a lap, the formation lap on none.
+    // 15 minutes at 1:15, the leader at that pace: its 12th crossing falls on the clock, within 1 % of it, so 13 racing
+    // laps on 2.5 % a lap, the formation lap on none.
     tracker.applyRest({ type: 'schedule', raceMinutes: 15, hasQualifying: true });
-    expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({ raceMinutes: 15, laps: 12,
-      chosen: { name: 'NO STOP', stops: 0, loadStart: 32, tyresStart: 'NEW MEDIUM', tyresStop: null }, nextBest: null });
+    expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({ raceMinutes: 15, laps: 13,
+      chosen: { name: 'NO STOP', stops: 0, loadStart: 35, tyresStart: 'NEW MEDIUM', tyresStop: null }, nextBest: null });
     const racing = at(60, { inRealtime: false, gamePhase: 5, endEt: 960, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
     expect(context(tracker, racing, { lapsLeft: null })?.garage?.raceStrategy).toBeNull();
   });
@@ -449,13 +454,13 @@ describe('LiveStrategyTracker', () => {
     tracker.applyRest({ type: 'schedule', raceMinutes: 15, hasQualifying: true });
     const qualifying = at(5, { sessionCode: 5, inRealtime: false, endEt: 600, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({
-      chosen: { loadStart: 32, treadAtFlag: null }, basis: { use: 'game', wear: null, races: 0 } });
+      chosen: { loadStart: 35, treadAtFlag: null }, basis: { use: 'game', wear: null, races: 0 } });
     // Three races here: 3 % a lap, and 2 % of tread a lap on mediums. The soft race's wear stays out.
     tracker.setRaceHistory([pastRace(2.9, 0.019, 'Medium'), pastRace(3.1, 0.021, 'Medium'), pastRace(3, 0.05, 'Soft')]);
     const garage = context(tracker, qualifying, { lapsLeft: null })?.garage;
-    // The 50 s reserve is two thirds of a 1:15 lap: (12 + 0.67) x 3 = 38.01, set as 39.
+    // The 50 s reserve is two thirds of a 1:15 lap: (13 + 0.67) x 3 = 41.01, set as 42.
     expect(garage?.raceStrategy).toMatchObject({
-      chosen: { loadStart: 39, treadAtFlag: 0.76 }, basis: { use: 'history', wear: 'history', races: 3 } });
+      chosen: { loadStart: 42, treadAtFlag: 0.74 }, basis: { use: 'history', wear: 'history', races: 3 } });
     // The garage load and the whole dashboard use the same history, not the game's estimate.
     expect(garage).toMatchObject({ perLap: 3, perLapSource: 'history' });
     // Another layout or class: no history.

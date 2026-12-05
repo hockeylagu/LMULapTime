@@ -56,22 +56,28 @@ describe('race strategy before the race', () => {
   it('ends the race at the leader\'s flag (Silverstone race 2026-10-29: 28 planned at our pace, 29 run)', () => {
     const silverstone = input({ raceMinutes: 30, lapSeconds: 64.495, perLap: 2.04, reserveLaps: 0.7, qualifyingAhead: false,
       tyres: { compound: 'Medium', used: true, wear: 0.988, newSets: 0 } });
-    expect(planRaceStrategies(silverstone)).toMatchObject({ laps: 28, chosen: { loadStart: 59 } });
-    // The leader's 1:02.6 reaches the flag at 1815 s, so our 29th lap starts before it.
-    expect(planRaceStrategies({ ...silverstone, raceLeaderLapSeconds: 62.6 })).toMatchObject({ laps: 29, chosen: { loadStart: 61 } });
+    // At our pace the 28th crossing is 5.9 s after the clock, within 1 % of it: the next one is the flag, 29 laps.
+    expect(planRaceStrategies(silverstone)).toMatchObject({ laps: 29, chosen: { loadStart: 61 } });
+    // The leader's 1:02.6 first crosses after the clock at 1815.4 s, our 29th lap before it; 15.4 s is within 1 % (18 s),
+    // so its next crossing is planned too: 30 laps.
+    expect(planRaceStrategies({ ...silverstone, raceLeaderLapSeconds: 62.6 })).toMatchObject({ laps: 30, chosen: { loadStart: 63 } });
   });
 
   it('spaces further stops a full tank apart', () => {
-    expect(planRaceStrategies(input({ raceMinutes: 120, perLap: 5 }))?.chosen).toMatchObject({ stops: 3, pitLap: 19, loadToFinish: 93 });
+    expect(planRaceStrategies(input({ raceMinutes: 120, perLap: 5 }))?.chosen).toMatchObject({ stops: 3, pitLap: 19, loadToFinish: 98 });
   });
 
   it('takes the stops off the clock: every car loses their time (Le Mans race 2026-10-23, 17 laps run)', () => {
     const lemans = input({ lapSeconds: 208.858, perLap: 8.16, qualifyingAhead: false, tyres: { compound: 'Medium', used: true, wear: 1, newSets: 0 },
       wearPerLap: [0.0126, 0.0126, 0.0126, 0.0126] });
-    // Without the stop's time 3600 s read 18 racing laps; the 30.7 s lane and 51 % at 2.5 %/s cost 51 s: 17.
+    // Without the stop's time 3600 s read 18 racing laps; the 30.7 s lane and 51 % at 2.5 %/s cost 51 s: 17, the 17th
+    // crossing 1.6 s after that clock, within 1 % of it, so the 18th is planned too.
     expect(planRaceStrategies(lemans)).toMatchObject({ laps: 18, chosen: { pitLap: 11, loadToFinish: 62 } });
     expect(planRaceStrategies({ ...lemans, pitLaneSeconds: 30.7, refuel: { secondsPerUnit: 0.4, base: 0 } }))
-      .toMatchObject({ laps: 17, chosen: { stops: 1, pitLap: 11, loadStart: 100, loadToFinish: 54 } });
+      .toMatchObject({ laps: 18, chosen: { stops: 1, pitLap: 11, loadStart: 100, loadToFinish: 62 } });
+    // A longer lane takes the 17th crossing outside the margin: 17 laps.
+    expect(planRaceStrategies({ ...lemans, pitLaneSeconds: 70, refuel: { secondsPerUnit: 0.4, base: 0 } }))
+      .toMatchObject({ laps: 17, chosen: { stops: 1, pitLap: 11, loadStart: 100 } });
     // A sprint has no stop to take off.
     expect(planRaceStrategies({ ...lemans, raceMinutes: 20, pitLaneSeconds: 30.7, refuel: { secondsPerUnit: 0.4, base: 0 } }))
       .toMatchObject({ laps: 6, chosen: { stops: 0, loadStart: 54 } });

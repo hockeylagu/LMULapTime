@@ -124,14 +124,26 @@ export interface GaragePlanInput {
   setInGarage: number | null;
 }
 
+/**
+ * A leader flag projected within this share of the race time after the clock plans one more leader lap: the leader
+ * may be quicker than its pace. Replay of 39 stored races: 9 were planned within 1 % (Portimão 10-21 1.2 s, 10-29
+ * 2.3 s, Sebring 11-17 3.8/7.3/3.0 s, Sebring 11-22 8.1/6.7 s, Spa 11-28 7.2 s, Fuji 12-03 7.1 s). All held, the real
+ * leader 13-15 s later than the pole-pace projection (start lap, race pace), but the driver chose finishing over a
+ * lighter load (2026-12-03, Fuji: flag 7.2 s after a 1200 s clock, 38 % VE loaded could not cover a 13th lap).
+ */
+export const RACE_EDGE_MARGIN = 0.01;
+
 /** What to load in the garage for the loaded session: its laps and the reserve, capped at a full tank. */
 export function planGarage(input: GaragePlanInput): Omit<LiveGaragePlan, 'tyres'> {
   const { kind, sessionSeconds, lapSeconds, perLap, capacity, reserveLaps } = input;
   // A race ends at the overall leader's first crossing after the clock. Without the leader's pace, plan for the latest
-  // that can be, one of our laps after the clock: the bare clock can leave the car a lap short.
+  // that can be, one of our laps after the clock: the bare clock can leave the car a lap short. A leader flag within
+  // `RACE_EDGE_MARGIN` of the clock plans the leader's next lap too.
   const leaderPace = input.raceLeaderLapSeconds != null && input.raceLeaderLapSeconds > 0 ? input.raceLeaderLapSeconds : null;
+  const leaderFlag = sessionSeconds !== null && leaderPace !== null ? projectRaceFlagSeconds(sessionSeconds, 0, leaderPace) : null;
   const flagSeconds = sessionSeconds === null || !(input.race ?? input.formationLap) ? null
-    : leaderPace !== null ? projectRaceFlagSeconds(sessionSeconds, 0, leaderPace)
+    : leaderPace !== null ? leaderFlag !== null && leaderFlag - sessionSeconds < RACE_EDGE_MARGIN * sessionSeconds
+      ? leaderFlag + leaderPace : leaderFlag
       : lapSeconds !== null && lapSeconds > 0 ? sessionSeconds + lapSeconds : null;
   const laps = sessionSeconds !== null && lapSeconds !== null && sessionSeconds > 0 && lapSeconds > 0
     ? sessionLaps(flagSeconds ?? sessionSeconds, lapSeconds, input.formationLap) : null;

@@ -80,8 +80,9 @@ describe('planGarage', () => {
   it('projects a multiclass race to the overall leader flag, then converts that time to class laps', () => {
     const input = { kind: 've' as const, formationLap: true, sessionSeconds: 3600, raceLeaderLapSeconds: 110, lapSeconds: 120,
       perLap: 3.2, perLapSource: 'measured' as const, lapsMeasured: 8, reserveLaps: .5, capacity: 100, setInGarage: 100 };
-    // Overall leader: 33 x 110 = 3630 s. GT3: 31 racing laps plus one formation lap, not 33 Hyper laps.
-    expect(planGarage(input)).toMatchObject({ laps: 32, needed: 100, stops: 1 });
+    // Overall leader: 33 x 110 = 3630 s, within 1 % (36 s) of the clock, so one more leader lap: 3740 s. GT3: 32 racing
+    // laps plus one formation lap, not 34 Hyper laps.
+    expect(planGarage(input)).toMatchObject({ laps: 33, needed: 100, stops: 1 });
     // Without the leader's pace the flag can fall up to one of our laps after the clock: 3720 s, 31 laps plus formation,
     // not the 30 the bare clock gives (one lap short behind a faster leader).
     expect(planGarage({ ...input, raceLeaderLapSeconds: null })).toMatchObject({ laps: 32 });
@@ -94,6 +95,15 @@ describe('planGarage', () => {
       lapSeconds: 64.699, perLap: 2.23, perLapSource: 'measured' as const, lapsMeasured: 13, reserveLaps: 0.7, capacity: 100, setInGarage: 45 };
     // The leader's flag at 19 x 64.69926 s: our 19th crossing, 19 racing laps and the formation lap.
     expect(planGarage(input)).toMatchObject({ laps: 20 });
+  });
+  it('plans one more leader lap when the flag falls within 1 % of the race time after the clock (Fuji 2026-12-03)', () => {
+    const input = { kind: 've' as const, formationLap: true, race: true, sessionSeconds: 1200, raceLeaderLapSeconds: 100.596,
+      lapSeconds: 103.147, perLap: 3.05, perLapSource: 'measured' as const, lapsMeasured: 8, reserveLaps: 0.44, capacity: 100, setInGarage: null };
+    // Pole pace crosses at 1207.2 s, 7.2 s after the clock: a leader 0.6 s a lap faster makes 13 laps, so plan 13
+    // racing laps and the formation lap, VE for 13 laps and the reserve: (13 + 0.44) x 3.05 = 40.99 -> 41 (38 loaded).
+    expect(planGarage(input)).toMatchObject({ laps: 14, needed: 41 });
+    // 101.1 s crosses at 1213.2 s, 13.2 s after the clock: just outside the 12 s margin, 12 racing laps as before.
+    expect(planGarage({ ...input, raceLeaderLapSeconds: 101.1 })).toMatchObject({ laps: 13, needed: 38 });
   });
   it('previews the first racing pit lap from the selected load, formation use and reserve', () => {
     const input = { kind: 've' as const, formationLap: true, sessionSeconds: 2700, raceLeaderLapSeconds: 121.4, lapSeconds: 121.4, perLap: 4.5,
@@ -112,13 +122,14 @@ describe('planGarage', () => {
     expect(planGarage({ ...input, sessionSeconds: 1200 })).toMatchObject({ stops: 0, firstPitLap: null });
   });
   it('loads a quarter lap of fuel for the formation lap (Portimão LMP3 race 2026-10-24)', () => {
-    // 20 min at the leader's 100.45 s: 12 racing laps plus the formation lap. A full formation lap set 32 L; the car
-    // used 0.4 L on it and 2.30 L a lap, and finished with 4.3 L against a 0.45-lap (1 L) reserve.
+    // 20 min at the leader's 100.45 s: the flag at 1205.4 s is within 1 % of the clock, so 13 racing laps are planned
+    // (12 were run) plus the formation lap. A full formation lap set 32 L; the car used 0.4 L on it and 2.30 L a lap,
+    // and finished with 4.3 L against a 0.45-lap (1 L) reserve.
     const input = { kind: 'fuel' as const, formationLap: true, sessionSeconds: 1200, raceLeaderLapSeconds: 100.45, lapSeconds: 100.6,
       perLap: 2.33, perLapSource: 'measured' as const, lapsMeasured: 8, reserveLaps: 0.45, capacity: 100, setInGarage: 32 };
     const plan = planGarage(input);
-    expect(plan).toMatchObject({ laps: 13, needed: 30, stops: 0 });
-    // 30 L covers the 28.0 L the race used with the reserve still in the tank.
+    expect(plan).toMatchObject({ laps: 14, needed: 32, stops: 0 });
+    // 32 L covers the 28.0 L the race used with the reserve still in the tank.
     expect(plan.needed! - (0.4 + 12 * 2.3)).toBeGreaterThan(0.45 * 2.3);
   });
 
