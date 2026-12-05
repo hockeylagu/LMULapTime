@@ -77,7 +77,11 @@ export class LiveSessionTracker {
     // Saving to the flag is the plan when it is small: no stop then, nor one for the leader (`SAVE_TO_FINISH_MAX_PERCENT`).
     const stopAhead = race?.finishReachable === false && (pit?.state === 'none' || pit?.state === 'request') && racePlanMode(strategy) !== 'saving';
     const laneLoss = this.storedLaneLoss ?? this.sessionLaneLoss ?? 0;
-    if (stopAhead) this.stopCost = laneLoss + (pit?.plannedServiceSeconds ?? pit?.serviceSeconds ?? 0);
+    // The service follows the load, the load follows laps left, and laps left takes off this cost: a planned stop keeps
+    // the largest cost seen (Fuji race 2026-12-04: 16 laps planned 22.8 s, 15 laps 20.8 s, and the total flipped 35 <-> 36
+    // at every update for a whole lap).
+    const cost = laneLoss + (pit?.plannedServiceSeconds ?? pit?.serviceSeconds ?? 0);
+    if (stopAhead) this.stopCost = this.stopPlanned && this.stopCost !== null ? Math.max(this.stopCost, cost) : cost;
     // Only planned stops are the leader's too: the Sebring race repair stop (2026-11-25) had none planned. Stops made
     // before the first reading (an app restart) count as planned.
     this.stopPlanned ||= stopAhead;

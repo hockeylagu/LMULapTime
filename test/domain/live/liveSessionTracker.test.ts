@@ -56,7 +56,23 @@ const withDamage = (impactLap: number) => {
   return tracker.takeLaneLoss();
 };
 
+/** The planned stop ahead with the game's service time for its load. */
+const withService = (seconds: number) => liveStrategy({ pit: { ...planned.pit!, state: 'none', serviceSeconds: seconds, plannedServiceSeconds: seconds } });
+
 describe('LiveSessionTracker race distance', () => {
+  it('holds the larger cost of a planned stop: its service follows laps left (Fuji race 2026-12-04: 35 <-> 36 every update)', () => {
+    // The player leads at 100 s a lap from 0 s to a 1021.8 s clock: 921.8 s to the flag from its next crossing at 100 s,
+    // so a 22.8 s stop leaves 10 laps and a 20.8 s one 11. Each plan asks the service of the other count's load.
+    const player = vehicleReading({ id: 3, totalLaps: 0, lapStartEt: 0, lapDist: 0.05 * TRACK, estimatedLapTime: 100, lastLapTime: -1 });
+    const reading = scoringReading({ currentEt: 5, endEt: 1021.8, trackLength: TRACK, player, leader: player });
+    const tracker = new LiveSessionTracker();
+    const state = deriveLiveState(reading, 'driving');
+    expect(tracker.apply(reading, state, withService(22.8)).lapsLeft).toEqual({ laps: 10, estimated: true });
+    expect(tracker.apply(reading, state, withService(20.8)).lapsLeft).toEqual({ laps: 10, estimated: true });
+    // A new tracker with the shorter service alone reads 11: the hold, not the reading, keeps 10.
+    expect(new LiveSessionTracker().apply(reading, state, withService(20.8)).lapsLeft).toEqual({ laps: 11, estimated: true });
+  });
+
   it('plans no stop, nor one for the leader, when a small saving reaches the flag (Le Mans 2026-11-24: laps left 5 <-> 6)', () => {
     // Lap 5 of 6 at a 1388 s clock: the leader 236.84 s a lap from 1144.2 s, the player 5 s into its lap from 1165 s.
     const leader = vehicleReading({ id: 1, totalLaps: 4, lapStartEt: 1144.2, estimatedLapTime: 243.9, lastLapTime: 236.84 });
