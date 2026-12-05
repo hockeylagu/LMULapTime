@@ -204,9 +204,11 @@ export function roadShaderParts(config: SurfaceConfig, context: ShaderContext): 
     }
   }
 
+  // Asphalt's index of refraction eased to the default (1.4) by the groove, dry too (ps30_IBLRoad); a kerb's is the default. The wet
+  // path (wetRoad.ts) moves on from the same index, so a road keeps one F0 where its water turns from none to some.
   const ior = kind === 'road' ? 1.635 : 1.4;
-  const f0 = ((ior - 1) / (ior + 1)) ** 2;
-  const physical = `material.specularColor=vec3(${glslNumber(f0)}); material.specularColorBlended=vec3(${glslNumber(f0)});`;
+  const f0 = kind === 'road' && f.groove ? 'roadF0' : glslNumber(((ior - 1) / (ior + 1)) ** 2);
+  const physical = `${f0 === 'roadF0' ? 'float roadIor=1.635-0.235*surfaceGroove, roadF0=(roadIor-1.0)/(roadIor+1.0); roadF0*=roadF0; ' : ''}material.specularColor=vec3(${f0}); material.specularColorBlended=vec3(${f0});`;
   const occlusion = maps.aoSpec ? `reflectedLight.indirectSpecular*=mix(1.0,aoSpec.r,${specOcclusionCoverage});` : '';
   return { albedo, normals, emissive: 'vec3(0.0)', physical, occlusion };
 }

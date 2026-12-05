@@ -152,6 +152,12 @@ describe('wet road, kerbs and road decals', () => {
     // An attribute, not a texture: the water takes no texture unit either.
     expect(surfaceTextureUnits(road({ wetEffects: 'perVertex' }))).toBe(surfaceTextureUnits(road({})));
   });
+  it('starts the wet F0 from the dry one, the groove easing asphalt toward the default dry too', () => {
+    const dry = shaderParts(road({ groove: 'perVertex' }), { uniforms: false }).physical;
+    expect(dry).toContain('roadIor=1.635-0.235*surfaceGroove');
+    expect(dry).toContain('material.specularColor=vec3(roadF0)');
+    expect(patched(road({ groove: 'perVertex', wetEffects: 'perVertex' })).fragmentShader).toContain('float wetIor = 1.635 - 0.235 * surfaceGroove;');
+  });
   it('gives a road decal and a track-average road the median water, with no vertex water', () => {
     for (const config of [decal({ wetEffects: 'perVertex' }), road({ wetEffects: 'trackAverage' })]) {
       const wet = patched(config);
