@@ -71,6 +71,6 @@ export function createCarMotion(car: Group, surfaceHeight: SurfaceHeight): CarMo
 
 function rigNodes(envelope: Object3D): Object3D[] {
   const nodes: Object3D[] = [];
-  envelope.traverse(object => { if (/^((wheel|steer|spin)_(fl|fr|rl|rr)|steering_wheel)$/.test(object.name)) nodes.push(object); });
+  envelope.traverse(object => { if (/^((wheel|steer|spin)_(fl|fr|rl|rr)|steering_wheel|contact-plane)$/.test(object.name)) nodes.push(object); });
   return nodes;
 }

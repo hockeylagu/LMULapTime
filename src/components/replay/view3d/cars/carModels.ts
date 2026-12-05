@@ -6,7 +6,7 @@ import { carMaterialKey, carPartOrder, createCarMaterial, lampSortOffset, materi
 import { cockpitVolumeTexture } from '../car/cockpitOcclusion.js';
 import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp } from '../car/carLamps.js';
 import { flashes, lampStateFrames, litByEvent, rainLampsFlash, switches, type LampSwitch } from '../car/lampStates.js';
-import { createContactShadow } from '../car/carContactShadow.js';
+import { createContactPlane } from '../car/carContactShadow.js';
 import { createReadoutCanvas, type ReadoutCanvas } from '../car/readoutCanvas.js';
 import { createSlicer } from '../batching/batchedParts.js';
 import { MAP_COLORS } from '../../../../utils/themeColors.js';
@@ -262,7 +262,7 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
   const car = async (body: LoadedBody) => {
     const slice = createSlicer(), model = await loadModel(body, 'body', slice), built = makeCar(MAP_COLORS.carBody, false, model);
     await slice();
-    model.add(createContactShadow(model, body.resource.folder));
+    model.add(createContactPlane(model, body.resource.folder));
     return built;
   };
   /** Whether every car of a body draws with this material (`shareMaterials`): the loader keeps it, a dropped car leaves it. */

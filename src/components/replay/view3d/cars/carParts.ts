@@ -5,8 +5,11 @@ export type CockpitView = 'in' | 'out';
 /** A part's distance range (`extras.lod`), in metres from the camera to the car's origin: drawn within [inM, outM), to any distance when `outM` is null. */
 interface PartRange { inM: number; outM: number | null }
 
-/** The nodes that move against the car: the body (its road fit), each wheel's pivot (suspension), steer and spin, the steering wheel. */
-const MOVING = /^(body-envelope|(wheel|steer|spin)_(fl|fr|rl|rr)|steering_wheel)$/;
+/**
+ * The nodes that move against the car: the body (its road fit), each wheel's pivot (suspension), steer and spin, the steering wheel,
+ * and the contact plane under the tyres (`CONTACT_PLANE_NAME`).
+ */
+const MOVING = /^(body-envelope|(wheel|steer|spin)_(fl|fr|rl|rr)|steering_wheel|contact-plane)$/;
 
 interface Anchor {
   node: Object3D;

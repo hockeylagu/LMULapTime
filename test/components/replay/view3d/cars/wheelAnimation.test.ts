@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { Group, Quaternion, Vector3 } from 'three';
+import { CONTACT_PLANE_NAME } from '../../../../../src/components/replay/view3d/car/carContactShadow.js';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/replay.js';
 import { makeCar } from '../../../../../src/components/replay/view3d/cars/carObject.js';
 import { createWheelAnimation } from '../../../../../src/components/replay/view3d/cars/wheelAnimation.js';
@@ -21,6 +22,26 @@ it('fits the floating model to the road and spins every wheel about its axle', (
   const angle = rig('fl', car).spin.rotation.x; animation.update(pose); expect(rig('fl', car).spin.rotation.x).toBe(angle);
   animation.update(sampleRenderPose(lap.points, 0, 0)!); expect(rig('fl', car).spin.rotation.x).toBeCloseTo(0);
   expect(animation.description).toContain('Estimated ground fit');
+});
+
+it("lays the contact plane through the tyres' travel: a body squatting at the rear leaves the shade on the road", () => {
+  // The rear hubs rise 36 mm into the body (squat), the fronts stay: the shade's node tilts with the tyres, not the body.
+  const measured: ReplayTrajectoryData = {...lap, points: [
+    {...lap.points[0], rideHeight: [40, 40, 60, 60]}, {...lap.points[1], rideHeight: [40, 40, 24, 24]},
+  ]};
+  const model = rigModel(), plane = new Group(); plane.name = CONTACT_PLANE_NAME; model.add(plane);
+  const car = makeCar('#38bdf8', false, model), animation = createWheelAnimation(car, measured, () => 0);
+  // Each tyre's resting contact (hub less radius, 0 m in this model) where the plane puts it: on the tyre, whatever its travel.
+  const onPlane = (x: number, z: number) => new Vector3(x, 0, z).applyQuaternion(plane.quaternion).add(plane.position);
+  const travel = (corner: string) => rig(corner, car).pivot.position.y - 0.33;
+  const rearRise = [0, 1].map(index => {
+    animation.update(sampleRenderPose(measured.points, index, 0)!);
+    for (const [corner, x, z] of [['fl', 0.8, -1.4], ['fr', -0.8, -1.4], ['rl', 0.8, 1.4], ['rr', -0.8, 1.4]] as const) expect(onPlane(x, z).y).toBeCloseTo(travel(corner), 4);
+    return travel('rr') - travel('fr');
+  });
+  expect(rearRise[1] - rearRise[0]).toBeCloseTo(0.036);
+  // Turned, not sheared: the contact centre keeps its place along the car.
+  expect(onPlane(0, 0).z).toBeCloseTo(0, 3);
 });
 
 it('maps ride-height changes against each corner lap median', () => {

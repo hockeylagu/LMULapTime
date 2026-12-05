@@ -1,4 +1,4 @@
-import { Box3, DataTexture, LinearFilter, Mesh, PlaneGeometry, RGBAFormat, Vector3, type IUniform, type Object3D, type ShaderMaterial, type Texture, type WebGLRenderTarget } from 'three';
+import { Box3, DataTexture, Group, LinearFilter, Mesh, PlaneGeometry, RGBAFormat, Vector3, type IUniform, type Object3D, type ShaderMaterial, type Texture, type WebGLRenderTarget } from 'three';
 import { hazePart } from '../atmosphere/haze.js';
 import { cascadeLookupPart } from '../shadows/cascadeSampling.js';
 import { composedMaterial, type ShaderPart } from '../shaders/composer.js';
@@ -17,6 +17,11 @@ const SUN_LIT_SHARE = 0.25;
 export const CONTACT_SHADOW_PULL_M = 0.15;
 /** Drawn after the road and before the racing line (renderOrder 2), which stays readable over it. */
 export const CONTACT_SHADOW_ORDER = 1;
+/**
+ * The node the shade hangs from in a car's body: the wheels' road contact plane, which the wheel animation tilts and lifts by the
+ * tyres' travel (`wheelAnimation.ts`). On the body itself, the shade squatted and pitched with it and dipped under the road.
+ */
+export const CONTACT_PLANE_NAME = 'contact-plane';
 
 /**
  * The shade's own part: black, its alpha from the shade map (the analytic quad's, then the body's bake), drawn pulled toward the eye.
@@ -161,7 +166,7 @@ export const underCarBaker = createUnderCarBaker();
 /**
  * Grounds the car: the contact shadow under the car's footprint. It starts as the analytic quad (`contactShadowQuad` over the
  * model's bounds) and becomes the body's baked under-car shade (`underCarBaker`; `key` names the body: its liveries share one bake). It sits on the model's
- * lowest point (the tyre contact plane) and moves with the body. The bounds are the union of its parts' exact boxes in the
+ * lowest point (the tyre contact plane) and moves with its node: the body's contact plane (`createContactPlane`). The bounds are the union of its parts' exact boxes in the
  * model's frame (`userData.footprint`, measured from their vertices once per body: the vertices may have left the CPU since).
  */
 export function createContactShadow(model: Object3D, key: string, baker = underCarBaker): ContactShadow {
@@ -178,4 +183,11 @@ export function createContactShadow(model: Object3D, key: string, baker = underC
   shadow.renderOrder = CONTACT_SHADOW_ORDER; shadow.castShadow = false; shadow.receiveShadow = false;
   baker.register(key, shadow, bounds, () => bakeParts(model));
   return shadow;
+}
+
+/** The car body's contact plane (`CONTACT_PLANE_NAME`) holding its contact shadow (`createContactShadow`): at rest, the body's own frame. */
+export function createContactPlane(model: Object3D, key: string): Group {
+  const plane = new Group();
+  plane.name = CONTACT_PLANE_NAME;
+  return plane.add(createContactShadow(model, key));
 }

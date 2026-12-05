@@ -4,6 +4,7 @@ import { attachWheelRigs, type WheelRig } from './wheelGeometry.js';
 import { createSteerAngle, createSteeringWheelAngle, createWheelRoll, type WheelLap } from './wheelMotion.js';
 import { isContinuousPose, sampleRenderPose, type RenderPose } from '../scene/replayPose.js';
 import type { SurfaceHeight } from '../scenery/sceneryGround.js';
+import { CONTACT_PLANE_NAME } from '../car/carContactShadow.js';
 
 export interface WheelAnimation { update(pose: RenderPose): void; refreshHeights(): void; description: string }
 /** Bounds only the road-contact estimate; measured suspension travel is drawn as recorded. */
@@ -21,6 +22,9 @@ function steeringWheelRig(envelope: Object3D): {node: Object3D; axis: Vector3; p
   const axis = vector(node?.userData.steeringWheelAxis), pivot = vector(node?.userData.steeringWheelPivot);
   return node && axis && pivot ? {node, axis: axis.normalize(), pivot} : null;
 }
+
+/** A hub's rise from its rest, metres, in the body's frame. */
+const travel = (rig: WheelRig) => rig.pivot.position.y - rig.hub.y;
 
 function median(values: number[]): number | undefined {
   if (!values.length) return undefined;
@@ -58,6 +62,22 @@ export function createWheelAnimation(car: Group, lap: WheelLap, surfaceHeight: S
   const roll = createWheelRoll(lap.points, rigs.map(rig => rig.radiusM)), steer = createSteerAngle(lap), steeringWheel = steeringWheelRig(envelope);
   const wheelAngle = createSteeringWheelAngle(lap);
   const hub = new Vector3(), body = new Vector3(), inverse = new Quaternion();
+  /**
+   * The contact plane under the tyres (`CONTACT_PLANE_NAME`, the contact shadow's node): each frame the plane through the four hubs'
+   * travel from rest, turned about the tyres' resting contact centre, so the shade lies where the tyres meet the road whatever the body
+   * does above them. Its corners in the body's frame: front and rear axle z, left and right track x (+x is left).
+   */
+  const plane = envelope.getObjectByName(CONTACT_PLANE_NAME) ?? null;
+  const mean = (pick: (rig: WheelRig) => number, corners: readonly number[]) => corners.reduce((sum, corner) => sum + pick(rigs[corner]), 0) / corners.length;
+  const contactCentre = new Vector3(mean(rig => rig.hub.x, [0, 1, 2, 3]), mean(rig => rig.hub.y - rig.radiusM, [0, 1, 2, 3]), mean(rig => rig.hub.z, [0, 1, 2, 3]));
+  const axleSpan = mean(rig => rig.hub.z, [2, 3]) - mean(rig => rig.hub.z, [0, 1]), trackSpan = mean(rig => rig.hub.x, [0, 2]) - mean(rig => rig.hub.x, [1, 3]);
+  const up = new Vector3(0, 1, 0), normal = new Vector3(), turned = new Vector3();
+  const layPlane = (node: Object3D) => {
+    const slopeZ = (mean(travel, [2, 3]) - mean(travel, [0, 1])) / axleSpan, slopeX = (mean(travel, [0, 2]) - mean(travel, [1, 3])) / trackSpan;
+    node.quaternion.setFromUnitVectors(up, normal.set(-slopeX, 1, -slopeZ).normalize());
+    // The resting contact centre, risen by the mean travel, stays where the turned plane passes.
+    node.position.copy(contactCentre).setY(contactCentre.y + mean(travel, [0, 1, 2, 3])).sub(turned.copy(contactCentre).applyQuaternion(node.quaternion));
+  };
   /** Body-frame hub movement that puts this tyre on the road at the pose; null without road coverage. */
   const roadTravel = (rig: WheelRig, pose: RenderPose, orientation: Quaternion): number | null => {
     body.set(pose.x, pose.y, pose.z);
@@ -162,6 +182,7 @@ export function createWheelAnimation(car: Group, lap: WheelLap, surfaceHeight: S
         rig.spin.rotation.x = -roll(pose.index, pose.fraction, corner) % (Math.PI * 2);
         rig.steer.rotation.y = corner < 2 ? -steerAngle : 0;
       }
+      if (plane) layPlane(plane);
     },
   };
 }
