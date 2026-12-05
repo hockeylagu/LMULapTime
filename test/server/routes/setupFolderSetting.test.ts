@@ -46,7 +46,7 @@ describe('the setups folder setting', () => {
   });
   afterEach(() => { sessionDb.close(); fs.rmSync(root, { recursive: true, force: true }); });
 
-  const carFiles = async () => ((await request(app).get('/api/car/hyper-ferrari-499p/setups')).body as CarSetups).files;
+  const carFiles = async () => ((await request(app).get('/api/cars/hyper-ferrari-499p/setups')).body as CarSetups).files;
 
   it('starts at the given default and reports it with whether it exists', async () => {
     expect(context.settingsDir).toBe(defaultDir);

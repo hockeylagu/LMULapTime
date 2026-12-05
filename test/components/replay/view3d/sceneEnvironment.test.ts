@@ -202,6 +202,18 @@ it("captures the venue at the package's probe without the cars, twice, and light
   expect(scene.environment).toBeNull();
 });
 
+it('captures the venue with the clouds the moment shows, as the game\'s probe sees them', () => {
+  const render = vi.fn<(scene: Scene, camera: Camera) => void>(), scene = new Scene(), renderer = {toneMapping: 0, toneMappingExposure: 0, ...fakeRenderer(), render} as unknown as WebGLRenderer;
+  const seen: boolean[] = [];
+  render.mockImplementation((_scene, camera) => { if (camera.parent instanceof CubeCamera) seen.push(scene.getObjectByName('clouds')?.visible === true); });
+  const at = venue(), clock = {session: 'race' as const, startMinute: null, sessionTimeSec: 0, cloudField: {cells: '0ffff', upperDrift: 0, lowerDrift: 0, startUpperDrift: 0, startLowerDrift: 0}};
+  const environment = addSceneEnvironment(scene, renderer, at, new Vector3(), 'chase', null, sceneSun(at, 0, clock));
+  try {
+    environment.captureVenue();
+    expect(seen).toHaveLength(12); expect(seen.every(Boolean)).toBe(true);
+  } finally { environment.dispose(); }
+});
+
 it("samples the package's cascade set from its first draw, for any camera, and holds the surfaces lit on the next set's atlas", () => {
   const scene = new Scene(), render = vi.fn<(scene: Scene, camera: OrthographicCamera) => void>();
   const renderer = {...fakeRenderer(), render} as unknown as WebGLRenderer;
@@ -270,7 +282,7 @@ it("follows the sun's visibility from elsewhere: sky, haze and light, without ca
   try {
     environment.setCamera(new PerspectiveCamera(48, 1.5, 0.5, 15000));
     environment.captureVenue(); environment.update();
-    const cubemaps = probe.cubemaps, firstEnvironments = probe.render.mock.calls.length, sky = skyMaterial(scene), seen = sunSeenFrom(venue(daylight), sun, 0.5);
+    const cubemaps = probe.cubemaps, firstEnvironments = probe.render.mock.calls.length, sky = skyMaterial(scene), seen = sunSeenFrom(sun, 0.5);
     environment.setSunVisibility(seen);
     expect(sunLight.color.toArray()).toEqual(sunColour(testSun(), sun.sunElevationDeg, 0.4).multiplyScalar(0.5).toArray());
     expect(seen.weather.sunVisibility).toBe(0.5); expect(skyMaterial(scene)).toBe(sky);

@@ -22,7 +22,7 @@ describe('replayDaylightClock', () => {
   });
 
   it("takes the nearest cloud cells, interpolates the two drifts to the lap's session time (held outside the samples) and keeps the first sample's drifts", () => {
-    const field: Array<[number, number, number, string]> = [[0, 1, 2, 'a'], [100, 2, 4, 'b']], start = {startUpperDrift: 1, startLowerDrift: 2};
+    const field: Array<[number, number, number, string, number]> = [[0, 1, 2, 'a', 0], [100, 2, 4, 'b', 47]], start = {startUpperDrift: 1, startLowerDrift: 2};
     expect(replayDaylightClock('Race', 840, 25, null, field).cloudField).toEqual({cells: 'a', upperDrift: 1.25, lowerDrift: 2.5, ...start});
     expect(replayDaylightClock('Race', 840, 75, null, field).cloudField).toEqual({cells: 'b', upperDrift: 1.75, lowerDrift: 3.5, ...start});
     expect(replayDaylightClock('Race', 840, 500, null, field).cloudField).toEqual({cells: 'b', upperDrift: 2, lowerDrift: 4, ...start});
@@ -31,5 +31,11 @@ describe('replayDaylightClock', () => {
     expect(replayDaylightClock('Race', 840, 25, null, []).cloudField).toBeUndefined();
     expect(replayDaylightClock('Race', 840, 25, null, [field[0]], ['01', '03']).cloudField?.variants).toEqual(['01', '03']);
     expect(replayDaylightClock('Race', 840, 25, null, null, null, 'SEBRINGWEC').scene).toBe('sebringwec');
+  });
+
+  it('holds the rain of the last weather packet up to the next one', () => {
+    const field: Array<[number, number, number, string, number]> = [[0, 1, 2, 'a', 0], [100, 2, 4, 'b', 47]];
+    expect([25, 99.9, 100, 500, -5].map(t => replayDaylightClock('Race', 840, t, null, field).rain)).toEqual([0, 0, 47, 47, 0]);
+    expect(replayDaylightClock('Race', 840, 25).rain).toBeUndefined();
   });
 });

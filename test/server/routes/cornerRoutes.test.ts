@@ -71,10 +71,9 @@ describe('corner sequence routes', () => {
   it("serves a layout's corners for a class, from its stored map", async () => {
     const body = { kind: 'sequences', startStationM: 10, lengthM: 4000, corners: [] };
     corners.layoutCorners.mockImplementation((layoutKey: string, _carClass: string, getMap: (l: string, c: string) => unknown) => (layoutKey === 'spa_gp' && getMap(layoutKey, 'GT3') ? body : null));
-    expect((await request(app()).get('/api/corners?layoutKey=spa_gp&carClass=GT3')).body).toEqual(body);
+    expect((await request(app()).get('/api/layouts/spa_gp/corners?carClass=GT3')).body).toEqual(body);
     expect(corners.layoutCorners).toHaveBeenCalledWith('spa_gp', 'GT3', expect.any(Function));
-    expect((await request(app()).get('/api/corners?layoutKey=nowhere&carClass=GT3')).status).toBe(404);
-    expect((await request(app()).get('/api/corners?carClass=GT3')).status).toBe(400);
+    expect((await request(app()).get('/api/layouts/nowhere/corners?carClass=GT3')).status).toBe(404);
   });
 
   it("serves a layout's corner trends, behind the summary readiness gate", async () => {
@@ -83,23 +82,23 @@ describe('corner sequence routes', () => {
     // Each corner's habit and focus over the latest sessions, from the corner analysis; its target is the trends' reference.
     const target = { sessionId: 's9', driverOrdinal: 3 };
     analysis.readCornerHabitTrends.mockReturnValue({ habits: new Map([[2, { focus: 'pinned' }]]), target });
-    expect((await request(app()).get('/api/corner-trends?layoutKey=spa_gp&carClass=GT3&carType=Car%20A')).body)
+    expect((await request(app()).get('/api/layouts/spa_gp/corner-trends?carClass=GT3&carType=Car%20A')).body)
       .toEqual({ ...body, corners: [{ id: 1, habit: null }, { id: 2, habit: { focus: 'pinned' } }] });
     expect(analysis.readCornerHabitTrends).toHaveBeenCalledWith(expect.anything(), 'spa_gp', 'GT3', 'car a');
     expect(trends.readCornerTrends).toHaveBeenCalledWith(expect.anything(), 'spa_gp', 'GT3', 'Car A', undefined, target);
-    expect((await request(app()).get('/api/corner-trends?layoutKey=nowhere&carClass=GT3')).status).toBe(404);
-    expect((await request(app()).get('/api/corner-trends?layoutKey=spa_gp')).status).toBe(400);
-    expect((await request(app(false, false)).get('/api/corner-trends?layoutKey=spa_gp&carClass=GT3')).status).toBe(503);
+    expect((await request(app()).get('/api/layouts/nowhere/corner-trends?carClass=GT3')).status).toBe(404);
+    expect((await request(app()).get('/api/layouts/spa_gp/corner-trends')).status).toBe(400);
+    expect((await request(app(false, false)).get('/api/layouts/spa_gp/corner-trends?carClass=GT3')).status).toBe(503);
   });
 
   it("serves a session's corner analysis, behind the summary readiness gate", async () => {
     const body = { sessionId: 's1', layoutKey: 'spa_gp', carClass: 'GT3', driverOrdinal: 0, laps: 8, corners: [], habits: [], mistakes: [] };
     analysis.readSessionCornerAnalysis.mockImplementation((_db: unknown, sessionId: string) => (sessionId === 's1' ? body : null));
-    expect((await request(app()).get('/api/session/s1/corner-analysis')).body).toEqual(body);
+    expect((await request(app()).get('/api/sessions/s1/corner-analysis')).body).toEqual(body);
     // The goal is measured against the app's Reference Benchmarks.
     expect(analysis.readSessionCornerAnalysis).toHaveBeenCalledWith(expect.anything(), 's1', benchmarkTargetSec);
-    expect((await request(app()).get('/api/session/s2/corner-analysis')).status).toBe(404);
-    expect((await request(app(false, false)).get('/api/session/s1/corner-analysis')).status).toBe(503);
+    expect((await request(app()).get('/api/sessions/s2/corner-analysis')).status).toBe(404);
+    expect((await request(app(false, false)).get('/api/sessions/s1/corner-analysis')).status).toBe(503);
   });
 
   it("pins a corner by its first turn, refuses a third pin and unpins whatever turn it was pinned by", async () => {

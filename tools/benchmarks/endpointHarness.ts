@@ -22,7 +22,6 @@ import { createPeripheralRouter } from '../../server/routes/peripherals/peripher
 import { PeripheralHost } from '../../server/peripherals/peripheralHost.js';
 import { LiveService } from '../../server/live/liveService.js';
 import { createLiveRouter } from '../../server/routes/liveRoutes.js';
-import { createLiveEvidenceRouter } from '../../server/routes/liveEvidenceRoutes.js';
 
 /** SQLite backup includes committed WAL data and never modifies the user's database. */
 export async function snapshotDatabase(sourcePath: string, destination: string): Promise<void> {
@@ -67,7 +66,6 @@ export async function startBenchmarkServer(snapshot: string) {
   app.use('/api', createLeaderboardRouter(context));
   app.use('/api', createReplayRouter(context));
   app.use('/api', createLiveRouter(context, new LiveService()));
-  app.use('/api', createLiveEvidenceRouter(context, absent));
   app.use('/api/peripherals', createPeripheralRouter(new PeripheralHost(store, new LiveService())));
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');

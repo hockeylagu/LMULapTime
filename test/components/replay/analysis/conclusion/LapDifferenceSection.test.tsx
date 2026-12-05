@@ -27,9 +27,9 @@ const answer = (passes: SessionCornerPasses | string) => json(typeof passes === 
 function mockServer(mine: SessionCornerPasses | string, theirs: SessionCornerPasses | string) {
   clearLayoutCornersCache();
   const fetchMock = vi.fn((input: string) => {
-    if (input.startsWith('/api/session/A/corner-passes?driverOrdinal=2')) return answer(mine);
-    if (input.startsWith('/api/session/B/corner-passes?driverOrdinal=4')) return answer(theirs);
-    if (input.startsWith('/api/corners?')) return json(layout);
+    if (input.startsWith('/api/sessions/A/replay/corner-passes?driverOrdinal=2')) return answer(mine);
+    if (input.startsWith('/api/sessions/B/replay/corner-passes?driverOrdinal=4')) return answer(theirs);
+    if (/^\/api\/layouts\/[^/]+\/corners\?/.test(input)) return json(layout);
     return Promise.resolve(new Response(JSON.stringify({ error: 'Not found' }), { status: 404 }));
   });
   vi.stubGlobal('fetch', fetchMock);

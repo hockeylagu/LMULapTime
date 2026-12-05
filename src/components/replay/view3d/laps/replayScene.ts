@@ -64,6 +64,8 @@ export interface ReplaySceneHandle {
   hoverTrace(pick: TracePick | null): void;
   /** Place the ghost at the same distance, the same lap time, or the same time since marker A (as the 2D map). */
   syncGhost(mode: GhostSyncMode, anchorDistM: number | null): void;
+  /** The road's surface water at the lap's moment (`SceneShell.setRoadWater`); null for a dry road. Dry again on dispose. */
+  roadWater(water: Uint8Array | null): void;
   dispose(): void;
 }
 
@@ -103,6 +105,7 @@ export async function createReplayScene(
   shell.attach(host, {onFailure, onProgress});
   // A shell the race view left keeps the race's sun: the lap's own moment lights it (nothing changes on the shell it made).
   shell.setDaylight(trajectory.daylightClock);
+  shell.setRoadWater(null); // The lap's own water follows once fetched (useReplayScene).
   const {rig, origin} = shell;
   shell.station = firstStation;
   const loadLaps = createLapLayerLoader(origin, shell.surfaceHeight, createCarSets(shell.carTemplates, shell.carTextures, layout.shading, shell.surfaceHeight), shell.keptCar, () => shell.exposureDisplay());
@@ -202,6 +205,7 @@ export async function createReplayScene(
       }
     },
     beforeFrame: hook => shell.beforeFrame(hook),
+    roadWater: water => shell.setRoadWater(water),
     cursor(index, fraction) {
       const {trajectory: primaryLap, baseline: baselineLap, primary, ghost, primaryMotion, ghostMotion, primaryDistances, baselineDistances, ghostClock} = layer;
       const pose = sampleRenderPose(primaryLap.points, index, fraction);
@@ -286,7 +290,7 @@ export async function createReplayScene(
     },
     dispose() {
       disposed = true;
-      shell.detach(host); layer.dispose();
+      shell.setRoadWater(null); shell.detach(host); layer.dispose();
     },
   };
 }

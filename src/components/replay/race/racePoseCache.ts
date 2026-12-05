@@ -35,13 +35,31 @@ export interface NextPose { window: RacePoseWindow; carIndex: number; timeSec: n
 export function createRacePoseCache(windowSec: number, fetchWindow: FetchWindow, onChange: () => void) {
   const windows = new Map<number, RacePoseWindow>();
   const loading = new Map<number, AbortController>();
-  /** The fetches `loading` holds, for `read` to share. */
+  /** Every window being fetched (by `load`, `read` or a car's next-pose search), for the others to share. */
   const pending = new Map<number, Promise<RacePoseWindow>>();
   const failed = new Map<number, string>();
 
+  /** A window kept, or one being fetched by any caller, else fetched now and shared while it loads (not kept). */
+  const shared = async (index: number, signal: AbortSignal): Promise<RacePoseWindow> => {
+    const kept = windows.get(index) ?? await pending.get(index)?.catch(() => null);
+    if (kept) return kept;
+    const fetching = fetchWindow(index, signal);
+    pending.set(index, fetching);
+    try { return await fetching; } finally { if (pending.get(index) === fetching) pending.delete(index); }
+  };
+
   const load = (index: number) => {
     if (index < 0 || windows.has(index) || loading.has(index) || failed.has(index)) return;
-    const controller = new AbortController();
+    // Being fetched for a search (the race start, a car's next pose): kept once it arrives; asked again if that fetch stops.
+    const searched = pending.get(index), controller = new AbortController();
+    if (searched) {
+      loading.set(index, controller);
+      searched.then(window => { windows.set(index, window); }, () => {}).finally(() => {
+        if (loading.get(index) === controller) loading.delete(index);
+        if (!controller.signal.aborted) onChange();
+      });
+      return;
+    }
     loading.set(index, controller);
     const fetching = fetchWindow(index, controller.signal);
     pending.set(index, fetching);
@@ -68,7 +86,7 @@ export function createRacePoseCache(windowSec: number, fetchWindow: FetchWindow,
   const findNextPose = async (slot: number, timeSec: number, index: number, last: number): Promise<NextPose | null> => {
     if (index > last) return null;
     // A window past the replay's end does not load: the car has no pose ahead.
-    const window = windows.get(index) ?? await fetchWindow(index, new AbortController().signal).catch(() => null);
+    const window = await shared(index, new AbortController().signal).catch(() => null);
     if (!window) return null;
     const carIndex = window.slots.indexOf(slot);
     if (carIndex >= 0) {
@@ -104,9 +122,7 @@ export function createRacePoseCache(windowSec: number, fetchWindow: FetchWindow,
      * start search reads through the cache, so the windows it reads are fetched once.
      */
     read: async (index: number, signal: AbortSignal): Promise<RacePoseWindow> => {
-      const kept = windows.get(index) ?? await pending.get(index)?.catch(() => null);
-      if (kept) return kept;
-      const window = await fetchWindow(index, signal);
+      const window = await shared(index, signal);
       windows.set(index, window);
       return window;
     },

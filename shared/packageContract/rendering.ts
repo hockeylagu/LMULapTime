@@ -473,8 +473,8 @@ function parseSky(value: unknown, what: string): {sunLayouts: string[]; altitude
   for (const [key, value] of Object.entries(altitudes)) layoutAltitudeM[key] = finite(value, `${what}.hosek.layoutAltitudeM.${key}`);
   const haze = record(row.haze, `${what}.haze`);
   exactKeys(haze, ['depth', 'intensity', 'luminance'], `${what}.haze`);
-  range(haze.depth, ['base', 'overcast', 'pollution'], `${what}.haze.depth`);
-  range(haze.intensity, ['base', 'dawn', 'overcast'], `${what}.haze.intensity`);
+  range(haze.depth, ['base', 'overcast', 'pollution', 'storm'], `${what}.haze.depth`);
+  range(haze.intensity, ['base', 'dawn', 'overcast', 'storm'], `${what}.haze.intensity`);
   range(haze.luminance, ['sunrise', 'base', 'pollution', 'overcast', 'storm'], `${what}.haze.luminance`);
   const colourProfiles = record(row.colourProfiles, `${what}.colourProfiles`);
   exactKeys(colourProfiles, ['weatherBlendRate', 'profiles'], `${what}.colourProfiles`);
@@ -638,9 +638,9 @@ export function parseSunVisibility(value: unknown, what: string): void {
   if (occlusion.curve !== 'sqrt') throw Error(`${what}.occlusion.curve: unknown`);
   nonNegative(occlusion.bias, `${what}.occlusion.bias`); unit(occlusion.dryMax, `${what}.occlusion.dryMax`); unit(occlusion.wetMax, `${what}.occlusion.wetMax`);
   const view = record(row.view, `${what}.view`);
-  exactKeys(view, ['fovRad', 'near', 'far', 'resolution', 'refreshFrames', 'readFrame'], `${what}.view`);
+  exactKeys(view, ['fovRad', 'near', 'resolution', 'refreshFrames', 'readFrame'], `${what}.view`);
   if (positive(view.fovRad, `${what}.view.fovRad`) >= Math.PI) throw Error(`${what}.view.fovRad: too wide`);
-  if (positive(view.near, `${what}.view.near`) >= positive(view.far, `${what}.view.far`)) throw Error(`${what}.view: near beyond far`);
+  positive(view.near, `${what}.view.near`);
   const resolution = count(view.resolution, `${what}.view.resolution`, 512);
   if (!resolution) throw Error(`${what}.view.resolution: must be positive`);
   count(view.refreshFrames, `${what}.view.refreshFrames`); count(view.readFrame, `${what}.view.readFrame`);

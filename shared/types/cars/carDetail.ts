@@ -56,7 +56,7 @@ export interface CarSession {
   bestLapTime: number | null;
 }
 
-/** `/api/car/:id`: one car of the list, all seasons together, with the driver's numbers in it. */
+/** `/api/cars/:id`: one car of the list, all seasons together, with the driver's numbers in it. */
 export interface CarDetail {
   revision: string;
   /** `carModelId(carClass, model)`. */

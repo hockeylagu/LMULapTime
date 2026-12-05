@@ -37,7 +37,7 @@ export default function Race3DView({ sessionId, overview, index, clock, poses, f
   const [mode, setMode] = useState<CameraMode>('chase'), [retry, setRetry] = useState(0);
   // The wheel and dash screens show only from the cockpit: their lap loads only then.
   const cockpitLap = useRaceCockpitLap(active && mode === 'cockpit', sessionId, overview, clock, followSlot);
-  const { scene, state } = useRaceScene({ host, overview, clock, poses, followSlot, progress, mode, retry, cockpitLap });
+  const { scene, state } = useRaceScene({ host, sessionId, overview, clock, poses, followSlot, progress, mode, retry, cockpitLap });
   const cars = useMemo(() => new Map<number, RaceReplayCar>(overview.cars.map(car => [car.slot, car])), [overview.cars]);
   const totalLaps = useMemo(() => raceLapCount(overview), [overview]);
   // The race map's keys move the camera: a pan hands a camera locked on the car over to free orbit, as in the lap view.

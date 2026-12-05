@@ -37,7 +37,7 @@ describe('SavedNotice', () => {
     expect(screen.getByTestId('saved-notice')).toHaveTextContent('Saved as Spa race');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(onUndone).toHaveBeenCalledWith(undo));
-    expect(calls).toEqual([{ method: 'DELETE', path: `/api/car/${CAR}/saved-setups/12`, body: undefined }]);
+    expect(calls).toEqual([{ method: 'DELETE', path: `/api/cars/${CAR}/saved-setups/12`, body: undefined }]);
     expect(screen.queryByTestId('saved-notice')).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe('SavedNotice', () => {
     expect(screen.getByTestId('saved-notice')).toHaveTextContent('Changes saved to Spa race');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(onUndone).toHaveBeenCalled());
-    expect(calls).toEqual([{ method: 'PUT', path: `/api/car/${CAR}/saved-setups/4`, body }]);
+    expect(calls).toEqual([{ method: 'PUT', path: `/api/cars/${CAR}/saved-setups/4`, body }]);
   });
 
   it('goes away when dismissed, nothing undone', () => {

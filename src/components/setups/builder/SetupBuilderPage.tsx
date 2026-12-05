@@ -46,8 +46,8 @@ const DEFAULTS: SavedSetupSource = { defaults: true };
 async function loadBuilder({ carId, slot }: { carId: string; slot: SetupSlot | null }, signal: AbortSignal): Promise<BuilderData> {
   const id = encodeURIComponent(carId);
   const [detail, list, loaded] = await Promise.all([
-    fetchJson<CarDetail>(`/api/car/${id}`, { signal }),
-    fetchJson<CarSetups>(`/api/car/${id}/setups`, { signal }),
+    fetchJson<CarDetail>(`/api/cars/${id}`, { signal }),
+    fetchJson<CarSetups>(`/api/cars/${id}/setups`, { signal }),
     slot === null ? null : loadView(carId, slot, signal),
   ]);
   const source = loaded && (findSource(list, loaded) ?? null);

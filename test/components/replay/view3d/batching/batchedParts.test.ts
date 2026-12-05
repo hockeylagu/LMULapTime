@@ -39,6 +39,16 @@ it("releases a batch's arrays after its next upload, keeping its bounds", () => 
   expect(batch.geometry.boundingSphere!.radius).toBeCloseTo(batch.boundingSphere!.radius);
 });
 
+it('keeps the arrays it is told to keep', () => {
+  const batch = made(), id = batch.addGeometry(new BoxGeometry());
+  addHiddenInstance(batch, id);
+  computeBatchBounds(batch);
+  releaseBatchOnUpload(batch, ['uv']);
+  const {uv, position} = batch.geometry.attributes as Record<string, BufferAttribute>;
+  uv.onUploadCallback(); position.onUploadCallback();
+  expect([uv.array.length > 0, position.array.length]).toEqual([true, 0]);
+});
+
 it('counts the owners showing a batch and reports whether any does', () => {
   const batch = made(), seen: boolean[] = [], counts = createShownCounts((_, visible) => seen.push(visible));
   counts.change(batch, 1); counts.change(batch, 1); counts.change(batch, -1); counts.change(batch, -1);

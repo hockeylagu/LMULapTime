@@ -235,7 +235,7 @@ export interface AnalysisSessionRef {
   sessionType: string;
 }
 
-/** The analysis of a session's player (`GET /api/session/:id/corner-analysis`), with what it was read for. */
+/** The analysis of a session's player (`GET /api/sessions/:id/corner-analysis`), with what it was read for. */
 export interface SessionCornerAnalysis extends CornerAnalysis {
   sessionId: string;
   layoutKey: string;

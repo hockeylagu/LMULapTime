@@ -11,6 +11,12 @@ interface LapRow {
   driver_id: number | null; vehicle_id: number | null;
 }
 
+/** `read`, unless the recorder may still hold a capture read-write (finishing it, or writing an XML link): then busy, retry later. */
+export const readUnlessRecording = (read: (request: LiveEvidenceReadRequest) => Promise<LiveLapEvidence>, recorderOpen: () => boolean) =>
+  (request: LiveEvidenceReadRequest): Promise<LiveLapEvidence> => recorderOpen()
+    ? Promise.reject(new LiveEvidenceReadError('busy', 'The recorder is still writing live captures; retry shortly'))
+    : read(request);
+
 /** Returns null only for an unknown session/driver/lap locator. No raw file is opened without verified ownership. */
 export async function getLiveLapEvidence(db: Database, directory: string, locator: LiveEvidenceLocator,
   sessionLoaded: () => boolean, read: (request: LiveEvidenceReadRequest) => Promise<LiveLapEvidence>): Promise<LiveEvidenceResponse | null> {

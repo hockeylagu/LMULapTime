@@ -32,14 +32,14 @@ describe('SessionDetail loading', () => {
     } };
     let resolveOpponent: ((value: { ok: boolean; status: number; json: () => Promise<unknown> }) => void) | undefined;
     const fetchMock = vi.fn((url: string) => {
-      if (url.endsWith('/personal-best/1')) return new Promise(resolve => { resolveOpponent = resolve; });
-      const body = url.endsWith('/personal-best/0') ? { ready: true, bestLapTime: 121 } : url.startsWith('/api/session/') ? session : [];
+      if (url.endsWith('/drivers/1/personal-best')) return new Promise(resolve => { resolveOpponent = resolve; });
+      const body = url.endsWith('/drivers/0/personal-best') ? { ready: true, bestLapTime: 121 } : url.startsWith('/api/sessions/') ? session : [];
       return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
     });
     vi.stubGlobal('fetch', fetchMock);
     const hook = renderHook(() => useSessionDetailData({ sessionId: session.id }));
     await waitFor(() => expect(hook.result.current.allTimeCategoryTrackPB).toBe(122));
-    expect(fetchMock.mock.calls.filter(([url]) => url.includes('/personal-best/'))).toHaveLength(0);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/personal-best'))).toHaveLength(0);
     act(() => hook.result.current.setSelectedDriverOrdinal(1));
     expect(hook.result.current.allTimeCategoryTrackPB).toBeNull();
     expect(hook.result.current.isCurrentSessionAllTimePB).toBe(false);
@@ -49,14 +49,14 @@ describe('SessionDetail loading', () => {
     expect(hook.result.current.allTimeCategoryTrackPB).toBe(122);
     act(() => hook.result.current.setSelectedDriverOrdinal(1));
     expect(hook.result.current.allTimeCategoryTrackPB).toBeNull();
-    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/personal-best/1'))).toHaveLength(2);
-    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/personal-best/0'))).toHaveLength(0);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/drivers/1/personal-best'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/drivers/0/personal-best'))).toHaveLength(0);
     hook.unmount();
   });
 
   it('says why the session could not be loaded when the server fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    serve({ '/api/session/': { status: 500, body: { error: 'database is locked' } } });
+    serve({ '/api/sessions/': { status: 500, body: { error: 'database is locked' } } });
 
     render(<SessionDetail sessionId="broken-session" onBack={vi.fn()} />);
 
@@ -65,7 +65,7 @@ describe('SessionDetail loading', () => {
   });
 
   it('still says Session Not Found for a session the server does not have', async () => {
-    serve({ '/api/session/': { status: 404, body: { error: 'Session not found' } } });
+    serve({ '/api/sessions/': { status: 404, body: { error: 'Session not found' } } });
 
     render(<SessionDetail sessionId="missing-session" onBack={vi.fn()} />);
 
@@ -76,19 +76,19 @@ describe('SessionDetail loading', () => {
   });
 
   it('loads the session by its encoded id', async () => {
-    const fetchMock = serve({ '/api/session/': { status: 200, body: mockDetailedSession } });
+    const fetchMock = serve({ '/api/sessions/': { status: 200, body: mockDetailedSession } });
 
     render(<SessionDetail sessionId="2026_05_28 P1#2" onBack={vi.fn()} />);
 
     expect(await screen.findAllByText(/Sim Driver/)).not.toHaveLength(0);
-    expect(fetchMock).toHaveBeenCalledWith('/api/session/2026_05_28%20P1%232', expect.objectContaining({ cache: 'no-store' }));
+    expect(fetchMock).toHaveBeenCalledWith('/api/sessions/2026_05_28%20P1%232', expect.objectContaining({ cache: 'no-store' }));
   });
 });
 
 async function loaded(session: DetailedSession, sessionId: string, initialProgression?: SessionProgressionPoint[], personalBest?: unknown) {
   const replies: Record<string, Reply> = {};
-  if (personalBest !== undefined) replies[`/api/session/${session.id}/personal-best/0`] = { status: 200, body: personalBest };
-  replies['/api/session/'] = { status: 200, body: session };
+  if (personalBest !== undefined) replies[`/api/sessions/${session.id}/drivers/0/personal-best`] = { status: 200, body: personalBest };
+  replies['/api/sessions/'] = { status: 200, body: session };
   const fetchMock = serve(replies);
   const initialSessions = [session];
   const hook = renderHook(() => useSessionDetailData({ sessionId, initialProgression, initialSessions }));
@@ -146,10 +146,10 @@ describe('useSessionDetailData', () => {
     ], { ready: true, bestLapTime: 121.5 });
 
     expect(result.current.selectedDriver?.driverOrdinal).toBe(0);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/session/sess123/personal-best/0']));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/sessions/sess123/drivers/0/personal-best']));
     await waitFor(() => expect(result.current.allTimeCategoryTrackPB).toBe(121.5));
     expect(result.current.isCurrentSessionAllTimePB).toBe(false);
-    expect(fetchMock.mock.calls.some(([url]) => url.includes('/personal-best/0'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/drivers/0/personal-best'))).toBe(true);
   });
 
   it('fetches again after unmounting and remounting the same session', async () => {
@@ -158,10 +158,10 @@ describe('useSessionDetailData', () => {
     let resolveRemount: ((value: { ok: boolean; status: number; json: () => Promise<unknown> }) => void) | undefined;
     let sessionRequests = 0;
     const fetchMock = vi.fn((url: string) => {
-      if (url.startsWith('/api/session/') && sessionRequests++ > 0) {
+      if (url.startsWith('/api/sessions/') && sessionRequests++ > 0) {
         return new Promise(resolve => { resolveRemount = resolve; });
       }
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/session/') ? first : []) });
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/sessions/') ? first : []) });
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -174,7 +174,7 @@ describe('useSessionDetailData', () => {
     await act(async () => resolveRemount?.({ ok: true, status: 200, json: () => Promise.resolve(second) }));
 
     await waitFor(() => expect(secondMount.result.current.selectedDriver?.bestLapTime).toBe(121));
-    expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/session/revisited'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/sessions/revisited'))).toHaveLength(2);
   });
 
   it('keeps the mounted session and selected driver during a revision refresh, then uses the updated response', async () => {
@@ -186,7 +186,7 @@ describe('useSessionDetailData', () => {
     let revision = 0;
     const fetchMock = vi.fn((url: string) => {
       // Personal bests answer at once: only the session detail refresh is held.
-      if (url !== '/api/session/revision') return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+      if (url !== '/api/sessions/revision') return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
       if (!resolveRefresh && fetchMock.mock.calls.filter(([called]) => called === url).length === 1) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(mockDetailedSession) });
       }
@@ -214,7 +214,7 @@ describe('useSessionDetailData', () => {
     let revision = 0;
     let sessionRequests = 0;
     const fetchMock = vi.fn((url: string) => {
-      const requestNumber = url.startsWith('/api/session/') ? ++sessionRequests : 0;
+      const requestNumber = url.startsWith('/api/sessions/') ? ++sessionRequests : 0;
       const missing = requestNumber > 1;
       return Promise.resolve({
         ok: !missing,
@@ -240,7 +240,7 @@ describe('useSessionDetailData', () => {
     const obsolete = { ...mockDetailedSession, id: 'obsolete-session' } as unknown as DetailedSession;
     const fetchMock = vi.fn((url: string) => url.endsWith('/old')
       ? new Promise((resolve) => { resolveOld = resolve; })
-      : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/session/') ? current : []) }));
+      : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(url.startsWith('/api/sessions/') ? current : []) }));
     vi.stubGlobal('fetch', fetchMock);
     const hook = renderHook(({ id }: { id: string }) => useSessionDetailData({ sessionId: id, initialSessions: [] }), { initialProps: { id: 'old' } });
     hook.rerender({ id: 'current' });
@@ -255,7 +255,7 @@ describe('useSessionDetailData', () => {
     let sessionARequests = 0;
     const responseA = { ...mockDetailedSession, id: 'session-a' } as unknown as DetailedSession;
     const fetchMock = vi.fn((url: string) => {
-      if (!url.startsWith('/api/session/')) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+      if (!url.startsWith('/api/sessions/')) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
       if (url.endsWith('/a')) {
         sessionARequests++;
         return new Promise((resolve) => {
@@ -289,7 +289,7 @@ describe('useSessionDetailData', () => {
       if (url.endsWith('/strategy')) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ strategy: null }) });
       }
-      const failed = url === '/api/session/retry' && ++sessionRequests > 1;
+      const failed = url === '/api/sessions/retry' && ++sessionRequests > 1;
       return Promise.resolve({
         ok: !failed,
         status: failed ? 500 : 200,
@@ -322,7 +322,7 @@ describe('useSessionDetailData props', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('settles when the parent passes new progression and session arrays on every render', async () => {
-    const fetchMock = serve({ '/api/session/': { status: 200, body: mockDetailedSession } });
+    const fetchMock = serve({ '/api/sessions/': { status: 200, body: mockDetailedSession } });
     let renders = 0;
 
     const { result } = renderHook(() => {
@@ -338,7 +338,7 @@ describe('useSessionDetailData props', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(renders).toBeLessThan(20);
-    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/session/inline-props')).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/sessions/inline-props')).toHaveLength(1);
     expect(fetchMock.mock.calls.some(([url]) => url === '/api/progression' || url === '/api/sessions')).toBe(false);
   });
 });

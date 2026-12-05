@@ -24,8 +24,8 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 function serve({ strategy, setups }: { strategy: SessionStrategy | null; setups: SessionSetups | 'error' }) {
   const base = mockWatchServer();
   const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-    if (input.startsWith('/api/session/R1/strategy')) return json({ strategy, plan: null });
-    if (input.startsWith('/api/session/R1/setups')) return setups === 'error' ? json({ error: 'Telemetry file locked' }, 500) : json(setups);
+    if (input.startsWith('/api/sessions/R1/strategy')) return json({ strategy, plan: null });
+    if (input.startsWith('/api/sessions/R1/setups')) return setups === 'error' ? json({ error: 'Telemetry file locked' }, 500) : json(setups);
     return base(input, init);
   });
   vi.stubGlobal('fetch', fetchMock);

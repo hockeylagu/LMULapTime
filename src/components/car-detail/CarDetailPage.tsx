@@ -19,7 +19,7 @@ export interface CarDetailPageProps {
   onSelectSession: (sessionId: string) => void;
 }
 
-const loadCar = (id: string, signal: AbortSignal): Promise<CarDetail> => fetchJson<CarDetail>(`/api/car/${encodeURIComponent(id)}`, { signal });
+const loadCar = (id: string, signal: AbortSignal): Promise<CarDetail> => fetchJson<CarDetail>(`/api/cars/${encodeURIComponent(id)}`, { signal });
 
 /** A page that could not be shown: the car is unknown, or it failed to load. */
 const CarMessage: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => {

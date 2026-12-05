@@ -43,7 +43,7 @@ export function useSessionDetailData({
 
   // The session stays shown while a data revision reloads it; another session shows nothing until it answers.
   const detail = useRequest({ sessionId }, (request, signal) =>
-    fetchJson<SessionDetailResponse>(`/api/session/${encodeURIComponent(request.sessionId)}`, { signal })
+    fetchJson<SessionDetailResponse>(`/api/sessions/${encodeURIComponent(request.sessionId)}`, { signal })
       .catch((err: unknown) => {
         if (!isAbortError(err)) console.error('Failed to load session detail data:', err);
         throw err;
@@ -101,7 +101,7 @@ export function useSessionDetailData({
   const personalBestAnswer = useRequest(
     session && driverOrdinal !== undefined && !answeredByDetail ? { sessionId: session.id, driverOrdinal } : null,
     (request, signal) => fetchJson<{ bestLapTime: number | null; ready: boolean }>(
-      `/api/session/${encodeURIComponent(request.sessionId)}/personal-best/${request.driverOrdinal}`, { signal }),
+      `/api/sessions/${encodeURIComponent(request.sessionId)}/drivers/${request.driverOrdinal}/personal-best`, { signal }),
     { refresh: revision });
   const personalBestError = personalBestAnswer.error ? apiErrorMessage(personalBestAnswer.error, 'Could not load the driver personal best.') : null;
 

@@ -15,9 +15,11 @@ import zlib from 'zlib';
 // Stored rows hold what the app serves (garage state, ISO 8855 steering and motion, Virtual
 // Energy, calibrated ambient): a rule change rewrites the rows offline instead of adding a
 // read-time adapter. The current storage contract is docs/REPLAY_CACHE_FORMAT.md.
-// Pending for the next bump (batched by the user's choice, 2026-11-12): per-sample rainLight (pose byte 2, 0x40). Until
-// then only replays decoded after it was added carry the field; older v10 rows read as rain light off.
-export const REPLAY_CACHE_VERSION = 'v10';
+// v11: per-sample rainLight (pose byte 2, 0x40); the weather scan walks every weather packet (not 30 sampled windows) and
+//     each cloud field sample carries the track's rain (packet byte 60); the road water (replay_road_water) is built
+//     with the laps. Replays whose file is gone keep their v10 rows, relabelled v11: their samples take the rain of
+//     replay_conditions (the same byte on almost every sample), and they have no rain light and no road water.
+export const REPLAY_CACHE_VERSION = 'v11';
 
 // v10: pedals and tyre wear are scaled to percent once per channel, not per sample (v9 turned a
 // pedal passing through 0-1 % into a 0-100 % spike).

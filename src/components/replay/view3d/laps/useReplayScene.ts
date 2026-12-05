@@ -12,6 +12,7 @@ import type { GhostSyncMode } from '../../map/ghostSync.js';
 import { NO_LOAD_PROGRESS } from '../scene/loadProgress.js';
 import { useSceneHost, type SceneCreateContext } from '../scene/useSceneHost.js';
 import { useSceneShells } from '../scene/sceneShells.js';
+import { dryRoad, followRoadWater, type RoadWaterFollow } from '../scenery/roadWater.js';
 
 interface Options {
   host: RefObject<HTMLDivElement | null>;
@@ -134,5 +135,23 @@ export function useReplayScene({host, trajectory, baseline, currentIndex, mode, 
   useEffect(() => { scene.current?.syncGhost(syncMode, anchorDistM); drawCursor(); }, [syncMode, anchorDistM, scene]);
   useEffect(() => { scene.current?.showTrace(trace); }, [trace, scene]);
   useEffect(() => { scene.current?.fadeLines(...lineOpacities(fadedLine, showLines)); }, [fadedLine, showLines, scene]);
+  // The road's water at the lap's start, the moment its sun shows: a lap without a session replay draws a dry road.
+  const water = useRef<RoadWaterFollow | null>(null);
+  const showWater = useEffectEvent(() => {
+    const handle = scene.current, sessionId = trajectory.sessionId, timeSec = trajectory.daylightClock?.sessionTimeSec;
+    if (!handle) return;
+    if (!sessionId || timeSec === undefined) { handle.roadWater(null); return; }
+    if (water.current?.sessionId !== sessionId) { water.current?.loading?.abort(); water.current = dryRoad(sessionId); }
+    followRoadWater(water.current, handle, timeSec, () => {
+      const latestLap = latest().trajectory, at = latestLap.daylightClock?.sessionTimeSec;
+      return scene.current && latestLap.sessionId === sessionId && at !== undefined ? {target: scene.current, timeSec: at} : null;
+    });
+  });
+  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- state?.ready shows the water once the scene (a ref) is ready
+  useEffect(() => { showWater(); }, [trajectory, scene, state?.ready]);
+  useEffect(() => {
+    const follow = water;
+    return () => follow.current?.loading?.abort();
+  }, []);
   return {scene, state};
 }

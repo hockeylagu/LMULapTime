@@ -55,12 +55,12 @@ describe('apiClient', () => {
 
   it('puts a JSON body, and deletes without reading a body', async () => {
     const fetchMock = stubFetch().mockResolvedValueOnce(jsonResponse({ id: 4 })).mockResolvedValueOnce(new Response(null, { status: 204 }));
-    await expect(putJson('/api/car/x/saved-setups/4', { name: 'Q' })).resolves.toEqual({ id: 4 });
+    await expect(putJson('/api/cars/x/saved-setups/4', { name: 'Q' })).resolves.toEqual({ id: 4 });
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: '{"name":"Q"}', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' });
-    await expect(deleteRequest('/api/car/x/saved-setups/4')).resolves.toBeUndefined();
-    expect(fetchMock.mock.calls[1]).toEqual(['/api/car/x/saved-setups/4', { cache: 'no-store', method: 'DELETE' }]);
+    await expect(deleteRequest('/api/cars/x/saved-setups/4')).resolves.toBeUndefined();
+    expect(fetchMock.mock.calls[1]).toEqual(['/api/cars/x/saved-setups/4', { cache: 'no-store', method: 'DELETE' }]);
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: 'Saved setup not found' }, 404));
-    await expect(deleteRequest('/api/car/x/saved-setups/4')).rejects.toMatchObject({ message: 'Saved setup not found', status: 404 });
+    await expect(deleteRequest('/api/cars/x/saved-setups/4')).rejects.toMatchObject({ message: 'Saved setup not found', status: 404 });
   });
 
   it('tells an aborted request from a failure', () => {
@@ -73,10 +73,10 @@ describe('apiClient', () => {
 
 describe('sessionTelemetryPath', () => {
   it('builds a relative path with only the parameters given', () => {
-    expect(sessionTelemetryPath('session 42', { driverOrdinal: 0, lapOrdinal: 2 })).toBe('/api/session/session%2042/telemetry?driverOrdinal=0&lapOrdinal=2');
+    expect(sessionTelemetryPath('session 42', { driverOrdinal: 0, lapOrdinal: 2 })).toBe('/api/sessions/session%2042/drivers/0/laps/2/telemetry');
     expect(sessionTelemetryPath('session-1', {
       resolutionQuery: 'pointSpacingM=2', lapOrdinal: 4, driverOrdinal: 3, source: 'vcr',
-    })).toBe('/api/session/session-1/telemetry?driverOrdinal=3&lapOrdinal=4&pointSpacingM=2&source=vcr');
+    })).toBe('/api/sessions/session-1/drivers/3/laps/4/telemetry?pointSpacingM=2&source=vcr');
   });
 });
 

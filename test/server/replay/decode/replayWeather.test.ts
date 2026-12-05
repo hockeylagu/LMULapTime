@@ -167,8 +167,18 @@ describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
         { sTime: 8.5, driverSlot: 1, x: 5, y: 0, z: 5, throttle: 100, brake: 0, weather: { cloudCells: cells, cloudDrift: [0.5, -0.25] } },
       ],
     }));
-    expect(parseReplayMetadata(filePath).cloudField).toEqual([[5, 0, 0, 'f'.repeat(32)], [8.5, 0.5, -0.25, 'a8' + 'f'.repeat(28) + 'ed']]);
+    expect(parseReplayMetadata(filePath).cloudField).toEqual([[5, 0, 0, 'f'.repeat(32), 0], [8.5, 0.5, -0.25, 'a8' + 'f'.repeat(28) + 'ed', 0]]);
     expect(replayCloudCells(Buffer.from([0x01, 0xf7]))).toBe('107f');
+  });
+
+  it('reads every weather packet of a long stream, with its rain', () => {
+    // Weather packets past the 30 windows a sampled scan would have read: every one counts.
+    const filePath = path.join(tempDir, 'long_weather.vcr');
+    const slices = Array.from({length: 4000}, (_, i) => ({sTime: i, driverSlot: 1, x: i, y: 0, z: 0, throttle: 100, brake: 0,
+      ...(i % 400 === 0 ? {weather: {rainIntensity: i / 40}} : {})}));
+    fs.writeFileSync(filePath, createSliceVcrBuffer({trackName: 'Spa_Long', slices}));
+    const field = parseReplayMetadata(filePath).cloudField ?? [];
+    expect(field.map(sample => [sample[0], sample[4]])).toEqual(Array.from({length: 10}, (_, i) => [i * 400, i * 10]));
   });
 
   it("reads the session's start time of day from the first weather packet (byte 78, quarter hours), and none without a packet", () => {

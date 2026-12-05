@@ -39,7 +39,7 @@ export function useReferenceLapSuggestion(target: SuggestionTarget): ComparableL
   useEffect(() => {
     if (!query) return;
     const controller = new AbortController();
-    fetchJson<{ laps?: ComparableLap[] }>(`/api/compare/laps?${query}`, { signal: controller.signal })
+    fetchJson<{ laps?: ComparableLap[] }>(`/api/laps?${query}`, { signal: controller.signal })
       .then(data => setFetched(data.laps?.[0] ?? null))
       .catch((err: unknown) => { if (!isAbortError(err)) setFetched(null); });
     return () => controller.abort();

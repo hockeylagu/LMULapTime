@@ -5,7 +5,7 @@ debrief list, the player and Settings, the strategy, damage and deployment calls
 multiclass traffic, rejoin, clock and penalty calls, all played in George's prepared clips. Owners (details in
 [CODE_MAP](../../CODE_MAP.md)): calls in `shared/domain/live/radio/` (`liveCalls.ts`, `racePlanMode.ts`) and its
 `field/` (incidents, traffic, rejoin, spoken car names); timing in `server/live/radio/radioScheduler.ts`; the log in
-`server/core/live/dbRadioLogStore.ts` (`live_radio_calls`, debrief `GET /api/session/:id/radio`); playback in
+`server/core/live/dbRadioLogStore.ts` (`live_radio_calls`, debrief `GET /api/sessions/:id/radio`); playback in
 `src/components/live/display/radioPlayer.ts`; the clip library in `shared/domain/live/radio/radioSentences.ts`, made
 by `tools/dev/prepareVoiceClips.ts` into the uncommitted `public/voice/george/`.
 

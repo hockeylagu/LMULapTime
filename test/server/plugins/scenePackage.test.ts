@@ -64,7 +64,7 @@ describe('schema 10 manifest and files', () => {
     expect(plugin.body('TEST_CAR')?.sha256).toBe(built.car.sha256);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, '33', undefined, 34])('rejects manifest schema %s: only schema 33 is supported', schemaVersion => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, '34', undefined, 35])('rejects manifest schema %s: only schema 34 is supported', schemaVersion => {
     const built = build();
     built.manifest.schemaVersion = schemaVersion; built.commit();
     expect(state(built)).toBe('invalid');
@@ -197,7 +197,7 @@ describe('scenery validation', () => {
     ['an unknown cloud averaging', (built: Package) => { (built.rendering.sky.clouds.averagedInputs as { variant: string }).variant = 'first'; }],
     ['a missing sun visibility rule', (built: Package) => { delete (built.rendering.shading as Partial<typeof built.rendering.shading>).sunVisibility; }],
     ['an unknown sun occlusion curve', (built: Package) => { (built.rendering.shading.sunVisibility.occlusion as { curve: string }).curve = 'linear'; }],
-    ['a sun view with near beyond far', (built: Package) => { built.rendering.shading.sunVisibility.view.near = built.rendering.shading.sunVisibility.view.far + 1; }],
+    ['a sun view without a near plane', (built: Package) => { built.rendering.shading.sunVisibility.view.near = 0; }],
     ['a sun view without resolution', (built: Package) => { built.rendering.shading.sunVisibility.view.resolution = 0; }],
     ['a missing shadow profile', (built: Package) => { delete (built.rendering.shading as Partial<typeof built.rendering.shading>).shadows; }],
     ['a cascade tile outside the atlas', (built: Package) => { built.rendering.shading.shadows.atlas.cascadeTiles[1] = [0, 48, 0]; }],

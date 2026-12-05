@@ -44,9 +44,9 @@ export function createSessionRouter(context: ServerContext): Router {
   const router = Router();
   const db = context.sessionDb.getDb();
   const revision = () => context.getScanStatus().dataRevision;
-  router.use(['/dashboard', '/tracks', '/track', '/cars', '/car', '/compare'], requireSessionSummaries(context));
+  router.use(['/dashboard', '/tracks', '/cars', '/laps'], requireSessionSummaries(context));
   router.get('/dashboard',(req,res)=>res.json(queryCompactDashboard(db,{...options(req.query),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
-  router.get('/session/:id', (req, res) => {
+  router.get('/sessions/:id', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const session=context.sessionDb.getSessionById(req.params.id);
     if (!session) return res.status(404).json({error:'Session not found'});
@@ -54,18 +54,18 @@ export function createSessionRouter(context: ServerContext): Router {
     return res.json({...rateSessionDetail(session),liveCaptures:getSessionLiveCaptures(db,session.id),
       historyContext:querySessionContext(db,session),revision:revision()});
   });
-  router.get('/session/:id/strategy', async (req, res) => {
+  router.get('/sessions/:id/strategy', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const strategy = await readSessionStrategy(context.sessionDb, req.params.id);
     if (strategy === undefined) return res.status(404).json({ error: 'Session not found' });
     return res.json({ strategy, plan: strategy ? readSessionRacePlan(db, req.params.id) : null });
   });
-  router.get('/session/:id/radio', (req, res) => {
+  router.get('/sessions/:id/radio', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(req.params.id)) return res.status(404).json({ error: 'Session not found' });
     return res.json({ calls: readSessionRadioCalls(db, req.params.id) });
   });
-  router.get('/session/:id/setups', async (req, res) => {
+  router.get('/sessions/:id/setups', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const setups = querySessionSetups(db, req.params.id, await listSetupFiles(context.settingsDir));
     if (!setups) return res.status(404).json({ error: 'Session not found' });
@@ -76,7 +76,7 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!view) return res.status(404).json({ error: 'Setup not found' });
     return res.json(view);
   });
-  router.get('/session/:id/personal-best/:driverOrdinal', (req, res) => {
+  router.get('/sessions/:id/drivers/:driverOrdinal/personal-best', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const sessionId = req.params.id;
     if (!db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(sessionId)) return res.status(404).json({ error: 'Session not found' });
@@ -90,19 +90,19 @@ export function createSessionRouter(context: ServerContext): Router {
   });
   router.get('/tracks', (req,res) => res.json({tracks:queryTrackSummaries(db,queryString(req.query.carClass)),revision:revision()}));
   router.get('/cars', (req,res) => res.json(queryCarsOverview(db,{carClass:queryString(req.query.carClass),revision:revision(),referenceEntries:loadReferenceLaptimesFromCache()?.entries ?? {}})));
-  router.get('/car/:id', (req,res) => {
+  router.get('/cars/:id', (req,res) => {
     const detail = queryCarDetail(db, req.params.id, { revision: revision(),
       referenceEntries: loadReferenceLaptimesFromCache()?.entries ?? {}, vehicles: dataPlugin.vehicles() });
     if (!detail) return res.status(404).json({ error: 'Car not found' });
     return res.json(detail);
   });
-  router.get('/car/:id/setups', async (req,res) => {
+  router.get('/cars/:id/setups', async (req,res) => {
     const setups = queryCarSetups(db, req.params.id, await listSetupFiles(context.settingsDir));
     if (!setups) return res.status(404).json({ error: 'Car not found' });
     return res.json(setups);
   });
   // The file is looked up by folder and name among the car's listed files: the parameters never make a path.
-  router.get('/car/:id/setup-files/:folder/:name', async (req, res) => {
+  router.get('/cars/:id/setup-files/:folder/:name', async (req, res) => {
     const view = queryCarSetupFile(db, req.params.id, req.params.folder, req.params.name, await listSetupFiles(context.settingsDir));
     if (!view) return res.status(404).json({ error: 'Setup file not found' });
     return res.json(view);
@@ -110,7 +110,7 @@ export function createSessionRouter(context: ServerContext): Router {
   // The car's garage settings from the data package, for the setup builder, with the levels the track picks on a layout
   // (`?layout=<layoutKey>`, the base lists without); the game picks the other upgrade levels, so none is asked. 404 for
   // a car the package has no definition for, 400 for an unknown layout.
-  router.get('/car/:id/setup-definition', (req, res) => {
+  router.get('/cars/:id/setup-definition', (req, res) => {
     const layout = readLayoutQuery(req.query.layout);
     if ('error' in layout) return res.status(400).json({ error: layout.error });
     const definition = queryCarSetupDefinition(db, req.params.id, dataPlugin.setupDefinitions(), layout.value);
@@ -118,20 +118,20 @@ export function createSessionRouter(context: ServerContext): Router {
     return res.json(definition);
   });
   // The driver's setup library: a new setup from the car's defaults, a driven setup, a setup file or another saved setup, with values built in the setup builder; the source never changes.
-  router.post('/car/:id/saved-setups', async (req, res) => {
+  router.post('/cars/:id/saved-setups', async (req, res) => {
     const input = readSavedSetupCreate(req.body);
     if ('error' in input) return res.status(400).json({ error: input.error });
     const result = saveCarSetup(db, req.params.id, input.value, await listSetupFiles(context.settingsDir), Date.now(), dataPlugin.setupDefinitions());
     return 'saved' in result ? res.status(201).json(result.saved) : res.status(result.status).json({ error: result.error });
   });
-  router.get('/car/:id/saved-setups/:savedId', (req, res) => {
+  router.get('/cars/:id/saved-setups/:savedId', (req, res) => {
     const id = savedId(req.params.savedId);
     const view = id === null ? null : querySavedSetupView(db, req.params.id, id);
     if (!view) return res.status(404).json({ error: 'Saved setup not found' });
     return res.json(view);
   });
   // "Save" in the setup builder: a saved setup's identity and values overwritten together, checked against the car's setup definition.
-  router.put('/car/:id/saved-setups/:savedId', async (req, res) => {
+  router.put('/cars/:id/saved-setups/:savedId', async (req, res) => {
     const id = savedId(req.params.savedId);
     if (id === null) return res.status(404).json({ error: 'Saved setup not found' });
     const body = readSavedSetupBody(req.body);
@@ -139,14 +139,14 @@ export function createSessionRouter(context: ServerContext): Router {
     const result = replaceSavedSetup(db, req.params.id, id, body.value, await listSetupFiles(context.settingsDir), dataPlugin.setupDefinitions(), Date.now());
     return 'saved' in result ? res.json(result.saved) : res.status(result.status).json({ error: result.error });
   });
-  router.delete('/car/:id/saved-setups/:savedId', (req, res) => {
+  router.delete('/cars/:id/saved-setups/:savedId', (req, res) => {
     const id = savedId(req.params.savedId);
     const car = resolveCarId(db, req.params.id);
     if (!car) return res.status(404).json({ error: 'Car not found' });
     if (id === null || !deleteSavedSetup(db, car, id)) return res.status(404).json({ error: 'Saved setup not found' });
     return res.status(204).end();
   });
-  router.get('/track/:trackName', (req,res) => {
+  router.get('/tracks/:trackName', (req,res) => {
     const trackName = req.params.trackName;
     const selected={...options(req.query),track:trackName,playerCar:queryString(req.query.car)};
     const page=querySessionPage(db,selected);
@@ -163,7 +163,7 @@ export function createSessionRouter(context: ServerContext): Router {
       progression,
       benchmarks:references ? findMatchingTrackBenchmarkEntries(references.entries,trackName,course) : [],revision:revision()});
   });
-  router.get('/compare/laps',(req,res) => {
+  router.get('/laps',(req,res) => {
     const ordinal = (name: 'driverOrdinal' | 'lapOrdinal' | 'lapNumber' | 'excludeLapOrdinal', max: number): number | undefined => {
       const value = req.query[name];
       if (value === undefined) return undefined;

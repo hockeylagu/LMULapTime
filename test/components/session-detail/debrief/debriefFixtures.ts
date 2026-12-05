@@ -112,10 +112,10 @@ export function mockWatchServer(analysisStatus = 200, body: unknown = analysis) 
   clearLayoutCornersCache();
   const fetchMock = vi.fn((input: string, _init?: RequestInit) => {
     const url = input;
-    if (url.startsWith('/api/session/R1/corner-analysis')) return analysisStatus === 200 ? json(body) : json({ error: 'Session summaries are rebuilding' }, analysisStatus);
-    if (url.startsWith('/api/corners?')) return json(layout);
-    if (url.startsWith('/api/session/R1/strategy')) return json({ strategy: null, plan: null });
-    if (url.startsWith('/api/session/R1/radio')) return json({ calls: radioCalls });
+    if (url.startsWith('/api/sessions/R1/corner-analysis')) return analysisStatus === 200 ? json(body) : json({ error: 'Session summaries are rebuilding' }, analysisStatus);
+    if (/^\/api\/layouts\/[^/]+\/corners\?/.test(url)) return json(layout);
+    if (url.startsWith('/api/sessions/R1/strategy')) return json({ strategy: null, plan: null });
+    if (url.startsWith('/api/sessions/R1/radio')) return json({ calls: radioCalls });
     if (url === '/api/habit-focus/unpin') return json({ pinned: false });
     return json({ error: 'Not found' }, 404);
   });

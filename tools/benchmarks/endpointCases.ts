@@ -30,7 +30,7 @@ function largestSetupSubjects(store: SessionDatabase): { sessionId?: string; set
   const saved = db.prepare(`SELECT v.id,v.car_class,v.car_model FROM saved_setups v JOIN saved_setup_settings s ON s.saved_setup_id=v.id
     GROUP BY v.id ORDER BY count(*) DESC,v.id LIMIT 1`).get() as { id: number; car_class: string; car_model: string } | undefined;
   return { sessionId: session?.id, setupId: setup?.id,
-    saved: saved ? `/api/car/${encodeURIComponent(carModelId(saved.car_class, saved.car_model))}/saved-setups/${saved.id}` : undefined };
+    saved: saved ? `/api/cars/${encodeURIComponent(carModelId(saved.car_class, saved.car_model))}/saved-setups/${saved.id}` : undefined };
 }
 
 /** Stored once: later runs use the same boards, sessions and lap instead of drifting to the latest race. */
@@ -72,7 +72,7 @@ export function discoverCohort(store: SessionDatabase): BenchmarkCohort {
 export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase): BenchmarkCase[] {
   const cases: BenchmarkCase[] = [];
   const collections: Record<string, BenchmarkCase['requiredCollection']> = {
-    '/api/leaderboard': 'entries', '/api/track/:trackName': 'sessions', '/api/compare/laps': 'laps',
+    '/api/leaderboard': 'entries', '/api/tracks/:trackName': 'sessions', '/api/laps': 'laps',
   };
   const add = (id: string, route: string, url?: string, skip = 'No matching data in this cohort.') => cases.push({
     id, route, ...(url ? { url } : { skip }), ...(collections[route] ? { requiredCollection: collections[route] } : {}),
@@ -94,15 +94,15 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
   add('desktop-browser', '/api/desktop/browser', undefined, 'Desktop display enumeration depends on the Windows host; covered by native helper integration tests.');
   // The most driven car's page is the largest one; it is read from the benchmarked database each run.
   const car = mostDrivenCar(store);
-  add('car', '/api/car/:id', car ? `/api/car/${encodeURIComponent(car)}` : undefined);
-  add('car-setups', '/api/car/:id/setups', car ? `/api/car/${encodeURIComponent(car)}/setups` : undefined);
-  add('car-setup-definition', '/api/car/:id/setup-definition', car ? `/api/car/${encodeURIComponent(car)}/setup-definition` : undefined);
-  add('car-setup-file', '/api/car/:id/setup-files/:folder/:name', undefined, "The harness has no game settings folder, so no setup file to read; covered by route tests.");
+  add('car', '/api/cars/:id', car ? `/api/cars/${encodeURIComponent(car)}` : undefined);
+  add('car-setups', '/api/cars/:id/setups', car ? `/api/cars/${encodeURIComponent(car)}/setups` : undefined);
+  add('car-setup-definition', '/api/cars/:id/setup-definition', car ? `/api/cars/${encodeURIComponent(car)}/setup-definition` : undefined);
+  add('car-setup-file', '/api/cars/:id/setup-files/:folder/:name', undefined, "The harness has no game settings folder, so no setup file to read; covered by route tests.");
   // Read from the benchmarked database each run, like the car.
   const setupSubjects = largestSetupSubjects(store);
-  add('session-setups', '/api/session/:id/setups', setupSubjects.sessionId ? `/api/session/${encodeURIComponent(setupSubjects.sessionId)}/setups` : undefined);
+  add('session-setups', '/api/sessions/:id/setups', setupSubjects.sessionId ? `/api/sessions/${encodeURIComponent(setupSubjects.sessionId)}/setups` : undefined);
   add('setup', '/api/setups/:id', setupSubjects.setupId !== undefined ? `/api/setups/${setupSubjects.setupId}` : undefined);
-  add('saved-setup', '/api/car/:id/saved-setups/:savedId', setupSubjects.saved, 'No saved setup in the benchmarked database yet.');
+  add('saved-setup', '/api/cars/:id/saved-setups/:savedId', setupSubjects.saved, 'No saved setup in the benchmarked database yet.');
   add('reference-diff', '/api/reference-laptimes/diffs/:id', cohort.diffId ? `/api/reference-laptimes/diffs/${cohort.diffId}` : undefined);
   const geometry = cohort.boards.find(board => dataPlugin.trackGeometry(board.layout));
   add('track-geometry', '/api/data-plugin/tracks/:layoutKey', geometry ? `/api/data-plugin/tracks/${geometry.layout}` : undefined, 'No metric geometry for the fixed cohort.');
@@ -113,51 +113,54 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
     const query = new URLSearchParams(board).toString();
     const track = encodeURIComponent(board.layout);
     add(`board-${index}`, '/api/leaderboard', `/api/leaderboard?${query}`);
-    add(`track-${index}`, '/api/track/:trackName', `/api/track/${track}?carClass=${encodeURIComponent(board.carClass)}&pageSize=25`);
+    add(`track-${index}`, '/api/tracks/:trackName', `/api/tracks/${track}?carClass=${encodeURIComponent(board.carClass)}&pageSize=25`);
     // The track page's corner trends: every stored pass of the class at the layout.
-    add(`corner-trends-${index}`, '/api/corner-trends', `/api/corner-trends?${new URLSearchParams({ layoutKey: board.layout, carClass: board.carClass }).toString()}`);
+    add(`corner-trends-${index}`, '/api/layouts/:layoutKey/corner-trends', `/api/layouts/${encodeURIComponent(board.layout)}/corner-trends?${new URLSearchParams({ carClass: board.carClass }).toString()}`);
     if (index === 0) {
       add('board-with-rival', '/api/leaderboard', `/api/leaderboard?${query}&includeRival=true`);
       for (const [id, suffix] of Object.entries({ 'compare-player': 'playerOnly=true', 'compare-all': 'playerOnly=false',
         'picker-player': 'playerOnly=true&telemetryOnly=true', 'picker-all': 'playerOnly=false&telemetryOnly=true' })) {
-        add(id, '/api/compare/laps', `/api/compare/laps?track=${track}&carClass=${encodeURIComponent(board.carClass)}&pageSize=50&${suffix}`);
+        add(id, '/api/laps', `/api/laps?track=${track}&carClass=${encodeURIComponent(board.carClass)}&pageSize=50&${suffix}`);
       }
       // The lap view's corner windows: the class's map (or the official turns) placed on the layout.
-      add('layout-corners', '/api/corners', `/api/corners?${new URLSearchParams({ layoutKey: board.layout, carClass: board.carClass }).toString()}`);
+      add('layout-corners', '/api/layouts/:layoutKey/corners', `/api/layouts/${encodeURIComponent(board.layout)}/corners?${new URLSearchParams({ carClass: board.carClass }).toString()}`);
     }
   }
   if (!cohort.boards.length) {
-    for (const [id, route] of [['board', '/api/leaderboard'], ['track', '/api/track/:trackName'], ['compare', '/api/compare/laps'], ['layout-corners', '/api/corners'], ['corner-trends', '/api/corner-trends']]) add(id, route);
+    for (const [id, route] of [['board', '/api/leaderboard'], ['track', '/api/tracks/:trackName'], ['compare', '/api/laps'], ['layout-corners', '/api/layouts/:layoutKey/corners'], ['corner-trends', '/api/layouts/:layoutKey/corner-trends']]) add(id, route);
   }
-  for (const [index, id] of cohort.sessions.entries()) add(`session-${index}`, '/api/session/:id', `/api/session/${encodeURIComponent(id)}`);
+  for (const [index, id] of cohort.sessions.entries()) add(`session-${index}`, '/api/sessions/:id', `/api/sessions/${encodeURIComponent(id)}`);
   const sessionId = cohort.telemetry?.sessionId ?? cohort.sessions[0];
   const session = sessionId ? store.getSessionById(sessionId) : null;
   // Discovery saved the player's ordinal; preserve it even when raw XML flags omit isPlayer.
   const player = cohort.telemetry?.driverOrdinal ?? (session?.playerDriver
     ? session.drivers.indexOf(session.playerDriver) : session?.drivers.findIndex(driver => driver.isPlayer) ?? -1);
-  add('personal-best-player', '/api/session/:id/personal-best/:driverOrdinal', session?.drivers[player] ? `/api/session/${encodeURIComponent(session.id)}/personal-best/${player}` : undefined);
+  add('personal-best-player', '/api/sessions/:id/drivers/:driverOrdinal/personal-best', session?.drivers[player] ? `/api/sessions/${encodeURIComponent(session.id)}/drivers/${player}/personal-best` : undefined);
   const opponent = session?.drivers.findIndex((_driver, index) => index !== player) ?? -1;
-  if (session && opponent >= 0) add('personal-best-opponent', '/api/session/:id/personal-best/:driverOrdinal', `/api/session/${encodeURIComponent(session.id)}/personal-best/${opponent}`);
+  if (session && opponent >= 0) add('personal-best-opponent', '/api/sessions/:id/drivers/:driverOrdinal/personal-best', `/api/sessions/${encodeURIComponent(session.id)}/drivers/${opponent}/personal-best`);
   // The telemetry cohort's session has a native recording: the strategy reads it.
-  add('session-strategy', '/api/session/:id/strategy', session ? `/api/session/${encodeURIComponent(session.id)}/strategy` : undefined);
-  add('session-radio', '/api/session/:id/radio', session ? `/api/session/${encodeURIComponent(session.id)}/radio` : undefined);
-  if (!cohort.sessions.length) add('session', '/api/session/:id');
+  add('session-strategy', '/api/sessions/:id/strategy', session ? `/api/sessions/${encodeURIComponent(session.id)}/strategy` : undefined);
+  add('session-radio', '/api/sessions/:id/radio', session ? `/api/sessions/${encodeURIComponent(session.id)}/radio` : undefined);
+  if (!cohort.sessions.length) add('session', '/api/sessions/:id');
   const locator = cohort.telemetry;
-  const base = locator ? `/api/session/${encodeURIComponent(locator.sessionId)}` : undefined;
-  add('live-evidence', '/api/session/:sessionId/live-evidence', locator ? `${base}/live-evidence?driverOrdinal=${locator.driverOrdinal}&lapOrdinal=${locator.lapOrdinal}` : undefined);
-  add('session-replay', '/api/session/:sessionId/replay', base ? `${base}/replay` : undefined);
+  const base = locator ? `/api/sessions/${encodeURIComponent(locator.sessionId)}` : undefined;
+  add('session-replay', '/api/sessions/:sessionId/replay', base ? `${base}/replay` : undefined);
   for (const source of ['auto', 'vcr']) {
-    add(`telemetry-${source}`, '/api/session/:sessionId/telemetry', locator ? `${base}/telemetry?driverOrdinal=${locator.driverOrdinal}&lapOrdinal=${locator.lapOrdinal}&pointSpacingM=2${source === 'vcr' ? '&source=vcr' : ''}` : undefined);
+    add(`telemetry-${source}`, '/api/sessions/:sessionId/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry', locator ? `${base}/drivers/${locator.driverOrdinal}/laps/${locator.lapOrdinal}/telemetry?pointSpacingM=2${source === 'vcr' ? '&source=vcr' : ''}` : undefined);
   }
   // Every car's passes: what the session debrief reads.
-  add('corner-passes', '/api/session/:sessionId/corner-passes', base ? `${base}/corner-passes` : undefined);
+  add('corner-passes', '/api/sessions/:sessionId/replay/corner-passes', base ? `${base}/replay/corner-passes` : undefined);
   // Every car's passes through its class's sequences: what the corner card reads.
-  add('corner-sequence-passes', '/api/session/:sessionId/corner-passes', base ? `${base}/corner-passes?segments=sequences` : undefined);
+  add('corner-sequence-passes', '/api/sessions/:sessionId/replay/corner-passes', base ? `${base}/replay/corner-passes?segments=sequences` : undefined);
   // The player's corner habits and mistakes: the session's and the layout's other sessions' passes, then the engine.
-  add('corner-analysis', '/api/session/:sessionId/corner-analysis', base ? `${base}/corner-analysis` : undefined);
-  add('race-overview', '/api/session/:sessionId/race', base ? `${base}/race` : undefined);
+  add('corner-analysis', '/api/sessions/:sessionId/corner-analysis', base ? `${base}/corner-analysis` : undefined);
   // The first window: the server resamples its laps on a worker the first time, then serves it from memory.
-  add('race-poses', '/api/session/:sessionId/race/poses', base ? `${base}/race/poses?window=0` : undefined);
-  add('race-distances', '/api/session/:sessionId/race/distances', base ? `${base}/race/distances` : undefined);
+  add('race-poses', '/api/sessions/:sessionId/replay/poses', base ? `${base}/replay/poses?window=0` : undefined);
+  add('race-distances', '/api/sessions/:sessionId/replay/distances', base ? `${base}/replay/distances` : undefined);
+  // The largest stored road water (most elements, then snapshots), read at its middle.
+  const water = store.getDb().prepare(`SELECT s.id, max(w.time_sec) last FROM replay_road_water w JOIN sessions s ON s.recording_name = w.filename
+    GROUP BY s.id ORDER BY max(w.elements) * count(*) DESC, s.id LIMIT 1`).get() as { id: string; last: number } | undefined;
+  add('road-water', '/api/sessions/:sessionId/replay/road-water',
+    water ? `/api/sessions/${encodeURIComponent(water.id)}/replay/road-water?t=${Math.floor(water.last / 2) + 1}` : undefined);
   return cases;
 }

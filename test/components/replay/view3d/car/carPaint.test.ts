@@ -138,6 +138,19 @@ it('loads the paint maps with the albedo for paint materials only', () => {
   expect(materialTexturePaths({id: 'g', name: 'SCREEN', paint: false, surface: {version: 4, kind: 'staticEffect', maps: {albedo: map('g')}}}, looks)).toEqual(['g']);
 });
 
+it('wets the clear coat under raindrops only while it rains, and darkens the base layer under them', () => {
+  const shader = paintMaterial(paint({albedo: map('a')})).fragmentShader;
+  // The drops follow the scene's rain on the livery UV; the coat is wetted after the layers set it and before three's material takes it.
+  for (const marker of ['if (surface_wetRain > 0.0)', 'vec2 texel = vCarMapUv * 4096.0', 'paintCoatRoughness = mix(paintCoatRoughness, 0.1, paintDropWet)',
+    'paintCoatIndex = mix(paintCoatIndex, 1.33, paintDropWet)', 'clearcoatNormal = normalize(', 'saturate(1.1 - 0.25 * paintDropAmount']) {
+    expect(shader).toContain(marker);
+  }
+  const at = (marker: string) => shader.indexOf(marker);
+  expect(at('paintCoat = clamp(coat.x')).toBeLessThan(at('paintCoat = saturate(paintCoat + paintDropWet)'));
+  expect(at('paintCoat = saturate(paintCoat + paintDropWet)')).toBeLessThan(at('material.clearcoat = paintCoat'));
+  expect(at('clearcoatNormal = normalize(')).toBeLessThan(at('geometryClearcoatNormal = clearcoatNormal'));
+});
+
 it('refuses a paint value the package does not fill', () => {
   const incomplete = paint({albedo: map('a')});
   delete (incomplete.parameters!.regions as Record<string, Record<string, unknown>>).red.clearCoatRoughness;

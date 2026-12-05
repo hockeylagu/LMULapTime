@@ -57,7 +57,7 @@ async function pairedLaps(): Promise<PairedLap[]> {
     for (const { lapOrdinal } of me.laps.filter(lap => (lap.lapTime ?? 0) > 0).slice(0, LAPS_PER_SESSION)) {
       const file = path.join(cacheDir, `${id}_${lapOrdinal}.json`);
       if (!fs.existsSync(file)) {
-        const query = `/session/${encodeURIComponent(id)}/telemetry?driverOrdinal=${me.driverOrdinal}&lapOrdinal=${lapOrdinal}`;
+        const query = `/sessions/${encodeURIComponent(id)}/drivers/${me.driverOrdinal}/laps/${lapOrdinal}/telemetry`;
         try {
           const fused = await get(query);
           if (fused.source !== 'duckdb') continue;

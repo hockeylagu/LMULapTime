@@ -8,6 +8,7 @@ import type { ShaderDefines, ShaderPart } from '../shaders/composer.js';
 import { SCENE_BLOCK, sceneBlock } from '../shaders/sceneBlock.js';
 import { OVERHEAD_GLSL, overheadUniforms, type CarOverhead } from './overheadMap.js';
 import { PAINT_LAYERS, paintAlbedo, paintLayers, paintSamplers } from './paintLayers.js';
+import { WET_PAINT } from './wetPaint.js';
 /** How far outside the reflection box a surface point still reads the box-projected cube, metres (the reference viewer's slack). */
 const BOX_SLACK_M = 0.05;
 /**
@@ -65,7 +66,7 @@ export function setPaintReflection(material: Material, cubes: Pick<ReflectionCub
 }
 
 /** The paint's declarations: its layers, the sun's glint, the coats' reflection of the car's probe and its box. */
-const DECLARATIONS = `${PAINT_LAYERS.declarations}
+const DECLARATIONS = `${PAINT_LAYERS.declarations}${WET_PAINT.declarations}
     uniform vec3 paint_glint; uniform vec4 paint_edge; uniform float paint_coatCutoff, paint_lodScale, paint_levels, paint_probe;
     uniform samplerCube paint_sharp, paint_convolved;${OVERHEAD_GLSL}
     // Each coat's Fresnel angle: the half vector of the view and the direction its reflection reads (-1 until read).
@@ -128,8 +129,8 @@ const DECLARATIONS = `${PAINT_LAYERS.declarations}
  * and the metallic share (flakes at half strength, their average), only for paint with a flake map: without one the flake colour
  * tinted plain paint (a blue cast on red and grey); the clear coat sets three's coat strength, roughness and air-to-coat Fresnel; the
  * lacquer tints what passes through the coat over its optical depth. The AO/spec mask gives ambient occlusion (green) and specular
- * occlusion (red, times the albedo alpha on the base coat). Not carried: orange-peel and carbon normals, metal flakes, damage, wear
- * and rain.
+ * occlusion (red, times the albedo alpha on the base coat). Not carried: orange-peel and carbon normals, metal flakes, damage and wear.
+ * Raindrops wet the clear coat where they lie, tilt its normal and darken the base layer under them (WET_PAINT).
  *
  * Each coat reads the car's own reflection cubes in place of three's environment lookups, sharp at or under the package's roughness
  * cutoff and convolved above it, at the package's level rule for that coat (explicit levels or a bias, scene-wide: the program's
@@ -142,7 +143,8 @@ function paintPart(maps: {region: boolean; aoSpec: boolean}, shading: ScenerySha
     name: 'carPaint',
     slots: {
       fragmentPars: {at: 10, glsl: `uniform float clearcoat, clearcoatRoughness;\n${DECLARATIONS}`},
-      fragmentAlbedo: {at: 10, glsl: paintAlbedo(maps, focusedLookup)},
+      fragmentAlbedo: {at: 10, glsl: paintAlbedo(maps, focusedLookup) + WET_PAINT.coat},
+      fragmentNormal: {at: 10, glsl: WET_PAINT.normal},
       fragmentColour: {at: 0, glsl: '  #include <alphatest_fragment>\n  roughnessFactor = clamp(paintBaseRoughness, 0.0, 1.0);\n  metalnessFactor = 0.0;'},
       fragmentMaterial: {at: 0, glsl: `    material.specularColor = vec3(paintBaseF0 * paintBaseSpecular);
     material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);
@@ -168,7 +170,7 @@ function paintPart(maps: {region: boolean; aoSpec: boolean}, shading: ScenerySha
       vec3 bounced = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * 0.5;
       outgoingLight = mix(outgoingLight, mix(flakes, bounced, paintBounce) * paintFlake, paintMetallic);
     }
-    outgoingLight = outgoingLight * ${PAINT_LAYERS.absorption} * ( 1.0 - material.clearcoat * Fcc ) + ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat; }`},
+    outgoingLight = outgoingLight * ${PAINT_LAYERS.absorption} * ${WET_PAINT.base} * ( 1.0 - material.clearcoat * Fcc ) + ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat; }`},
     },
     uniforms: () => uniforms,
     ownTextures: paintSamplers(maps),

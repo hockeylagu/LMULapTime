@@ -8,7 +8,7 @@ import { findIndexAtDistance, getDistancesInReferenceFrame, getTrajectoryDistanc
 import { updateSearchParams } from '../../../utils/urlParams.js';
 import { apiErrorMessage, fetchJson, isAbortError } from '../../../api/apiClient.js';
 import { useRequest } from '../../../api/useRequest.js';
-import { fetchSessionTelemetry, fetchSessionReplayMetadata } from '../../../api/replayApi.js';
+import { fetchSessionReplay, fetchSessionTelemetry } from '../../../api/replayApi.js';
 import { CompareLapFilter } from './compare/ReplayCompareLapPicker.js';
 import { replayCompareScope } from './compare/compareLapsQuery.js';
 import { DEFAULT_COMPARE_CONTROLS, type CompareLapControls } from './compare/compareLapControls.js';
@@ -224,9 +224,12 @@ export function useReplayInspectorData({
     const requestedDriver = selectedDriverOrdinal;
     let metadataError: string | null = null;
     let trajectoryError: string | null = null;
+    // Leaving (or a remount) stops both requests: the session replay's is shared, and stops only once no caller waits on it.
+    const controller = new AbortController();
 
     Promise.all([
-      fetchSessionReplayMetadata(activeSessionId).catch((err: unknown) => {
+      fetchSessionReplay(activeSessionId, controller.signal, true).catch((err: unknown) => {
+        if (isAbortError(err)) throw err;
         metadataError = `Could not load metadata for session ${activeSessionId}: ${apiErrorMessage(err, 'request failed')}`;
         return null;
       }),
@@ -236,7 +239,8 @@ export function useReplayInspectorData({
         lapOrdinal: requestedLap,
         driverOrdinal: requestedDriver,
         source: selectedSource,
-      }).catch((err: unknown) => {
+      }, { signal: controller.signal }).catch((err: unknown) => {
+        if (isAbortError(err)) throw err;
         trajectoryError = apiErrorMessage(err, 'Failed to load replay lap');
         return null;
       }),
@@ -270,13 +274,14 @@ export function useReplayInspectorData({
         }
       })
       .catch((err: unknown) => {
-        if (!isMounted) return;
+        if (!isMounted || isAbortError(err)) return;
         setError(apiErrorMessage(err, 'Failed to load replay data'));
         setIsLoading(false);
       });
 
     return () => {
       isMounted = false;
+      controller.abort();
       trajectoryRequestIdRef.current++;
       trajectoryControllerRef.current?.abort();
     };
@@ -325,7 +330,7 @@ export function useReplayInspectorData({
   }, [isOpen, metadata, activeSessionId, selectedDriverSlot, compareLapFilter, compareControls, conditionFilter, comparePage]);
   // The list empties while a request loads; the total stays, so the pagination does not jump.
   const compareLaps = useRequest(compareQuery, async (query, signal) => {
-    const data = await fetchJson<{ laps?: ComparableLap[]; total?: number; carTypes?: string[] }>(`/api/compare/laps?${query}`, { signal });
+    const data = await fetchJson<{ laps?: ComparableLap[]; total?: number; carTypes?: string[] }>(`/api/laps?${query}`, { signal });
     // The server lists the cars on page 1 only; later pages keep that list.
     if (Array.isArray(data.carTypes) && !signal.aborted) setCompareCarTypes(data.carTypes);
     const laps = Array.isArray(data?.laps) ? data.laps : [];
@@ -423,7 +428,8 @@ export function useReplayInspectorData({
     const fetchMeta = !request.fetchMetadata
       ? Promise.resolve(null)
       // Its metadata only labels the lap: a failed fetch must not drop a lap that loaded.
-      : fetchSessionReplayMetadata(request.sessionId, { signal }).catch((err: unknown) => {
+      : fetchSessionReplay(request.sessionId, signal).catch((err: unknown) => {
+
         if (isAbortError(err)) throw err;
         return null;
       });

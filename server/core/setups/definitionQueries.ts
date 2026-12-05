@@ -38,7 +38,7 @@ export function readCarStoredLabels(db: Database, car: SvmCar): Map<string, Stor
 }
 
 /**
- * A car's setup definition (`GET /api/car/:id/setup-definition`): the package's definition the car takes
+ * A car's setup definition (`GET /api/cars/:id/setup-definition`): the package's definition the car takes
  * (`pickCarDefinitions`) with the levels the track picks on `layout` (a layout key; none: the base lists) and its
  * labels from the package and the car's stored setups (`buildCarDefinition`); null for an id that names no car, or a
  * car no definition serves (no package, a mod).

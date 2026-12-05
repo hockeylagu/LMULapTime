@@ -203,13 +203,13 @@ export interface SceneryHosekSky {
 }
 
 /**
- * The dome's haze: depth = base + overcast·C + pollution·p; intensity = lerp(dawn·hazeDawnScale, base·hazeBaseScale, D) +
- * overcast·C·hazeCloudyScale; the haze colour is the fog colour's adjusted horizon colour times
+ * The dome's haze: depth = base + overcast·C + pollution·p + storm·S; intensity = lerp(dawn·hazeDawnScale, base·hazeBaseScale, D) +
+ * overcast·C·hazeCloudyScale + storm·S·hazeStormScale, S the rain term; the haze colour is the fog colour's adjusted horizon colour times
  * saturate(lerp(sunrise, base, D)·lerp(1, pollution, p)·lerp(1, overcast, C)·lerp(1, storm, S)).
  */
 export interface ScenerySkyHaze {
-  depth: { base: number; overcast: number; pollution: number };
-  intensity: { base: number; dawn: number; overcast: number };
+  depth: { base: number; overcast: number; pollution: number; storm: number };
+  intensity: { base: number; dawn: number; overcast: number; storm: number };
   luminance: { sunrise: number; base: number; pollution: number; overcast: number; storm: number };
 }
 
@@ -426,7 +426,8 @@ export interface SceneryClouds {
  */
 export interface ScenerySunVisibility {
   occlusion: { bias: number; curve: 'sqrt'; dryMax: number; wetMax: number };
-  view: { fovRad: number; near: number; far: number; resolution: number; refreshFrames: number; readFrame: number };
+  /** Drawn with an infinite far plane (the game ignores its camera far while it draws the clouds). */
+  view: { fovRad: number; near: number; resolution: number; refreshFrames: number; readFrame: number };
   horizon: { limit: number; gain: number };
 }
 

@@ -282,7 +282,7 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url.includes('/api/session/sess123')) {
+      if (url.includes('/api/sessions/sess123')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve(sessionWithoutData),
@@ -316,7 +316,7 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
 
   it('switches between Sector Times, Top Speed, and Lap Pace chart views', async () => {
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url.includes('/api/session/sess123')) {
+      if (url.includes('/api/sessions/sess123')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve(mockDetailedSession),

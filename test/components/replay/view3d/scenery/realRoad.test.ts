@@ -5,9 +5,10 @@ import { surfaceMaterial } from '../../../../../src/components/replay/view3d/sce
 import { shaderParts, surfaceTextureUnits } from '../../../../../src/components/replay/view3d/scenery/materials/shaderParts.js';
 import type { SurfaceConfig, SurfaceMap } from '../../../../../src/components/replay/view3d/scenery/materials/surfaceConfig.js';
 import {
-  ASSUMED_RUBBER, createRealRoadSurface, fillVertexStates, gatherPointStates, REALROAD_POINT_ATTRIBUTE,
-  REALROAD_STATE_ATTRIBUTE,
+  ASSUMED_RUBBER, createRealRoadSurface, fillVertexStates, fillVertexWater, gatherPointStates, REALROAD_POINT_ATTRIBUTE,
+  REALROAD_STATE_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE,
 } from '../../../../../src/components/replay/view3d/scenery/realRoad.js';
+import { wetRoadPart } from '../../../../../src/components/replay/view3d/scenery/materials/wetRoad.js';
 import { sceneValue } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
 import { surface } from './surfaceFixture.js';
 
@@ -22,6 +23,7 @@ function road(flags: Record<string, string>, maps: Record<string, SurfaceMap> = 
 function kerb(flags: Record<string, string>, maps: Record<string, SurfaceMap> = {}): SurfaceConfig {
   return surface('kerb', { maps: { albedo: map('A'), ...maps }, flags, parameters: { groove: GROOVE, marbles: MARBLES, dust: DUST, kerbBlend: { groove: 0.4, marbles: 0.2 } } });
 }
+const water = (geometry: BufferGeometry) => geometry.getAttribute(SURFACE_WATER_ATTRIBUTE) as BufferAttribute;
 const literal = (config: SurfaceConfig) => shaderParts(config, { uniforms: false }).albedo.replace(/\s+/g, '');
 
 describe('surface state attribute', () => {
@@ -45,6 +47,32 @@ describe('surface state attribute', () => {
     expect([written.itemSize, written.normalized, [...written.array]]).toEqual([2, true, [ASSUMED_RUBBER, 0, ASSUMED_RUBBER, 0, 0, 0]]);
     expect(plain.getAttribute(REALROAD_STATE_ATTRIBUTE)).toBeUndefined();
     expect(sceneValue('surface_realRoadMedian')).toBe(Math.fround(ASSUMED_RUBBER / 255));
+  });
+  it('writes each vertex its element water, none without an element or without water', () => {
+    const out = new Uint8Array(4).fill(9), table = Uint32Array.from([1, REALROAD_NONE, 0]);
+    fillVertexWater(Float32Array.from([0, 1, 2, -1]), table, Uint8Array.from([40, 200]), out);
+    expect([...out]).toEqual([200, 0, 40, 0]);
+    fillVertexWater(Float32Array.from([0, 1, 2, -1]), table, null, out);
+    expect([...out]).toEqual([0, 0, 0, 0]);
+  });
+  it('rewrites the water of every prepared mesh, new meshes take the water set, and refuses water for another layout', () => {
+    const surfaceState = createRealRoadSurface(Uint32Array.from([0, REALROAD_NONE, 1]), 2);
+    const prepared = (ids: number[]) => {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute(REALROAD_POINT_ATTRIBUTE, new BufferAttribute(Float32Array.from(ids), 1));
+      surfaceState.prepare(new Group().add(new Mesh(geometry)));
+      return geometry;
+    };
+    const first = prepared([2, 0, 1]), root = new Group().add(new Mesh(first));
+    expect([water(first).itemSize, water(first).normalized, [...water(first).array]]).toEqual([1, true, [0, 0, 0]]);
+    const version = water(first).version;
+    surfaceState.setWater(root, Uint8Array.from([60, 255]));
+    expect([...water(first).array]).toEqual([255, 60, 0]);
+    expect(water(first).version).toBeGreaterThan(version);
+    expect([...water(prepared([0, 2])).array]).toEqual([60, 255]);
+    surfaceState.setWater(root, null);
+    expect([...water(first).array]).toEqual([0, 0, 0]);
+    expect(() => surfaceState.setWater(root, new Uint8Array(3))).toThrow(/3 elements for a layout of 2/);
   });
   it('refuses a table naming an element past the count', () => {
     expect(() => createRealRoadSurface(Uint32Array.from([0, 3]), 3)).toThrow(/element 3 of 3/);
@@ -99,5 +127,24 @@ describe('road and kerb surface state terms', () => {
     expect(average.uniforms).not.toHaveProperty('surface_realRoadMedian'); // The scene block's.
     // An attribute, not a texture: the state takes no texture unit, so a road keeps its batch.
     expect(surfaceTextureUnits(road({ marbles: 'on' }))).toBe(surfaceTextureUnits(road({})));
+  });
+});
+
+describe('wet road and kerbs', () => {
+  it('wets roads and kerbs with per-vertex wet effects only', () => {
+    expect(wetRoadPart(road({ wetEffects: 'perVertex' }))?.name).toBe('wetRoad');
+    expect(wetRoadPart(kerb({ wetEffects: 'perVertex' }))?.name).toBe('wetRoad');
+    expect(wetRoadPart(road({ wetEffects: 'trackAverage' }))).toBeNull();
+    expect(wetRoadPart(road({}))).toBeNull();
+    expect(wetRoadPart(surface('standard', { maps: { albedo: map('A') }, flags: { wetEffects: 'perVertex' } }))).toBeNull();
+  });
+  it('reads the vertex water in the vertex stage and leaves a dry vertex as it was', () => {
+    const wet = patched(road({ wetEffects: 'perVertex' }));
+    expect(wet.vertexShader).toContain(`attribute float ${SURFACE_WATER_ATTRIBUTE};`);
+    expect(wet.fragmentShader).toContain('wetOn = vSurfaceWater > 0.0;');
+    expect(wet.fragmentShader).toContain('vSurfaceWater * (0.9 + 0.1 * surface_wetRain)');
+    expect(patched(road({})).vertexShader).not.toContain(SURFACE_WATER_ATTRIBUTE);
+    // An attribute, not a texture: the water takes no texture unit either.
+    expect(surfaceTextureUnits(road({ wetEffects: 'perVertex' }))).toBe(surfaceTextureUnits(road({})));
   });
 });

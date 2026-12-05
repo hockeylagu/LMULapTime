@@ -32,7 +32,7 @@ it.each([false, true])('swaps exact session and lap locators through route updat
   const baselineSession = sameSession ? primarySession : 'session-baseline';
   vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
     const url = new URL(requestUrl(input), 'http://localhost');
-    if (url.pathname.includes('/compare/laps')) return Response.json({ laps: [] });
+    if (url.pathname === '/api/laps') return Response.json({ laps: [] });
     const sessionId = decodeURIComponent(url.pathname.split('/')[3]);
     if (url.pathname.endsWith('/replay')) {
       const metadata: ReplayMetadata = {
@@ -46,8 +46,9 @@ it.each([false, true])('swaps exact session and lap locators through route updat
       };
       return Response.json(metadata);
     }
-    const driverOrdinal = Number(url.searchParams.get('driverOrdinal') ?? 0);
-    const lapOrdinal = Number(url.searchParams.get('lapOrdinal') ?? 0);
+    const match = url.pathname.match(/\/drivers\/(\d+)\/laps\/(\d+)\/telemetry$/);
+    const driverOrdinal = Number(match?.[1] ?? 0);
+    const lapOrdinal = Number(match?.[2] ?? 0);
     const driverName = driverOrdinal === 1 ? 'Rival' : 'Player';
     const lap = lapOrdinal + 1;
     const trajectory: ReplayTrajectoryData = {

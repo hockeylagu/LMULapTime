@@ -8,6 +8,8 @@ import type { TrackBoundaryGeometry } from '../../../../shared/types/trackGeomet
 const MAX_GEOMETRY_CACHE = 3;
 const geometryCache = new Map<string, TrackBoundaryGeometry>();
 const inFlightRequests = new Map<string, Promise<TrackBoundaryGeometry | null>>();
+/** Each layout's last loaded cache key. */
+const geometryKeys = new Map<string, string>();
 
 function setGeometryCache(key: string, data: TrackBoundaryGeometry): void {
   if (geometryCache.size >= MAX_GEOMETRY_CACHE && !geometryCache.has(key)) {
@@ -33,7 +35,9 @@ export function useTrackBoundaryGeometry(options: UseTrackBoundaryGeometryOption
     options.layoutKey
   );
   const resolvedKey = spec.layoutKey !== 'unknown' ? spec.layoutKey : null;
-  const cacheKey = resolvedKey ? `${resolvedKey}:${options.packageRevision || 'startup'}` : null;
+  // A caller that names no package revision (the race view) takes the layout's copy whatever revision it was loaded for.
+  const cached = resolvedKey ? geometryKeys.get(resolvedKey) : undefined;
+  const cacheKey = !resolvedKey ? null : options.packageRevision ? `${resolvedKey}:${options.packageRevision}` : cached ?? `${resolvedKey}:startup`;
 
   // The geometry shown is the one loaded for this key, else the shared cache's copy.
   const [loaded, setLoaded] = useState<{ key: string; geometry: TrackBoundaryGeometry | null } | null>(null);
@@ -58,6 +62,7 @@ export function useTrackBoundaryGeometry(options: UseTrackBoundaryGeometryOption
       fetchPromise = loadTrackBoundaryGeometry(resolvedKey)
         .then((data) => {
           setGeometryCache(cacheKey, data);
+          geometryKeys.set(resolvedKey, cacheKey);
           inFlightRequests.delete(cacheKey);
           return data;
         })

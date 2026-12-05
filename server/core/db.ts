@@ -184,6 +184,9 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
       this.dbPath = customPath;
     } else if (process.env.NODE_ENV === 'test') {
       this.dbPath = ':memory:';
+    } else if (process.env.LMU_CACHE_DB) {
+      // Another cache database, e.g. a copy served for a proof without touching the real one.
+      this.dbPath = process.env.LMU_CACHE_DB;
     } else {
       const serverDir = path.dirname(fileURLToPath(import.meta.url));
       this.dbPath = path.join(serverDir, '..', 'lmu_cache.db');

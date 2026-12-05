@@ -47,6 +47,8 @@ export interface RaceSceneHandle {
   pick(x: number, y: number): Promise<number | null>;
   /** Lights the scene by the in-game clock (`SceneShell.setDaylight`: a small move of the sun changes nothing). */
   daylight(clock: ReplayDaylightClock | undefined): void;
+  /** The road's surface water at the scene's time (`SceneShell.setRoadWater`); null for a dry road. Dry again on dispose. */
+  roadWater(water: Uint8Array | null): void;
   /** The followed car's lap its wheel and dash screens read (`useRaceCockpitLap`); null leaves them as last drawn. */
   cockpitLap(lap: RaceCockpitLap | null): void;
   dispose(): void;
@@ -431,13 +433,14 @@ export async function createRaceScene(
       return shell.surfaceWithin(x, y, spans.map(span => [span.enter, span.leave] as const)).then(index => spans[index]?.car.slot ?? null);
     }),
     daylight: clock => shell.setDaylight(clock),
+    roadWater: water => shell.setRoadWater(water),
     cockpitLap(lap) {
       if (lap === cockpitLap) return;
       cockpitLap = lap; draw();
     },
     dispose() {
       disposed = true;
-      shell.detach(host); content().dispose();
+      shell.setRoadWater(null); shell.detach(host); content().dispose();
     },
   };
 }

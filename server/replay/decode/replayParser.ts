@@ -81,8 +81,8 @@ export function resolveReplayPrimarySlot(metadata: Pick<ReplayMetadata, 'drivers
 }
 
 /**
- * Fast sampling scan for track meteorology & surface wetness across the replay frame stream.
- * Samples ~30 windows across the stream to detect rain conditions in <25ms.
+ * The replay's weather from every weather packet of its frame stream (and its first sky setup packet), slice by slice: about a
+ * second for a long race. Sampling windows of the stream instead missed cloud and rain changes for minutes between them.
  */
 export function scanReplayWeather(fd: number, frameStreamEnd: number): {
   hasRain: boolean;
@@ -90,17 +90,16 @@ export function scanReplayWeather(fd: number, frameStreamEnd: number): {
   weatherCondition: WeatherCondition;
   ambientTemp?: number;
   trackTemp?: number;
-  /** [session time s, cloud cover 0..1] per weather packet found, in time order (replayCloudCover). */
+  /** [session time s, cloud cover 0..1] per weather packet, in time order (replayCloudCover). */
   cloudCover: Array<[number, number]>;
-  /** [session time s, upper layer drift, lower layer drift, the 32 cell codes] per weather packet found, in time order (replayCloudCells). */
+  /** [session time s, upper layer drift, lower layer drift, the 32 cell codes, rain 0..255] per weather packet, in time order (replayCloudCells). */
   cloudField: ReplayCloudFieldSample[];
   /** The variant id of each cloud cell code 0..14 from the first sky setup packet found (replayCloudVariants); null without one. */
   cloudVariants: string[] | null;
   /** The in-game time of day at session time 0, minutes past local midnight, from the first weather packet found; null without one. */
   sessionStartMinute: number | null;
 } {
-  const SAMPLES = 30;
-  const WINDOW_SIZE = 65536;
+  const CHUNK_SIZE = 16 * 1024 * 1024;
   const streamBytes = Math.max(0, frameStreamEnd - 61);
   if (streamBytes <= 0) {
     return { hasRain: false, maxRainIntensity: 0, weatherCondition: 'Dry', cloudCover: [], cloudField: [], cloudVariants: null, sessionStartMinute: null };
@@ -121,8 +120,7 @@ export function scanReplayWeather(fd: number, frameStreamEnd: number): {
     if (sz === 80 && ((h >>> 17) & 0x3f) === 10 && (h >>> 30) === 0) inspectWeatherPacket(buf, p);
   };
 
-  // The scan slides byte by byte, so a header match alone is often random data. A real weather
-  // packet carries the same rain value in all 9 rain slots.
+  // A real weather packet carries the same rain value in all 9 rain slots (bytes 42..74; 58-60 and the centre 60 too).
   const inspectWeatherPacket = (buf: Buffer, p: number) => {
     for (let ch = 46; ch < 78; ch += 4) {
       if (buf[p + 5 + ch] !== buf[p + 5 + 42]) return;
@@ -141,28 +139,36 @@ export function scanReplayWeather(fd: number, frameStreamEnd: number): {
     // Byte 78: the time of day at session time 0 in quarter hours (docs/VCR_FORMAT.md §4.10), the same in every packet.
     sessionStartMinute ??= (buf[p + 5 + 78] & 0x7f) * 15;
     cloudCover.set(at, replayCloudCover(cells));
-    cloudField.set(at, [at, buf.readFloatLE(p + 5 + 6), buf.readFloatLE(p + 5 + 10), replayCloudCells(cells)]);
+    cloudField.set(at, [at, buf.readFloatLE(p + 5 + 6), buf.readFloatLE(p + 5 + 10), replayCloudCells(cells), buf[p + 5 + 60]]);
   };
 
-  if (streamBytes <= WINDOW_SIZE) {
-    const buf = Buffer.alloc(streamBytes);
-    try {
-      fs.readSync(fd, buf, 0, streamBytes, 61);
-      for (let p = 0; p <= buf.length - 85; p++) inspectPacket(buf, p);
-    } catch {
-      // Ignore read errors
-    }
-  } else {
-    const buf = Buffer.alloc(WINDOW_SIZE);
-    for (let i = 0; i < SAMPLES; i++) {
-      const seekPos = Math.floor(61 + (i / SAMPLES) * Math.max(0, streamBytes - WINDOW_SIZE));
-      try {
-        fs.readSync(fd, buf, 0, WINDOW_SIZE, seekPos);
-        for (let p = 0; p <= buf.length - 85; p++) inspectPacket(buf, p);
-      } catch {
-        // Continue sampling
+  // The frame stream as slices (docs/VCR_FORMAT.md §3): session time f32, event count u16, then each event's 4-byte header, time
+  // offset byte and payload. A slice is read only once it is whole in the buffer; the rest carries over to the next read.
+  const buf = Buffer.alloc(Math.min(CHUNK_SIZE, streamBytes));
+  let filePos = 61, carry = 0, done = false;
+  try {
+    while (!done && filePos < frameStreamEnd) {
+      const read = Math.min(buf.length - carry, frameStreamEnd - filePos);
+      if (read <= 0) break;
+      fs.readSync(fd, buf, carry, read, filePos);
+      filePos += read;
+      const length = carry + read;
+      let sp = 0;
+      for (;;) {
+        if (sp + 6 > length) break;
+        const time = buf.readFloatLE(sp), events = buf.readUInt16LE(sp + 4);
+        if (events > 250 || !(time >= 0 && time <= 100000)) { done = true; break; }
+        let end = sp + 6;
+        for (let e = 0; e < events && end <= length; e++) end = end + 4 > length ? length + 1 : end + 5 + ((buf.readUInt32LE(end) >>> 8) & 0x1ff);
+        if (end > length) break;
+        for (let p = sp + 6; p < end; p += 5 + ((buf.readUInt32LE(p) >>> 8) & 0x1ff)) inspectPacket(buf, p);
+        sp = end;
       }
+      carry = length - sp;
+      buf.copy(buf, 0, sp, length);
     }
+  } catch {
+    // A read error keeps the weather read so far.
   }
 
   const hasRain = maxRain > 0;

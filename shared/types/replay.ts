@@ -29,6 +29,10 @@ export interface ReplayDriverEntry {
   entryTime?: number;
   exitTime?: number;
   isPlayer?: boolean;
+  /** The car's steering and wheelbase from the package (fallbacks where it has none): the 3D view steers its wheels by it. */
+  handling?: VehicleHandlingCalibration;
+  /** The results' status when the driver did not finish (DNF, DQ, DNS): out from the end of the last lap. */
+  retired?: string;
 }
 
 export interface ReplayMetadata {
@@ -275,10 +279,11 @@ export interface ReplayLapSummary {
 export type LapEndCut = 'line' | 'extrapolated' | 'none';
 
 /**
- * One weather packet's cloud field: [session time s, upper layer drift, lower layer drift, cells]. The drifts are in cells and
- * grow with the wind; `cells` is 32 hex digits, one cloud cell code each (15 a clear cell), in cell order.
+ * One weather packet's cloud field and rain: [session time s, upper layer drift, lower layer drift, cells, rain]. The drifts are in
+ * cells and grow with the wind; `cells` is 32 hex digits, one cloud cell code each (15 a clear cell), in cell order; `rain` is the
+ * track's rain 0..255 (packet byte 60).
  */
-export type ReplayCloudFieldSample = [number, number, number, string];
+export type ReplayCloudFieldSample = [number, number, number, string, number];
 
 /** A replay moment's in-game clock, for the sun (shared/domain/scenery/replayDaylightClock.ts). */
 export interface ReplayDaylightClock {
@@ -298,6 +303,8 @@ export interface ReplayDaylightClock {
   cloudField?: { cells: string; upperDrift: number; lowerDrift: number; startUpperDrift: number; startLowerDrift: number; variants?: string[] };
   /** The replay's scene (sceneDesc, lower case): which of the layout's night scenes it ran on. Absent when the replay names none. */
   scene?: string;
+  /** The track's rain at the moment, 0..255, from the last weather packet before it; absent like `cloudField`. */
+  rain?: number;
 }
 
 /**
@@ -310,8 +317,7 @@ export interface SteeringForceFit {
 }
 
 export interface ReplayTrajectoryData {
-  /** Attachment hint only; the live-evidence API validates current ownership before use. */
-  hasLiveCapture?: boolean;
+  /** How the lap's live capture was fused in by the server; absent without a verified capture. */
   liveCaptureOverlay?: LiveCaptureOverlay;
   sessionId?: string;
   driverOrdinal?: number;
@@ -474,25 +480,34 @@ export interface RaceReplayProgress {
   cars: Array<{ slot: number; distances: Array<number | null> }>;
 }
 
-/** Everything the race replay needs besides the car poses, which come in time windows. */
-export interface RaceReplayOverview {
-  replayName: string;
-  sessionType?: string;
+/** The session on the replay clock, for the race mode: its competitors' laps, the running order and events (poses come in windows). */
+export interface RaceReplayTimeline {
   /** The replay clock span the laps cover, in seconds. */
   startSec: number;
   endSec: number;
-  /** Seconds per pose window (`/race/poses?window=`). */
+  /** Seconds per pose window (`/replay/poses?window=`). */
   windowSec: number;
   /** The circuit layout (circuitSpecs) the replay was driven on, when known. */
   layoutKey?: string;
-  trackVenue?: string;
-  trackCourse?: string;
-  sceneDesc?: string;
-  cars: RaceReplayCar[];
   laps: RaceReplayLap[];
   runningOrder: RaceRunningOrder[];
   /** Pit stops, contacts and penalties in time order. */
   events: RaceReplayEvent[];
+}
+
+/** `/session/:sessionId/replay`: the session replay both modes show (header, drivers, weather) with its race on the replay clock. */
+export interface SessionReplay extends ReplayMetadata {
+  race: RaceReplayTimeline;
+}
+
+/** Everything the race replay needs besides the car poses, which come in time windows: the session replay as the race mode reads it. */
+export interface RaceReplayOverview extends RaceReplayTimeline {
+  replayName: string;
+  sessionType?: string;
+  trackVenue?: string;
+  trackCourse?: string;
+  sceneDesc?: string;
+  cars: RaceReplayCar[];
   /** What the in-game clock at any replay time is built from (`replayDaylightClock`: replay time is session time). */
   daylight: RaceReplayDaylight;
 }

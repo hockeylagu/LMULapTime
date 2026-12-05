@@ -84,6 +84,25 @@ decoder (`replayPose.ts`): `accelLonG` and `accelLatG` (G, 3 decimals), `yawRate
 pose code exactly, so a later format change can rebuild the file values from the rows. The app reads `v10` rows only;
 replays whose VCR is gone keep their `v9` content, relabelled `v10`, and have none of the five channels.
 
+Parser `v11` (2026-12-04) adds the per-sample `rainLight` (pose byte 2, 0x40); the metadata's weather scan walks every
+weather packet, and each `cloudField` sample is `[time, upper drift, lower drift, cells, rain]` with the track's rain (packet
+byte 60, 0–255); road water is stored with the laps. Replays whose VCR is gone keep their `v10` content, relabelled `v11`:
+their samples take the rain of `replay_conditions` at the sample's time (the same byte on almost every sample of the replays
+still on disk), and they have no rain light and no road water.
+
+## Road water
+
+`replay_road_water` holds the replay's surface water (VCR channel 2 of [§4.21](VCR_FORMAT.md#421-track-surface-and-message-streams-opcodes-137-139-194-252))
+every 30 s of session time: row `snapshot_index` k is the water at `time_sec` = 30 k, after every surface event at or
+before it (`buildRoadWater`, `server/replay/decode/replaySurface.ts`). `elements` is the layout's RealRoad element count
+(the package's `realRoad.elements`). The snapshot is 4 bits per element, ceil(elements / 2) bytes, the even element in the
+low nibble: level = round(byte / 17), the byte restored as level × 17. `water_br` is Brotli (quality 11) of the snapshot
+itself (`is_delta` 0, every 20th row) or of its XOR on the snapshot before (`is_delta` 1), so a read decodes at most 20
+(`dbRoadWaterStore.ts`). A replay whose road never holds water keeps the one snapshot at 0. Rows are written once the
+replay's laps are stored (`server/replay/roadWaterBuild.ts`, built on the file ingest worker); a replay whose layout has no
+package element count, or whose file is gone, has none. Le Mans R1 53 (604,484 elements, 143 snapshots) stores 1.65 MB and
+reads in under 30 ms.
+
 `test/server/core/replay/lapColumnsCodec.test.ts` covers codec behavior; trajectory and traffic
 tests cover consumers. The [rejected-candidate summary](plans/proposed/REPLAY_STORAGE_DESIGN.md#prior-results) explains
 why the tested plain Float64/prepared-view candidates were rejected; it is not the current codec.

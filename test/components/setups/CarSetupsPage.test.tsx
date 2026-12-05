@@ -46,9 +46,9 @@ interface Replies { carReply?: unknown; listReply?: unknown; missing?: number[];
 
 function mockApi({ carReply = { car }, listReply = list, missing = [] }: Replies = {}) {
   const fetchMock = vi.fn((path: string) => {
-    if (path === `/api/car/${CAR}`) return json(carReply);
-    if (path === `/api/car/${CAR}/setups`) return json(listReply);
-    const filePrefix = `/api/car/${CAR}/setup-files/`;
+    if (path === `/api/cars/${CAR}`) return json(carReply);
+    if (path === `/api/cars/${CAR}/setups`) return json(listReply);
+    const filePrefix = `/api/cars/${CAR}/setup-files/`;
     if (path.startsWith(filePrefix)) {
       const key = path.slice(filePrefix.length).split('/').map(decodeURIComponent).join('/');
       return json(fileViews[key] ?? { status: 404, error: 'Setup file not found' });
@@ -150,7 +150,7 @@ describe('CarSetupsPage', () => {
     const fetchMock = mockApi({ listReply: withFiles });
     renderPage(`?a=${fileSlot('Bahrain', FILE)}`);
     const card = await screen.findByRole('region', { name: 'Setup' });
-    expect(fetchMock).toHaveBeenCalledWith(`/api/car/${CAR}/setup-files/Bahrain/${FILE}`, expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith(`/api/cars/${CAR}/setup-files/Bahrain/${FILE}`, expect.anything());
     expect(within(card).getByText(FILE)).toHaveAttribute('title', FILE);
     const facts = within(card).getByTestId('setup-file-facts');
     expect(facts).toHaveTextContent(/^Setup file·Bahrain·Saved Nov 25, 2026$/);

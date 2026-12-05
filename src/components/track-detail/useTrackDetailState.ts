@@ -13,7 +13,7 @@ import type { SessionProgressionPoint } from '../../../shared/types/index.js';
 const readSort = (value: string | null): TrackDetailSortOption =>
   TRACK_DETAIL_SORT_OPTIONS.find(option => option.value === value)?.value ?? 'date-desc';
 
-/** `GET /api/track/:trackName`: one filtered, sorted page of sessions plus the scoped control options and summary. */
+/** `GET /api/tracks/:trackName`: one filtered, sorted page of sessions plus the scoped control options and summary. */
 export interface TrackDetailData {
   trackName: string;
   sessions: SessionCard[];
@@ -135,7 +135,7 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
     requestParams.set('car', searchParams.get('model') || 'All');
     requestParams.set('pageSize', '25');
     requestParams.set('hideEmpty', searchParams.get('hideEmpty') ?? 'true');
-    fetchJson<TrackDetailData>(`/api/track/${encodeURIComponent(trackName)}?${requestParams.toString()}`, { signal: controller.signal })
+    fetchJson<TrackDetailData>(`/api/tracks/${encodeURIComponent(trackName)}?${requestParams.toString()}`, { signal: controller.signal })
       .then((resData) => {
         if (!isCurrent) return;
         setLoadedTrack({ trackName, data: resData });

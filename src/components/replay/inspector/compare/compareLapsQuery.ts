@@ -2,7 +2,7 @@ import type { ReplayDriverEntry, ReplayMetadata } from '../../../../../shared/ty
 import { resolveDriverCarClass } from '../../../../../shared/domain/vehicleMapping.js';
 
 /**
- * The track layout and the inspected driver's car class of `/api/compare/laps`: laps are only
+ * The track layout and the inspected driver's car class of `/api/laps`: laps are only
  * compared within one layout and one car class. Null when the replay names no track.
  */
 export function replayCompareScope(metadata: ReplayMetadata, driver: ReplayDriverEntry | undefined): URLSearchParams | null {

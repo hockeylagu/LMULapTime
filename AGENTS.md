@@ -28,7 +28,7 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 | `server/traffic/` | Race replay: every car's poses (worker) and live gaps from the corner passes |
 | `server/corners/` | Corner passes: every car's time and cues through each official turn, built per replay on a worker |
 | `server/tracks/` | Track geometry, centerline projection, timing line cuts, station glitch repair |
-| `server/routes/` | Express domain routers (`leaderboard`, `live`, `liveEvidence`, `reference`, `replay`, `session`, `system`, `dataPlugin`), readiness gates |
+| `server/routes/` | Express domain routers (`corner`, `dataPlugin`, `leaderboard`, `live`, `peripherals`, `reference`, `replay`, `session`, `system`), readiness gates |
 | `server/benchmarks/` | Google Sheets alien benchmarks scraper and diff |
 | `server/plugins/` | Local package loaders for detailed track geometry and manufacturer assets |
 | `public/track-outlines/` | Bundled basic SVG illustrations (metric data stays in external local packages) |

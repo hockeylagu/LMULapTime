@@ -61,7 +61,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response(url.includes('source=vcr') || url.includes('pointSpacingM=4') ? sparse : dense);
     });
     const { result } = renderHook(() => useReplayInspectorData({ isOpen: true, sessionId: 'session-1' }), { wrapper });
@@ -92,7 +92,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       if (url.includes('source=vcr')) return new Promise<Response>(resolve => { completeSource = resolve; });
       return response(trajectory);
     });
@@ -116,7 +116,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) {
+      if (url.includes('/api/laps')) {
         const params = new URL(url, 'http://localhost').searchParams;
         urls.push(params);
         const id = params.get('page') === '2' ? 'later' : 'first';
@@ -143,7 +143,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response({ ...metadata, weatherCondition: 'Wet' });
-      if (url.includes('/compare/laps')) {
+      if (url.includes('/api/laps')) {
         urls.push(new URL(url, 'http://localhost').searchParams);
         // The server lists the car types on page 1 only.
         const page = new URL(url, 'http://localhost').searchParams.get('page');
@@ -185,7 +185,7 @@ describe('useReplayInspectorData session locators', () => {
       const url = requestUrl(input);
       urls.push(url);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response(trajectory);
     });
 
@@ -195,9 +195,8 @@ describe('useReplayInspectorData session locators', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.trajectory?.sessionId).toBe('session-1');
-    expect(urls).toContain('/api/session/session-1/replay');
-    expect(urls.some(url => url.startsWith('/api/session/session-1/telemetry?') &&
-      url.includes('driverOrdinal=0') && url.includes('lapOrdinal=0'))).toBe(true);
+    expect(urls).toContain('/api/sessions/session-1/replay');
+    expect(urls.some(url => url.startsWith('/api/sessions/session-1/drivers/0/laps/0/telemetry'))).toBe(true);
     expect(urls.some(url => url.includes('Inspector_Test_P1.Vcr/trajectory'))).toBe(false);
   });
 
@@ -207,8 +206,8 @@ describe('useReplayInspectorData session locators', () => {
       const url = requestUrl(input);
       urls.push(url);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
-      if (url.includes('driverOrdinal=1')) return response({
+      if (url.includes('/api/laps')) return response({ laps: [] });
+      if (url.includes('/drivers/1/')) return response({
         ...trajectory, driverOrdinal: 1, driverSlot: 3, driverName: 'Other Driver',
       });
       return response(trajectory);
@@ -220,7 +219,7 @@ describe('useReplayInspectorData session locators', () => {
     await waitFor(() => expect(result.current.trajectory?.driverOrdinal).toBe(1));
 
     expect(result.current.trajectory?.driverName).toBe('Other Driver');
-    expect(urls.some(url => url.includes('driverOrdinal=1') && url.includes('lapOrdinal=0'))).toBe(true);
+    expect(urls.some(url => url.includes('/drivers/1/') && url.includes('/laps/0/'))).toBe(true);
   });
 
   it('selects comparison candidates with session and ordinal locators in the URL', async () => {
@@ -233,9 +232,9 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [candidate] });
-      if (url.startsWith('/api/session/session-2/replay')) return response(metadata);
-      if (url.startsWith('/api/session/session-2/telemetry?')) return response({
+      if (url.includes('/api/laps')) return response({ laps: [candidate] });
+      if (url.startsWith('/api/sessions/session-2/replay')) return response(metadata);
+      if (url.startsWith('/api/sessions/session-2/drivers/2/laps/4/telemetry')) return response({
         ...trajectory, sessionId: 'session-2', driverOrdinal: 2, lapOrdinal: 4, driverName: 'Baseline Driver',
       });
       return response(trajectory);
@@ -256,7 +255,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response({ ...trajectory, driverOrdinal: 0, lapOrdinal: 0, pointsCount: 101,
         points: Array.from({ length: 101 }, (_, index) => ({ x: index, y: 0, z: 0, timeSec: index / 10 })),
       });
@@ -274,7 +273,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response({ ...trajectory, pointsCount: 101,
         points: Array.from({ length: 101 }, (_, index) => ({ x: index, y: 0, z: 0, timeSec: index / 100 })),
       });
@@ -313,7 +312,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response({ ...trajectory, pointsCount: 101,
         points: Array.from({ length: 101 }, (_, index) => ({ x: index, y: 0, z: 0, timeSec: index / 100 })),
       });
@@ -348,7 +347,7 @@ describe('useReplayInspectorData session locators', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
       const url = requestUrl(input);
       if (url.endsWith('/replay')) return response(metadata);
-      if (url.includes('/compare/laps')) return response({ laps: [] });
+      if (url.includes('/api/laps')) return response({ laps: [] });
       return response({
         ...trajectory,
         points: [

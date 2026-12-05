@@ -55,7 +55,7 @@ describe('CarSetupsCard', () => {
     mockFetch(mixed());
     renderCard();
     const shown = await table();
-    expect(global.fetch).toHaveBeenCalledWith('/api/car/gt3-bmw-m4-lmgt3/setups', expect.anything());
+    expect(global.fetch).toHaveBeenCalledWith('/api/cars/gt3-bmw-m4-lmgt3/setups', expect.anything());
     expect(within(shown).getAllByRole('columnheader').map(cell => cell.textContent))
       .toEqual(['Compare', 'Name', 'Kind', 'Circuit', 'Rule', 'Details', 'Date', 'Driven', 'Edit']);
     const widths = Array.from(shown.querySelectorAll('col')).map(col => Number(/w-\[(\d+)%\]/.exec(col.className)?.[1]));

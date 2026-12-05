@@ -91,7 +91,7 @@ describe('useTrackDetailState', () => {
 
     expect(result.current.data?.trackName).toBe('Autodromo Nazionale Monza');
     expect(fetchSpy).toHaveBeenCalledWith(
-      '/api/track/Monza?carClass=Hyper&car=All&pageSize=25&hideEmpty=true',
+      '/api/tracks/Monza?carClass=Hyper&car=All&pageSize=25&hideEmpty=true',
       expect.objectContaining({ signal: expect.any(AbortSignal) as unknown })
     );
     fetchSpy.mockClear();
@@ -108,7 +108,7 @@ describe('useTrackDetailState', () => {
     act(() => result.current.setSelectedCarModel('Ferrari 499P'));
     await waitFor(() => expect(result.current.selectedCarModel).toBe('Ferrari 499P'));
     expect(fetchSpy).toHaveBeenLastCalledWith(
-      '/api/track/Monza?q=Ferrari&type=Race&sort=pos-asc&hideEmpty=false&model=Ferrari+499P&carClass=Hyper&car=Ferrari+499P&pageSize=25',
+      '/api/tracks/Monza?q=Ferrari&type=Race&sort=pos-asc&hideEmpty=false&model=Ferrari+499P&carClass=Hyper&car=Ferrari+499P&pageSize=25',
       expect.objectContaining({ signal: expect.any(AbortSignal) as unknown })
     );
 

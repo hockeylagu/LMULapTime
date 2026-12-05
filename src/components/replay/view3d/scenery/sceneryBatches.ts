@@ -3,6 +3,10 @@ import type { SceneryMaterialTotals } from '../../../../../shared/packageContrac
 import { BATCH_VERTEX_TEXTURES } from './materials/shaderParts.js';
 import { sceneVisibility } from '../night/nightSwitch.js';
 import { addHiddenInstance, computeBatchBounds, createBatch, createShownCounts, layoutOf, releaseBatchOnUpload } from '../batching/batchedParts.js';
+import { REALROAD_POINT_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE } from './realRoad.js';
+
+/** The attributes a batch keeps on the processor: the road's water and the point ids it is gathered by (realRoad.ts `setWater`). */
+const ROAD_WATER_ATTRIBUTES = [REALROAD_POINT_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE];
 
 export interface SceneryBatches {
   /**
@@ -198,7 +202,8 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
       }
       // The last primitive of a material fills its batches: they keep no CPU copy past their next upload. A material only switched parts
       // draw has none.
-      for (const key of keys) if (used.get(key)!.primitives === totals.get(key)!.primitives) for (const {mesh} of byKey.get(key) ?? []) releaseBatchOnUpload(mesh);
+      // The road's water is rewritten as the scene's time moves: its array and the point ids it is gathered by stay.
+      for (const key of keys) if (used.get(key)!.primitives === totals.get(key)!.primitives) for (const {mesh} of byKey.get(key) ?? []) releaseBatchOnUpload(mesh, ROAD_WATER_ATTRIBUTES);
       chunks.set(root, {placed: [...byBatch.values()], shown: false});
       return fresh;
     },

@@ -94,7 +94,7 @@ function readLayout(value: unknown): Read<string> {
   return spec.layoutKey === value && spec.circuitId !== 'unknown' ? { value } : error;
 }
 
-/** `GET /api/car/:id/setup-definition?layout=<layoutKey>`: the layout whose track-picked levels apply; null without the parameter. */
+/** `GET /api/cars/:id/setup-definition?layout=<layoutKey>`: the layout whose track-picked levels apply; null without the parameter. */
 export function readLayoutQuery(value: unknown): Read<string | null> {
   return value === undefined ? { value: null } : readLayout(value);
 }
@@ -129,7 +129,7 @@ function readValues(body: Record<string, unknown>): Read<BuiltValues> {
 }
 
 /**
- * `PUT /api/car/:id/saved-setups/:savedId`: a saved setup's identity and built values (`SavedSetupBody`), written
+ * `PUT /api/cars/:id/saved-setups/:savedId`: a saved setup's identity and built values (`SavedSetupBody`), written
  * together. The name, note, circuit, session and conditions required (the name and note trimmed), the built values
  * optional, nothing else besides `allowed` (a create's `source`).
  */
@@ -153,7 +153,7 @@ export function readSavedSetupBody(body: unknown, allowed: readonly string[] = [
   return { value: { name: name.value, note: note.value, circuit: circuit.value, session: session.value, conditions: conditions.value, ...values.value } };
 }
 
-/** `POST /api/car/:id/saved-setups`: the source and the saved setup's body. */
+/** `POST /api/cars/:id/saved-setups`: the source and the saved setup's body. */
 export function readSavedSetupCreate(body: unknown): Read<SavedSetupCreate> {
   const read = readSavedSetupBody(body, ['source']);
   if ('error' in read) return read;

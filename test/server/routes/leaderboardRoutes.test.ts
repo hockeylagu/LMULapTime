@@ -38,10 +38,10 @@ describe('leaderboardRoutes', () => {
   it('answers 503 for boards while summaries rebuild, leaving later /api routers alone', async () => {
     const shared = express();
     shared.use('/api', createLeaderboardRouter({ loadSessions, get sessionDb() { return sessionDb; } } as unknown as ServerContext));
-    shared.get('/api/session/:id/telemetry', (_req, res) => { res.json({ ok: true }); });
+    shared.get('/api/sessions/:id/telemetry', (_req, res) => { res.json({ ok: true }); });
     sessionDb.getDb().prepare('UPDATE sessions SET projection_version=0').run();
     expect((await request(shared).get('/api/leaderboard/layouts')).status).toBe(503);
-    expect((await request(shared).get('/api/session/r1/telemetry')).status).toBe(200);
+    expect((await request(shared).get('/api/sessions/r1/telemetry')).status).toBe(200);
   });
 
   it('lists the layouts the player drove, the same on every call', async () => {

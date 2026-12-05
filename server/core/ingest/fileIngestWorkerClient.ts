@@ -2,9 +2,10 @@ import { Worker } from 'node:worker_threads';
 import { findWorkerBootstrap, isWorkerMessage } from '../workerThreads.js';
 import type { DetailedSession, ReplayMetadata } from '../../../shared/types/index.js';
 import type { ReplayFileEntry } from '../../sessions/sessionXmlTypes.js';
+import type { EncodedRoadWater } from '../replay/dbRoadWaterStore.js';
 
-type IngestRequest = { kind: 'xml' | 'replay'; filePath: string; playerName?: string; replays?: ReplayFileEntry[] };
-type IngestResult = DetailedSession | ReplayMetadata | null;
+type IngestRequest = { kind: 'xml' | 'replay' | 'roadWater'; filePath: string; playerName?: string; replays?: ReplayFileEntry[]; elements?: number };
+type IngestResult = DetailedSession | ReplayMetadata | EncodedRoadWater | null;
 /** An answer of fileIngestWorker.ts. */
 type IngestAnswer = { type: 'result'; result: IngestResult } | { type: 'error'; message: string };
 
@@ -72,6 +73,12 @@ export class FileIngestWorker {
     const result = await this.request({ kind: 'replay', filePath, playerName });
     if (!result) throw new Error('Replay metadata worker returned no metadata');
     return result as ReplayMetadata;
+  }
+  /** A replay's road water over the layout's `elements` RealRoad elements, compressed for its rows (one pass over the .Vcr). */
+  public async buildRoadWater(filePath: string, elements: number): Promise<EncodedRoadWater> {
+    const result = await this.request({ kind: 'roadWater', filePath, elements });
+    if (!result) throw new Error('Road water worker returned nothing');
+    return result as EncodedRoadWater;
   }
   public async close(): Promise<void> {
     const worker = this.worker;

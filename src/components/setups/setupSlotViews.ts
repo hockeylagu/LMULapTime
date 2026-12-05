@@ -12,7 +12,7 @@ export type LoadedView = { kind: 'driven'; view: CarSetupView } | { kind: 'file'
 
 /** Reads a slot's setup. */
 export async function loadView(carId: string, slot: SetupSlot, signal: AbortSignal): Promise<LoadedView> {
-  const car = `/api/car/${encodeURIComponent(carId)}`;
+  const car = `/api/cars/${encodeURIComponent(carId)}`;
   if ('setupId' in slot) return { kind: 'driven', view: await fetchJson<CarSetupView>(`/api/setups/${slot.setupId}`, { signal }) };
   if ('savedId' in slot) return { kind: 'saved', savedId: slot.savedId, view: await fetchJson<SetupViewContent>(`${car}/saved-setups/${slot.savedId}`, { signal }) };
   const path = `${car}/setup-files/${encodeURIComponent(slot.folder)}/${encodeURIComponent(slot.name)}`;

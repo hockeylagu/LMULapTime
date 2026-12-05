@@ -240,10 +240,11 @@ anchors. A verified attachment inherits `GameVersion` from the results XML; it i
 Existing immutable XML ingestion rules are unchanged. Ambiguous or stale links cannot supply evidence.
 
 Session detail exposes `liveCaptures`.
-`GET /api/session/:sessionId/live-evidence` selects exact driver/lap ordinals, reads through a bounded
+`GET /api/sessions/:sessionId/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` reads the player lap's evidence by its exact driver/lap ordinals through a bounded
 read-only worker off track (two at once, two more queued), and rechecks XML/link ownership and the exact
 requested lap after the read. While the recorder still has a file open it answers `busy` without reading.
-Reclassification or changed ordinal ownership invalidates the response.
+Reclassification or changed ordinal ownership invalidates the evidence. The server fuses it into the lap (below) and the lap's
+`liveCaptureOverlay` says how, or why it is unavailable.
 
 Chart fusion gives each trajectory point the nearest verified sample within 50 ms (half the 100 ms gap
 rule, so it holds at any capture rate; replay and live clock anchors must still agree within 25 ms), without interpolating

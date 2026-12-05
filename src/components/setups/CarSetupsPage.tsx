@@ -30,8 +30,8 @@ interface CarAndSetups { car: CarDetail['car']; list: CarSetups; buildable: bool
 const loadCarAndSetups = async (carId: string, signal: AbortSignal): Promise<CarAndSetups> => {
   const id = encodeURIComponent(carId);
   const [detail, list, buildable] = await Promise.all([
-    fetchJson<CarDetail>(`/api/car/${id}`, { signal }),
-    fetchJson<CarSetups>(`/api/car/${id}/setups`, { signal }),
+    fetchJson<CarDetail>(`/api/cars/${id}`, { signal }),
+    fetchJson<CarSetups>(`/api/cars/${id}/setups`, { signal }),
     // Only whether it exists: a car without one (404) has no "Edit" and no "New setup"; any other failure neither.
     fetchSetupDefinition(carId, signal).then(() => true, () => false),
   ]);

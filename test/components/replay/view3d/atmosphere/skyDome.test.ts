@@ -76,6 +76,16 @@ it('raises the turbidity with cloud and pollution (damped by cloud) inside the p
   expect(skyConditions(daylight, 1.7)).toEqual({airPollution: 0.5, cloudCover: 1, precipitation: 0});
 });
 
+it("takes the precipitation term from the replay's rain, at most the cloud cover", () => {
+  // Rain 47 (Le Mans R1 53): r = 47/255, S = 0.5·(√r + r) = 0.30682, as the game's own capture.
+  expect(skyConditions(daylight, 0.9, undefined, 47).precipitation).toBeCloseTo(0.30682, 5);
+  expect(skyConditions(daylight, 0.2, undefined, 47).precipitation).toBe(0.2);
+  expect(skyConditions(daylight, 1, undefined, 255).precipitation).toBe(1);
+  // The storm term of the haze density follows it, scaled by the layout (hazeStormScale).
+  const sky = testSky(), wet = skyConditions(daylight, 0.9, undefined, 47), dry = skyConditions(daylight, 0.9);
+  expect(hazeDensity(sky, daylight, wet, 60) - hazeDensity(sky, daylight, dry, 60)).toBeCloseTo(0.001 * wet.precipitation * daylight.hazeStormScale, 12);
+});
+
 it("sets the haze density and the height term from the layout's daylight, the cloud cover and the sun's height", () => {
   const sky = testSky();
   // A clear high sun: the day density base·hazeBaseScale + pollution·airPollution.
@@ -94,6 +104,9 @@ it("thickens the dome's own haze with cloud and pollution and strengthens it fro
   expect(skyHazeDepth(sky, daylight, skyConditions(daylight, 0.2), 60)).toBeCloseTo((0.2 + 0.06 + 0.045) * (2 + 0.1), 12);
   // 15° is a tenth of the way along the day ramp from the dawn intensity (2·1).
   expect(skyHazeDepth(sky, daylight, skyConditions(daylight, 0), 15)).toBeCloseTo((0.2 + 0.1 * 0.5) * (2 + 0.1 * (2 - 2)), 12);
+  // Full rain under 0.2 cover: S = 0.2 adds the storm depth (0.4·S) and the storm intensity (0.5·S·hazeStormScale).
+  expect(skyHazeDepth(sky, daylight, skyConditions(daylight, 0.2, undefined, 255), 60))
+    .toBeCloseTo((0.2 + 0.06 + 0.4 * 0.2 + 0.045) * (2 + 0.1 + 0.5 * 0.2 * daylight.hazeStormScale), 12);
 });
 
 it('colours both hazes with the mean horizon sky, pulled toward a pollution-tinted white, each dimmed by its own luminance', () => {

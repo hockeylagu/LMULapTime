@@ -74,7 +74,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         const lapMatch = url.match(/lap=(\d+)/);
         const requestedLap = lapMatch ? parseInt(lapMatch[1], 10) : 1;
         return Promise.resolve({
@@ -108,7 +108,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
 
     // Baseline should still request Lap 2 and compare mode must remain active.
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('lapOrdinal=2'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/laps/2/'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
     });
   });
 
@@ -116,8 +116,8 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     let baselineRequests = 0;
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.endsWith('/replay')) return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
-      if (url.includes('/telemetry?')) {
-        const isBaseline = url.includes('lapOrdinal=2');
+      if (url.includes('/telemetry')) {
+        const isBaseline = url.includes('/laps/2/');
         if (isBaseline) baselineRequests++;
         const points = isBaseline && baselineRequests === 1 ? [] : mockTraj.points;
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockTraj, points, currentLap: isBaseline ? 3 : 1 }) });
@@ -161,13 +161,13 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.includes('Other_Spa_Replay.vcr') && url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(otherMeta) });
       }
-      if (url.includes('Other_Spa_Replay.vcr') && url.includes('/telemetry?')) {
+      if (url.includes('Other_Spa_Replay.vcr') && url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(otherTraj) });
       }
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/replays') && !url.includes('/telemetry?') && !url.endsWith('/replay')) {
+      if (url.includes('/replays') && !url.includes('/telemetry') && !url.endsWith('/replay')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve([
@@ -175,7 +175,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           ]),
         });
       }
-      if (url.includes('compare/laps')) {
+      if (url.includes('/api/laps')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({
@@ -197,7 +197,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           }),
         });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({
@@ -243,10 +243,10 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           }),
         });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
-      if (url.includes('compare/laps')) {
+      if (url.includes('/api/laps')) {
         capturedCompareUrl = url;
         return Promise.resolve({
           ok: true,
@@ -294,10 +294,10 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('compare/laps')) {
+      if (url.includes('/api/laps')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [comparisonLap] }) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -366,11 +366,11 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           }),
         });
       }
-      if (url.includes('compare/laps')) {
+      if (url.includes('/api/laps')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [rivalLap12] }) });
       }
-      if (url.includes('/telemetry?')) {
-        const lapMatch = url.match(/lapOrdinal=(\d+)/);
+      if (url.includes('/telemetry')) {
+        const lapMatch = url.match(/\/laps\/(\d+)\//);
         const lapOrdinal = lapMatch ? parseInt(lapMatch[1], 10) : 0;
         const lap = lapOrdinal + 1;
         return Promise.resolve({
@@ -378,7 +378,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           json: () => Promise.resolve({
             ...mockTraj,
             currentLap: lap,
-            driverName: url.includes('driverOrdinal=1') ? 'Pithivier Patate' : 'Test Driver',
+            driverName: url.includes('/drivers/1/') ? 'Pithivier Patate' : 'Test Driver',
             laps: [
               { lapNumber: lap, lapTimeSec: lap === 12 ? 72.484 : 73.209, isBest: true },
             ],
@@ -404,7 +404,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     fireEvent.click(screen.getByText('Pithivier Patate'));
 
     await waitFor(() => {
-      expect(requestedUrls.some((u) => u.includes('driverOrdinal=1') && u.includes('lapOrdinal=11'))).toBe(true);
+      expect(requestedUrls.some((u) => u.includes('/drivers/1/') && u.includes('/laps/11/'))).toBe(true);
     });
 
     await waitFor(() => {
@@ -425,7 +425,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(metaWithDuck) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         const isVcr = url.includes('source=vcr');
         return Promise.resolve({
           ok: true,
@@ -485,9 +485,9 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       const request = new URL(url, 'http://localhost');
       const reference = request.pathname.includes('/session-2/');
       if (url.endsWith('/replay')) return Promise.resolve({ ok: true, json: () => Promise.resolve(reference ? referenceMeta : mockMeta) });
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         requests.push(request);
-        const ordinal = Number(request.searchParams.get('lapOrdinal'));
+        const ordinal = Number(request.pathname.match(/\/laps\/(\d+)\//)?.[1] ?? 0);
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockTraj,
           sessionId: reference ? 'session-2' : 'session-1', driverOrdinal: reference ? 1 : 0,
           driverSlot: reference ? 2 : 1, lapOrdinal: ordinal,
@@ -507,8 +507,8 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Change primary lap' }));
     fireEvent.click(screen.getByRole('option', { name: /Lap 2/ }));
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Change primary lap' })).toHaveTextContent('Primary L2'));
-    expect(requests.some(request => request.pathname.includes('/session-1/') && request.searchParams.get('driverOrdinal') === '0'
-      && request.searchParams.get('lapOrdinal') === '1')).toBe(true);
+    expect(requests.some(request => request.pathname.includes('/session-1/') && request.pathname.includes('/drivers/0/')
+      && request.pathname.includes('/laps/1/'))).toBe(true);
     screen.getByRole('button', { name: 'Change baseline lap' }).focus();
     fireEvent.click(screen.getByRole('button', { name: 'Change baseline lap' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Choose comparison lap' })).toBeInTheDocument());
@@ -520,8 +520,8 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     fireEvent.click(screen.getByText('Rival Racer'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Change baseline lap' })).toHaveTextContent('Baseline L9'));
     expect(screen.queryByRole('dialog', { name: 'Choose comparison lap' })).not.toBeInTheDocument();
-    expect(requests.some(request => request.pathname.includes('/session-2/') && request.searchParams.get('driverOrdinal') === '1'
-      && request.searchParams.get('lapOrdinal') === '6')).toBe(true);
+    expect(requests.some(request => request.pathname.includes('/session-2/') && request.pathname.includes('/drivers/1/')
+      && request.pathname.includes('/laps/6/'))).toBe(true);
     const params = new URLSearchParams(window.location.search);
     expect(params.get('baselineSessionId')).toBe('session-2');
     expect(params.get('baselineDriverOrdinal')).toBe('1');

@@ -6,6 +6,7 @@ import { fetchSceneryLayout } from '../../../../api/sceneryApi.js';
 import type { LoadedBody } from '../../../../api/vehicles/bodyApi.js';
 import { createBodyStore, type BodyStore } from '../../../../api/vehicles/bodyStore.js';
 import { apiErrorMessage, isAbortError } from '../../../../api/apiClient.js';
+import { dryRoad, followRoadWater, type RoadWaterFollow } from '../scenery/roadWater.js';
 import type { RaceClock } from '../../race/raceClock.js';
 import type { RacePoseCache } from '../../race/racePoseCache.js';
 import type { CameraMode } from '../camera/cameraModes.js';
@@ -17,6 +18,8 @@ import type { RaceCockpitLap } from './useRaceCockpitLap.js';
 
 interface Options {
   host: RefObject<HTMLDivElement | null>;
+  /** The session whose replay's road water the scene draws. */
+  sessionId: string;
   overview: RaceReplayOverview;
   clock: RaceClock;
   poses: RacePoseCache;
@@ -67,7 +70,7 @@ function drawScene(handle: RaceSceneHandle, clock: RaceClock, poses: RacePoseCac
 }
 
 /** The race replay's 3D scene for a layout: every car on the session clock, the followed one as its full model. */
-export function useRaceScene({host, overview, clock, poses, followSlot, progress, mode, retry, cockpitLap}: Options) {
+export function useRaceScene({host, sessionId, overview, clock, poses, followSlot, progress, mode, retry, cockpitLap}: Options) {
   const key = `${overview.replayName}:${overview.layoutKey ?? ''}:${retry}`;
   const shells = useSceneShells();
   const window = poses.windowAt(clock.getState().timeSec);
@@ -114,12 +117,19 @@ export function useRaceScene({host, overview, clock, poses, followSlot, progress
     }});
   /** When the sun last followed the clock, and the pending catch-up (a paused seek inside the interval still moves the sun). */
   const daylight = useRef<{at: number; timer: ReturnType<typeof setTimeout> | undefined}>({at: -Infinity, timer: undefined});
+  const water = useRef<RoadWaterFollow>(dryRoad(sessionId));
+  useEffect(() => {
+    const follow = water;
+    return () => follow.current.loading?.abort();
+  }, []);
   const applyDaylight = useEffectEvent(() => {
     const handle = scene.current;
     if (!handle) return;
     daylight.current.at = performance.now();
     const {timeSec} = clock.getState();
     handle.daylight(raceDaylightClock(overview, timeSec));
+    if (water.current.sessionId !== sessionId) { water.current.loading?.abort(); water.current = dryRoad(sessionId); }
+    followRoadWater(water.current, handle, timeSec, () => scene.current && {target: scene.current, timeSec: clock.getState().timeSec});
   });
   const followDaylight = useEffectEvent(() => {
     const catchUp = daylight.current, wait = catchUp.at + DAYLIGHT_MS - performance.now();

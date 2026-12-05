@@ -5,13 +5,12 @@ import { ReplayInspectorContent } from './inspector/ReplayInspectorContent.js';
 import { GhostSyncContext, type GhostSyncState } from './inspector/ghostSyncContext.js';
 import { parseGhostSyncMode } from './map/ghostSync.js';
 import { RaceReplayView } from './race/RaceReplayView.js';
-import { fetchRaceOverview } from '../../api/replayApi.js';
 import { loadRace3DView, RaceModeContext } from './race/raceModeContext.js';
 import { SceneShellsContext, useSharedSceneShells } from './view3d/scene/sceneShells.js';
 import { TelemetryVisit } from './telemetryVisit.js';
 
 /** How long after the lap view opens the session replay's overview is asked for (about 0.2 s of server work, 80 KB). */
-const OVERVIEW_AHEAD_MS = 1000;
+const RACE_CODE_AHEAD_MS = 1000;
 
 /** A finite number from a URL value, or null. */
 const numberParam = (value: string | null): number | null => {
@@ -91,18 +90,13 @@ export const ReplayInspectorPage: React.FC = () => {
     }
   }, [navigate, pathname, sessionId, viewParam, searchParams, setSearchParams]);
 
-  // The session replay's overview (and in 3D its 3D code) loads once the lap view has had its own requests: the race then opens
-  // without a loading page or card. A failure surfaces in the race, which asks again.
+  // In 3D the race's 3D code loads once the lap view has had its own requests: the race then opens without a loading card (its
+  // session replay is the lap view's, already in). A failure surfaces in the race, which asks again.
   const ahead3d = view === '3d';
   useEffect(() => {
-    if (!sessionId || isRace) return;
-    // Leaving the session stops the ask; switching to its race hands it over (`fetchRaceOverview`).
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      fetchRaceOverview(sessionId, controller.signal).catch(() => {});
-      if (ahead3d) loadRace3DView().catch(() => {});
-    }, OVERVIEW_AHEAD_MS);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    if (!sessionId || isRace || !ahead3d) return;
+    const timer = window.setTimeout(() => { loadRace3DView().catch(() => {}); }, RACE_CODE_AHEAD_MS);
+    return () => window.clearTimeout(timer);
   }, [sessionId, isRace, ahead3d]);
 
   if (!sessionId) return null;

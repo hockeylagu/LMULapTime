@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import type { RaceReplayOverview, RaceReplayProgress, ReplayMetadata } from '../../../../shared/types/index.js';
-import { fetchRaceOverview, fetchRacePoseWindow, lastRaceOverview, fetchRaceDistances, fetchSessionReplayMetadata, lastSessionReplayMetadata } from '../../../api/replayApi.js';
+import type { RaceReplayOverview, RaceReplayProgress, ReplayMetadata, SessionReplay } from '../../../../shared/types/index.js';
+import { fetchRacePoseWindow, fetchRaceDistances, fetchSessionReplay, lastSessionReplay, raceOverview } from '../../../api/replayApi.js';
 import { loadedRace3DView, loadRace3DView } from './raceModeContext.js';
 import { racePitSlots } from '../../../../shared/domain/raceReplay/poseWindow.js';
 import { isNonRaceSession } from '../../../../shared/domain/raceTraffic.js';
@@ -42,46 +42,31 @@ export interface RaceReplayViewProps {
 /** The race mode of the replay inspector: every car of the session on one clock. */
 export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
   const { sessionId, onClose, view } = props;
-  // The lap view asked for the overview ahead: the race shows at once, without the loading page.
-  const [state, setState] = useState<{ sessionId: string; overview?: RaceReplayOverview; error?: string } | null>(() => {
-    const overview = lastRaceOverview(sessionId);
-    return overview ? { sessionId, overview } : null;
+  // The lap view's session replay is the race's: coming from it, the race shows at once, without the loading page.
+  const [state, setState] = useState<{ sessionId: string; replay?: SessionReplay; error?: string } | null>(() => {
+    const replay = lastSessionReplay(sessionId);
+    return replay ? { sessionId, replay } : null;
   });
   const [attempt, setAttempt] = useState(0);
-  // The 3D view's code loads beside the overview: coming from the lap view in 3D, no loading card waits for it.
+  // The 3D view's code loads beside the replay: coming from the lap view in 3D, no loading card waits for it.
   useEffect(() => { if (view === '3d') loadRace3DView().catch(() => {}); /* A failed load surfaces from the lazy view. */ }, [view]);
-  // Asked even when the first render had it: an overview that arrives between the first render and this effect only shows from
+  // Asked even when the first render had it: a replay that arrives between the first render and this effect only shows from
   // here, as one the session changed to (the request is shared, so a fetched one costs nothing more).
   useEffect(() => {
     const controller = new AbortController();
-    fetchRaceOverview(sessionId, controller.signal).then(
-      overview => setState(current => (current?.sessionId === sessionId && current.overview === overview ? current : { sessionId, overview })),
+    fetchSessionReplay(sessionId, controller.signal).then(
+      replay => setState(current => (current?.sessionId === sessionId && current.replay === replay ? current : { sessionId, replay })),
       (error: unknown) => { if (!isAbortError(error)) setState({ sessionId, error: apiErrorMessage(error, 'The race replay could not load') }); },
     );
     return () => controller.abort();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (attempt) fetches the overview again
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (attempt) fetches the replay again
   }, [sessionId, attempt]);
   const current = state?.sessionId === sessionId ? state : null;
-  // The replay's metadata names the track, the conditions and each car's model in the header; the race shows without it.
-  // The lap view already fetched it: reuse it so the header does not blank out on the switch.
-  const [metadata, setMetadata] = useState<{ sessionId: string; value: ReplayMetadata } | null>(() => {
-    const value = lastSessionReplayMetadata(sessionId);
-    return value ? { sessionId, value } : null;
-  });
-  useEffect(() => {
-    if (lastSessionReplayMetadata(sessionId)) return;
-    const controller = new AbortController();
-    fetchSessionReplayMetadata(sessionId, { signal: controller.signal }).then(value => setMetadata({ sessionId, value }), () => {});
-    return () => controller.abort();
-  }, [sessionId]);
-  // The cache covers a session changed to whose metadata the lap view already fetched (the effect above skips it).
-  const replayMetadata = metadata?.sessionId === sessionId ? metadata.value : lastSessionReplayMetadata(sessionId);
-
   return (
     <div className="flex h-screen min-w-[1480px] flex-col bg-lmu-bg text-lmu-text">
-      {current?.overview ? <RaceReplayBody key={current.overview.replayName} {...props} overview={current.overview} metadata={replayMetadata} /> : (
+      {current?.replay ? <RaceReplayBody key={current.replay.filename} {...props} overview={raceOverview(current.replay)} metadata={current.replay} /> : (
         <>
-          <RaceReplayHeader onClose={onClose} metadata={replayMetadata} />
+          <RaceReplayHeader onClose={onClose} metadata={null} />
           <div className="flex flex-1 items-center justify-center text-sm text-lmu-muted">
             {current?.error ? (
               <div role="alert" className="flex items-center gap-3">
@@ -103,7 +88,7 @@ export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
   );
 };
 
-const RaceReplayBody: React.FC<RaceReplayViewProps & { overview: RaceReplayOverview; metadata: ReplayMetadata | null }> = ({
+const RaceReplayBody: React.FC<RaceReplayViewProps & { overview: RaceReplayOverview; metadata: ReplayMetadata }> = ({
   sessionId, overview, metadata, initialTimeSec, initialSlot, initialLapNumber, initialLapSec, onClose, onOpenLap, onStateChange, view, onViewChange,
 }) => {
   const [followSlot, setFollowSlot] = useState<number | null>(

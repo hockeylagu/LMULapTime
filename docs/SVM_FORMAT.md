@@ -105,11 +105,11 @@ model or class stays unknown, whose tokens name two, or whose pair is no car of 
 
 A driven setup reads the same as a file of its car (`setupMatch.ts`) when every setting its telemetry records that is
 not per run (`isPerRunKey`) has the same label in the file. A line for a setting the recording does not carry at all
-(the Oreca 07's front third spring) does not count, whatever its label. Labels compare, not indexes. `GET /api/car/:id/setups` lists the car's files
-(`CarSetups.files`) and names them on its setups (`CarSetupUse.fileNames`); `GET /api/session/:id/setups` names them on
+(the Oreca 07's front third spring) does not count, whatever its label. Labels compare, not indexes. `GET /api/cars/:id/setups` lists the car's files
+(`CarSetups.files`) and names them on its setups (`CarSetupUse.fileNames`); `GET /api/sessions/:id/setups` names them on
 each run (`SessionSetupRun.fileNames`).
 
-`GET /api/car/:id/setup-files/:folder/:name` reads one file of the car as a setup (`setupFileView.ts`,
+`GET /api/cars/:id/setup-files/:folder/:name` reads one file of the car as a setup (`setupFileView.ts`,
 `SetupViewContent`). The file is found by its exact folder and name among the car's listed files; the address never
 makes a path. Its settings are the lines the name map knows whose label is not `N/A`, each at the line's index with the
 line's label, grouped and named like a driven setup. A file states no range, caption or gear top speed: each setting

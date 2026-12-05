@@ -11,19 +11,18 @@ export function fetchSequenceMaps(signal?: AbortSignal): Promise<SequenceMapsRes
 
 /** The driver's time through each corner of a layout, session after session, for a class (and car model). */
 export function fetchCornerTrends(layoutKey: string, carClass: string, carType: string, signal?: AbortSignal): Promise<CornerTrendsResponse> {
-  const query = new URLSearchParams({ layoutKey, carClass, ...(carType ? { carType } : {}) });
-  return fetchJson(`/api/corner-trends?${query.toString()}`, { signal });
+  const query = new URLSearchParams({ carClass, ...(carType ? { carType } : {}) });
+  return fetchJson(`/api/layouts/${encodeURIComponent(layoutKey)}/corner-trends?${query.toString()}`, { signal });
 }
 
 /** The session player's corner habits and mistakes (the corner analysis engine, from the stored passes). */
 export function fetchSessionCornerAnalysis(sessionId: string, signal?: AbortSignal): Promise<SessionCornerAnalysis> {
-  return fetchJson(`/api/session/${encodeURIComponent(sessionId)}/corner-analysis`, { signal });
+  return fetchJson(`/api/sessions/${encodeURIComponent(sessionId)}/corner-analysis`, { signal });
 }
 
 /** A layout's corners for a class: its sequences, else the official turns (any lap's corner windows). */
 export function fetchLayoutCorners(layoutKey: string, carClass: string, signal?: AbortSignal): Promise<LayoutCorners> {
-  const query = new URLSearchParams({ layoutKey, carClass });
-  return fetchJson(`/api/corners?${query.toString()}`, { signal });
+  return fetchJson(`/api/layouts/${encodeURIComponent(layoutKey)}/corners?${new URLSearchParams({ carClass }).toString()}`, { signal });
 }
 
 // A layout's corners for a class change only when a map is (re)built: one fetch per layout and class until a scan

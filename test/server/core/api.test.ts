@@ -38,8 +38,8 @@ describe('Server API wiring', () => {
     ['system', '/api/status'],
     ['system', '/api/scan/status'],
     ['session', '/api/dashboard'],
-    ['session', '/api/track/Spa'],
-    ['session', '/api/compare/laps?track=Spa'],
+    ['session', '/api/tracks/Spa'],
+    ['session', '/api/laps?track=Spa'],
     ['reference', '/api/reference-laptimes'],
     ['leaderboard', '/api/leaderboard/layouts'],
     ['replay', '/api/replays/cache'],
@@ -49,7 +49,7 @@ describe('Server API wiring', () => {
   });
 
   it('answers JSON errors from the routers, not an HTML page', async () => {
-    const missing = await request(app).get('/api/session/nonexistent-session-id-12345');
+    const missing = await request(app).get('/api/sessions/nonexistent-session-id-12345');
     expect(missing.status).toBe(404);
     expect(missing.body).toEqual({ error: 'Session not found' });
 
@@ -58,7 +58,7 @@ describe('Server API wiring', () => {
   });
 
   it('reads the fixture sessions from the results folder at start-up', async () => {
-    const res = await request(app).get('/api/session/2026_05_28_P1');
+    const res = await request(app).get('/api/sessions/2026_05_28_P1');
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('trackVenue', 'Spa');
     expect((res.body as DetailedSession).drivers.length).toBeGreaterThan(0);

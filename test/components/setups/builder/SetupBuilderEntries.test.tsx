@@ -49,7 +49,7 @@ describe('SetupBuilderPage, identity and saving', () => {
     expect(within(row(card, 'Rear wing')).getByRole('spinbutton')).toHaveAttribute('aria-valuetext', 'W24');
     fireEvent.click(button('Save changes'));
     await opened();
-    expect(sent(calls, 'PUT')).toEqual({ method: 'PUT', path: `/api/car/${CAR}/saved-setups/4`, body: { name: 'Spa race', note: 'Softer rear\nfor the long run',
+    expect(sent(calls, 'PUT')).toEqual({ method: 'PUT', path: `/api/cars/${CAR}/saved-setups/4`, body: { name: 'Spa race', note: 'Softer rear\nfor the long run',
       circuit: SPA, session: 'race', conditions: 'wet', settings: { VM_REAR_WING: 24 }, symmetric: true, layout: 'spa_gp', fixed: false } });
     expect(sent(calls, 'POST')).toBeUndefined();
     // The setups page offers to write it back as it opened: its identity, its rear wing at the start.

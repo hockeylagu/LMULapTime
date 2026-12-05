@@ -14,9 +14,12 @@ import { createSliceVcrBuffer } from '../../utils/mockVcr.js';
 import { session as sessionFixture, driver, lap } from '../core/sessionRows/builders.js';
 import { ReplayTrajectoryService } from '../../../server/replay/replayTrajectoryService.js';
 import { RaceReplayService } from '../../../server/traffic/raceReplayService.js';
-import type { RaceReplayOverview, ReplayTrajectoryData } from '../../../shared/types/index.js';
+import type { ReplayTrajectoryData, SessionReplay } from '../../../shared/types/index.js';
+import { raceCars } from '../../../shared/domain/raceReplay/raceCars.js';
 import { setLiveCaptureMatch, upsertLiveCapture } from '../../../server/core/live/dbLiveCaptureStore.js';
 import type { LiveCaptureManifest } from '../../../shared/types/liveCapture.js';
+import type { LiveLapEvidence } from '../../../shared/types/liveEvidence.js';
+import { encodeRoadWater, replaceRoadWater } from '../../../server/core/replay/dbRoadWaterStore.js';
 
 describe('session telemetry routes', () => {
   let db: SessionDatabase;
@@ -25,6 +28,7 @@ describe('session telemetry routes', () => {
   let app: express.Express;
   let session: DetailedSession;
   let getSessionById: MockInstance<SessionDatabase['getSessionById']>;
+  let context: ServerContext;
 
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
@@ -62,7 +66,8 @@ describe('session telemetry routes', () => {
     db.upsertSession(session, 'session-1.xml', 1, 1);
     getSessionById = vi.spyOn(db, 'getSessionById');
 
-    const context = {
+    context = {
+      getScanStatus: () => ({ heldForLiveSession: false }),
       replaysDir: tempDir,
       sessionDb: db,
       telemetryCatalog: new TelemetryCatalog(db),
@@ -83,7 +88,7 @@ describe('session telemetry routes', () => {
   });
 
   it('resolves metadata only through a session ID and exposes source-order locators', async () => {
-    const response = await request(app).get('/api/session/session-1/replay');
+    const response = await request(app).get('/api/sessions/session-1/replay');
 
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ filename: 'Route_Test_P1.Vcr', trackVenue: 'Test Venue' });
@@ -95,25 +100,46 @@ describe('session telemetry routes', () => {
     expect(getSessionById).not.toHaveBeenCalled();
   });
 
-  it('requires session driver and lap ordinals for telemetry requests', async () => {
-    const missingLocator = await request(app).get('/api/session/session-1/telemetry?source=vcr');
+  it('serves the road water around a session time as elements, t0, t1 and two packed snapshots', async () => {
+    const binary = (url: string) => request(app).get(url).buffer(true).parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => chunks.push(chunk));
+      res.on('end', () => done(null, Buffer.concat(chunks)));
+    });
+    expect((await request(app).get('/api/sessions/session-1/replay/road-water?t=10')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/session-1/replay/road-water')).status).toBe(400);
+    replaceRoadWater(db.getDb(), 'Route_Test_P1.Vcr', encodeRoadWater({ elements: 5, stepSec: 30, snapshots: [Uint8Array.of(1, 2, 3), Uint8Array.of(0x21, 0x43, 0x05)] }));
+
+    const response = await binary('/api/sessions/session-1/replay/road-water?t=10');
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/octet-stream');
+    const body = response.body as Buffer;
+    expect([body.length, body.readUInt32LE(0), body.readFloatLE(4), body.readFloatLE(8)]).toEqual([18, 5, 0, 30]);
+    expect([...body.subarray(12)]).toEqual([1, 2, 3, 0x21, 0x43, 0x05]);
+    const last = (await binary('/api/sessions/session-1/replay/road-water?t=900')).body as Buffer;
+    expect([last.readFloatLE(4), last.readFloatLE(8), ...last.subarray(12)]).toEqual([30, 30, 0x21, 0x43, 0x05, 0x21, 0x43, 0x05]);
+    expect((await request(app).get('/api/sessions/missing/replay/road-water?t=10')).status).toBe(404);
+  });
+
+  it('requires whole driver and lap ordinals for telemetry requests', async () => {
+    const missingLocator = await request(app).get('/api/sessions/session-1/drivers/x/laps/0/telemetry?source=vcr');
     expect(missingLocator.status).toBe(400);
 
     const invalidLocator = await request(app)
-      .get('/api/session/session-1/telemetry?driverOrdinal=129&lapOrdinal=0&source=vcr');
+      .get('/api/sessions/session-1/drivers/129/laps/0/telemetry?source=vcr');
     expect(invalidLocator.status).toBe(400);
 
     const noSession = await request(app)
-      .get('/api/session/missing/telemetry?driverOrdinal=0&lapOrdinal=0&source=vcr');
+      .get('/api/sessions/missing/drivers/0/laps/0/telemetry?source=vcr');
     expect(noSession.status).toBe(404);
   });
 
   it('serves a trajectory through compact timing context without lap histories', async () => {
     const getTrajectory = vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory')
       .mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
-    const alias = await request(app).get('/api/session/session-1.xml/telemetry?driverOrdinal=0&lapOrdinal=0&source=vcr');
+    const alias = await request(app).get('/api/sessions/session-1.xml/drivers/0/laps/0/telemetry?source=vcr');
     expect(alias.status).toBe(404);
-    const trajectory = await request(app).get('/api/session/session-1/telemetry?driverOrdinal=0&lapOrdinal=0&source=vcr');
+    const trajectory = await request(app).get('/api/sessions/session-1/drivers/0/laps/0/telemetry?source=vcr');
     expect(trajectory.status).toBe(200);
     expect(getTrajectory.mock.calls[0][0]).toMatchObject({ driverOrdinal: 0, lapOrdinal: 0, allowDuckDb: false,
       session: { id: 'session-1', drivers: [{ name: 'Route Driver', laps: [{ lapNumber: 1, lapOrdinal: 0 }] }] } });
@@ -122,18 +148,18 @@ describe('session telemetry routes', () => {
   });
 
   it('serves the session corner passes for a driver of the replay, or says why there are none', async () => {
-    const unbuilt = await request(app).get('/api/session/session-1/corner-passes?driverOrdinal=0');
+    const unbuilt = await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=0');
     expect(unbuilt.status).toBe(200);
     expect(unbuilt.body).toEqual({ available: false, reason: 'Corner times are not built for this replay yet.' });
-    expect((await request(app).get('/api/session/session-1/corner-passes')).body).toMatchObject({ available: false });
-    expect((await request(app).get('/api/session/session-1/corner-passes?driverOrdinal=5')).status).toBe(404);
-    expect((await request(app).get('/api/session/session-1/corner-passes?driverOrdinal=x')).status).toBe(400);
-    expect((await request(app).get('/api/session/session-1/corner-passes?segments=sequences')).body).toMatchObject({ available: false });
-    expect((await request(app).get('/api/session/session-1/corner-passes?segments=corners')).status).toBe(400);
-    expect((await request(app).get('/api/session/missing/corner-passes')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/session-1/replay/corner-passes')).body).toMatchObject({ available: false });
+    expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=5')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=x')).status).toBe(400);
+    expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?segments=sequences')).body).toMatchObject({ available: false });
+    expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?segments=corners')).status).toBe(400);
+    expect((await request(app).get('/api/sessions/missing/replay/corner-passes')).status).toBe(404);
   });
 
-  it('serves the race replay overview with the session drivers, and its pose windows as binary', async () => {
+  it('serves the session replay with its race timeline and drivers, and its pose windows as binary', async () => {
     // The pace car runs in the replay but is no competitor; the results' DNF comes with the car.
     fs.writeFileSync(replayPath, createSliceVcrBuffer({
       drivers: [{ name: 'Route Driver', vehicleId: '21_26_AFCO95641716', team: 'Test Team', carNumber: '21' },
@@ -141,15 +167,17 @@ describe('session telemetry routes', () => {
       slices: [{ sTime: 0, driverSlot: 1, x: 10, y: 0, z: 20 }, { sTime: 1, driverSlot: 2, x: 11, y: 0, z: 21 }],
     }));
     db.getDb().prepare("UPDATE session_drivers SET finish_status='DNF' WHERE session_id=?").run('session-1');
-    const overview = await request(app).get('/api/session/session-1/race');
-    expect(overview.status).toBe(200);
-    expect(overview.body).toMatchObject({ replayName: 'Route_Test_P1.Vcr', windowSec: 60, laps: [], runningOrder: [] });
-    const cars = (overview.body as RaceReplayOverview).cars;
-    expect(cars.map(car => car.name)).toEqual(['Route Driver']);
-    expect(cars[0]).toMatchObject({ name: 'Route Driver', carNumber: '21', sessionDriverOrdinal: 0, sessionLapOrdinals: { '1': 0 }, retired: 'DNF' });
+    const replay = await request(app).get('/api/sessions/session-1/replay');
+    expect(replay.status).toBe(200);
+    const body = replay.body as SessionReplay;
+    expect(body).toMatchObject({ filename: 'Route_Test_P1.Vcr', race: { windowSec: 60, laps: [], runningOrder: [], events: [] } });
+    expect(body.drivers.find(entry => entry.name === 'Route Driver')).toMatchObject({ carNumber: '21', sessionDriverOrdinal: 0,
+      sessionLapOrdinals: { '1': 0 }, retired: 'DNF', handling: expect.any(Object) as unknown });
+    // The pace car is in the replay's drivers, not among the race's competitors.
+    expect(raceCars(body.drivers).map(car => car.name)).toEqual(['Route Driver']);
 
     const getPoseWindow = vi.spyOn(RaceReplayService.prototype, 'getPoseWindow').mockResolvedValue(new Uint8Array(36).fill(7));
-    const poses = await request(app).get('/api/session/session-1/race/poses?window=3').buffer(true).parse((res, done) => {
+    const poses = await request(app).get('/api/sessions/session-1/replay/poses?window=3').buffer(true).parse((res, done) => {
       const chunks: Buffer[] = [];
       res.on('data', (chunk: Buffer) => chunks.push(chunk));
       res.on('end', () => done(null, Buffer.concat(chunks)));
@@ -159,17 +187,17 @@ describe('session telemetry routes', () => {
     expect([...(poses.body as Buffer)]).toEqual(new Array<number>(36).fill(7));
     expect(getPoseWindow).toHaveBeenCalledWith('Route_Test_P1.Vcr', 3);
 
-    expect((await request(app).get('/api/session/session-1/race/poses')).status).toBe(400);
-    expect((await request(app).get('/api/session/session-1/race/poses?window=-1')).status).toBe(400);
-    expect((await request(app).get('/api/session/missing/race')).status).toBe(404);
-    expect((await request(app).get('/api/session/missing/race/poses?window=0')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/session-1/replay/poses')).status).toBe(400);
+    expect((await request(app).get('/api/sessions/session-1/replay/poses?window=-1')).status).toBe(400);
+    expect((await request(app).get('/api/sessions/missing/replay')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/missing/replay/poses?window=0')).status).toBe(404);
   });
 
   it('serves the race progress from the corner passes, or says why there is none', async () => {
-    const none = await request(app).get('/api/session/session-1/race/distances');
+    const none = await request(app).get('/api/sessions/session-1/replay/distances');
     expect(none.status).toBe(404);
     expect(none.body).toEqual({ error: 'Corner times are not built for this replay yet.' });
-    expect((await request(app).get('/api/session/missing/race/distances')).status).toBe(404);
+    expect((await request(app).get('/api/sessions/missing/replay/distances')).status).toBe(404);
   });
 
   it('does not expose replay-name telemetry routes', async () => {
@@ -182,27 +210,30 @@ describe('session telemetry routes', () => {
     expect(trajectory.status).toBe(404);
   });
 
-  it('advertises live evidence only for the player with a current verified available attachment', async () => {
+  it("fuses the player's lap with its live capture, checked only for a current verified available attachment", async () => {
     db.getDb().prepare('UPDATE session_drivers SET is_player=1 WHERE session_id=? AND driver_ordinal=0').run('session-1');
-    const retained = { points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData;
-    vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory').mockResolvedValue(retained);
+    vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory').mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
+    const read = vi.fn(async () => ({ recordingId: 'capture' }) as LiveLapEvidence);
+    const live = express().use('/api', createReplayRouter(context, { directory: 'unused', read }));
     const capture: LiveCaptureManifest = { recordingId: 'capture', filename: 'capture.live.duckdb', source: 'live-capture',
       schemaVersion: 1, normalizationVersion: 3, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
       driverName: 'Route Driver', vehicleName: 'Test Car', vehicleModel: null, carClass: 'GT3', sessionCode: 1,
       sessionKind: 'practice', startedAt: 0, updatedAt: 1000, firstElapsedSeconds: 0, lastElapsedSeconds: 100,
-      endedAt: 1000, status: 'completed', samples: 1, droppedSamples: 0, anchors: [], sessionId: null, gameVersion: null };
+      endedAt: 1000, status: 'completed', samples: 1, droppedSamples: 0, anchors: [{ lapNumber: 1, startSeconds: 0, lapSeconds: 99.123 }],
+      sessionId: null, gameVersion: null };
     upsertLiveCapture(db.getDb(), capture, 100);
     setLiveCaptureMatch(db.getDb(), 'capture', 'session-1', 'Build-42', 'verified');
-    const url = '/api/session/session-1/telemetry?driverOrdinal=0&lapOrdinal=0';
-    expect((await request(app).get(url)).body).toHaveProperty('hasLiveCapture', true);
-    expect(retained.hasLiveCapture).toBeUndefined();
+    const url = '/api/sessions/session-1/drivers/0/laps/0/telemetry';
+    // Checked and fused on the server: this stand-in capture's owner does not match the session's results, and the lap says so.
+    expect((await request(live).get(url)).body).toMatchObject({ liveCaptureOverlay: { state: 'unavailable', message: 'XML identity or lap evidence changed; reconciliation is required' } });
+    // Not the player, or the capture file gone: no read, the replay lap alone.
     db.getDb().prepare('UPDATE session_drivers SET is_player=0 WHERE session_id=?').run('session-1');
-    expect((await request(app).get(url)).body).not.toHaveProperty('hasLiveCapture');
+    expect((await request(live).get(url)).body).not.toHaveProperty('liveCaptureOverlay');
     db.getDb().prepare('UPDATE session_drivers SET is_player=1 WHERE session_id=?').run('session-1');
     db.getDb().prepare('UPDATE live_capture_index SET available=0').run();
-    expect((await request(app).get(url)).body).not.toHaveProperty('hasLiveCapture');
+    expect((await request(live).get(url)).body).not.toHaveProperty('liveCaptureOverlay');
+    expect(read).not.toHaveBeenCalled();
   });
-
   it('keeps the replay cache available for maintenance', async () => {
     const cache = await request(app).get('/api/replays/cache');
 

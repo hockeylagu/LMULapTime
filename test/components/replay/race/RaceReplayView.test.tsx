@@ -4,13 +4,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { RaceReplayView } from '../../../../src/components/replay/race/RaceReplayView.js';
 import { loadRace3DView } from '../../../../src/components/replay/race/raceModeContext.js';
 import { initialRaceTime, lapAt } from '../../../../src/components/replay/race/raceLaps.js';
-import { fetchRaceOverview, fetchRacePoseWindow } from '../../../../src/api/replayApi.js';
+import { fetchRacePoseWindow, fetchSessionReplay, raceOverview } from '../../../../src/api/replayApi.js';
 import { RACE_POSE_CHANNEL_COUNT, type RacePoseWindow } from '../../../../shared/domain/raceReplay/poseWindow.js';
-import type { RaceReplayOverview } from '../../../../shared/types/index.js';
+import type { RaceReplayOverview, SessionReplay } from '../../../../shared/types/index.js';
 
-vi.mock('../../../../src/api/replayApi.js', () => ({ fetchRaceOverview: vi.fn(), fetchRacePoseWindow: vi.fn(), lastRaceOverview: vi.fn(() => null),fetchRaceDistances: vi.fn(() => Promise.reject(Error('No centreline'))),
-  fetchSessionReplayMetadata: vi.fn(() => Promise.reject(Error('No metadata'))),
-  lastSessionReplayMetadata: vi.fn(() => null),
+vi.mock('../../../../src/api/replayApi.js', () => ({ fetchSessionReplay: vi.fn(), lastSessionReplay: vi.fn(() => null), raceOverview: vi.fn(),
+  fetchRacePoseWindow: vi.fn(), fetchRaceDistances: vi.fn(() => Promise.reject(Error('No centreline'))),
   fetchSessionSequencePasses: vi.fn(() => Promise.resolve({ available: false, reason: 'Corner times are not built for this replay yet.' })) }));
 // The 3D view needs WebGL: a stand-in shows which car it follows and switches back.
 vi.mock('../../../../src/components/replay/race/Race3DView.js', () => ({
@@ -33,6 +32,8 @@ const overview: RaceReplayOverview = {
   runningOrder: [{ timeSec: 0, order: [1, 2] }],
   events: [{ kind: 'pit', timeSec: 30, slot: 1, pitLaneSec: 30, serviceSec: 20 }, { kind: 'contact', timeSec: 50, slot: 2, otherSlot: 1, impact: 4 }],
 };
+
+const replay = { filename: 'R1.Vcr', drivers: [] } as unknown as SessionReplay;
 
 /** Both cars drive +X at 10 m/s, car 2 100 m behind. */
 function poseWindow(index: number): RacePoseWindow {
@@ -61,7 +62,9 @@ describe('RaceReplayView', () => {
   // test files ran beside this one.
   beforeAll(async () => { await loadRace3DView(); });
   beforeEach(() => {
-    vi.mocked(fetchRaceOverview).mockResolvedValue(overview);
+    // The session replay as the race reads it: its overview (the header's drivers are none here).
+    vi.mocked(fetchSessionReplay).mockResolvedValue(replay);
+    vi.mocked(raceOverview).mockReturnValue(overview);
     vi.mocked(fetchRacePoseWindow).mockImplementation((_session, index) => Promise.resolve(poseWindow(index)));
   });
   afterEach(() => {
@@ -263,14 +266,14 @@ describe('RaceReplayView', () => {
   });
 
   it('renders the app loading indicator while the session replay overview is loading', () => {
-    vi.mocked(fetchRaceOverview).mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(fetchSessionReplay).mockReturnValueOnce(new Promise(() => {}));
     view();
     expect(screen.getByTestId('race-replay-loading')).toBeInTheDocument();
     expect(screen.getByText('Loading Session Replay')).toBeInTheDocument();
   });
 
   it('offers a retry when the race replay cannot load', async () => {
-    vi.mocked(fetchRaceOverview).mockRejectedValueOnce(new Error('No replay'));
+    vi.mocked(fetchSessionReplay).mockRejectedValueOnce(new Error('No replay'));
     view();
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No replay'));
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

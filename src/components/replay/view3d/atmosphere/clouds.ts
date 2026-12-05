@@ -4,14 +4,25 @@ import type { CloudMapLevels, SceneryClouds } from '../../../../../shared/types/
 /** The replay's cloud field at a moment (ReplayDaylightClock.cloudField). */
 export interface CloudMoment { cells: string; upperDrift: number; lowerDrift: number; startUpperDrift: number; startLowerDrift: number; variants?: string[] }
 
-interface CellPhase { layer: 'lower' | 'upper'; index: number; code: number; p: number; remaining: number; a: number; b: number; centreLine: boolean }
+interface CellPhase {
+  layer: 'lower' | 'upper'; index: number; code: number; p: number; remaining: number; a: number; b: number; centreLine: boolean;
+  /** The cell's age in drift since it switched on in this run, or null while it is off: its cloud is shown when this is set and remaining > 0. */
+  age: number | null;
+}
 
-/** Each cell's layer, code and grid phase p = (drift + offset + 0.5) mod n; its cloud is shown while n − p − endMargin > 0. */
+/**
+ * Each cell's layer, code, grid phase p = (drift + offset + 0.5) mod n and age. A cloud is shown from its switch-on until its run ends
+ * (n − p − endMargin ≤ 0), then stays off until it is switched on again. Two events switch every cell on: the field's start at the
+ * replay's first weather sample (already `startAgeCells` old), and its layer's drift passing k + 0.5 (age 0). The run's first one counts:
+ * the clouds as a replay played from its start shows them (game playback, review/sun-visibility/FINDINGS.md §5–8).
+ */
 function cellPhases(clouds: SceneryClouds, moment: CloudMoment): CellPhase[] {
   return clouds.cells.map(([offset, a, b, centreLine], cell) => {
     const lower = cell < clouds.lowerCells, layer = lower ? 'lower' : 'upper', n = clouds.layers[layer].cells;
-    const p = (((lower ? moment.lowerDrift : moment.upperDrift) + offset + 0.5) % n + n) % n;
-    return { layer, index: lower ? cell : cell - clouds.lowerCells, code: parseInt(moment.cells[cell] ?? 'f', 16), p, remaining: n - p - clouds.placement.endMargin, a, b, centreLine: centreLine === 1 };
+    const drift = lower ? moment.lowerDrift : moment.upperDrift, start = lower ? moment.startLowerDrift : moment.startUpperDrift;
+    const p = ((drift + offset + 0.5) % n + n) % n, runStart = drift - p, crossing = Math.ceil(Math.max(runStart, start) - 0.5) + 0.5;
+    const age = start >= runStart ? drift - start + clouds.averagedInputs.startAgeCells : crossing <= drift ? drift - crossing : null;
+    return { layer, index: lower ? cell : cell - clouds.lowerCells, code: parseInt(moment.cells[cell] ?? 'f', 16), p, remaining: n - p - clouds.placement.endMargin, a, b, centreLine: centreLine === 1, age };
   });
 }
 
@@ -23,7 +34,7 @@ export function cloudCoverage(clouds: SceneryClouds, moment: CloudMoment): numbe
   const sums = { lower: [0, 0], upper: [0, 0] };
   for (const cell of cellPhases(clouds, moment)) {
     const w = 1 - clouds.coverage.falloff * Math.min(1, Math.hypot(cell.p + cell.b, cell.p + cell.a) * 2 / clouds.layers[cell.layer].cells);
-    if (cell.remaining > 0) sums[cell.layer][0] += w * (clouds.types[clouds.codes[cell.code]]?.darkness ?? 0);
+    if (cell.remaining > 0 && cell.age !== null) sums[cell.layer][0] += w * (clouds.types[clouds.codes[cell.code]]?.darkness ?? 0);
     sums[cell.layer][1] += w;
   }
   return Math.min(1, Math.max(sums.lower[0] / sums.lower[1], sums.upper[0] / sums.upper[1]));
@@ -45,18 +56,17 @@ export interface CloudSheet {
 /**
  * The cloud sheets of a moment, placed for an eye at height `eyeY` (m). The grid stands around the LMU local origin, fixed in the
  * world: the eye moves under it. A cell's grid position follows its layer's drift; the
- * sheet sinks toward the field's edge and while it is young (age = drift since the replay's first weather sample plus the start
- * age), fades in and out at the ends of its run, and turns to face the centre (side cells) or along the drift (centre-line cells).
+ * sheet sinks toward the field's edge and while it is young (its age since it switched on: cellPhases), fades in and out at the
+ * ends of its run, and turns to face the centre (side cells) or along the drift (centre-line cells).
  * A sheet has its code's material when the moment names the variant (the material whose name ends with the id), else all of the type's.
  */
 export function cloudSheets(clouds: SceneryClouds, moment: CloudMoment, eyeY: number): CloudSheet[] {
   const { placement: P, averagedInputs: A } = clouds, sheets: CloudSheet[] = [];
   for (const cell of cellPhases(clouds, moment)) {
-    const type = clouds.types[clouds.codes[cell.code]], layer = clouds.layers[cell.layer], n = layer.cells, lower = cell.layer === 'lower';
+    const type = clouds.types[clouds.codes[cell.code]], layer = clouds.layers[cell.layer], n = layer.cells;
     const meshKey = type ? (cell.centreLine ? type.centreLineMesh : type.sideMesh) : null, mesh = meshKey ? clouds.meshes[meshKey] : undefined;
-    if (!type || !mesh || cell.remaining <= 0) continue;
-    const age = (lower ? moment.lowerDrift - moment.startLowerDrift : moment.upperDrift - moment.startUpperDrift) + A.startAgeCells;
-    const m = Math.min(age, cell.remaining), fade = Math.min(1, P.fadeGain * Math.max(0, m));
+    if (!type || !mesh || cell.remaining <= 0 || cell.age === null) continue;
+    const m = Math.min(cell.age, cell.remaining), fade = Math.min(1, P.fadeGain * Math.max(0, m));
     let x = cell.p + cell.a + layer.jitter * A.jitter, z = cell.p + cell.b - layer.jitter * A.jitter;
     const d = Math.hypot(x, z);
     if (type.pushNearCentre && cell.centreLine && d < P.pushRadius) {
@@ -108,8 +118,9 @@ function mapSampler(map: CloudMapLevels): MapSampler {
 /**
  * How much of the sun's light passes the clouds (ScenerySunVisibility): the sheets' alpha summed over a square view from the eye
  * toward the sun, one ray per texel. A sheet's materials count equally (all of its type's when the replay names no variant). The
- * sheets' alphas add up where they overlap. Only sheets between the view's near and far planes count, as the game's render of that
- * view clips them: a sheet beyond the far plane (most of a dry sky's) hides nothing.
+ * sheets' alphas add up where they overlap, as the game's one/one blend into an 8-bit target does: each sum is stored in 1/255
+ * steps and stops at 1. Every sheet past the near plane counts, at any distance: the game draws the clouds of that view with an
+ * infinite far plane, so the package's `view.far` does not apply to them (review/sun-visibility/FINDINGS.md §2, §7).
  */
 export function sunVisibility(rule: ScenerySunVisibility, clouds: SceneryClouds, sheets: CloudSheet[], sunDirection: [number, number, number], eye: CloudEye = [0, 0, 0], rain = 0): number {
   return meterSunVisibility(rule, clouds, sheets, sunDirection, eye, rain)(Infinity) ?? 0;
@@ -131,8 +142,8 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
     const cx = sheet.centre[0] - eye[0], cy = sheet.centre[1] - eye[1], cz = sheet.centre[2] - eye[2];
     const distance = Math.hypot(cx, cy, cz), along = cx * f[0] + cy * f[1] + cz * f[2];
     const across = Math.sqrt(Math.max(0, distance * distance - along * along));
-    // Outside the cone widened by the sheet's radius, or wholly past the far plane: no ray can reach it.
-    return along * coneSin - across * coneCos > -sheet.radius && along - sheet.radius <= rule.view.far;
+    // Outside the cone widened by the sheet's radius: no ray can reach it.
+    return along * coneSin - across * coneCos > -sheet.radius;
   });
   const samplers = new Map<string, MapSampler>();
   const sample = (material: SceneryCloudMaterial, u: number, v: number) => {
@@ -140,21 +151,24 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
     if (!sampler) { sampler = mapSampler(clouds.maps[material.cloudMap]); samplers.set(material.cloudMap, sampler); }
     return sampler(u, v);
   };
-  /** The alpha summed along one row of the view. */
+  /** The alpha summed along one row of the view, each texel's as the game's target stores it (1/255 steps, at most 1). */
   const rowAlpha = (j: number) => {
     let total = 0;
     for (let i = 0; i < size; i++) {
       const a = ((i + 0.5) / size * 2 - 1) * tan, b = ((j + 0.5) / size * 2 - 1) * tan;
       const dx = f[0] + right[0] * a + up[0] * b, dy = f[1] + right[1] * a + up[1] * b, dz = f[2] + right[2] * a + up[2] * b;
+      let texel = 0;
       for (const sheet of inView) {
-        const hit = sheetHit(sheet, eye, dx, dy, dz, rule.view);
+        const hit = sheetHit(sheet, eye, dx, dy, dz, rule.view.near);
         if (!hit) continue;
         for (const material of sheet.materials) {
           const s = material.opacity.visibility * sheet.fade * (1 - material.opacity.randomRange * clouds.averagedInputs.red);
           const power = clouds.alpha.powerFrom + (clouds.alpha.powerTo - clouds.alpha.powerFrom) * s;
-          total += Math.min(1, Math.max(0, clouds.alpha.gain * s)) * sample(material, hit[0], hit[1]) ** power * material.opacity.scalar / sheet.materials.length;
+          const alpha = Math.min(1, Math.max(0, clouds.alpha.gain * s)) * sample(material, hit[0], hit[1]) ** power * material.opacity.scalar / sheet.materials.length;
+          texel = Math.min(1, Math.round((texel + alpha) * 255) / 255);
         }
       }
+      total += texel;
     }
     return total;
   };
@@ -172,7 +186,7 @@ export function meterSunVisibility(rule: ScenerySunVisibility, clouds: SceneryCl
  * Where a ray from the eye along (dx, dy, dz) meets a sheet between the view's near and far planes: the UV there, or null. The ray's
  * step along the view axis is 1, so its parameter is the hit's depth. A sheet is one surface, so the first triangle hit is it.
  */
-function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: number, view: {near: number; far: number}): [number, number] | null {
+function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: number, near: number): [number, number] | null {
   const { vertices: p, triangles, uvs } = sheet;
   for (let t = 0; t < triangles.length; t += 3) {
     const i0 = triangles[t], i1 = triangles[t + 1], i2 = triangles[t + 2], a = i0 * 3, b = i1 * 3, c = i2 * 3;
@@ -184,7 +198,7 @@ function sheetHit(sheet: CloudSheet, eye: CloudEye, dx: number, dy: number, dz: 
     const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
     const depth = (e2x * qx + e2y * qy + e2z * qz) / det;
     if (v < 0 || u + v > 1 || depth <= 0) continue;
-    if (depth < view.near || depth > view.far) return null;
+    if (depth < near) return null;
     const w = 1 - u - v;
     return [uvs[i0 * 2] * w + uvs[i1 * 2] * u + uvs[i2 * 2] * v, uvs[i0 * 2 + 1] * w + uvs[i1 * 2 + 1] * u + uvs[i2 * 2 + 1] * v];
   }

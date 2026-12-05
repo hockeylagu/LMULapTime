@@ -1,4 +1,4 @@
-import type { RaceReplayCar, RaceReplayDaylight, RaceReplayLap, RaceReplayOverview, RaceRunningOrder } from '../../shared/types/index.js';
+import type { RaceReplayLap, RaceReplayTimeline, RaceRunningOrder } from '../../shared/types/index.js';
 import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { buildRaceEvents, type StoredDriverEvent } from '../../shared/domain/raceReplay/raceEvents.js';
 import { encodeRacePoseWindow } from '../../shared/domain/raceReplay/poseWindow.js';
@@ -16,14 +16,13 @@ export interface RaceReplayStore {
   getReplayDriverEvents(filename: string): StoredDriverEvent[];
 }
 
-export interface RaceOverviewRequest {
+export interface RaceTimelineRequest {
   replayName: string;
-  sessionType?: string;
   trackVenue?: string;
   trackCourse?: string;
   sceneDesc?: string;
-  cars: RaceReplayCar[];
-  daylight: RaceReplayDaylight;
+  /** The competitors' replay slots (`raceCars`). */
+  slots: number[];
 }
 
 type Resample = (laps: Array<{ key: string; blob: Uint8Array }>, hz: number) => Promise<KeyedLapPoses[]>;
@@ -51,9 +50,9 @@ export class RaceReplayService {
     private readonly cacheBytes = LAP_CACHE_BYTES,
   ) {}
 
-  public getOverview(request: RaceOverviewRequest): RaceReplayOverview {
-    // Only the asked cars: the replay also holds cars that are left out (the pace car).
-    const slots = new Set(request.cars.map(car => car.slot));
+  /** The race on the replay clock, for the asked cars only: the replay also holds cars that are left out (the pace car). */
+  public getTimeline(request: RaceTimelineRequest): RaceReplayTimeline {
+    const slots = new Set(request.slots);
     const laps: RaceReplayLap[] = timedLaps(this.store.getReplayLaps(request.replayName)).filter(lap => slots.has(lap.driverSlot)).map(lap => ({
       slot: lap.driverSlot, lapNumber: lap.lapNumber, startSec: lap.startSec, endSec: lap.endSec,
       lapTimeSec: lap.lapTimeSec ?? null, s1Sec: lap.s1Sec ?? null, s2Sec: lap.s2Sec ?? null, s3Sec: lap.s3Sec ?? null,
@@ -63,21 +62,14 @@ export class RaceReplayService {
     const starts = laps.map(lap => lap.startSec);
     const ends = laps.map(lap => lap.endSec);
     return {
-      replayName: request.replayName,
-      sessionType: request.sessionType,
       startSec: starts.length ? Math.min(...starts) : 0,
       endSec: ends.length ? Math.max(...ends) : 0,
       windowSec: RACE_POSE_WINDOW_SEC,
       layoutKey: layoutKey !== 'unknown' ? layoutKey : undefined,
-      trackVenue: request.trackVenue,
-      trackCourse: request.trackCourse,
-      sceneDesc: request.sceneDesc,
-      cars: request.cars,
       laps,
       runningOrder: this.store.getReplayRunningOrder(request.replayName)
         .map(snapshot => ({ ...snapshot, order: snapshot.order.filter(slot => slots.has(slot)) })),
       events: buildRaceEvents(this.store.getReplayDriverEvents(request.replayName), slots),
-      daylight: request.daylight,
     };
   }
 

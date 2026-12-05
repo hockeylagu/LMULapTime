@@ -80,7 +80,7 @@ describe('useCornerConsistency', () => {
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(requestUrl(fetchMock.mock.calls[0][0])).toContain('/api/session/session/corner-passes?driverOrdinal=0');
+    expect(requestUrl(fetchMock.mock.calls[0][0])).toContain('/api/sessions/session/replay/corner-passes?driverOrdinal=0');
     expect(result.current.cornerStats).toHaveLength(1);
     expect(result.current.cornerStats[0]).toMatchObject({ turnId: 1, label: 'T1', lapsSampled: 2 });
   });

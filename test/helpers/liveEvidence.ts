@@ -19,7 +19,7 @@ export function liveEvidenceFixture(): Extract<LiveEvidenceResponse, { state: 'a
 }
 
 export function liveTrajectoryFixture(): ReplayTrajectoryData {
-  return { sessionId: 'session', driverOrdinal: 0, lapOrdinal: 1, hasLiveCapture: true,
+  return { sessionId: 'session', driverOrdinal: 0, lapOrdinal: 1,
     source: 'duckdb', signConvention: 'iso8855', timeReference: 'lap', currentLap: 2,
     replayName: 'fixture.Vcr', pointsCount: 4, laps: [{ lapNumber: 2, lapTimeSec: 90, s1Sec: 30, s2Sec: 30, s3Sec: 30 }],
     bounds: { minX: 0, maxX: 4, minZ: 0, maxZ: 4, spanX: 4, spanZ: 4 },

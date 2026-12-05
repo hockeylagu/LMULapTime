@@ -2,7 +2,7 @@ import type { SavedSetup, SavedSetupBody, SavedSetupCreate } from '../../shared/
 import type { CarSetupDefinition } from '../../shared/types/cars/setupDefinition.js';
 import { deleteRequest, fetchJson, postJson, putJson } from './apiClient.js';
 
-const carPath = (carId: string) => `/api/car/${encodeURIComponent(carId)}`;
+const carPath = (carId: string) => `/api/cars/${encodeURIComponent(carId)}`;
 const savedSetupsPath = (carId: string) => `${carPath(carId)}/saved-setups`;
 
 /** A new setup in the car's library, from the car's defaults, a driven setup, a setup file or a saved setup, with the setup builder's identity and values. */

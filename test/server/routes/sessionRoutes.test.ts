@@ -256,15 +256,15 @@ describe('sessionRoutes and filterSessions', () => {
       expect(res.body).toHaveProperty('total', 3);
     });
 
-    it('GET /api/track/:trackName reads a name containing % as sent', async () => {
-      const res = await request(app).get(`/api/track/${encodeURIComponent('Spa 100%')}`);
+    it('GET /api/tracks/:trackName reads a name containing % as sent', async () => {
+      const res = await request(app).get(`/api/tracks/${encodeURIComponent('Spa 100%')}`);
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('trackName', 'Spa 100%');
     });
 
   });
 
-  describe('GET /api/session/:id', () => {
+  describe('GET /api/sessions/:id', () => {
     let sessionDb:SessionDatabase;
     let app:express.Express;
     beforeEach(()=>{
@@ -274,7 +274,7 @@ describe('sessionRoutes and filterSessions', () => {
     });
     afterEach(()=>sessionDb.close());
     it('reads one retained detail without discovering files or rematching recordings',async()=>{
-      const response=await request(app).get('/api/session/sess_1');
+      const response=await request(app).get('/api/sessions/sess_1');
       expect(response.status).toBe(200);
       expect(response.body).toHaveProperty('id', 'sess_1');
       expect(response.body).toHaveProperty('drivers', expect.objectContaining({ length: 1 }));
@@ -285,52 +285,52 @@ describe('sessionRoutes and filterSessions', () => {
       expect(response.headers['cache-control']).toBe('no-store');
     });
     it('returns 404 for a source not yet ingested',async()=>{
-      expect((await request(app).get('/api/session/sess_new')).status).toBe(404);
+      expect((await request(app).get('/api/sessions/sess_new')).status).toBe(404);
     });
     it('reads the strategy on demand: none without a linked telemetry recording, 404 for a missing session', async () => {
-      const response = await request(app).get('/api/session/sess_1/strategy');
+      const response = await request(app).get('/api/sessions/sess_1/strategy');
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ strategy: null, plan: null });
       expect(response.headers['cache-control']).toBe('no-store');
-      expect((await request(app).get('/api/session/missing/strategy')).status).toBe(404);
+      expect((await request(app).get('/api/sessions/missing/strategy')).status).toBe(404);
     });
     it("reads the radio calls of the session's live recordings, 404 for a missing session", async () => {
-      const response = await request(app).get('/api/session/sess_1/radio');
+      const response = await request(app).get('/api/sessions/sess_1/radio');
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ calls: [] });
       expect(response.headers['cache-control']).toBe('no-store');
-      expect((await request(app).get('/api/session/missing/radio')).status).toBe(404);
+      expect((await request(app).get('/api/sessions/missing/radio')).status).toBe(404);
     });
     it('loads a driver PB on demand and validates its session and ordinal', async () => {
-      const response = await request(app).get('/api/session/sess_1/personal-best/0');
+      const response = await request(app).get('/api/sessions/sess_1/drivers/0/personal-best');
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ driverOrdinal: 0, bestLapTime: 120, ready: true });
       expect(response.headers['cache-control']).toBe('no-store');
       const hydrateSession = vi.spyOn(sessionDb, 'getSessionById');
-      const aliasResponse = await request(app).get('/api/session/sess_1.xml/personal-best/0');
+      const aliasResponse = await request(app).get('/api/sessions/sess_1.xml/drivers/0/personal-best');
       expect(aliasResponse.status).toBe(404);
       expect(hydrateSession).not.toHaveBeenCalled();
       for (const ordinal of ['-1', '1', '1.5', 'abc']) {
-        expect((await request(app).get(`/api/session/sess_1/personal-best/${ordinal}`)).status).toBe(400);
+        expect((await request(app).get(`/api/sessions/sess_1/drivers/${ordinal}/personal-best`)).status).toBe(400);
       }
-      expect((await request(app).get('/api/session/missing/personal-best/0')).status).toBe(404);
-      expect((await request(app).get('/api/session/missing/personal-best/abc')).status).toBe(404);
+      expect((await request(app).get('/api/sessions/missing/drivers/0/personal-best')).status).toBe(404);
+      expect((await request(app).get('/api/sessions/missing/drivers/abc/personal-best')).status).toBe(404);
       sessionDb.getDb().prepare('UPDATE sessions SET projection_version=0').run();
-      expect((await request(app).get('/api/session/sess_1/personal-best/0')).body).toHaveProperty('ready', false);
+      expect((await request(app).get('/api/sessions/sess_1/drivers/0/personal-best')).body).toHaveProperty('ready', false);
     });
     it('does not report incomplete summaries as complete totals',async()=>{
       sessionDb.getDb().prepare('UPDATE sessions SET projection_version=0 WHERE id=?').run('sess_1');
       expect((await request(app).get('/api/dashboard')).status).toBe(503);
-      expect((await request(app).get('/api/session/sess_1')).status).toBe(200);
+      expect((await request(app).get('/api/sessions/sess_1')).status).toBe(200);
     });
     it('holds only its history reads while summaries rebuild, not routers mounted after it',async()=>{
       // Routers share the /api prefix: session telemetry and replay routes come after this one.
-      app.get('/api/session/:id/telemetry',(_req,res)=>{ res.json({ok:true}); });
+      app.get('/api/sessions/:id/telemetry',(_req,res)=>{ res.json({ok:true}); });
       app.get('/api/tracksheet',(_req,res)=>{ res.json({ok:true}); });
       sessionDb.getDb().prepare('UPDATE sessions SET projection_version=0 WHERE id=?').run('sess_1');
-      expect((await request(app).get('/api/track/Monza')).status).toBe(503);
-      expect((await request(app).get('/api/car/hyper-ferrari-499p')).status).toBe(503);
-      expect((await request(app).get('/api/session/sess_1/telemetry')).status).toBe(200);
+      expect((await request(app).get('/api/tracks/Monza')).status).toBe(503);
+      expect((await request(app).get('/api/cars/hyper-ferrari-499p')).status).toBe(503);
+      expect((await request(app).get('/api/sessions/sess_1/telemetry')).status).toBe(200);
       expect((await request(app).get('/api/tracksheet')).status).toBe(200);
     });
   });
@@ -350,13 +350,13 @@ describe('sessionRoutes and filterSessions', () => {
       app.use('/api', createSessionRouter({ sessionDb,getScanStatus:()=>({dataRevision:'test:1'}) } as unknown as ServerContext));
     });
 
-    it('GET /api/car/:id answers one car of the list and 404 for an id that names none', async () => {
-      const res = await request(app).get('/api/car/hyper-ferrari-499p');
+    it('GET /api/cars/:id answers one car of the list and 404 for an id that names none', async () => {
+      const res = await request(app).get('/api/cars/hyper-ferrari-499p');
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 'hyper-ferrari-499p', revision: 'test:1', car: { model: 'Ferrari 499P', carClass: 'Hyper' } });
       const body = res.body as CarDetail;
       expect(body.circuits).toHaveLength(body.car.layouts);
-      const missing = await request(app).get('/api/car/hyper-no-such-car');
+      const missing = await request(app).get('/api/cars/hyper-no-such-car');
       expect(missing.status).toBe(404);
       expect(missing.body).toEqual({ error: 'Car not found' });
     });
@@ -365,18 +365,18 @@ describe('sessionRoutes and filterSessions', () => {
       sessionDb.upsertTelemetryMetadata({ filename: 'spa.duckdb', filePath: 'C:/t/spa.duckdb', mtimeMs: 1, fileSizeBytes: 1, trackName: 'Spa',
         sessionType: 'P', timestampStr: '', timestampEpochMs: 5000, lapsCount: 3 }, 'sess_1');
       storeTelemetryFileSetup(sessionDb.getDb(), 'spa.duckdb', decodeCarSetup(carSetupJson()));
-      const session = await request(app).get('/api/session/sess_1/setups');
+      const session = await request(app).get('/api/sessions/sess_1/setups');
       expect(session.status).toBe(200);
       expect(session.headers['cache-control']).toBe('no-store');
       const runs = (session.body as SessionSetups).runs;
       expect(runs).toEqual([expect.objectContaining({ run: 1, startTimestamp: 5000, laps: 3, main: true, changes: null })]);
       expect(session.body as SessionSetups).toMatchObject({ setup: { id: runs[0].setupId, carSetupKey: runs[0].carSetupKey }, fixedSetup: false });
-      expect((await request(app).get('/api/session/sess_2/setups')).body).toEqual({ sessionId: 'sess_2', runs: [], setup: null, fixedSetup: false });
-      expect((await request(app).get('/api/session/missing/setups')).status).toBe(404);
-      const car = await request(app).get('/api/car/hyper-ferrari-499p/setups');
+      expect((await request(app).get('/api/sessions/sess_2/setups')).body).toEqual({ sessionId: 'sess_2', runs: [], setup: null, fixedSetup: false });
+      expect((await request(app).get('/api/sessions/missing/setups')).status).toBe(404);
+      const car = await request(app).get('/api/cars/hyper-ferrari-499p/setups');
       expect(car.status).toBe(200);
       expect((car.body as CarSetups).setups).toEqual([expect.objectContaining({ setupId: runs[0].setupId, sessions: 1, runs: 1, latestSessionId: 'sess_1', fixedSetup: false })]);
-      expect((await request(app).get('/api/car/hyper-no-such-car/setups')).status).toBe(404);
+      expect((await request(app).get('/api/cars/hyper-no-such-car/setups')).status).toBe(404);
       const view = await request(app).get(`/api/setups/${runs[0].setupId}`);
       expect(view.status).toBe(200);
       expect((view.body as CarSetupView).carSetupKey).toBe(runs[0].carSetupKey);
@@ -395,13 +395,13 @@ describe('sessionRoutes and filterSessions', () => {
         fs.writeFileSync(path.join(settingsDir, 'Spa', 'Bmw.svm'), svmText());
         const withFiles = express();
         withFiles.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-        const session = (await request(withFiles).get('/api/session/sess_1/setups')).body as SessionSetups;
+        const session = (await request(withFiles).get('/api/sessions/sess_1/setups')).body as SessionSetups;
         expect(session.runs.map(run => run.fileNames)).toEqual([['Race']]);
-        const car = (await request(withFiles).get('/api/car/hyper-ferrari-499p/setups')).body as CarSetups;
+        const car = (await request(withFiles).get('/api/cars/hyper-ferrari-499p/setups')).body as CarSetups;
         expect(car.setups.map(use => use.fileNames)).toEqual([['Race']]);
         expect(car.files).toEqual([expect.objectContaining({ folder: 'Spa', name: 'Race', notes: '', carSetupKeys: [session.runs[0].carSetupKey] })]);
         // Without the folder: no files, nothing named.
-        expect(((await request(app).get('/api/car/hyper-ferrari-499p/setups')).body as CarSetups).files).toEqual([]);
+        expect(((await request(app).get('/api/cars/hyper-ferrari-499p/setups')).body as CarSetups).files).toEqual([]);
       } finally { fs.rmSync(settingsDir, { recursive: true, force: true }); }
     });
 
@@ -418,7 +418,7 @@ describe('sessionRoutes and filterSessions', () => {
         fs.writeFileSync(path.join(settingsDir, 'Outside.svm'), svmText({ veh: null, vehicleClass: 'Ferrari_499P Hyper WEC2026' }));
         const withFiles = express();
         withFiles.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-        const file = await request(withFiles).get('/api/car/hyper-ferrari-499p/setup-files/Spa/Race');
+        const file = await request(withFiles).get('/api/cars/hyper-ferrari-499p/setup-files/Spa/Race');
         expect(file.status).toBe(200);
         const view = file.body as SetupViewContent;
         expect(view).toMatchObject({ symmetric: true, gears: [] });
@@ -426,12 +426,12 @@ describe('sessionRoutes and filterSessions', () => {
         const wing = view.groups.flatMap(group => group.rows).find(row => row.id === 'VM_REAR_WING');
         expect(wing?.value).toEqual({ key: 'VM_REAR_WING', label: '8.8 deg', position: 23, firstPosition: 0, lastPosition: 29 });
         for (const url of [
-          '/api/car/hyper-no-such-car/setup-files/Spa/Race',
-          '/api/car/hyper-ferrari-499p/setup-files/Spa/Bmw',
-          '/api/car/hyper-ferrari-499p/setup-files/Spa/Missing',
-          '/api/car/hyper-ferrari-499p/setup-files/Spa/..%2FOutside',
-          '/api/car/hyper-ferrari-499p/setup-files/..%2FSpa/Race',
-          '/api/car/hyper-ferrari-499p/setup-files/Spa/Race.svm',
+          '/api/cars/hyper-no-such-car/setup-files/Spa/Race',
+          '/api/cars/hyper-ferrari-499p/setup-files/Spa/Bmw',
+          '/api/cars/hyper-ferrari-499p/setup-files/Spa/Missing',
+          '/api/cars/hyper-ferrari-499p/setup-files/Spa/..%2FOutside',
+          '/api/cars/hyper-ferrari-499p/setup-files/..%2FSpa/Race',
+          '/api/cars/hyper-ferrari-499p/setup-files/Spa/Race.svm',
         ]) {
           const missing = await request(withFiles).get(url);
           expect([url, missing.status, missing.body]).toEqual([url, 404, { error: 'Setup file not found' }]);
@@ -452,7 +452,7 @@ describe('sessionRoutes and filterSessions', () => {
         const api = express();
         api.use(express.json());
         api.use('/api', createSessionRouter({ sessionDb, settingsDir, getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-        const base = '/api/car/hyper-ferrari-499p';
+        const base = '/api/cars/hyper-ferrari-499p';
         const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
         expect(use).toMatchObject({ savedNames: [], latestSession: 'race', latestConditions: 'dry' });
         const circuit = { layoutKey: use.layoutKey, trackVenue: use.trackVenue, trackCourse: use.trackCourse };
@@ -480,19 +480,19 @@ describe('sessionRoutes and filterSessions', () => {
           [{ folder: settingsDir, name: 'Outside' }, 'Setup file not found'], [{ folder: 'Spa', name: 'Race.svm' }, 'Setup file not found']] as const) {
           expect(await request(api).post(`${base}/saved-setups`).send({ ...body, name: 'Other', source })).toMatchObject({ status: 404, body: { error } });
         }
-        expect(await request(api).post('/api/car/hyper-no-such-car/saved-setups').send(body)).toMatchObject({ status: 404, body: { error: 'Car not found' } });
+        expect(await request(api).post('/api/cars/hyper-no-such-car/saved-setups').send(body)).toMatchObject({ status: 404, body: { error: 'Car not found' } });
         // Listed on the car, named on its setup and on the session's run.
         const car = (await request(api).get(`${base}/setups`)).body as CarSetups;
         expect(car.saved.map(item => item.name)).toEqual(['From file', 'Quali']);
         expect(car.setups[0].savedNames).toEqual(['From file', 'Quali']);
-        expect(((await request(api).get('/api/session/sess_1/setups')).body as SessionSetups).runs[0].savedNames).toEqual(['From file', 'Quali']);
+        expect(((await request(api).get('/api/sessions/sess_1/setups')).body as SessionSetups).runs[0].savedNames).toEqual(['From file', 'Quali']);
         // Read as a setup file reads: the car's ranges, no gears.
         const view = await request(api).get(`${base}/saved-setups/${saved.id}`);
         expect(view.status).toBe(200);
         expect((view.body as SetupViewContent).gears).toEqual([]);
         expect((view.body as SetupViewContent).groups.flatMap(group => group.rows).find(row => row.id === 'VM_REAR_WING')?.value)
           .toEqual({ key: 'VM_REAR_WING', label: '8.8 deg', position: 23, firstPosition: 0, lastPosition: 29 });
-        for (const url of [`${base}/saved-setups/abc`, `${base}/saved-setups/999`, `/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`, `/api/car/hyper-no-such-car/saved-setups/${saved.id}`]) {
+        for (const url of [`${base}/saved-setups/abc`, `${base}/saved-setups/999`, `/api/cars/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`, `/api/cars/hyper-no-such-car/saved-setups/${saved.id}`]) {
           expect(await request(api).get(url)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
         }
         // Overwritten: the whole identity in one PUT, the values kept when none are sent; the old details route is gone.
@@ -504,7 +504,7 @@ describe('sessionRoutes and filterSessions', () => {
           expect((await put(`${base}/saved-setups/${saved.id}`, bad)).status).toBe(400);
         }
         expect((await put(`${base}/saved-setups/${saved.id}`, { ...identity, name: 'from FILE' })).status).toBe(409);
-        expect(await put(`/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`, identity)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
+        expect(await put(`/api/cars/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`, identity)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
         expect((await put(`${base}/saved-setups/abc`, identity)).status).toBe(404);
         expect((await request(api).patch(`${base}/saved-setups/${saved.id}`).send({ note: 'x' })).status).toBe(404);
         // Clearing the sessions leaves the library.
@@ -512,8 +512,8 @@ describe('sessionRoutes and filterSessions', () => {
         expect(((await request(api).get(`${base}/setups`)).body as CarSetups).saved.map(item => item.name)).toEqual(['From file', 'Quali']);
         expect((await request(api).get(`${base}/saved-setups/${saved.id}`)).status).toBe(200);
         // Deleted once, by its own car.
-        expect((await request(api).delete(`/api/car/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`)).status).toBe(404);
-        expect((await request(api).delete(`/api/car/hyper-no-such-car/saved-setups/${saved.id}`)).body).toEqual({ error: 'Car not found' });
+        expect((await request(api).delete(`/api/cars/gt3-bmw-m4-lmgt3/saved-setups/${saved.id}`)).status).toBe(404);
+        expect((await request(api).delete(`/api/cars/hyper-no-such-car/saved-setups/${saved.id}`)).body).toEqual({ error: 'Car not found' });
         expect((await request(api).delete(`${base}/saved-setups/${saved.id}`)).status).toBe(204);
         expect(await request(api).delete(`${base}/saved-setups/${saved.id}`)).toMatchObject({ status: 404, body: { error: 'Saved setup not found' } });
         expect(((await request(api).get(`${base}/setups`)).body as CarSetups).saved.map(item => item.name)).toEqual(['From file']);
@@ -530,12 +530,12 @@ describe('sessionRoutes and filterSessions', () => {
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-      const base = '/api/car/hyper-ferrari-499p';
+      const base = '/api/cars/hyper-ferrari-499p';
       const definition = await request(api).get(`${base}/setup-definition`);
       const read = definition.body as CarSetupDefinition;
       expect([definition.status, read.settings.map(entry => entry.key)]).toEqual([200, ['VM_REAR_WING', 'VM_FUEL_LEVEL']]);
       expect(read.settings[0].labels[23]).toBe('8.8 deg');
-      expect(await request(api).get('/api/car/gt3-bmw-m4-lmgt3/setup-definition')).toMatchObject({ status: 404, body: { error: 'No setup definition for this car' } });
+      expect(await request(api).get('/api/cars/gt3-bmw-m4-lmgt3/setup-definition')).toMatchObject({ status: 404, body: { error: 'No setup definition for this car' } });
       const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
       const circuit = { layoutKey: use.layoutKey, trackVenue: use.trackVenue, trackCourse: use.trackCourse };
       const body = { source: { setupId: use.setupId }, name: 'Built', note: '', circuit, session: 'race', conditions: 'dry' };
@@ -584,7 +584,7 @@ describe('sessionRoutes and filterSessions', () => {
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-      const base = '/api/car/hyper-ferrari-499p';
+      const base = '/api/cars/hyper-ferrari-499p';
       const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
       expect(use).toMatchObject({ fixedSetup: true, freeKeys: expect.not.arrayContaining(['VM_REAR_WING']) as unknown });
       const spa = { layoutKey: use.layoutKey, trackVenue: use.trackVenue, trackCourse: use.trackCourse };
@@ -649,7 +649,7 @@ describe('sessionRoutes and filterSessions', () => {
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-      const base = '/api/car/hyper-ferrari-499p';
+      const base = '/api/cars/hyper-ferrari-499p';
       const read = await request(api).get(`${base}/setup-definition`);
       expect(read.status).toBe(200);
       expect((read.body as CarSetupDefinition).settings[0]).toMatchObject({ count: 20, labels: expect.arrayContaining(['Flat', '2 of 20']) as unknown });
@@ -683,7 +683,7 @@ describe('sessionRoutes and filterSessions', () => {
       const api = express();
       api.use(express.json());
       api.use('/api', createSessionRouter({ sessionDb, settingsDir: '', getScanStatus: () => ({ dataRevision: 'test:1' }) } as unknown as ServerContext));
-      const base = '/api/car/hyper-ferrari-499p';
+      const base = '/api/cars/hyper-ferrari-499p';
       const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
       expect(use.layoutKey).toBe('spa_gp');
       // Invented: four base compounds; the track picks three at the driven layout, two at Le Mans.
@@ -724,8 +724,8 @@ describe('sessionRoutes and filterSessions', () => {
       definitions.mockRestore();
     });
 
-    it("GET /api/track/:trackName lists that layout's sessions without drivers and only its own benchmarks", async () => {
-      const res = await request(app).get('/api/track/Monza');
+    it("GET /api/tracks/:trackName lists that layout's sessions without drivers and only its own benchmarks", async () => {
+      const res = await request(app).get('/api/tracks/Monza');
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('total', 1);
@@ -734,7 +734,7 @@ describe('sessionRoutes and filterSessions', () => {
       expect(res.body).toHaveProperty('benchmarks', [expect.objectContaining({ trackName: 'Monza' })]);
     });
 
-    it('GET /api/track/:trackName returns every progression point, not one page of them', async () => {
+    it('GET /api/tracks/:trackName returns every progression point, not one page of them', async () => {
       const template = mockSessions.find(session => session.trackVenue === 'Spa');
       if (!template) throw new Error('Spa fixture missing');
       const many = Array.from({ length: 230 }, (_, index) => ({
@@ -744,7 +744,7 @@ describe('sessionRoutes and filterSessions', () => {
       const bigApp = express();
       bigApp.use('/api', createSessionRouter({ sessionDb: bigDb, getScanStatus: () => ({ dataRevision: 'test:2' }) } as unknown as ServerContext));
       try {
-        const res = await request(bigApp).get('/api/track/Spa');
+        const res = await request(bigApp).get('/api/tracks/Spa');
         expect(res.body).toHaveProperty('sessions', expect.objectContaining({ length: 25 }));
         expect(res.body).toHaveProperty('progression', expect.objectContaining({ length: 230 }));
         expect(res.body).toHaveProperty('progression.0.sessionId', 'spa_many_0');
@@ -752,16 +752,16 @@ describe('sessionRoutes and filterSessions', () => {
       } finally { bigDb.close(); }
     });
 
-    it('GET /api/track/:trackName has no benchmarks before the table is first downloaded', async () => {
+    it('GET /api/tracks/:trackName has no benchmarks before the table is first downloaded', async () => {
       referenceCache.load.mockReturnValue(null);
-      const res = await request(app).get('/api/track/Spa');
+      const res = await request(app).get('/api/tracks/Spa');
       expect(res.body).toHaveProperty('total', 1);
       expect(res.body).toHaveProperty('benchmarks', []);
     });
 
-    it("GET /api/compare/laps keeps only the player's laps unless playerOnly=false", async () => {
-      const playerOnly = await request(app).get('/api/compare/laps?track=Monza');
-      const everyone = await request(app).get('/api/compare/laps?track=Monza&playerOnly=false');
+    it("GET /api/laps keeps only the player's laps unless playerOnly=false", async () => {
+      const playerOnly = await request(app).get('/api/laps?track=Monza');
+      const everyone = await request(app).get('/api/laps?track=Monza&playerOnly=false');
 
       expect(playerOnly.status).toBe(200);
       expect(playerOnly.body).toHaveProperty('laps', []);
@@ -769,16 +769,16 @@ describe('sessionRoutes and filterSessions', () => {
       expect(everyone.body).toHaveProperty('benchmarks', [expect.objectContaining({ trackName: 'Monza' })]);
     });
 
-    it.each(['-1', '1.5', 'NaN', ''])('GET /api/compare/laps rejects invalid driver ordinals (%s)', async ordinal => {
-      const response = await request(app).get(`/api/compare/laps?driverOrdinal=${encodeURIComponent(ordinal)}`);
+    it.each(['-1', '1.5', 'NaN', ''])('GET /api/laps rejects invalid driver ordinals (%s)', async ordinal => {
+      const response = await request(app).get(`/api/laps?driverOrdinal=${encodeURIComponent(ordinal)}`);
       expect(response.status).toBe(400);
       expect(response.body).toHaveProperty('error', expect.stringMatching(/driverOrdinal/));
     });
 
-    it('GET /api/compare/laps telemetry picker returns only its page without loading sessions or benchmarks', async () => {
+    it('GET /api/laps telemetry picker returns only its page without loading sessions or benchmarks', async () => {
       referenceCache.load.mockClear();
       const readSession = vi.spyOn(sessionDb, 'getSessionById');
-      const response = await request(app).get('/api/compare/laps?track=Spa&telemetryOnly=true');
+      const response = await request(app).get('/api/laps?track=Spa&telemetryOnly=true');
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({ laps: [], total: 0, page: 1, pageSize: 50 });
       expect(response.body).not.toHaveProperty('playerBestLap');
@@ -787,27 +787,27 @@ describe('sessionRoutes and filterSessions', () => {
       expect(readSession).not.toHaveBeenCalled();
     });
 
-    it.each(['sort=best', 'sessionType=Race', 'condition=Foggy'])('GET /api/compare/laps rejects unknown picker params (%s)', async param => {
-      const response = await request(app).get(`/api/compare/laps?track=Spa&telemetryOnly=true&${param}`);
+    it.each(['sort=best', 'sessionType=Race', 'condition=Foggy'])('GET /api/laps rejects unknown picker params (%s)', async param => {
+      const response = await request(app).get(`/api/laps?track=Spa&telemetryOnly=true&${param}`);
       expect(response.status).toBe(400);
       expect(response.body).toHaveProperty('error', expect.stringMatching(param.split('=')[0]));
     });
 
-    it('GET /api/compare/laps accepts the telemetry picker sort and filters and lists car types', async () => {
-      const response = await request(app).get('/api/compare/laps?track=Spa&telemetryOnly=true&sort=recent&sessionType=quali&condition=Dynamic%20Weather&carType=BMW');
+    it('GET /api/laps accepts the telemetry picker sort and filters and lists car types', async () => {
+      const response = await request(app).get('/api/laps?track=Spa&telemetryOnly=true&sort=recent&sessionType=quali&condition=Dynamic%20Weather&carType=BMW');
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({ laps: [], total: 0, carTypes: [] });
     });
 
-    it('GET /api/compare/laps accepts the exact-driver and excluded-lap options of the reference suggestion', async () => {
-      const response = await request(app).get('/api/compare/laps?track=Spa&telemetryOnly=true&driver=Driver%20Alpha&driverExact=true&excludeSessionId=sess_1&excludeLapOrdinal=0&pageSize=1&page=2');
+    it('GET /api/laps accepts the exact-driver and excluded-lap options of the reference suggestion', async () => {
+      const response = await request(app).get('/api/laps?track=Spa&telemetryOnly=true&driver=Driver%20Alpha&driverExact=true&excludeSessionId=sess_1&excludeLapOrdinal=0&pageSize=1&page=2');
       expect(response.status).toBe(200);
       expect(response.body).not.toHaveProperty('carTypes');
-      expect((await request(app).get('/api/compare/laps?track=Spa&telemetryOnly=true&excludeLapOrdinal=-1')).status).toBe(400);
+      expect((await request(app).get('/api/laps?track=Spa&telemetryOnly=true&excludeLapOrdinal=-1')).status).toBe(400);
     });
 
-    it('GET /api/compare/laps without a track has no benchmarks', async () => {
-      const res = await request(app).get('/api/compare/laps?playerOnly=false');
+    it('GET /api/laps without a track has no benchmarks', async () => {
+      const res = await request(app).get('/api/laps?playerOnly=false');
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('benchmarks', []);
     });

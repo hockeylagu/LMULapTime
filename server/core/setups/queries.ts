@@ -346,7 +346,7 @@ export function saveCarSetup(db: Database, id: string, input: SavedSetupCreate, 
 }
 
 /**
- * Overwrites a saved setup of the car (`PUT /api/car/:id/saved-setups/:savedId`, "Save" in the setup builder): its
+ * Overwrites a saved setup of the car (`PUT /api/cars/:id/saved-setups/:savedId`, "Save" in the setup builder): its
  * identity (the name checked free on its circuit) and its values together, positions by key over its own lines
  * (`withBuiltValues`, checked on that circuit), its symmetry and its rule (fixed or open, its own when absent); a fixed
  * one refuses a locked value. `updated_at` moves. Driven setups and files are never touched.

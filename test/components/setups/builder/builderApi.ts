@@ -22,7 +22,7 @@ export const DEFINITION: CarSetupDefinition = {
     ...['FL', 'FR', 'RL', 'RR'].map(wheel => setting(`WM_CAMBER-W_${wheel}`, 41, 'C', 20)),
   ],
 };
-export const DEFINITION_PATH = `/api/car/${CAR}/setup-definition`;
+export const DEFINITION_PATH = `/api/cars/${CAR}/setup-definition`;
 export const SPA: SetupCircuit = { layoutKey: 'spa_gp', trackVenue: 'Spa', trackCourse: '' };
 export const BAHRAIN: SetupCircuit = { layoutKey: 'bahrain_wec', trackVenue: 'Bahrain International Circuit', trackCourse: 'Bahrain WEC' };
 /** A game file of the car, in the game's "Spa" folder. */
@@ -47,18 +47,18 @@ export function mockApi({ definition = DEFINITION, onLayout = {}, saved = [saved
   global.fetch = vi.fn((path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     calls.push({ method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
-    if (path === `/api/car/${CAR}`) return reply({ car });
-    if (path === `/api/car/${CAR}/setups`) return reply(list);
+    if (path === `/api/cars/${CAR}`) return reply({ car });
+    if (path === `/api/cars/${CAR}/setups`) return reply(list);
     if (path === DEFINITION_PATH || path.startsWith(`${DEFINITION_PATH}?layout=`)) {
       const own = onLayout[new URLSearchParams(path.split('?')[1] ?? '').get('layout') ?? ''] ?? definition;
       return own ? reply(own) : reply({ error: 'No setup definition for this car' }, 404);
     }
     if (path === '/api/setups/7') return reply(setupView(7));
-    if (path === `/api/car/${CAR}/setup-files/Spa/Race`) return reply({ symmetric: true, groups: setupView(9).groups, gears: [] });
-    if (path === `/api/car/${CAR}/saved-setups/4` && method === 'GET') return reply({ symmetric: true, groups: setupView(4).groups, gears: [] });
+    if (path === `/api/cars/${CAR}/setup-files/Spa/Race`) return reply({ symmetric: true, groups: setupView(9).groups, gears: [] });
+    if (path === `/api/cars/${CAR}/saved-setups/4` && method === 'GET') return reply({ symmetric: true, groups: setupView(4).groups, gears: [] });
     if (refuse && method !== 'GET') return reply({ error: refuse }, 409);
-    if (path === `/api/car/${CAR}/saved-setups` && method === 'POST') return reply(savedSetup({ id: 12 }), 201);
-    if (path === `/api/car/${CAR}/saved-setups/4` && method === 'PUT') return reply(savedSetup({ id: 4 }));
+    if (path === `/api/cars/${CAR}/saved-setups` && method === 'POST') return reply(savedSetup({ id: 12 }), 201);
+    if (path === `/api/cars/${CAR}/saved-setups/4` && method === 'PUT') return reply(savedSetup({ id: 4 }));
     return reply({ error: 'Not found' }, 404);
   }) as unknown as typeof fetch;
   return calls;

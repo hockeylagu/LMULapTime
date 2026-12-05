@@ -14,7 +14,7 @@ import { loadLeaderboardLayouts } from '../../api/leaderboardApi.js';
 import type { LeaderboardLayout } from '../../../shared/types/leaderboard.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 
-/** The /api/compare/laps response. */
+/** The /api/laps response. */
 interface CompareLapsApiData {
   laps: ComparableLap[];
   playerBestLap?: ComparableLap | null;
@@ -174,7 +174,7 @@ export function useCompareLapsData({
       page: String(request.page),
       pageSize: '50',
     });
-    return fetchJson<CompareLapsApiData>(`/api/compare/laps?${query.toString()}`, { signal }).catch((err: unknown) => {
+    return fetchJson<CompareLapsApiData>(`/api/laps?${query.toString()}`, { signal }).catch((err: unknown) => {
       if (!isAbortError(err)) console.error('Failed to fetch compare laps:', err);
       throw err;
     });
@@ -215,7 +215,7 @@ export function useCompareLapsData({
       if (Number.isInteger(target.driverOrdinal)) query.set('driverOrdinal', String(target.driverOrdinal));
       if (Number.isInteger(target.lapOrdinal)) query.set('lapOrdinal', String(target.lapOrdinal));
       if (Number.isInteger(target.lapNumber)) query.set('lapNumber', String(target.lapNumber));
-      return fetchJson<CompareLapsApiData>(`/api/compare/laps?${query.toString()}`, { signal });
+      return fetchJson<CompareLapsApiData>(`/api/laps?${query.toString()}`, { signal });
     }));
     return results.flatMap(result => result.laps);
   });

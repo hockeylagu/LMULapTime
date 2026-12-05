@@ -34,18 +34,17 @@ export function createCornerRouter(context: ServerContext): Router {
   });
 
   // A layout's corners for a class (its map, else the official turns): the lap view's corner windows, for any lap.
-  router.get('/corners', (req, res) => {
-    const layoutKey = queryString(req.query.layoutKey), carClass = queryString(req.query.carClass) ?? '';
-    if (!layoutKey) return res.status(400).json({ error: 'layoutKey is required' });
+  router.get('/layouts/:layoutKey/corners', (req: Request<{ layoutKey: string }>, res) => {
+    const layoutKey = req.params.layoutKey, carClass = queryString(req.query.carClass) ?? '';
     const corners = layoutCorners(layoutKey, carClass, (layout, carClassOf) => context.sessionDb.getSequenceMap(layout, carClassOf));
     if (!corners) return res.status(404).json({ error: `No centre line for ${layoutKey}` });
     res.json(corners);
   });
 
   // The driver's time through each corner of a layout, session after session (server/corners/cornerTrends.ts).
-  router.get('/corner-trends', requireSessionSummaries(context), (req, res) => {
-    const layoutKey = queryString(req.query.layoutKey), carClass = queryString(req.query.carClass);
-    if (!layoutKey || !carClass) return res.status(400).json({ error: 'layoutKey and carClass are required' });
+  router.get('/layouts/:layoutKey/corner-trends', requireSessionSummaries(context), (req: Request<{ layoutKey: string }>, res) => {
+    const layoutKey = req.params.layoutKey, carClass = queryString(req.query.carClass);
+    if (!carClass) return res.status(400).json({ error: 'carClass is required' });
     const carType = queryString(req.query.carType) ?? '';
     // The habits first: their target is the trends' reference, so a corner's gap and its cost are against one driver.
     const { habits, target } = readCornerHabitTrends(context.sessionDb, layoutKey, carClass, carType.trim().toLowerCase());
@@ -56,7 +55,7 @@ export function createCornerRouter(context: ServerContext): Router {
 
   // The session player's corner habits and mistakes (server/corners/cornerAnalysisService.ts); references come from
   // the layout's other sessions too, so it waits for the summaries like the trends.
-  router.get('/session/:sessionId/corner-analysis', requireSessionSummaries(context), (req: Request<{ sessionId: string }>, res) => {
+  router.get('/sessions/:sessionId/corner-analysis', requireSessionSummaries(context), (req: Request<{ sessionId: string }>, res) => {
     const analysis = readSessionCornerAnalysis(context.sessionDb, req.params.sessionId, benchmarkTargetSec);
     if (!analysis) return res.status(404).json({ error: 'No corner analysis for this session' });
     res.json(analysis);

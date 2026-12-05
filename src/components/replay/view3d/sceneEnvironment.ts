@@ -152,7 +152,7 @@ export interface SceneSun {
  */
 export function sceneSun(venue: Pick<SceneVenue, 'daylight' | 'sky' | 'shading' | 'night'>, originY: number, clock?: ReplayDaylightClock, eye?: CloudEye): SceneSun {
   const lighting = sceneLighting(venue, clock),sunElevationDeg = MathUtils.radToDeg(Math.asin(MathUtils.clamp(lighting.sunDirection.y, -1, 1)));
-  const clouds = sceneClouds(venue, lighting, originY, clock, eye), weather = skyConditions(venue.daylight, clouds.cloudCover, clouds.sunVisibility);
+  const clouds = sceneClouds(venue, lighting, originY, clock, eye), weather = skyConditions(venue.daylight, clouds.cloudCover, clouds.sunVisibility, clock?.rain);
   const {night} = lighting;
   const radiance = !night ? sunRadiance(venue.sky.sun, sunElevationDeg, weather.cloudCover)
     : night.sunShare > 0 ? sunRadiance(venue.sky.sun, Math.max(0, sunElevationDeg), weather.cloudCover).multiplyScalar(night.sunShare) : new Color(...night.light.moonLight);
@@ -160,8 +160,8 @@ export function sceneSun(venue: Pick<SceneVenue, 'daylight' | 'sky' | 'shading' 
 }
 
 /** The same moment with the sun's visibility through the clouds seen from elsewhere. */
-export function sunSeenFrom(venue: Pick<SceneVenue, 'daylight'>, sun: SceneSun, visibility: number): SceneSun {
-  return {...sun, clouds: {...sun.clouds, sunVisibility: visibility}, weather: skyConditions(venue.daylight, sun.clouds.cloudCover, visibility)};
+export function sunSeenFrom(sun: SceneSun, visibility: number): SceneSun {
+  return {...sun, clouds: {...sun.clouds, sunVisibility: visibility}, weather: {...sun.weather, sunVisibility: visibility}};
 }
 
 /** The night sky of a moment for the dome and the haze; none by day or without the night model. */
@@ -257,8 +257,8 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     if (lit && turned) cascades.pass.setLight(toLight.clone().negate());
     // The clouds are lit by the sun before they dim it, by the sun and coverage of each moment (the daylight switched back to night
     // must not keep day-lit clouds). A moment's sheets replace the last ones' meshes only: a layer made again at each sun step linked
-    // its program and uploaded its maps again in a frame (45-110 ms at Spa). The first environment and the venue capture are taken
-    // without them.
+    // its program and uploaded its maps again in a frame (45-110 ms at Spa). The first environment is taken without them; the venue
+    // capture sees them, as the game's does (overcast rain lit by a clear sky came out 2.2x too bright and blue, Le Mans R1 53).
     const cloudLight = {sunDirection: toLight.clone(), sunGreen: clearSun.g, cloudCover: weather.cloudCover};
     if (!clouds.sheets) {
       if (cloudLayer) { scene.remove(cloudLayer.group); cloudLayer.dispose(); cloudLayer = null; }
@@ -295,7 +295,6 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     const shown = dynamic.map(object => object.visible);
     try {
       dynamic.forEach(object => { object.visible = false; });
-      if (cloudLayer) cloudLayer.group.visible = false;
       // The game's probe is an unlit G-buffer relit by the sun or the moon and its own bounce: no glow, no lamps (dayLight.ts).
       setPass({surface_emission: 0});
       // The first capture is lit by the sun alone; the second adds the light of the first. The environment stays set, at zero
@@ -313,7 +312,6 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       setSceneryReflection(venue.shading, reflection.convolved, integration);
     } finally {
       dynamic.forEach((object, i) => { object.visible = shown[i]; });
-      if (cloudLayer) cloudLayer.group.visible = true;
       setPass({surface_emission: 1});
       if (venueCube !== cube) cube.dispose();
     }

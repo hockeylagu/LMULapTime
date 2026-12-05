@@ -26,6 +26,8 @@ export function replayDaylightClock(
     const next = field.findIndex(sample => sample[0] >= sessionTimeSec), a = field[Math.max(0, (next < 0 ? field.length : next) - 1)], b = field[next < 0 ? field.length - 1 : next];
     const t = b[0] > a[0] ? Math.min(1, Math.max(0, (sessionTimeSec - a[0]) / (b[0] - a[0]))) : 0;
     clock.cloudField = { cells: (t < 0.5 ? a : b)[3], upperDrift: a[1] + (b[1] - a[1]) * t, lowerDrift: a[2] + (b[2] - a[2]) * t, startUpperDrift: field[0][1], startLowerDrift: field[0][2], ...(cloudVariants ? { variants: [...cloudVariants] } : {}) };
+    // The rain holds from one packet to the next (the game blends each in over a few seconds; packets come every ~3 s).
+    clock.rain = (t >= 1 ? b : a)[4];
   }
   return clock;
 }

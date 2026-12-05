@@ -45,8 +45,8 @@ function mockApi() {
     if (url.includes('/api/status')) {
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ resultsExist: true, replaysExist: true, sessionsCount: 1 }) });
     }
-    if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Algarve International Circuit',totalLaps:0,bestLapDriver:'Player',bestLapCar:'Peugeot 9X8',bestLapClass:'Hypercar',carsUsed:['Peugeot 9X8'],lastSessionTimestamp:1767268800})]})});
-    if (url.includes('/api/track/')) {
+    if (/^\/api\/tracks(\?|$)/.test(url)) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Algarve International Circuit',totalLaps:0,bestLapDriver:'Player',bestLapCar:'Peugeot 9X8',bestLapClass:'Hypercar',carsUsed:['Peugeot 9X8'],lastSessionTimestamp:1767268800})]})});
+    if (url.includes('/api/tracks/')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({

@@ -1,5 +1,5 @@
 /**
- * A car's setup definition as the app reads it (`GET /api/car/:id/setup-definition`): the package's garage settings
+ * A car's setup definition as the app reads it (`GET /api/cars/:id/setup-definition`): the package's garage settings
  * of the car (docs/PACKAGE_FORMAT.md, Car setups) by the app's setting keys, each position with the text it reads.
  */
 

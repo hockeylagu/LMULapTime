@@ -1,10 +1,8 @@
-import type { RaceReplayOverview, RaceReplayProgress, ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
+import type { RaceReplayOverview, RaceReplayProgress, ReplayTrajectoryData, SessionReplay } from '../../shared/types/index.js';
+import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
 import type { SessionCornerPasses } from '../../shared/types/corners/cornerPasses.js';
-import { apiErrorMessage, fetchBinary, fetchJson, isAbortError } from './apiClient.js';
+import { ApiError, fetchBinary, fetchJson } from './apiClient.js';
 import { decodeRacePoseWindow, type RacePoseWindow } from '../../shared/domain/raceReplay/poseWindow.js';
-import { fetchLiveLapEvidence } from './liveEvidenceApi.js';
-import { fuseLiveTelemetry } from '../../shared/domain/live/liveTelemetryFusion.js';
-import { withReplayWheelSlip } from '../../shared/domain/live/replayWheelSlip.js';
 
 export type TelemetrySource = 'duckdb' | 'vcr';
 
@@ -15,122 +13,116 @@ export interface SessionTelemetryRequest {
   source?: TelemetrySource;
 }
 
+/** A session driver's lap telemetry: `/sessions/:id/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry`, its resolution and source asked by query. */
 export function sessionTelemetryPath(sessionId: string, request: SessionTelemetryRequest): string {
-  const params = new URLSearchParams();
-  params.set('driverOrdinal', String(request.driverOrdinal));
-  params.set('lapOrdinal', String(request.lapOrdinal));
-  if (request.resolutionQuery) {
-    new URLSearchParams(request.resolutionQuery).forEach((value, key) => params.set(key, value));
-  }
+  const params = new URLSearchParams(request.resolutionQuery);
   if (request.source) params.set('source', request.source);
-  return `/api/session/${encodeURIComponent(sessionId)}/telemetry?${params.toString()}`;
-}
-
-// The race replay opens with the lap view's header already filled.
-let lastMetadata: { sessionId: string; value: ReplayMetadata } | null = null;
-
-export async function fetchSessionReplayMetadata(sessionId: string, init?: RequestInit): Promise<ReplayMetadata> {
-  const value = await fetchJson<ReplayMetadata>(`/api/session/${encodeURIComponent(sessionId)}/replay`, init);
-  lastMetadata = { sessionId, value };
-  return value;
-}
-
-/** The metadata last fetched for this session, if any. */
-export function lastSessionReplayMetadata(sessionId: string): ReplayMetadata | null {
-  return lastMetadata?.sessionId === sessionId ? lastMetadata.value : null;
+  const query = params.toString();
+  return `/api/sessions/${encodeURIComponent(sessionId)}/drivers/${request.driverOrdinal}/laps/${request.lapOrdinal}/telemetry${query ? `?${query}` : ''}`;
 }
 
 /** Every car's distance along the track once a second (race sessions with a track centreline), for live gaps. */
 export function fetchRaceDistances(sessionId: string, init?: RequestInit): Promise<RaceReplayProgress> {
-  return fetchJson<RaceReplayProgress>(`/api/session/${encodeURIComponent(sessionId)}/race/distances`, init);
+  return fetchJson<RaceReplayProgress>(`/api/sessions/${encodeURIComponent(sessionId)}/replay/distances`, init);
 }
 
-/**
- * The last session's overview: the lap view asks for it ahead, so the race opens on it without a loading page. `users`: the callers
- * still waiting on it; the request stops once none is.
- */
-let lastOverview: {
-  sessionId: string; request: Promise<RaceReplayOverview>; value: RaceReplayOverview | null; controller: AbortController; users: number;
-} | null = null;
+/** A session replay's shared request. `users`: the callers still waiting on it; the request stops once none is. */
+interface ReplayRequest { request: Promise<SessionReplay>; value: SessionReplay | null; controller: AbortController; users: number }
+/** The last sessions' replays (the lap's, a comparison lap's): switching between the lap and race modes fetches nothing. */
+const replays = new Map<string, ReplayRequest>();
+const KEPT_REPLAYS = 3;
 
 /**
- * Every car of the session replay on the replay clock: cars, laps and running order (poses come in windows). Asked once per
- * session (the last one): callers share the request, and a failed one is asked again. `signal` stops this caller's wait; the
- * request itself stops when every caller stopped before it arrived.
+ * The session replay both modes show: header, drivers, weather and the race on the replay clock. Callers share the request and
+ * its answer, and a failed one is asked again; `fresh` asks again over an answer already in (opening the lap view: the replay may
+ * have been read again since). `signal` stops this caller's wait; the request itself stops when every caller stopped before it arrived.
  */
-export function fetchRaceOverview(sessionId: string, signal: AbortSignal): Promise<RaceReplayOverview> {
+export function fetchSessionReplay(sessionId: string, signal: AbortSignal, fresh = false): Promise<SessionReplay> {
   if (signal.aborted) return Promise.reject(signal.reason as Error);
-  let entry = lastOverview?.sessionId === sessionId ? lastOverview : null;
-  if (!entry) {
+  if (fresh && replays.get(sessionId)?.value) replays.delete(sessionId);
+  let shared = replays.get(sessionId);
+  if (!shared) {
     const controller = new AbortController();
-    const made: NonNullable<typeof lastOverview> = {
-      sessionId, controller, users: 0, value: null,
-      request: fetchJson<RaceReplayOverview>(`/api/session/${encodeURIComponent(sessionId)}/race`, {signal: controller.signal}),
-    };
-    made.request.then(value => { made.value = value; }, () => { if (lastOverview === made) lastOverview = null; });
-    lastOverview = entry = made;
+    const made: ReplayRequest = { controller, users: 0, value: null,
+      request: fetchJson<SessionReplay>(`/api/sessions/${encodeURIComponent(sessionId)}/replay`, {signal: controller.signal}) };
+    made.request.then(value => { made.value = value; }, () => { if (replays.get(sessionId) === made) replays.delete(sessionId); });
+    replays.set(sessionId, made);
+    for (const key of replays.keys()) if (replays.size > KEPT_REPLAYS && key !== sessionId) replays.delete(key);
+    shared = made;
   }
-  const shared = entry;
-  shared.users++;
+  const entry = shared;
+  entry.users++;
   return new Promise((resolve, reject) => {
     /** Whether this caller still counts among the users: it stops once, by its signal or by the answer. */
     let waiting = true;
     const stop = () => {
       if (!waiting) return;
-      waiting = false; shared.users--;
+      waiting = false; entry.users--;
       reject(signal.reason as Error);
-      // Checked a task later: a caller taking over in the same render (the lap view's ask ahead to the race view) is counted by then.
+      // Checked a task later: a caller taking over in the same render (a remount, the switch to the other mode) is counted by then.
       setTimeout(() => {
-        if (shared.users > 0 || shared.value !== null) return;
-        shared.controller.abort();
-        if (lastOverview === shared) lastOverview = null;
+        if (entry.users > 0 || entry.value !== null) return;
+        entry.controller.abort();
+        if (replays.get(sessionId) === entry) replays.delete(sessionId);
       }, 0);
     };
     signal.addEventListener('abort', stop, {once: true});
     const settled = () => {
       signal.removeEventListener('abort', stop);
-      if (waiting) { waiting = false; shared.users--; }
+      if (waiting) { waiting = false; entry.users--; }
     };
-    shared.request.finally(settled).then(resolve, reject);
+    entry.request.finally(settled).then(resolve, reject);
   });
 }
 
-/** The session's overview if it has arrived (`fetchRaceOverview`), else null. */
-export function lastRaceOverview(sessionId: string): RaceReplayOverview | null {
-  return lastOverview?.sessionId === sessionId ? lastOverview.value : null;
+/** The session's replay if it has arrived (`fetchSessionReplay`), else null. */
+export function lastSessionReplay(sessionId: string): SessionReplay | null {
+  return replays.get(sessionId)?.value ?? null;
+}
+
+const overviews = new WeakMap<SessionReplay, RaceReplayOverview>();
+/** The session replay as the race mode reads it: its competitors and the weather beside the race timeline (one per replay). */
+export function raceOverview(replay: SessionReplay): RaceReplayOverview {
+  let overview = overviews.get(replay);
+  if (!overview) {
+    overview = { ...replay.race, replayName: replay.filename, sessionType: replay.sessionType, trackVenue: replay.trackVenue,
+      trackCourse: replay.trackCourse, sceneDesc: replay.sceneDesc, cars: raceCars(replay.drivers),
+      daylight: { sessionStartMinute: replay.sessionStartMinute ?? null, cloudCover: replay.cloudCover ?? null,
+        cloudField: replay.cloudField ?? null, cloudVariants: replay.cloudVariants ?? null } };
+    overviews.set(replay, overview);
+  }
+  return overview;
+}
+/**
+ * The replay's stored road surface water around session time `timeSec`: the two snapshots either side, packed as the server stores
+ * them (decode with `decodeRoadWater`). Null when the replay has none stored (404).
+ */
+export async function fetchRoadWater(sessionId: string, timeSec: number, signal: AbortSignal): Promise<ArrayBuffer | null> {
+  try {
+    return await fetchBinary(`/api/sessions/${encodeURIComponent(sessionId)}/replay/road-water?t=${timeSec.toFixed(1)}`, {signal});
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Pose window `index` (from index × windowSec seconds) of every car of the session replay. */
 export async function fetchRacePoseWindow(sessionId: string, index: number, init?: RequestInit): Promise<RacePoseWindow> {
-  return decodeRacePoseWindow(await fetchBinary(`/api/session/${encodeURIComponent(sessionId)}/race/poses?window=${index}`, init));
+  return decodeRacePoseWindow(await fetchBinary(`/api/sessions/${encodeURIComponent(sessionId)}/replay/poses?window=${index}`, init));
 }
 
-/** The lap with its live capture fused in when it has one; wheel slip from the replay's wheel speeds otherwise. */
-export async function fetchSessionTelemetry(sessionId: string, request: SessionTelemetryRequest, init?: RequestInit): Promise<ReplayTrajectoryData> {
-  const trajectory = await fetchLiveFusedTelemetry(sessionId, request, init);
-  return { ...trajectory, points: withReplayWheelSlip(trajectory.points) };
+/** One lap of a session driver: its live capture fused in when it has one, wheel slip from the replay's wheel speeds otherwise. */
+export function fetchSessionTelemetry(sessionId: string, request: SessionTelemetryRequest, init?: RequestInit): Promise<ReplayTrajectoryData> {
+  return fetchJson<ReplayTrajectoryData>(sessionTelemetryPath(sessionId, request), init);
 }
-
-async function fetchLiveFusedTelemetry(sessionId: string, request: SessionTelemetryRequest, init?: RequestInit): Promise<ReplayTrajectoryData> {
-  const trajectory = await fetchJson<ReplayTrajectoryData>(sessionTelemetryPath(sessionId, request), init);
-  if (!trajectory.hasLiveCapture) return trajectory;
-  try {
-    const evidence = await fetchLiveLapEvidence(sessionId, request.driverOrdinal, request.lapOrdinal, init?.signal ?? undefined);
-    return fuseLiveTelemetry(trajectory, evidence);
-  } catch (error: unknown) {
-    if (isAbortError(error)) throw error;
-    return { ...trajectory, liveCaptureOverlay: { state: 'unavailable', message: apiErrorMessage(error, 'Live capture could not be read') } };
-  }
-}
-
 /** A session's corner passes (server/corners/), the driver's only when `driverOrdinal` is given. */
 export function fetchSessionCornerPasses(sessionId: string, driverOrdinal?: number, init?: RequestInit): Promise<SessionCornerPasses> {
   const query = driverOrdinal === undefined ? '' : `?driverOrdinal=${driverOrdinal}`;
-  return fetchJson<SessionCornerPasses>(`/api/session/${encodeURIComponent(sessionId)}/corner-passes${query}`, init);
+  return fetchJson<SessionCornerPasses>(`/api/sessions/${encodeURIComponent(sessionId)}/replay/corner-passes${query}`, init);
 }
 
 /** Every car's passes through its class's turn sequences (the corner card's corners), or the driver's only. */
 export function fetchSessionSequencePasses(sessionId: string, driverOrdinal?: number, init?: RequestInit): Promise<SessionCornerPasses> {
   const driver = driverOrdinal === undefined ? '' : `&driverOrdinal=${driverOrdinal}`;
-  return fetchJson<SessionCornerPasses>(`/api/session/${encodeURIComponent(sessionId)}/corner-passes?segments=sequences${driver}`, init);
+  return fetchJson<SessionCornerPasses>(`/api/sessions/${encodeURIComponent(sessionId)}/replay/corner-passes?segments=sequences${driver}`, init);
 }

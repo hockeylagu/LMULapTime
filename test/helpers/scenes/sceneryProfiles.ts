@@ -67,7 +67,7 @@ export function testShading(): SceneryShading {
         tv: { nearM: 1, farM: 200, farScale: 3, splitRatio: 0.68, count: 2, splitsM: null, depthBias: [5e-5, 5e-5], slopeBias: 1, biasClamp: 0 },
       },
     },
-    sunVisibility: { occlusion: { bias: 0.01, curve: 'sqrt', dryMax: 1, wetMax: 0.5 }, view: { fovRad: 0.4, near: 1, far: 5000, resolution: 8, refreshFrames: 10, readFrame: 5 }, horizon: { limit: 0, gain: 5 } },
+    sunVisibility: { occlusion: { bias: 0.01, curve: 'sqrt', dryMax: 1, wetMax: 0.5 }, view: { fovRad: 0.4, near: 1, resolution: 8, refreshFrames: 10, readFrame: 5 }, horizon: { limit: 0, gain: 5 } },
     ambient: { nightLevel: 2.35, perSunGreen: [0.0565, 0.0712, 0.0859], fit: { minSunElevationDeg: 9.5, maxCloudCoverage: 0.19 } },
   };
 }
@@ -140,7 +140,7 @@ export function testSky(): ScenerySky {
       ...testHosekDatasets([TEST_HOSEK_DISTRIBUTION, TEST_HOSEK_DISTRIBUTION, TEST_HOSEK_DISTRIBUTION], [9, 10, 13]),
     },
     haze: {
-      depth: { base: 0.2, overcast: 0.3, pollution: 0.1 }, intensity: { base: 1, dawn: 2, overcast: 0.5 },
+      depth: { base: 0.2, overcast: 0.3, pollution: 0.1, storm: 0.4 }, intensity: { base: 1, dawn: 2, overcast: 0.5, storm: 0.5 },
       luminance: { sunrise: 0.4, base: 0.8, pollution: 0.9, overcast: 0.6, storm: 0.5 },
     },
     // Two colour looks along the direct sun's strength: neutral for a weak sun, a cooler saturated sky for a strong one.

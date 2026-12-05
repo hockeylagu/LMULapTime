@@ -77,8 +77,8 @@ export interface SetupViewGroup {
 }
 
 /**
- * A setup grouped for reading, as the sheet shows it. `GET /api/car/:id/setup-files/:folder/:name` answers a setup file
- * this way and `GET /api/car/:id/saved-setups/:savedId` a saved setup: ranges and captions from the car's driven setups,
+ * A setup grouped for reading, as the sheet shows it. `GET /api/cars/:id/setup-files/:folder/:name` answers a setup file
+ * this way and `GET /api/cars/:id/saved-setups/:savedId` a saved setup: ranges and captions from the car's driven setups,
  * no gears (neither has a gear graph).
  */
 export interface SetupViewContent {
@@ -144,7 +144,7 @@ export interface SessionSetupRun {
   savedNames: string[];
 }
 
-/** `GET /api/session/:id/setups`: the main run's setup, and how every other run differed from it. */
+/** `GET /api/sessions/:id/setups`: the main run's setup, and how every other run differed from it. */
 export interface SessionSetups {
   sessionId: string;
   /** In recording order; empty for a session with no telemetry. */
@@ -246,7 +246,7 @@ export interface SavedSetup extends SetupCircuit {
 export type SavedSetupSource = { setupId: number } | { folder: string; name: string } | { savedId: number } | { defaults: true };
 
 /**
- * A saved setup's identity and values, as the setup builder writes them: `PUT /api/car/:id/saved-setups/:savedId`
+ * A saved setup's identity and values, as the setup builder writes them: `PUT /api/cars/:id/saved-setups/:savedId`
  * overwrites one with it ("Save"), and a create carries it with its source.
  */
 export interface SavedSetupBody {
@@ -273,7 +273,7 @@ export interface SavedSetupBody {
   fixed?: boolean;
 }
 
-/** `POST /api/car/:id/saved-setups`: a new saved setup from its source; the source is never changed. */
+/** `POST /api/cars/:id/saved-setups`: a new saved setup from its source; the source is never changed. */
 export interface SavedSetupCreate extends SavedSetupBody {
   source: SavedSetupSource;
 }
@@ -295,7 +295,7 @@ export interface CarSetupFile {
   carSetupKeys: string[];
 }
 
-/** `GET /api/car/:id/setups`: latest driven first. */
+/** `GET /api/cars/:id/setups`: latest driven first. */
 export interface CarSetups {
   /** `carModelId(carClass, model)`. */
   id: string;

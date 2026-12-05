@@ -74,7 +74,7 @@ export interface CornerTurn {
 export type CornerSegmentKind = 'turns' | 'sequences';
 
 /**
- * GET /api/corners: a layout's corners for a class, any lap's (no replay needed): the class's sequences,
+ * GET /api/layouts/:layoutKey/corners: a layout's corners for a class, any lap's (no replay needed): the class's sequences,
  * or the official turns when the class has no map there. Distances from the start line; `startStationM` puts them on
  * the centre line.
  */
@@ -118,7 +118,7 @@ export interface CornerPassContact {
   timeSec: number;
 }
 
-/** GET /api/session/:id/corner-passes: unavailable without a replay, a known layout, or passes of the current build. */
+/** GET /api/sessions/:id/replay/corner-passes: unavailable without a replay, a known layout, or passes of the current build. */
 export type SessionCornerPasses =
   | {
     available: true;

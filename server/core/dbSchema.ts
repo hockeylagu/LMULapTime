@@ -277,6 +277,19 @@ export function initDbSchema(db: DatabaseType): void {
       PRIMARY KEY (filename, start_sec)
     );
 
+    -- The replay's surface water every 30 s of session time (server/replay/decode/replaySurface.ts buildRoadWater): water_br is
+    -- brotli of 4 bits per RealRoad element (low nibble = even element, byte = level x 17), whole or (is_delta = 1) the XOR on
+    -- the snapshot before (server/core/replay/dbRoadWaterStore.ts). A dry replay keeps one snapshot at 0.
+    CREATE TABLE IF NOT EXISTS replay_road_water (
+      filename TEXT NOT NULL,
+      snapshot_index INTEGER NOT NULL,
+      time_sec REAL NOT NULL,
+      elements INTEGER NOT NULL,
+      is_delta INTEGER NOT NULL,
+      water_br BLOB NOT NULL,
+      PRIMARY KEY (filename, snapshot_index)
+    );
+
     -- Events of one car at one moment: 'pit', 'contact', 'penalty_given', 'penalty_served'. seq is
     -- the event's place in the decoded array, so the arrays rebuild in their original order; detail
     -- holds the fields without a column, as JSON.

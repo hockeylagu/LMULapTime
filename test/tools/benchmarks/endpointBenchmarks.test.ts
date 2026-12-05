@@ -50,8 +50,8 @@ describe('endpoint benchmark coverage and comparisons', () => {
       const cases = benchmarkCases({ boards: [], sessions: [], telemetry: {
         sessionId: fixture.id, driverOrdinal: 1, lapOrdinal: 0,
       } }, db);
-      expect(cases.find(item => item.id === 'personal-best-player')?.url).toBe(`/api/session/${fixture.id}/personal-best/1`);
-      expect(cases.find(item => item.id === 'personal-best-opponent')?.url).toBe(`/api/session/${fixture.id}/personal-best/0`);
+      expect(cases.find(item => item.id === 'personal-best-player')?.url).toBe(`/api/sessions/${fixture.id}/drivers/1/personal-best`);
+      expect(cases.find(item => item.id === 'personal-best-opponent')?.url).toBe(`/api/sessions/${fixture.id}/drivers/0/personal-best`);
     } finally { db.close(); }
   });
 
@@ -61,7 +61,7 @@ describe('endpoint benchmark coverage and comparisons', () => {
       { status: 500, headers: { 'Content-Type': 'text/html' } },
     ));
     try {
-      const result = await measureRequest('http://localhost', '/api/session/example');
+      const result = await measureRequest('http://localhost', '/api/sessions/example');
       expect(result.status).toBe(500);
       expect(result.body).toEqual({ error: 'SqliteError: no such column: undefined' });
     } finally { fetch.mockRestore(); }
@@ -72,7 +72,7 @@ describe('endpoint benchmark coverage and comparisons', () => {
       new Uint8Array([0x4c, 0x4d, 0x52, 0x50, 0, 1]), { status: 200, headers: { 'Content-Type': 'application/octet-stream' } },
     ));
     try {
-      const result = await measureRequest('http://localhost', '/api/session/example/race/poses?window=0');
+      const result = await measureRequest('http://localhost', '/api/sessions/example/replay/poses?window=0');
       expect(result).toMatchObject({ status: 200, bytes: 6, body: null });
     } finally { fetch.mockRestore(); }
   });

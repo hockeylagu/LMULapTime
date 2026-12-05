@@ -46,7 +46,7 @@ describe('LeaderboardPage', () => {
     window.history.replaceState(null, '', '/leaderboard');
     global.fetch = vi.fn().mockImplementation((url: string) => {
       if (url.startsWith('/api/leaderboard/layouts')) return Promise.resolve({ ok: true, json: () => Promise.resolve(LAYOUTS) });
-      if (url.startsWith('/api/compare/laps')) return Promise.resolve({ ok: true, json: () => Promise.resolve(EMPTY_LAPS) });
+      if (url.startsWith('/api/laps')) return Promise.resolve({ ok: true, json: () => Promise.resolve(EMPTY_LAPS) });
       if (url.startsWith('/api/leaderboard?')) {
         const query = new URLSearchParams(url.split('?')[1]);
         return Promise.resolve({ ok: true, json: () => Promise.resolve({

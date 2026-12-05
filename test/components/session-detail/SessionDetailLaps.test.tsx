@@ -7,7 +7,7 @@ import { requestUrl } from '../../fixtures/requestUrl.js';
 import { currentUrl } from '../../helpers/location.js';
 
 function responseFor(url: string, fallback: unknown): Response {
-  const body = url.includes('/personal-best/') ? { ready: true, bestLapTime: null } : fallback;
+  const body = url.endsWith('/personal-best') ? { ready: true, bestLapTime: null } : fallback;
   return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
@@ -78,7 +78,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/sess123') {
+      if (url === '/api/sessions/sess123') {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve(mockRaceSession),
@@ -174,7 +174,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     global.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url === '/api/session/2026_05_28_R1') {
+      if (url === '/api/sessions/2026_05_28_R1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({...raceSession,historyContext:{personalBests:[],relatedSessions:[{type:"qualifying",target:qualiSummary}]}}) });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
@@ -200,7 +200,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     global.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url === '/api/session/2026_05_28_Q1') {
+      if (url === '/api/sessions/2026_05_28_Q1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({...qualiSession,historyContext:{personalBests:[],relatedSessions:[{type:"race",target:raceSession}]}}) });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
@@ -266,7 +266,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-1') {
+      if (url === '/api/sessions/test-session-1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(multiClassSession) });
       }
       return Promise.resolve(responseFor(url, []));
@@ -321,7 +321,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-1') {
+      if (url === '/api/sessions/test-session-1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(practiceSession) });
       }
       return Promise.resolve(responseFor(url, []));
@@ -362,7 +362,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-1') {
+      if (url === '/api/sessions/test-session-1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(sessionWithInvalidLap) });
       }
       return Promise.resolve(responseFor(url, []));
@@ -418,7 +418,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     };
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-1') {
+      if (url === '/api/sessions/test-session-1') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(qualiSession) });
       }
       return Promise.resolve(responseFor(url, []));
@@ -526,7 +526,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     incidentSession.drivers = [incidentSession.playerDriver as unknown as DriverData];
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-incidents') {
+      if (url === '/api/sessions/test-session-incidents') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(incidentSession) });
       }
       return Promise.resolve(responseFor(url, []));
@@ -623,7 +623,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
     sessionWithVariedLimits.drivers = [sessionWithVariedLimits.playerDriver as unknown as DriverData];
 
     (global.fetch as unknown as Mock<(url: string) => Promise<unknown>>).mockImplementation((url: string) => {
-      if (url === '/api/session/test-session-tl-colors') {
+      if (url === '/api/sessions/test-session-tl-colors') {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(sessionWithVariedLimits) });
       }
       return Promise.resolve(responseFor(url, []));

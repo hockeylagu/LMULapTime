@@ -20,9 +20,13 @@ import { NIGHT_DOME_GLSL, nightDome, nightUniforms, nightXyY, type NightDome } f
 /** The weather the sky is drawn for: the layout's air pollution, the cloud cover C and the precipitation term S (0 to 1). */
 export interface SkyConditions { airPollution: number; cloudCover: number; precipitation: number; /** How much of the sun passes the clouds, 0 to 1; absent without a cloud field. */ sunVisibility?: number }
 
-/** A layout's weather: its air pollution, the replay's cloud cover, dry. */
-export function skyConditions(daylight: SceneryDaylight, cloudCover: number, sunVisibility?: number): SkyConditions {
-  return {airPollution: daylight.airPollution,cloudCover: MathUtils.clamp(cloudCover, 0, 1), precipitation: 0, sunVisibility};
+/**
+ * A layout's weather: its air pollution, the replay's cloud cover and its rain (0..255). The precipitation term is the game's
+ * S = min(0.5·(√r + r), C) with r = rain / 255 (exe trace, Le Mans R1 53 rain 47: 0.3068 as captured): no rain without cloud.
+ */
+export function skyConditions(daylight: SceneryDaylight, cloudCover: number, sunVisibility?: number, rain = 0): SkyConditions {
+  const C = MathUtils.clamp(cloudCover, 0, 1), r = MathUtils.clamp(rain / 255, 0, 1);
+  return {airPollution: daylight.airPollution, cloudCover: C, precipitation: Math.min(0.5 * (Math.sqrt(r) + r), C), sunVisibility};
 }
 
 /** p: the air pollution, damped by cloud cover. */
@@ -38,14 +42,14 @@ export function skyTurbidity(sky: ScenerySky, weather: SkyConditions): number {
 const dayRamp = (sky: ScenerySky, sunElevationDeg: number) => Math.min(1, Math.abs(sunElevationDeg / sky.fog.colour.sunElevationRampDeg - sky.fog.colour.sunElevationRampOffset));
 
 /**
- * The dry haze density (per metre) of a layout's daylight, clamped to the package's range. The base term mixes from the dawn
- * density to the day density along the fog colour's ramp, cloud cover adds its term and the damped pollution its own (the
- * package's dry formula; the storm term is not applied, every replay is dry).
+ * The haze density (per metre) of a layout's daylight, clamped to the package's range. The base term mixes from the dawn density
+ * to the day density along the fog colour's ramp, cloud cover adds its term, the precipitation S its storm term (both scaled by the
+ * layout) and the damped pollution its own.
  */
 export function hazeDensity(sky: ScenerySky, daylight: SceneryDaylight, weather: SkyConditions, sunElevationDeg: number): number {
-  const {base, overcast, sunrise, pollution, min, max} = sky.fog.density, C = weather.cloudCover;
+  const {base, overcast, storm, sunrise, pollution, min, max} = sky.fog.density, C = weather.cloudCover, S = weather.precipitation;
   const clearDay = MathUtils.lerp(sunrise * daylight.hazeDawnScale, base * daylight.hazeBaseScale, dayRamp(sky, sunElevationDeg));
-  return MathUtils.clamp(clearDay + overcast * C * daylight.hazeCloudyScale + pollution * effectivePollution(sky, weather), min, max);
+  return MathUtils.clamp(clearDay + overcast * C * daylight.hazeCloudyScale + storm * S * daylight.hazeStormScale + pollution * effectivePollution(sky, weather), min, max);
 }
 
 /** The height term: haze thins with altitude above the native zero by amount · saturate(y · rate)^exponent. */
@@ -82,13 +86,14 @@ export function skyColourLook(sky: ScenerySky, sun: Color, sunElevationDeg: numb
 
 /**
  * The dome's haze optical depth at the zenith, depth·intensity, divided by the view's height above the horizon: depth = base +
- * overcast·C + pollution·p and intensity = lerp(dawn·hazeDawnScale, base·hazeBaseScale, D) + overcast·C·hazeCloudyScale, with D the
- * fog colour's day ramp.
+ * overcast·C + storm·S + pollution·p and intensity = lerp(dawn·hazeDawnScale, base·hazeBaseScale, D) + overcast·C·hazeCloudyScale +
+ * storm·S·hazeStormScale, with D the fog colour's day ramp and S the precipitation.
  */
 export function skyHazeDepth(sky: ScenerySky, daylight: SceneryDaylight, weather: SkyConditions, sunElevationDeg: number): number {
-  const {depth, intensity} = sky.haze, C = weather.cloudCover;
-  const thickness = depth.base + depth.overcast * C + depth.pollution * effectivePollution(sky, weather);
-  const strength = MathUtils.lerp(intensity.dawn * daylight.hazeDawnScale, intensity.base * daylight.hazeBaseScale, dayRamp(sky, sunElevationDeg)) + intensity.overcast * C * daylight.hazeCloudyScale;
+  const {depth, intensity} = sky.haze, C = weather.cloudCover, S = weather.precipitation;
+  const thickness = depth.base + depth.overcast * C + depth.storm * S + depth.pollution * effectivePollution(sky, weather);
+  const strength = MathUtils.lerp(intensity.dawn * daylight.hazeDawnScale, intensity.base * daylight.hazeBaseScale, dayRamp(sky, sunElevationDeg))
+    + intensity.overcast * C * daylight.hazeCloudyScale + intensity.storm * S * daylight.hazeStormScale;
   return thickness * strength;
 }
 

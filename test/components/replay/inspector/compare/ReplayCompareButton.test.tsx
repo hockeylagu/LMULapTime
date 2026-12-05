@@ -54,7 +54,7 @@ describe('ReplayCompareButton', () => {
     expect(onSelectCompareLap).toHaveBeenCalledWith(expect.objectContaining({ lapNumber: 24, sessionId: PRACTICE }));
     expect(urls).toHaveLength(1);
     const query = urls[0].searchParams;
-    expect(urls[0].pathname).toBe('/api/compare/laps');
+    expect(urls[0].pathname).toBe('/api/laps');
     expect(Object.fromEntries(['track', 'trackVenue', 'carClass', 'driver', 'driverExact', 'sort', 'representativeOnly', 'telemetryOnly',
       'playerOnly', 'excludeSessionId', 'excludeLapOrdinal', 'pageSize'].map(key => [key, query.get(key)]))).toEqual({
       track: 'Daytona', trackVenue: 'Daytona', carClass: 'Hyper', driver: ME, driverExact: 'true', sort: 'lap',

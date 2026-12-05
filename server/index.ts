@@ -31,7 +31,8 @@ import { LiveCaptureController } from './live/capture/controller.js';
 import { LiveDiagnostics } from './live/capture/diagnostics.js';
 import { getAvailableLiveCaptureCount, getLiveCaptureIndexRows, indexLiveCaptureCatalog, listLiveCaptureManifests, upsertLiveCapture } from './core/live/dbLiveCaptureStore.js';
 import { reconcileLiveCaptures } from './live/capture/reconcile.js';
-import { createLiveEvidenceRouter } from './routes/liveEvidenceRoutes.js';
+import { LiveEvidenceReader } from './live/capture/evidenceReader.js';
+import { readUnlessRecording } from './live/capture/evidenceService.js';
 import { refreshLiveLearning } from './live/learning/service.js';
 import { AutomaticLearningRuntime } from './live/learning/runtime.js';
 import { startSystemTray } from './desktop/systemTray.js';
@@ -191,9 +192,10 @@ app.use('/api', createReferenceRouter(serverContext));
 app.use('/api', createCornerRouter(serverContext));
 app.use('/api', createSessionRouter(serverContext));
 app.use('/api', createLeaderboardRouter(serverContext));
-app.use('/api', createReplayRouter(serverContext));
+const evidenceReader = new LiveEvidenceReader();
+app.use('/api', createReplayRouter(serverContext, { directory: captureDirectory,
+  read: readUnlessRecording(request => evidenceReader.read(request), () => liveCapture.hasOpenRecordingHandle) }));
 app.use('/api', createLiveRouter(serverContext, liveService, liveCapture));
-app.use('/api', createLiveEvidenceRouter(serverContext, captureDirectory, undefined, () => liveCapture.hasOpenRecordingHandle));
 
 if (process.env.NODE_ENV !== 'test') {
   let stopSystemTray: (() => void) | undefined;

@@ -90,7 +90,7 @@ describe('ReplayInspectorContent', () => {
 
   it('plays with Space from the chart, pauses on manual seek and leaves native controls alone', async () => {
     global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry?') ? mockTraj : { laps: [] }),
+      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? mockTraj : { laps: [] }),
     }));
     render(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" />);
     const chart = await screen.findByLabelText('Telemetry charts');
@@ -104,7 +104,7 @@ describe('ReplayInspectorContent', () => {
 
   it('replays from marker A with Backspace, and does nothing without a marker', async () => {
     global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry?') ? mockTraj : { laps: [] }),
+      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? mockTraj : { laps: [] }),
     }));
     render(<Shared><ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" /></Shared>);
     const chart = await screen.findByLabelText('Telemetry charts');
@@ -122,7 +122,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -168,10 +168,10 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(traj) });
       }
-      if (url.includes('/api/corners?layoutKey=test_layout')) {
+      if (url.includes('/api/layouts/test_layout/corners')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(corners) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -198,7 +198,7 @@ describe('ReplayInspectorContent', () => {
     const traj = { ...mockTraj, layoutKey: 'test_layout', points: mockTraj.points.map((point, i) => ({ ...point, stationM: i * 50 })) };
     const corners = { kind: 'turns', startStationM: 0, lengthM: 1000, corners: [{ id: 1, label: 'T1', title: 'Turn 1', apexM: 60, startM: 40, endM: 80 }] };
     global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry?') ? traj : url.includes('/api/corners?') ? corners : { laps: [] }),
+      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? traj : url.includes('/corners?') ? corners : { laps: [] }),
     }));
     render(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" initialCornerNumber={1} />);
 
@@ -211,7 +211,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('driverOrdinal=1')) {
+      if (url.includes('/drivers/1/')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({
@@ -221,7 +221,7 @@ describe('ReplayInspectorContent', () => {
           }),
         });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -238,7 +238,7 @@ describe('ReplayInspectorContent', () => {
     chooseValue(screen.getByLabelText(/Select Driver/i), '2');
 
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('driverOrdinal=1'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/drivers/1/'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
     });
   });
 
@@ -248,7 +248,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -273,7 +273,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('driverOrdinal=1')) {
+      if (url.includes('/drivers/1/')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({
@@ -283,7 +283,7 @@ describe('ReplayInspectorContent', () => {
           }),
         });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -303,7 +303,7 @@ describe('ReplayInspectorContent', () => {
 
     // Verify it called trajectory fetch with driverOrdinal=1
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('driverOrdinal=1'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/drivers/1/'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
     });
   });
 
@@ -321,12 +321,12 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/replays') && !url.includes('/telemetry?') && !url.endsWith('/replay')) {
+      if (url.includes('/replays') && !url.includes('/telemetry') && !url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve([
           { name: 'Other_Spa_Replay.vcr', trackName: 'Spa-Francorchamps', eventTitle: 'LMGT3 Fixed' }
         ]) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTrajWithLaps) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -350,7 +350,7 @@ describe('ReplayInspectorContent', () => {
     });
 
     // Verify it requested the baseline trajectory
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/compare/laps'), expect.anything());
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/api/laps'), expect.anything());
   });
 
   it('renders playback speed options 0.5x, 1x, and 2x while omitting 5x', async () => {
@@ -358,7 +358,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -398,7 +398,7 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
+      if (url.includes('/telemetry')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(trajWithBestLap) });
       }
       return Promise.reject(new Error('Unknown URL'));
@@ -427,7 +427,7 @@ describe('ReplayInspectorContent', () => {
     global.fetch = vi.fn().mockImplementation((url: string) => {
       requests.push(url);
       const data = url.endsWith('/replay') ? mockMeta
-        : url.includes('/telemetry?') ? traj
+        : url.includes('/telemetry') ? traj
         : url.includes('/leaderboard') ? { entries: [{ isPlayer: true, bestLap: { sessionId, driverOrdinal: 0, lapOrdinal } }] } : null;
       return data ? Promise.resolve({ ok: true, json: () => Promise.resolve(data) }) : Promise.reject(new Error('Unknown URL'));
     });
@@ -506,8 +506,8 @@ describe('ReplayInspectorContent', () => {
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
-      if (url.includes('/telemetry?')) {
-        const lapMatch = url.match(/lapOrdinal=(\d+)/);
+      if (url.includes('/telemetry')) {
+        const lapMatch = url.match(/\/laps\/(\d+)\//);
         const requestedLap = lapMatch ? parseInt(lapMatch[1], 10) : 1;
         return Promise.resolve({
           ok: true,
@@ -540,7 +540,7 @@ describe('ReplayInspectorContent', () => {
 
     // After swap, baseline loading should request the other lap.
     await waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('lapOrdinal=0'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/laps/0/'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
     });
   });
 });

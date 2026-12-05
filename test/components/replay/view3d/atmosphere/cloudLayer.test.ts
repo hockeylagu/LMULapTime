@@ -18,9 +18,10 @@ describe('cloud layer', () => {
     const clouds = testClouds(), sheets = cloudSheets(clouds, moment('0fff0'), 0), layer = createCloudLayer(clouds, sheets, light, AT_ORIGIN);
     const meshes = layer.group.children as Mesh[];
     expect(meshes).toHaveLength(2);
-    // The lower sheet (2000 m, over (-500, -500)) and the upper one (4000 m, over (500, 500)): from the origin the upper is the
-    // farther one and is drawn first; from high over the upper one, the lower one is.
-    expect(meshes.map(mesh => Math.round(mesh.position.y))).toEqual([2000, 4000]);
+    // The lower sheet (over (-500, -500)) and the upper one (over (500, 500)), each switched on half a cell ago and risen halfway
+    // (riseDrop 0.5: 1500 of 2000 m, 3000 of 4000 m): from the origin the upper is the farther one and is drawn first; from high
+    // over the upper one, the lower one is.
+    expect(meshes.map(mesh => Math.round(mesh.position.y))).toEqual([1500, 3000]);
     expect(meshes[1].renderOrder).toBeLessThan(meshes[0].renderOrder); expect(meshes[0].renderOrder).toBeLessThan(0);
     layer.order(new Vector3(500, 3900, -500));
     expect(meshes[0].renderOrder).toBeLessThan(meshes[1].renderOrder); expect(meshes[1].renderOrder).toBeLessThan(0);
@@ -37,8 +38,8 @@ describe('cloud layer', () => {
   it('lays a sheet out in scene axes, fixed at the field\'s origin, keeping its frame in the field\'s own axes', () => {
     const clouds = testClouds(), [sheet] = cloudSheets(clouds, moment('0ffff'), 0), layer = createCloudLayer(clouds, [sheet], light, new Vector3(-100, 0, 300));
     const mesh = layer.group.children[0] as Mesh, {geometry} = mesh, position = geometry.getAttribute('position');
-    // The sheet's centre (-500, 2000, -500) in scene axes, from the field's origin; its vertices around it.
-    expect(new Vector3().setFromMatrixPosition(mesh.matrixWorld).toArray().map(v => +v.toFixed(6))).toEqual([-600, 2000, 800]);
+    // The sheet's centre (-500, 1500, -500) in scene axes, from the field's origin; its vertices around it.
+    expect(new Vector3().setFromMatrixPosition(mesh.matrixWorld).toArray().map(v => +v.toFixed(6))).toEqual([-600, 1500, 800]);
     const [cx, cy, cz] = sheet.centre;
     for (let v = 0; v < 4; v++) expect([position.getX(v), position.getY(v), position.getZ(v)]).toEqual([sheet.vertices[v * 3] - cx, sheet.vertices[v * 3 + 1] - cy, cz - sheet.vertices[v * 3 + 2]].map(Math.fround));
     expect(Array.from(geometry.getAttribute('cloudTangent').array.subarray(0, 3))).toEqual(Array.from(sheet.frame.subarray(0, 3)));

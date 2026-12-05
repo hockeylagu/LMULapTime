@@ -23,11 +23,11 @@ function mockApi(start: Partial<CarSetups> = {}, buildable = false) {
     const method = init?.method ?? 'GET';
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ method, path, body });
-    if (path === `/api/car/${CAR}`) return reply({ car });
-    if (path === `/api/car/${CAR}/setups`) return reply(list);
-    if (path === `/api/car/${CAR}/setup-definition`) return buildable ? reply({ settings: [] }) : reply({ error: 'No setup definition for this car' }, 404);
+    if (path === `/api/cars/${CAR}`) return reply({ car });
+    if (path === `/api/cars/${CAR}/setups`) return reply(list);
+    if (path === `/api/cars/${CAR}/setup-definition`) return buildable ? reply({ settings: [] }) : reply({ error: 'No setup definition for this car' }, 404);
     if (path === `/api/setups/7`) return reply(setupView(7));
-    if (path === `/api/car/${CAR}/setup-files/Spa/Race`) return reply(SAVED_VIEW);
+    if (path === `/api/cars/${CAR}/setup-files/Spa/Race`) return reply(SAVED_VIEW);
     const match = /\/saved-setups\/(\d+)$/.exec(path);
     const saved = match && list.saved.find(entry => entry.id === Number(match[1]));
     if (!saved) return reply({ error: 'Saved setup not found' }, 404);
@@ -104,7 +104,7 @@ describe('CarSetupsPage, saved setups', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Delete' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(currentUrl()).toBe(`/car/${CAR}/setups?a=7`));
-    expect(calls.filter(call => call.method === 'DELETE')).toEqual([{ method: 'DELETE', path: `/api/car/${CAR}/saved-setups/4`, body: undefined }]);
+    expect(calls.filter(call => call.method === 'DELETE')).toEqual([{ method: 'DELETE', path: `/api/cars/${CAR}/saved-setups/4`, body: undefined }]);
     expect(await screen.findByText('Spa', { selector: 'span' })).toBeInTheDocument();
   });
 

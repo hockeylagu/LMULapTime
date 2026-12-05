@@ -25,6 +25,7 @@ import { BENCHMARK_IMPACT_RULE, enrichBenchmarkDiffWithCompactImpact } from '../
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from './yieldSlice.js';
 import { refreshReplayCorners } from '../corners/sequenceMapService.js';
+import { refreshReplayRoadWater } from '../replay/roadWaterBuild.js';
 
 /** When the replay links were last reconciled (cache_metadata): later changes are the next candidates. */
 const REPLAY_LINKS_RECONCILED_AT = 'replay_links_reconciled_at';
@@ -359,12 +360,18 @@ export class ServerContext {
         return this.sessionDb.getStoredRecordingNames();
       },
       onReplayState: job => { this.replayJobs.set(job.name, job); },
-      onReplayStored: async (filename, metadata) => {
+      onReplayStored: async (filename, metadata, filePath) => {
         try {
           const outcome = await refreshReplayCorners(this.sessionDb, filename, metadata);
           if (outcome.status === 'skipped') console.log(`Corner passes not built for ${filename}: ${outcome.reason}`);
         } catch (error) {
           console.error(`Corner passes failed for ${filename}:`, error);
+        }
+        try {
+          const outcome = await refreshReplayRoadWater(this.sessionDb.getDb(), filename, filePath, metadata);
+          if (outcome.status === 'skipped') console.log(`Road water not built for ${filename}: ${outcome.reason}`);
+        } catch (error) {
+          console.error(`Road water failed for ${filename}:`, error);
         }
       },
     });

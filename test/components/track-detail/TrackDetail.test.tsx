@@ -9,7 +9,7 @@ interface TrackFixture {
   [key: string]: unknown;
 }
 
-/** Answers like `GET /api/track/:trackName`: the server scopes the page by the request's car and replay filters. */
+/** Answers like `GET /api/tracks/:trackName`: the server scopes the page by the request's car and replay filters. */
 const serveTrack = (data: TrackFixture, url = '') => {
   const params = new URL(url, 'http://localhost').searchParams;
   const car = params.get('car') ?? 'All';
@@ -168,7 +168,7 @@ describe('TrackDetail component', () => {
   beforeEach(() => {
     global.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
       const url = requestUrl(input);
-      if (url.includes('/tracks/')) {
+      if (url.includes('/data-plugin/tracks/')) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({

@@ -7,14 +7,16 @@ import type { ShaderPart } from '../shaders/composer.js';
  * (`_lmu_realroad`), the layout's table maps the point to a surface element, and the element's state gives its rubber and loose
  * material. The table is applied here into each vertex's own two bytes (`surfaceRealRoad`, rubber and loose material as fractions of
  * full). An attribute rather than a texture: a texture unit more would keep the roads with the most maps out of their batches
- * (`sceneryBatches.ts`). Water is not drawn. The state drawn is the assumed one: the replay's own (docs/VCR_FORMAT.md §4.21) waits
- * for a replay cache step that is not planned yet.
+ * (`sceneryBatches.ts`). The rubber drawn is the assumed one; the water is the replay's own at the scene's time (`setWater`, one
+ * byte per vertex, `surfaceWater`), which wet road and kerb surfaces read (materials/wetRoad.ts).
  */
 
 /** The package's per-vertex point (float, -1 for none). */
 export const REALROAD_POINT_ATTRIBUTE = '_lmu_realroad';
 /** The vertex's rubber and loose material (two normalized bytes), written here. */
 export const REALROAD_STATE_ATTRIBUTE = 'surfaceRealRoad';
+/** The vertex's surface water (one normalized byte), written here. */
+export const SURFACE_WATER_ATTRIBUTE = 'surfaceWater';
 /** Bytes per element of a replay surface state: rubber laid, loose material, surface water, surface temperature. */
 const SURFACE_STATE_CHANNELS = 4;
 /**
@@ -65,25 +67,55 @@ function assumedSurfaceState(elements: number): Uint8Array {
   return state;
 }
 
-export interface RealRoadSurface {
-  /** Gives each mesh under `root` that names points its state attribute. Before the chunk is batched. */
-  prepare(root: Object3D): void;
+/** Writes each vertex its element's water byte (`water`: one per element, none for a dry road); a vertex without an element reads none. */
+export function fillVertexWater(pointIds: ArrayLike<number>, table: Uint32Array, water: Uint8Array | null, out: Uint8Array): void {
+  for (let vertex = 0; vertex < out.length; vertex++) {
+    const point = Math.round(pointIds[vertex]), element = water && point >= 0 && point < table.length ? table[point] : REALROAD_NONE;
+    out[vertex] = element === REALROAD_NONE ? 0 : water![element];
+  }
 }
 
-/** The layout's surface over its point table (`table[point]` = element index or `REALROAD_NONE`), drawing the assumed state. */
+export interface RealRoadSurface {
+  /** Gives each mesh under `root` that names points its state attribute and its water. Before the chunk is batched. */
+  prepare(root: Object3D): void;
+  /**
+   * The surface water of the scene's time (one byte per element, the replay's water: 255 full), or none for a dry road. Rewrites the
+   * water of every prepared geometry under `root`, batches included: they keep the water and the point ids on the processor for it
+   * (sceneryBatches.ts).
+   */
+  setWater(root: Object3D, water: Uint8Array | null): void;
+}
+
+/**
+ * The layout's surface over its point table (`table[point]` = element index or `REALROAD_NONE`), drawing the assumed rubber and the
+ * water set (`setWater`, dry until then).
+ */
 export function createRealRoadSurface(table: Uint32Array, elements: number): RealRoadSurface {
   for (const element of table) if (element !== REALROAD_NONE && element >= elements) throw Error(`RealRoad table names element ${element} of ${elements}`);
   const points = new Uint8Array(table.length * 2);
   gatherPointStates(table, assumedSurfaceState(elements), points);
+  let current: Uint8Array | null = null;
   return {
     prepare(root) {
       root.traverse(child => {
         if (!(child instanceof Mesh)) return;
         const geometry = (child as Mesh).geometry, ids = geometry.getAttribute(REALROAD_POINT_ATTRIBUTE);
         if (!(ids instanceof BufferAttribute) || geometry.getAttribute(REALROAD_STATE_ATTRIBUTE)) return;
-        const state = new Uint8Array(ids.count * 2);
+        const state = new Uint8Array(ids.count * 2), water = new Uint8Array(ids.count);
         fillVertexStates(ids.array, points, state);
+        fillVertexWater(ids.array, table, current, water);
         geometry.setAttribute(REALROAD_STATE_ATTRIBUTE, new BufferAttribute(state, 2, true));
+        geometry.setAttribute(SURFACE_WATER_ATTRIBUTE, new BufferAttribute(water, 1, true));
+      });
+    },
+    setWater(root, water) {
+      if (water && water.length !== elements) throw Error(`Surface water of ${water.length} elements for a layout of ${elements}`);
+      current = water;
+      root.traverse(child => {
+        const geometry = (child as Partial<Mesh>).geometry, ids = geometry?.getAttribute(REALROAD_POINT_ATTRIBUTE), out = geometry?.getAttribute(SURFACE_WATER_ATTRIBUTE);
+        if (!(ids instanceof BufferAttribute) || !(out instanceof BufferAttribute) || out.array.length === 0) return;
+        fillVertexWater(ids.array, table, water, out.array as Uint8Array);
+        out.needsUpdate = true;
       });
     },
   };

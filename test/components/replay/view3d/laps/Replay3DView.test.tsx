@@ -14,12 +14,20 @@ import { ReplayFullscreenControlsContext, type ReplayFullscreenControls } from '
 import type { CornerSegmentComparison } from '../../../../../src/utils/cornerAnalysis/types.js';
 import { setDockChannel, setTraceShown } from '../../../../../src/components/replay/map/telemetry/dockChannel.js';
 
-const scene = vi.hoisted(() => ({wheelMotion: 'Replay-estimated wheel roll', cursor: vi.fn(), beforeFrame: vi.fn(), mode: vi.fn(), reset: vi.fn(), overview: vi.fn(), frameStretch: vi.fn(), showMarks: vi.fn(), center: vi.fn(), zoom: vi.fn(), dispose: vi.fn(), colorLines: vi.fn(), fadeLines: vi.fn(), showTrace: vi.fn(), pickTrace: vi.fn(async () => null), hoverTrace: vi.fn(), holdKey: vi.fn(), releaseKeys: vi.fn(), syncGhost: vi.fn(), updateLaps: vi.fn(async () => true)}));
+const scene = vi.hoisted(() => ({wheelMotion: 'Replay-estimated wheel roll', cursor: vi.fn(), beforeFrame: vi.fn(), mode: vi.fn(), reset: vi.fn(), overview: vi.fn(), frameStretch: vi.fn(), showMarks: vi.fn(), center: vi.fn(), zoom: vi.fn(), dispose: vi.fn(), colorLines: vi.fn(), fadeLines: vi.fn(), showTrace: vi.fn(), pickTrace: vi.fn(async () => null), hoverTrace: vi.fn(), holdKey: vi.fn(), releaseKeys: vi.fn(), syncGhost: vi.fn(), updateLaps: vi.fn(async () => true), roadWater: vi.fn()}));
 vi.mock('../../../../../src/components/replay/view3d/laps/replayScene.js', () => ({createReplayScene: vi.fn(async () => scene), lapFirstStation: () => 0}));
 vi.mock('../../../../../src/components/replay/view3d/scene/sceneShell.js', () => ({createSceneShell: () => ({started: false, broken: false, detach() {}, dispose() {}})}));
 const layout = vi.hoisted(() => ({sourceGeometryRevision: 'g', packageRevision: 'p'}));
 vi.mock('../../../../../src/api/sceneryApi.js', () => ({fetchSceneryLayout: vi.fn(async () => layout)}));
 vi.mock('../../../../../src/api/vehicles/bodyApi.js', () => ({fetchBody: vi.fn(async (vehicleId: string) => ({vehicleId}))}));
+/** Three elements, snapshots at 30 s ([0, 15, 4]) and 60 s ([15, 15, 0]), as the road water endpoint answers. */
+const roadWater = vi.hoisted(() => () => {
+  const buffer = new ArrayBuffer(16), view = new DataView(buffer);
+  view.setUint32(0, 3, true); view.setFloat32(4, 30, true); view.setFloat32(8, 60, true);
+  new Uint8Array(buffer, 12).set([0xf0, 0x04, 0xff, 0x00]);
+  return buffer;
+});
+vi.mock('../../../../../src/api/replayApi.js', async importOriginal => ({...await importOriginal<object>(), fetchRoadWater: vi.fn(async () => roadWater())}));
 
 const trajectory: ReplayTrajectoryData = {replayName: 'test', pointsCount: 7, layoutKey: 'portimao_wec', geometryRevision: 'g', vehicleIdentity: {vehicleId: 'CAR_VEH'},
   bounds: {minX: 0, maxX: 6, minZ: 0, maxZ: 0, spanX: 6, spanZ: 0},
@@ -57,6 +65,15 @@ it('keeps the track and camera when changing either lap, removing comparison, or
   expect(createReplayScene).toHaveBeenCalledOnce(); expect(fetchSceneryLayout).toHaveBeenCalledOnce(); expect(fetchBody).toHaveBeenCalledOnce();
   expect(scene.mode).not.toHaveBeenCalled(); expect(scene.reset).not.toHaveBeenCalled(); expect(scene.dispose).not.toHaveBeenCalled();
   unmount(); expect(scene.dispose).toHaveBeenCalledOnce();
+});
+
+it("draws the road's water at the lap's start, and a dry road for a lap without a session replay", async () => {
+  const daylightClock = {session: 'race' as const, startMinute: 600, sessionTimeSec: 45};
+  const {rerender} = render(lapsView({...trajectory, sessionId: 'S1', daylightClock}, null));
+  await waitFor(() => expect(scene.roadWater).toHaveBeenCalled());
+  expect([...(scene.roadWater.mock.calls.at(-1)![0] as Uint8Array)]).toEqual([128, 255, 34]);
+  rerender(lapsView({...trajectory, currentLap: 2}, null));
+  await waitFor(() => expect(scene.roadWater).toHaveBeenLastCalledWith(null));
 });
 
 it('applies the latest laps if selection changes while the initial scene is still loading', async () => {

@@ -18,6 +18,7 @@ import {
 } from './shaderParts.js';
 import type { SurfaceConfig } from './surfaceConfig.js';
 import { leafTranslucencyPart, readsLeafTranslucency } from './vegetationSurface.js';
+import { wetRoadPart } from './wetRoad.js';
 
 /** The maps a surface is cut out by, in order: the first it has is its albedo's alpha (the sun shadow pass cuts by it too). */
 const CUT_OUT_MAPS = ['layerA', 'albedo', 'on'] as const;
@@ -118,6 +119,7 @@ export function surfaceProgramParts(config: SurfaceConfig, uniforms: Record<stri
     surfaceFamilyPart(config, code, uniforms),
     ...(REFLECTING_KINDS.has(config.kind) ? [sceneryReflectionPart] : []),
     ...(readsRealRoad(config) ? [realRoadPart] : []),
+    ...[wetRoadPart(config)].filter(part => part !== null),
     ...(isLampKind(config.kind) ? [lampSizePart] : []),
     ...(config.billboard ? [billboardPart(config.kind === 'vegetation')] : []),
     ...(readsLeafTranslucency(config) ? [leafTranslucencyPart(config)] : []),

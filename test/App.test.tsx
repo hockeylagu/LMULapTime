@@ -70,8 +70,8 @@ describe('App component', () => {
         trends:{hasData:false,driverName:'Player',latestOuting:null,todayActivity:null,recentPaceTrend:[],paceDelta:null,
           paceTrendDirection:'none',paceTrendClass:null,recentCleanRate:null,recentConsistency:null,recentNetPositions:0}
       })});
-      if (url.startsWith('/api/tracks')) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Spa',totalLaps:0,bestLapTime:122,bestLapDriver:'Player',bestLapCar:'Ferrari 499P',bestLapClass:'Hyper',bestS1:34,bestS2:42,bestS3:46,theoreticalBest:122,carsUsed:['Ferrari 499P']})]})});
-      if (url.includes('/api/track/')) {
+      if (/^\/api\/tracks(\?|$)/.test(url)) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[makeTrackSummary({trackVenue:'Spa',totalLaps:0,bestLapTime:122,bestLapDriver:'Player',bestLapCar:'Ferrari 499P',bestLapClass:'Hyper',bestS1:34,bestS2:42,bestS3:46,theoreticalBest:122,carsUsed:['Ferrari 499P']})]})});
+      if (url.includes('/api/tracks/')) {
         return Promise.resolve({
           ok: true,
           json: () =>
@@ -90,7 +90,7 @@ describe('App component', () => {
       if (url.includes('/api/scan/status')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(startupScanStatus) });
       }
-      if (url.includes('/api/session/')) {
+      if (url.includes('/api/sessions/')) {
         return Promise.resolve({
           ok: true,
           json: () =>
@@ -101,8 +101,8 @@ describe('App component', () => {
             }),
         });
       }
-      if (url.includes('/tracks/')) {
-        const layoutKey = url.split('/tracks/')[1]?.replace('.json', '') || 'spa_gp';
+      if (url.includes('/data-plugin/tracks/')) {
+        const layoutKey = url.split('/data-plugin/tracks/')[1]?.replace('.json', '') || 'spa_gp';
         return Promise.resolve({
           ok: true,
           json: () =>
@@ -190,7 +190,7 @@ describe('App component', () => {
         return reply({ layoutKey: 'spa_gp', layoutName: '', carClass: 'LMGT3', scope: 'class', carType: null, entries: [], player: null, benchmark: null });
       }
       if (url.startsWith('/api/rivals')) return reply({ rival: null, rivalEntry: null, gap: null, progress: null, theoreticalGap: null, beaten: [], nextUp: [], trend: [] });
-      if (url.startsWith('/api/compare/laps')) return reply({ laps: [], benchmarks: [] });
+      if (url.startsWith('/api/laps')) return reply({ laps: [], benchmarks: [] });
       return defaultAnswer(url);
     });
     window.history.replaceState(null, '', '/leaderboard?track=Spa&carClass=LMGT3&sessionId=sess1');
@@ -241,7 +241,7 @@ describe('App component', () => {
     const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
     const car = { model: 'Ferrari 499P', carClass: 'Hyper', sessions: 0, laps: 0, km: 0, layouts: 0, lastDrivenTimestamp: null, bestPace: null, paceLevel: null, records: 0 };
     answer.mockImplementation((url: string) => {
-      if (url.startsWith('/api/car/')) return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
+      if (url.startsWith('/api/cars/')) return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
       if (url.startsWith('/api/cars')) return reply({ revision: 'r', totals: { cars: 0, carsDriven: 0, sessions: 0, laps: 0, km: 0 }, classes: [], classSplit: [], pace: [] });
       return defaultAnswer(url);
     });
@@ -249,7 +249,7 @@ describe('App component', () => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Ferrari 499P' })).toBeInTheDocument();
-    expect(answer).toHaveBeenCalledWith('/api/car/hyper-ferrari-499p', expect.anything());
+    expect(answer).toHaveBeenCalledWith('/api/cars/hyper-ferrari-499p', expect.anything());
     fireEvent.click(screen.getByRole('link', { name: 'Back to Cars' }));
     await waitFor(() => expect(currentUrl()).toBe('/cars?carClass=Hyper'));
     expect(await screen.findByRole('heading', { level: 2, name: 'Cars' })).toBeInTheDocument();
@@ -260,8 +260,8 @@ describe('App component', () => {
     const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
     const car = { model: 'Ferrari 499P', carClass: 'Hyper', sessions: 0, laps: 0, km: 0, layouts: 0, lastDrivenTimestamp: null, bestPace: null, paceLevel: null, records: 0 };
     answer.mockImplementation((url: string) => {
-      if (url === '/api/car/hyper-ferrari-499p/setups') return reply({ id: 'hyper-ferrari-499p', setups: [], files: [], saved: [] });
-      if (url === '/api/car/hyper-ferrari-499p') return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
+      if (url === '/api/cars/hyper-ferrari-499p/setups') return reply({ id: 'hyper-ferrari-499p', setups: [], files: [], saved: [] });
+      if (url === '/api/cars/hyper-ferrari-499p') return reply({ revision: 'r', id: 'hyper-ferrari-499p', car, facts: [], classCarsDriven: 1, pace: null, circuits: [], latestSessions: [] });
       return defaultAnswer(url);
     });
     window.history.replaceState(null, '', '/car/hyper-ferrari-499p/setups');

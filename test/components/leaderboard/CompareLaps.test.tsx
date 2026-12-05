@@ -83,7 +83,7 @@ describe('CompareLaps component', () => {
     vi.restoreAllMocks();
     window.history.replaceState(null, '', '/compare');
     global.fetch = vi.fn().mockImplementation((url: string) => {
-      if (url.includes('/api/compare/laps')) {
+      if (url.includes('/api/laps')) {
         expect(url).toContain('playerOnly=true');
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockCompareData) });
       }

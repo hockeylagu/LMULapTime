@@ -4,7 +4,8 @@ import type { ReplayDaylightClock } from '../../../../../shared/types/replay.js'
 import { VEHICLE_FILES } from '../../../../api/vehicles/bodyApi.js';
 import { createRealRoadSurface } from '../scenery/realRoad.js';
 import { prepareLampSizes } from '../scenery/lampSize.js';
-import { setViewPixel } from '../shaders/sceneBlock.js';
+import { setScene, setViewPixel } from '../shaders/sceneBlock.js';
+import { skyConditions } from '../atmosphere/skyDome.js';
 import type { RenderPose } from './replayPose.js';
 import type { CarTextures } from '../cars/carModels.js';
 import { createCarTemplates, type CarTemplates } from '../cars/carTemplates.js';
@@ -166,6 +167,8 @@ export interface SceneShell {
    * the sky, haze, sun light and exposure follow it, the shadows and the venue capture stay.
    */
   setDaylight(clock: ReplayDaylightClock | undefined): void;
+  /** The road's surface water at the scene's time: one byte per RealRoad element (255 full), or none for a dry road. */
+  setRoadWater(water: Uint8Array | null): void;
   beforeFrame(hook: ((frameTime: number) => void) | null): void;
   invalidate(): void;
   dispose(): void;
@@ -261,7 +264,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   /** The sun's visibility measured from where the camera is now: shown once it moved WEATHER_STEP. Before the frame renders. */
   const seeSun = (visibility: number) => {
     if (Math.abs(visibility - (sun.clouds.sunVisibility ?? 1)) < WEATHER_STEP) return;
-    sun = sunSeenFrom(layout, sun, visibility);
+    sun = sunSeenFrom(sun, visibility);
     exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
     environment.setSunVisibility(sun);
   };
@@ -470,7 +473,10 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     // (`seeSun`): measured here too, from the camera's exact place at each clock step, it stood more than WEATHER_STEP off the meter's
     // as the camera drove, and every few seconds relit everything (shadows, the venue capture: 40-50 ms frames, Barcelona 2026-11-28).
     const turnedDeg = MathUtils.radToDeg(sceneLighting(layout, clock).sunDirection.angleTo(sun.lighting.sunDirection));
-    if (!force && turnedDeg < SUN_STEP_DEG && Math.abs(sceneCloudCover(layout, clock) - sun.clouds.cloudCover) < WEATHER_STEP) return;
+    // The rain's share of the wet road's depth follows every clock step; the sky's precipitation term relights like the cover.
+    setScene('surface_wetRain', Math.sqrt(MathUtils.clamp((clock?.rain ?? 0) / 255, 0, 1)));
+    const cover = sceneCloudCover(layout, clock), precipitation = skyConditions(layout.daylight, cover, undefined, clock?.rain).precipitation;
+    if (!force && turnedDeg < SUN_STEP_DEG && Math.abs(cover - sun.clouds.cloudCover) < WEATHER_STEP && Math.abs(precipitation - sun.weather.precipitation) < WEATHER_STEP) return;
     const eye = cloudEye();
     sun = sceneSun(layout, origin.y, clock, eye); meter = sunMeter(sun, eye); switchNight(nightSwitch, nightState(sun));
     exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
@@ -571,6 +577,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       return true;
     },
     setDaylight(clock) { sessionClock = clock; light(shownDaylight(clock)); },
+    setRoadWater(water) { realRoad.setWater(sceneryRoot, water); invalidate(); },
     beforeFrame(hook) { frameHook = hook; },
     invalidate: () => invalidate(),
     dispose() {
