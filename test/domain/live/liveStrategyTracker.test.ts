@@ -450,11 +450,12 @@ describe('LiveStrategyTracker', () => {
 
   it('plans the race from earlier races on the layout before the event has a lap (the load too), the wear on the same compound only', () => {
     const tracker = new LiveStrategyTracker();
-    tracker.applyRest({ type: 'tireManagement', vePerLap: 2.5, fuelPerLap: 2.1, newSets: 3, selected: { compound: 'Medium', used: false, wear: 1 } });
+    tracker.applyRest({ type: 'tireManagement', vePerLap: 2.8, fuelPerLap: 2.1, newSets: 3, selected: { compound: 'Medium', used: false, wear: 1 } });
     tracker.applyRest({ type: 'schedule', raceMinutes: 15, hasQualifying: true });
     const qualifying = at(5, { sessionCode: 5, inRealtime: false, endEt: 600, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 75 }) });
+    // (13 + 0.67) x 2.8 = 38.28, set as 39.
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({
-      chosen: { loadStart: 35, treadAtFlag: null }, basis: { use: 'game', wear: null, races: 0 } });
+      chosen: { loadStart: 39, treadAtFlag: null }, basis: { use: 'game', wear: null, races: 0 } });
     // Three races here: 3 % a lap, and 2 % of tread a lap on mediums. The soft race's wear stays out.
     tracker.setRaceHistory([pastRace(2.9, 0.019, 'Medium'), pastRace(3.1, 0.021, 'Medium'), pastRace(3, 0.05, 'Soft')]);
     const garage = context(tracker, qualifying, { lapsLeft: null })?.garage;
@@ -466,6 +467,19 @@ describe('LiveStrategyTracker', () => {
     // Another layout or class: no history.
     tracker.setRaceHistory([]);
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy?.basis).toEqual({ use: 'game', wear: null, races: 0 });
+  });
+
+  it('sets VE history aside when the game estimate for the event is far from it (Fuji qualifying 2026-12-04: out of VE at the clock)', () => {
+    const tracker = new LiveStrategyTracker();
+    tracker.applyRest({ type: 'schedule', raceMinutes: 60, hasQualifying: true });
+    // The 12-03 event's 3.0 % a lap against this event's game estimate of 4.57 % (laps ran 4.2-4.3 %).
+    tracker.setRaceHistory([pastRace(3, 0.02, 'Medium')]);
+    tracker.applyRest({ type: 'tireManagement', vePerLap: 4.57, fuelPerLap: 4.4, newSets: 6, selected: { compound: 'Medium', used: false, wear: 1 } });
+    const qualifying = at(5, { sessionCode: 5, inRealtime: false, endEt: 570, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 102.5 }) });
+    expect(context(tracker, qualifying, { lapsLeft: null })?.garage).toMatchObject({ perLap: 4.57, perLapSource: 'game' });
+    // Within 15 % of the game the history stands.
+    tracker.applyRest({ type: 'tireManagement', vePerLap: 3.3, fuelPerLap: 4.4, newSets: 6, selected: { compound: 'Medium', used: false, wear: 1 } });
+    expect(context(tracker, qualifying, { lapsLeft: null })?.garage).toMatchObject({ perLap: 3, perLapSource: 'history' });
   });
 
   it('says the next forecast change of this session on the lap it lands', () => {

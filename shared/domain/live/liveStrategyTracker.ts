@@ -68,6 +68,8 @@ const EVENT_LAPS = 20;
 const GREEN = 5;
 /** Raw 0-255 rain below which a wet track counts as dry again (wet from RAIN_WET_MIN or Damp, `liveTrackWet`). */
 const DRY_AGAIN_MAX = 7;
+/** VE history off the game's estimate by more than this share was another event's energy setting (`historyFitsEvent`). */
+const HISTORY_GAME_VE_TOLERANCE = 0.15;
 
 const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -405,11 +407,22 @@ export class LiveStrategyTracker {
   private perLap(kind: LiveResourceKind): Pick<LiveResourcePlan, 'perLap' | 'perLapSource' | 'lapsMeasured' | 'learning'> {
     const base = this.basePerLap(kind);
     const history = base.perLapSource === 'measured' ? null : this.history(kind)?.perLap ?? null;
-    if (history !== null) return { perLap: history, perLapSource: 'history', lapsMeasured: 0 };
+    if (history !== null && this.historyFitsEvent(kind, history)) return { perLap: history, perLapSource: 'history', lapsMeasured: 0 };
     const correction = base.perLap !== null && base.perLapSource !== null && base.perLapSource !== 'history' && this.wetness !== null && this.eventCompound
       ? this.correct?.(kind, base.perLap, base.perLapSource, this.wetness, this.eventCompound) : null;
     return correction && Number.isFinite(correction.perLap) && correction.perLap > 0
       ? { ...base, perLap: correction.perLap, learning: { baselinePerLap: base.perLap!, adjustment: correction.adjustment } } : base;
+  }
+
+  /**
+   * VE history holds while it agrees with the game's estimate for this event: the energy per lap is the event's setting,
+   * not the car's (Fuji 2026-12-04, same car and game version: 3.0 % a lap from 12-03, the game 4.57 %, laps 4.2-4.3 %;
+   * qualifying loaded 20 % for 6 laps and ran out at the clock). Fuel is the car's own: the game's fuel estimate is far off
+   * (4.40 L a lap against 2.5 L).
+   */
+  private historyFitsEvent(kind: LiveResourceKind, history: number): boolean {
+    const game = kind === 've' ? this.gameEstimate(kind) : null;
+    return game === null || !(game > 0) || Math.abs(history / game - 1) <= HISTORY_GAME_VE_TOLERANCE;
   }
 
   /**
