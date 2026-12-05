@@ -3,6 +3,249 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
+## 2026-12-04 — GT3, Fuji Chicane, LMP2 and GT3 (BMW M4 LMGT3)
+
+**Session**: qualifying `2026_12_04_20_38_48-76Q1` (class 9th, 102.095 on lap 5 of 5, class pole 100.980; laps
+106.1 → 104.0 → 102.8 → 102.1, the limit not reached; sectors +0.37 / +0.51 / +0.32 s against the class bests), race
+`2026_12_04_21_43_26-10R1` (60 min, dry, class 9 → 10 of 23, overall 16 → 15, 35 laps on used Mediums). One stop, no
+tyre change. Model version 28; capture `fddd2e17` (verified).
+
+**Scorecard**:
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | OK: VE median −0.0 % (20 eligible), fuel within ±1.5 % |
+| 2 | Laps | Miss (mechanism): garage 36 racing laps, 35 run (the LMP2 leader planned at pole × 1.015 = 91.2 s with no stop: 40 laps; it ran 39 with a 99.6 s start lap, median 91.26 s and a stop). The total changed 637 times, 624 of them in the leader's lap 23 (2243.5–2334.4 s): the stop-cost loop below |
+| 3 | Start load | OK (driver's choice): VE 1.51 lap at the flag against 0.44 reserve; the driver set more to be safe |
+| 4 | Formation lap | OK: fuel 0.16 lap, VE unchanged |
+| 5 | Stops | OK (driver's choice): planned lap 22, made at the end of lap 23; energy set 58 % against 54 % needed then. Lap 24 152.2 s |
+| 6 | Tyre wear | OK: no change, worst tread 0.74 at the flag against 0.762 planned |
+| 7 | Incidents | No contact; yellows and slow cars at Turn 16 (laps 17, 19, 23, 32), cars rejoining at Turns 2 and 3 |
+| 8 | Weather | n/a: dry |
+| 9 | Data | OK: qualifying and race captures verified |
+| 10 | Learning | OK: processed (pending 0) |
+| 11 | Result | Overall 16 → 15 (class 9 → 10): 14th before the stop, 16th after it, 15th from lap 25; 40 s behind the class winner |
+| 12 | Traffic | OK: 11 laps flagged (LMP2 lapping) |
+| 13 | Driving | Best 101.712 = theoretical, 0.11 s off the class winner's best; clean laps 102.2–102.5, consistency 99.6. Qualifying: the build-up laps cost the grid (S2) |
+| 14 | App output | Miss (mechanism): every energy figure followed the flipping laps left (67 ↔ 63 %, 63 ↔ 58 %) |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change (v28) | n/a: the garage flag was 49 s after the clock, outside the 36 s margin; no extra lap planned |
+| 17 | Radio | Miss: "Box this lap. Energy 63 percent." (2312 s) took the flipping 15-lap side; the steady figure was 58. 37 calls, spread out |
+
+**Stop-cost loop**: laps left takes off the planned stop's cost (lane loss + the game's service time for the planned
+load); the load follows laps left. 16 laps asked 67 % and 22.8 s of service, which made the next update 15; 15 asked
+63 % and 20.8 s, which made it 16. Each update flipped until the leader crossed the line again.
+
+**Changed** (v29): a planned stop keeps the largest cost seen until it is made (`LiveSessionTracker.apply`,
+`shared/domain/live/liveSessionTracker.ts`). On these readings the loop settles at 15, the count run. Regression test
+from this race in `test/domain/live/liveSessionTracker.test.ts`.
+
+**Qualifying VE** (Miss, mechanism): the garage planned 6 laps on 20 % at 3.0 % a lap from the 12-03 event's history;
+this event's laps used 4.18–4.29 % (the game said 4.57 %, "20% 4 laps"). VE reached 0 at the clock with the last
+flying lap 5 s from the line (102.095, the best, counted). Same car and game version 1.42; fuel per lap unchanged
+(2.46 L against 2.51 L): the event's energy setting differed, its fuel ratio capped at 0.69 (12-03: up to 1.20).
+
+**Changed** (v30): VE history holds only within 15 % of the game's estimate for the event, else the game's estimate
+plans (`historyFitsEvent`, `shared/domain/live/liveStrategyTracker.ts`); fuel history unchanged (the game's fuel
+estimate read 4.40 L a lap). Qualifying would have planned 4.57 % a lap. Test in `test/domain/live/liveStrategyTracker.test.ts`.
+
+**Watch list** (recheck at every review):
+- v30 VE history against the game's estimate: at the next event with history, the garage source (history or game)
+  and its laps against the laps run (first: Fuji 12-04 qualifying).
+- v29 stop cost held per planned stop: at the next race with a stop, the total steady through the stop's laps and the
+  box call's energy the steady one (first: Fuji 12-04, 624 flips in one leader lap).
+- Garage leader without its own stop in a stop race (Fuji 12-04: LMP2 at pole × 1.015 with no stop planned 40 leader
+  laps for the 39 run, 36 player laps for 35, the safe side; its median 91.26 s = pole +1.55 %). One race.
+- v28 extra lap near the edge: at the next race planned within 1 % of an extra lap, the garage plans it, the
+  in-race laps left and pit calls stay quiet with the bigger load, and the flag leaves about a lap more (first: Fuji 12-03).
+- Fuel ratio leaves out the formation lap's fuel (Fuji 12-03: 0.84 recommended, 0.86 needed; fuel 0.69 lap at the
+  flag against VE 0.84): fix proposed, not applied.
+- A second app server records every session twice when it cannot bind port 3001 (Road Atlanta 12-01; fix deferred).
+  The matcher counts a deleted, unlinked capture as a competing owner (`reconcile.ts`), so removing a duplicate does
+  not free the kept one: rows deleted by hand on 12-01; a code fix if it happens again.
+- Laps left through a repair stop fell lap by lap (22 → 19) instead of at pit entry (Road Atlanta 12-01, one race).
+- Damage calls (radio session fix): no wheel call in the pit lane or on the last lap; check the repair estimate is said
+  (not exercised at Road Atlanta race 2).
+- v27 at the next multiclass race with a faster-class leader: garage laps = laps run, the total steady from the green,
+  and no plan more than a lap long (Spa 11-28 may read 18 for 17). Barcelona 11-12 one short with any allowance: its
+  cause is still open (pole 88.11 against laps 89.6). v26 held at Spa 11-30. Road Atlanta 12-01: leader +0.7 % against
+  the 1.5 % allowance, start total 22 ↔ 23 (a lap edge); the repair hid the end; race 2 hidden by rain; Fuji 12-04
+  leader median +1.55 %, the garage one long from the leader's stop (above).
+- v24: no tyre warning from an incident lap (held at Spa 11-26 race 1 after the lap 2 contact).
+- v23 save-to-finish not yet exercised: a short finish reads SAVE TO FINISH, no box calls; check the 10 % limit.
+- v24 repair stops: the leader's flag after a repair stop carries no stop of its own (check with `ldr`).
+- Laps left near a lap edge, now five races (Sebring 11-22, Le Mans 11-24, Sebring 11-25: 3 s, 4 laps one short;
+  Road Atlanta 12-01 22 ↔ 23 on laps 0–6 and race 2 23 ↔ 22 four times on laps 0–4): one slow leader lap was the cause
+  at Spa 11-26 (fixed in v25); own pace median with traffic laps is the other input. Next: a replay study of the flips
+  before any rule. Fuji 12-04 35 ↔ 36 a few times on laps 0–20 besides the loop.
+- Radio: traffic calls while crawling and regrouped train calls fixed (11-25, radio session); Spa 11-28 multiclass
+  held (about 30 short behind calls, spread out); repeats there: "Hyper Ferrari behind" twice in 1.6 s, the Turn 16
+  slow car twice; driver asked whether the traffic call volume suits. Spa 11-30: two corner passes unsaid
+  (cause not recorded; `missed` rows now keep the readings: none at Road Atlanta 12-01), a behind call cut by a yellow
+  and not said again (Spa 11-30; Road Atlanta race 2 said it late), same-make pair now "Another …" (said at Road
+  Atlanta 12-01). Same call queued many times a second (save calls), bursts, clears right after their warnings (11-22,
+  11-24; Road Atlanta race 2: five clears 0.2–2 s after the warning, three calls in 0.2 s). Call volume: the
+  driver found the number of calls perfect (Road Atlanta race 2, wet, many incidents): do not cut volume; radio code is another
+  session's work (told).
+- Garage laps (v21): held in seven more races (Barcelona 11-24, three on 11-25, two at Spa 11-26, Spa 11-28); Spa 11-30 one short from the pole (above).
+- Garage use per lap about 1.3 % above the race's (Spa 11-26 ×2, Spa 11-28: qualifying and practice laps use more;
+  Road Atlanta 12-01 live rate +1–3 %, race 2 median +1.9 %; Fuji 12-03 +3.0 % with saving laps):
+  with rounding up to a whole litre or %, the flag leaves 0.3–0.5 lap above the reserve (Spa LMP3 ×3, Barcelona 11-24
+  and 11-27, Spa 11-28). The driver finds it a little conservative; reserve unchanged (Le Mans 11-24 ran 0.13 lap
+  below it). A steady bias for the learning once the cohorts have sessions; check before any reserve change.
+- Tyre crossover (Road Atlanta race 2, one race): the driver boxed for wets on Damp, the rule's "stay out"; the path
+  reached Slightly wet seconds after; the class split on the choice. Rule unchanged.
+- Spa tyre wear: less than planned (11-26 race 2 +3.0, 11-28 +3.3 points at the flag); held at 11-30 (−0.6).
+- Race tyre wear planned from a few qualifying laps and the used set (11-21: 0.77 planned, 0.935 at the flag on new
+  tyres); see "race vs qualifying tyre wear" below.
+- Own pace median takes the start lap and incident laps (11-17 race 2: 13–14 left on laps 3–4 for 15–16; Barcelona
+  11-24: 18 → 19 → 18 on lap 2).
+- Leader pace in multiclass laps left (11-12): check that the in-race count holds; garage flag without the leader's
+  slow start lap (+8.5 s at Barcelona) and the crossing margin to the flag are candidates if a garage plan is short again.
+- Wet garage with no wet lap in the event (11-10): still the dry estimate; layout wet history would cover it.
+- Fuel use rising as the track dries: the meter lags it (11-10: +2 % on the last stint, below the reserve; 11-11 held).
+- Late pit request toggles (11-10, 11-11, 11-12, 11-17 races 2 and 3, 11-21 and 11-22 after the flag; 11-24 from the
+  switching total; 11-25 Spa and Portimão, both Spa races 11-26, Spa 11-28 on the last two laps, Spa 11-30 after the
+  flag; Road Atlanta race 2 after the flag): asked the driver whether deliberate.
+- Start load against plan by choice (Le Mans 11-05: +5–6 L; Barcelona 11-12 +1–2 L; Sebring 11-17 −2 to −4 %; Bahrain
+  11-21 −2 L; Sebring 11-22 second event −2 %; Le Mans 11-24 +6 %, which saved the race; Sebring 11-25 +4 %, Portimão
+  11-25 +3 %, Spa 11-30 +5 %, Fuji 12-04 stop +4 % "to be safe").
+- History by class, not car (not applied): recheck when a car's first race at a layout follows another car's there.
+- Game crash clears the event meters ('offline' reset); with the history above it fell to the other car's history.
+- Game session-start placeholder estimate feeding the game-forecast learning (Daytona race 1 lap 3, +65 %).
+- Tyres picked in the MFD after service starts are not fitted (Daytona race 2 lap 20, game behaviour); a warning could help.
+- Grid forecast read against the session length before the start ("rain in 47 s" Daytona, "none @64" Le Mans 11-05,
+  Bahrain 11-21 and all three races 11-25); rain 50 % forecast that never came (Road Atlanta 12-01, dry); garage
+  "none" before rain at 426 s (Road Atlanta race 2; the green forecast was right).
+- Wets on forecast rain: forecast term needs several races. Grip 0 and 1 unconfirmed.
+- Deployment: driver changes several laps after the advice (Daytona); check the earlier advice at the next hybrid race.
+- Driving: Le Mans pace ~4 s off the class front (S2 on 11-10, S3 on 11-11, again 11-24); incident laps (11-05, 11-11 last-lap wall;
+  Road Atlanta 12-01 walls laps 8 and 15, the first cost the race);
+  front lockups doubled on 11-11; Barcelona S2 +0.45 s; Sebring starts (11-17 race 3 and 11-22: 10 places on lap 1;
+  11-22 second event: 2 places on laps 1–4) and contact (11-17 race 2); Bahrain lap 6 spin; Sebring 11-25 lap 3 crash;
+  Spa S2 (+1.75 s 11-25, +0.9 s in both races 11-26, +1.54 s in the GT3 11-28, +1.34 s 11-30) and lockups (11-25 lap 6, 11-26 race 1 lap 7, 9 s and 2 places);
+  Road Atlanta S2 +1.19 s (12-01), +1.4 s (race 2).
+- An off or lockup lap labelled traffic when a car closes up behind afterwards (Spa 11-25 lap 6, Spa 11-26 race 1
+  lap 7): parser change with a `DB_PARSER_VERSION` bump if a third race shows it.
+- Carried: start load bias (Silverstone); laps left mid-race 30 vs 29 (Silverstone); race vs qualifying tyre wear;
+  "lowest 2 of 5" meter; race plan from the leader's pace; damage pace after impact.
+- Qualifying split into several recordings at its start (Barcelona 11-24: 4 in 17 s, one empty; Sebring 11-25 one
+  empty; Road Atlanta 12-01 an empty practice recording); the slip tool did not crash on 11-25 or 11-26.
+
+## 2026-12-03 — GT3, Fuji Chicane, GT3 only (BMW M4 LMGT3)
+
+**Session**: qualifying `60Q1` (102.148, class pole 100.596), race `2026_12_03_15_35_04-05R1` (20 min, dry, grid 13 →
+13 of the class, 12 laps on Mediums). No stop. Model version 27; capture `eee037ff` (verified).
+
+**Scorecard**:
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | Miss (driving): median +3.0 % fuel, +2.8 % VE; laps 3–5 within ±1 %, laps 6–8 and 11 used 4–9 % less (saving, the plan felt tight) |
+| 2 | Laps | Miss (mechanism, driver's ruling): 12 planned and run, total steady; but the garage flag at pole pace was 7.2 s after the clock (1207.2 s for 1200), a 13th lap 0.6 s a lap away, and the load had no lap for it. The game's race length read 12.5 → 12.7 (the leader's lap at the clock's end; 13.0 = 13 laps) |
+| 3 | Start load | OK by the band: VE 0.84 lap, fuel 0.69 lap at the flag against 0.44 reserve; the driver: "very risky" (box 2) |
+| 4 | Formation lap | OK: fuel 0.14 lap, VE unchanged |
+| 5 | Stops | n/a: no stop |
+| 6 | Tyre wear | n/a: no training laps for this car here |
+| 7 | Incidents | Lap 12 contact (+2.6 s, a place); no slip events listed |
+| 8 | Weather | n/a: dry; forecast none |
+| 9 | Data | OK: practice, qualifying and race captures verified |
+| 10 | Learning | OK: processed (pending 0); first event of this car here |
+| 11 | Result | 13 → 13: up to 12 on laps 10–11, lost in the lap 12 contact |
+| 12 | Traffic | OK: laps 2 and 9 flagged |
+| 13 | Driving | Best 101.904 (qualifying 102.148, class pole 100.596, theoretical 101.813), consistency 99.6, about 1.2 s off the class winner's best |
+| 14 | App output | Miss (mechanism): the garage fuel ratio 0.84 is the per-lap ratio and leaves out the formation lap's fuel (VE 0, fuel 0.25 lap); 0.86 needed, so fuel ran 0.1–0.2 lap short of VE all race (fuel bias shown, no call outside a stop) |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change | n/a: v27 acts with a faster-class leader; one class here |
+| 17 | Radio | OK: "Ten minutes to go." and "Last lap." only |
+
+**Lap-edge replay** (39 stored races with a capture, garage leader pace = the faster of the estimate and the event's
+pole): nine were planned within 1 % of the race time of an extra leader lap (Portimão 10-21 1.2 s, 10-29 2.3 s, Sebring
+11-17 3.8 / 7.3 / 3.0 s, Sebring 11-22 8.1 / 6.7 s, Spa 11-28 7.2 s, Fuji 12-03 7.1 s). All nine held: the real leader
+finished 13–15 s later than the pole projection in the short races (start lap, race pace above pole), the closest
+17.6 s (Sebring 11-17). The driver chose the extra lap anyway: finishing beats a lighter load.
+
+**Changed** (v28): the garage plans one more leader lap when its flag lands within 1 % of the race time after the
+clock (`RACE_EDGE_MARGIN`, `planGarage` in `shared/domain/live/liveResourcePlan.ts`; the race strategy shares it).
+Fuji would have loaded about 41 % for 13 racing laps. Cost: about one lap of load in a quarter of the races.
+Not applied: the fuel ratio with the formation lap's fuel (box 14).
+
+**Watch list** (recheck at every review):
+- v28 extra lap near the edge: at the next race planned within 1 % of an extra lap, the garage plans it, the
+  in-race laps left and pit calls stay quiet with the bigger load, and the flag leaves about a lap more (first: Fuji 12-03).
+- Fuel ratio leaves out the formation lap's fuel (Fuji 12-03: 0.84 recommended, 0.86 needed; fuel 0.69 lap at the
+  flag against VE 0.84): fix proposed, not applied.
+- A second app server records every session twice when it cannot bind port 3001 (Road Atlanta 12-01; fix deferred).
+  The matcher counts a deleted, unlinked capture as a competing owner (`reconcile.ts`), so removing a duplicate does
+  not free the kept one: rows deleted by hand on 12-01; a code fix if it happens again.
+- Laps left through a repair stop fell lap by lap (22 → 19) instead of at pit entry (Road Atlanta 12-01, one race).
+- Damage calls (radio session fix): no wheel call in the pit lane or on the last lap; check the repair estimate is said
+  (not exercised at Road Atlanta race 2).
+- v27 at the next multiclass race with a faster-class leader: garage laps = laps run, the total steady from the green,
+  and no plan more than a lap long (Spa 11-28 may read 18 for 17). Barcelona 11-12 one short with any allowance: its
+  cause is still open (pole 88.11 against laps 89.6). v26 held at Spa 11-30. Road Atlanta 12-01: leader +0.7 % against
+  the 1.5 % allowance, start total 22 ↔ 23 (a lap edge); the repair hid the end; race 2 hidden by rain.
+- v24: no tyre warning from an incident lap (held at Spa 11-26 race 1 after the lap 2 contact).
+- v23 save-to-finish not yet exercised: a short finish reads SAVE TO FINISH, no box calls; check the 10 % limit.
+- v24 repair stops: the leader's flag after a repair stop carries no stop of its own (check with `ldr`).
+- Laps left near a lap edge, now five races (Sebring 11-22, Le Mans 11-24, Sebring 11-25: 3 s, 4 laps one short;
+  Road Atlanta 12-01 22 ↔ 23 on laps 0–6 and race 2 23 ↔ 22 four times on laps 0–4): one slow leader lap was the cause
+  at Spa 11-26 (fixed in v25); own pace median with traffic laps is the other input. Next: a replay study of the flips
+  before any rule.
+- Radio: traffic calls while crawling and regrouped train calls fixed (11-25, radio session); Spa 11-28 multiclass
+  held (about 30 short behind calls, spread out); repeats there: "Hyper Ferrari behind" twice in 1.6 s, the Turn 16
+  slow car twice; driver asked whether the traffic call volume suits. Spa 11-30: two corner passes unsaid
+  (cause not recorded; `missed` rows now keep the readings: none at Road Atlanta 12-01), a behind call cut by a yellow
+  and not said again (Spa 11-30; Road Atlanta race 2 said it late), same-make pair now "Another …" (said at Road
+  Atlanta 12-01). Same call queued many times a second (save calls), bursts, clears right after their warnings (11-22,
+  11-24; Road Atlanta race 2: five clears 0.2–2 s after the warning, three calls in 0.2 s). Call volume: the
+  driver found the number of calls perfect (Road Atlanta race 2, wet, many incidents): do not cut volume; radio code is another
+  session's work (told).
+- Garage laps (v21): held in seven more races (Barcelona 11-24, three on 11-25, two at Spa 11-26, Spa 11-28); Spa 11-30 one short from the pole (above).
+- Garage use per lap about 1.3 % above the race's (Spa 11-26 ×2, Spa 11-28: qualifying and practice laps use more;
+  Road Atlanta 12-01 live rate +1–3 %, race 2 median +1.9 %; Fuji 12-03 +3.0 % with saving laps):
+  with rounding up to a whole litre or %, the flag leaves 0.3–0.5 lap above the reserve (Spa LMP3 ×3, Barcelona 11-24
+  and 11-27, Spa 11-28). The driver finds it a little conservative; reserve unchanged (Le Mans 11-24 ran 0.13 lap
+  below it). A steady bias for the learning once the cohorts have sessions; check before any reserve change.
+- Tyre crossover (Road Atlanta race 2, one race): the driver boxed for wets on Damp, the rule's "stay out"; the path
+  reached Slightly wet seconds after; the class split on the choice. Rule unchanged.
+- Spa tyre wear: less than planned (11-26 race 2 +3.0, 11-28 +3.3 points at the flag); held at 11-30 (−0.6).
+- Race tyre wear planned from a few qualifying laps and the used set (11-21: 0.77 planned, 0.935 at the flag on new
+  tyres); see "race vs qualifying tyre wear" below.
+- Own pace median takes the start lap and incident laps (11-17 race 2: 13–14 left on laps 3–4 for 15–16; Barcelona
+  11-24: 18 → 19 → 18 on lap 2).
+- Leader pace in multiclass laps left (11-12): check that the in-race count holds; garage flag without the leader's
+  slow start lap (+8.5 s at Barcelona) and the crossing margin to the flag are candidates if a garage plan is short again.
+- Wet garage with no wet lap in the event (11-10): still the dry estimate; layout wet history would cover it.
+- Fuel use rising as the track dries: the meter lags it (11-10: +2 % on the last stint, below the reserve; 11-11 held).
+- Late pit request toggles (11-10, 11-11, 11-12, 11-17 races 2 and 3, 11-21 and 11-22 after the flag; 11-24 from the
+  switching total; 11-25 Spa and Portimão, both Spa races 11-26, Spa 11-28 on the last two laps, Spa 11-30 after the
+  flag; Road Atlanta race 2 after the flag): asked the driver whether deliberate.
+- Start load against plan by choice (Le Mans 11-05: +5–6 L; Barcelona 11-12 +1–2 L; Sebring 11-17 −2 to −4 %; Bahrain
+  11-21 −2 L; Sebring 11-22 second event −2 %; Le Mans 11-24 +6 %, which saved the race; Sebring 11-25 +4 %, Portimão
+  11-25 +3 %, Spa 11-30 +5 %).
+- History by class, not car (not applied): recheck when a car's first race at a layout follows another car's there.
+- Game crash clears the event meters ('offline' reset); with the history above it fell to the other car's history.
+- Game session-start placeholder estimate feeding the game-forecast learning (Daytona race 1 lap 3, +65 %).
+- Tyres picked in the MFD after service starts are not fitted (Daytona race 2 lap 20, game behaviour); a warning could help.
+- Grid forecast read against the session length before the start ("rain in 47 s" Daytona, "none @64" Le Mans 11-05,
+  Bahrain 11-21 and all three races 11-25); rain 50 % forecast that never came (Road Atlanta 12-01, dry); garage
+  "none" before rain at 426 s (Road Atlanta race 2; the green forecast was right).
+- Wets on forecast rain: forecast term needs several races. Grip 0 and 1 unconfirmed.
+- Deployment: driver changes several laps after the advice (Daytona); check the earlier advice at the next hybrid race.
+- Driving: Le Mans pace ~4 s off the class front (S2 on 11-10, S3 on 11-11, again 11-24); incident laps (11-05, 11-11 last-lap wall;
+  Road Atlanta 12-01 walls laps 8 and 15, the first cost the race);
+  front lockups doubled on 11-11; Barcelona S2 +0.45 s; Sebring starts (11-17 race 3 and 11-22: 10 places on lap 1;
+  11-22 second event: 2 places on laps 1–4) and contact (11-17 race 2); Bahrain lap 6 spin; Sebring 11-25 lap 3 crash;
+  Spa S2 (+1.75 s 11-25, +0.9 s in both races 11-26, +1.54 s in the GT3 11-28, +1.34 s 11-30) and lockups (11-25 lap 6, 11-26 race 1 lap 7, 9 s and 2 places);
+  Road Atlanta S2 +1.19 s (12-01), +1.4 s (race 2).
+- An off or lockup lap labelled traffic when a car closes up behind afterwards (Spa 11-25 lap 6, Spa 11-26 race 1
+  lap 7): parser change with a `DB_PARSER_VERSION` bump if a third race shows it.
+- Carried: start load bias (Silverstone); laps left mid-race 30 vs 29 (Silverstone); race vs qualifying tyre wear;
+  "lowest 2 of 5" meter; race plan from the leader's pace; damage pace after impact.
+- Qualifying split into several recordings at its start (Barcelona 11-24: 4 in 17 s, one empty; Sebring 11-25 one
+  empty; Road Atlanta 12-01 an empty practice recording); the slip tool did not crash on 11-25 or 11-26.
+
 ## 2026-12-01 (second event) — GTE, Road Atlanta, LMP2 and GTE, wet (Aston Martin Vantage AMR)
 
 **Session**: qualifying `24Q1` (79.302 on Softs, class pole 77.216), race `2026_12_01_15_19_14-58R1` (30 min, rain
