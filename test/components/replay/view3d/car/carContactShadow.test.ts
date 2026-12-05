@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, ShaderMaterial, Vector4, type Camera, type Object3D, type Texture, type WebGLRenderTarget } from 'three';
 import { hazePart } from '../../../../../src/components/replay/view3d/atmosphere/haze.js';
-import { CONTACT_SHADOW_GLSL, contactShadowQuad, createContactShadow, createUnderCarBaker } from '../../../../../src/components/replay/view3d/car/carContactShadow.js';
+import { CONTACT_PLANE_NAME, CONTACT_SHADOW_GLSL, CONTACT_SHADOW_LIFT_M, contactShadowQuad, createContactPlane, createContactShadow, createUnderCarBaker } from '../../../../../src/components/replay/view3d/car/carContactShadow.js';
 import type { BakeRenderer } from '../../../../../src/components/replay/view3d/car/underCarBake.js';
 import { composedParts, composedTextures } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 import { cascadeAtlasUniform, cascadeLookupPart } from '../../../../../src/components/replay/view3d/shadows/cascadeSampling.js';
@@ -80,6 +80,14 @@ it('draws pulled toward the eye, so a cambered road under the flat quad does not
   expect(material.vertexShader.indexOf('vCascadeViewDepth = - mvPosition.z')).toBeGreaterThan(material.vertexShader.indexOf('1.0 - 0.15 / length'));
   expect(material.vertexShader.indexOf('vHazeDepth = length')).toBeGreaterThan(material.vertexShader.indexOf('vCascadeViewDepth = - mvPosition.z'));
 });
+it("hangs the shade the lift above its contact plane, the plane resting at the model's lowest point", () => {
+  const plane = createContactPlane(carModel(), 'plane'), shadow = plane.children[0];
+  expect(plane.name).toBe(CONTACT_PLANE_NAME);
+  expect(plane.position.y).toBe(0); // The footprint's lowest point.
+  expect(shadow.position.y).toBe(CONTACT_SHADOW_LIFT_M);
+  (shadow as unknown as {material: {dispose(): void}}).material.dispose();
+});
+
 it('refuses a model without measured parts', () => {
   expect(() => createContactShadow(new Group().add(new Mesh(new BoxGeometry())), 'a')).toThrow('no measured parts');
 });

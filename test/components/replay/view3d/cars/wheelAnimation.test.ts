@@ -44,6 +44,23 @@ it("lays the contact plane through the tyres' travel: a body squatting at the re
   expect(onPlane(0, 0).z).toBeCloseTo(0, 3);
 });
 
+it('lays the contact plane through where the tyres meet the road, however the model rakes them at rest', () => {
+  // The rear hubs rest 20 mm lower in the body than the fronts (a GT3's rake): its tyres meet a flat road through the road fit.
+  const model = rigModel(), plane = new Group(); plane.name = CONTACT_PLANE_NAME; model.add(plane);
+  for (const corner of ['rl', 'rr']) {
+    const pivot = model.getObjectByName(`wheel_${corner}`)!;
+    pivot.position.y = 0.31; (pivot.userData.wheelPivot as number[])[1] = 0.31;
+  }
+  const car = makeCar('#38bdf8', false, model), animation = createWheelAnimation(car, lap, () => 0);
+  animation.update(sampleRenderPose(lap.points, 0, 0.5)!);
+  const onPlane = (x: number, z: number) => new Vector3(x, 0, z).applyQuaternion(plane.quaternion).add(plane.position);
+  for (const [corner, x, z] of [['fl', 0.8, -1.4], ['fr', -0.8, -1.4], ['rl', 0.8, 1.4], ['rr', -0.8, 1.4]] as const) {
+    expect(onPlane(x, z).y).toBeCloseTo(rig(corner, car).pivot.position.y - 0.33, 4);
+  }
+  // On a flat road the four contacts are level in the world, so the plane meets each tyre whichever rest it came from.
+  expect(rig('rl', car).pivot.position.y - rig('fl', car).pivot.position.y).not.toBeCloseTo(-0.02, 3);
+});
+
 it('maps ride-height changes against each corner lap median', () => {
   const measured: ReplayTrajectoryData = {...lap, points: [
     {...lap.points[0], rideHeight: [40, 40, 60, 60]}, {...lap.points[1], rideHeight: [20, 30, 70, 65]},

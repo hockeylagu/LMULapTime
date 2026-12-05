@@ -185,9 +185,13 @@ export function createContactShadow(model: Object3D, key: string, baker = underC
   return shadow;
 }
 
-/** The car body's contact plane (`CONTACT_PLANE_NAME`) holding its contact shadow (`createContactShadow`): at rest, the body's own frame. */
+/**
+ * The car body's contact plane (`CONTACT_PLANE_NAME`) holding its contact shadow (`createContactShadow`) CONTACT_SHADOW_LIFT_M above
+ * its y = 0, the road. It rests flat at the model's lowest point; a car's wheel animation lays it through its tyres.
+ */
 export function createContactPlane(model: Object3D, key: string): Group {
-  const plane = new Group();
+  const plane = new Group(), shadow = createContactShadow(model, key);
   plane.name = CONTACT_PLANE_NAME;
-  return plane.add(createContactShadow(model, key));
+  plane.position.y = shadow.position.y - CONTACT_SHADOW_LIFT_M; shadow.position.y = CONTACT_SHADOW_LIFT_M;
+  return plane.add(shadow);
 }
