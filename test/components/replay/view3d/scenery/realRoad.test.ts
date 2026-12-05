@@ -5,7 +5,7 @@ import { surfaceMaterial } from '../../../../../src/components/replay/view3d/sce
 import { shaderParts, surfaceTextureUnits } from '../../../../../src/components/replay/view3d/scenery/materials/shaderParts.js';
 import type { SurfaceConfig, SurfaceMap } from '../../../../../src/components/replay/view3d/scenery/materials/surfaceConfig.js';
 import {
-  ASSUMED_RUBBER, createRealRoadSurface, fillVertexStates, fillVertexWater, gatherPointStates, REALROAD_POINT_ATTRIBUTE,
+  ASSUMED_RUBBER, createRealRoadSurface, fillVertexStates, fillVertexWater, gatherPointStates, medianWater, REALROAD_POINT_ATTRIBUTE,
   REALROAD_STATE_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE,
 } from '../../../../../src/components/replay/view3d/scenery/realRoad.js';
 import { wetRoadPart } from '../../../../../src/components/replay/view3d/scenery/materials/wetRoad.js';
@@ -22,6 +22,9 @@ function road(flags: Record<string, string>, maps: Record<string, SurfaceMap> = 
 }
 function kerb(flags: Record<string, string>, maps: Record<string, SurfaceMap> = {}): SurfaceConfig {
   return surface('kerb', { maps: { albedo: map('A'), ...maps }, flags, parameters: { groove: GROOVE, marbles: MARBLES, dust: DUST, kerbBlend: { groove: 0.4, marbles: 0.2 } } });
+}
+function decal(flags: Record<string, string>, maps: Record<string, SurfaceMap> = {}): SurfaceConfig {
+  return surface('roadDecal', { maps: { albedo: map('A'), ...maps }, flags });
 }
 const water = (geometry: BufferGeometry) => geometry.getAttribute(SURFACE_WATER_ATTRIBUTE) as BufferAttribute;
 const literal = (config: SurfaceConfig) => shaderParts(config, { uniforms: false }).albedo.replace(/\s+/g, '');
@@ -130,12 +133,14 @@ describe('road and kerb surface state terms', () => {
   });
 });
 
-describe('wet road and kerbs', () => {
-  it('wets roads and kerbs with per-vertex wet effects only', () => {
+describe('wet road, kerbs and road decals', () => {
+  it('wets roads, kerbs and road decals with wet effects only', () => {
     expect(wetRoadPart(road({ wetEffects: 'perVertex' }))?.name).toBe('wetRoad');
     expect(wetRoadPart(kerb({ wetEffects: 'perVertex' }))?.name).toBe('wetRoad');
-    expect(wetRoadPart(road({ wetEffects: 'trackAverage' }))).toBeNull();
+    expect(wetRoadPart(road({ wetEffects: 'trackAverage' }))?.name).toBe('wetRoad');
+    expect(wetRoadPart(decal({ wetEffects: 'perVertex' }))?.name).toBe('wetRoad');
     expect(wetRoadPart(road({}))).toBeNull();
+    expect(wetRoadPart(decal({}))).toBeNull();
     expect(wetRoadPart(surface('standard', { maps: { albedo: map('A') }, flags: { wetEffects: 'perVertex' } }))).toBeNull();
   });
   it('reads the vertex water in the vertex stage and leaves a dry vertex as it was', () => {
@@ -146,5 +151,25 @@ describe('wet road and kerbs', () => {
     expect(patched(road({})).vertexShader).not.toContain(SURFACE_WATER_ATTRIBUTE);
     // An attribute, not a texture: the water takes no texture unit either.
     expect(surfaceTextureUnits(road({ wetEffects: 'perVertex' }))).toBe(surfaceTextureUnits(road({})));
+  });
+  it('gives a road decal and a track-average road the median water, with no vertex water', () => {
+    for (const config of [decal({ wetEffects: 'perVertex' }), road({ wetEffects: 'trackAverage' })]) {
+      const wet = patched(config);
+      expect(wet.vertexShader).not.toContain(SURFACE_WATER_ATTRIBUTE);
+      expect(wet.fragmentShader).not.toContain('vSurfaceWater');
+      expect(wet.fragmentShader).toContain('wetOn = surface_roadWaterMedian > 0.0;');
+    }
+    // The decal's own masks: the blend-wet green eased by its overlay, the road details' alpha for puddles, its occlusion for the height.
+    const masked = decal({ wetEffects: 'perVertex', overlayMap: 'on', blendWetMask: 'on', roadDetailsMap: 'on' },
+      { overlay: map('O'), blendWet: map('W'), roadDetails: map('R') });
+    expect(literal(masked)).toMatch(/floatroadWetMask=mix\(0\.5,.*\.g,roadOverlayBlend\);floatroadPuddleMask=.*\.a;/);
+    expect(literal(decal({ wetEffects: 'perVertex' }))).toContain('floatroadWetMask=0.5;floatroadPuddleMask=1.0;');
+    expect(patched(masked).fragmentShader).toContain('wetHeight = 0.5 * (roadWetMask + wetAO * wetAO)');
+  });
+  it('takes the median of the elements water, none for a dry road', () => {
+    expect(medianWater(null)).toBe(0);
+    expect(medianWater(Uint8Array.from([0, 0, 17, 255]))).toBe(0);
+    expect(medianWater(Uint8Array.from([0, 17, 34, 34, 255]))).toBe(34);
+    expect(medianWater(Uint8Array.from([255]))).toBe(255);
   });
 });

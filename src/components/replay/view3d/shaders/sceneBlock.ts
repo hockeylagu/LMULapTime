@@ -113,8 +113,8 @@ export const SCENE_BLOCK = blockLayout('LmuScene', [
   {name: 'surface_crownSun', type: 'vec3'}, {name: 'surface_realRoadMedian', type: 'float'},
   {name: 'surface_shadowEye', type: 'vec3'}, {name: 'surface_reflectionLodScale', type: 'float'},
   {name: 'surface_wetSpecularOcclusion', type: 'vec3'}, {name: 'surface_dielectricF0', type: 'float'},
-  // The rain's share of the wet road's depth, √(rain / 255) (scenery/materials/wetRoad.ts).
-  {name: 'surface_wetRain', type: 'float'},
+  // The rain's share of the wet road's depth, √(rain / 255), and the track's median water, the depth of road decals (scenery/materials/wetRoad.ts).
+  {name: 'surface_wetRain', type: 'float'}, {name: 'surface_roadWaterMedian', type: 'float'},
 ] as const);
 
 export type SceneMember = keyof typeof SCENE_BLOCK.offsets;

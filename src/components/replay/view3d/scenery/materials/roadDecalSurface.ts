@@ -1,7 +1,7 @@
 import { glslNumber, list, value, type ShaderContext, type SurfaceParts } from './shaderContext.js';
 import type { ParameterGroup, SurfaceConfig } from './surfaceConfig.js';
 
-/** Static dry road decals (painted lines and logos). Dynamic road state, wetness and particles are excluded. */
+/** Road decals (painted lines, logos, tyre marks): their water is the track's median (wetRoad.ts); rubber and particles are excluded. */
 export function roadDecalShaderParts(config: SurfaceConfig, { sample, uv, number, vec, uniforms }: ShaderContext): SurfaceParts {
   const { maps, parameters: p, flags } = config;
   const adjust = p.adjust;
@@ -46,6 +46,13 @@ export function roadDecalShaderParts(config: SurfaceConfig, { sample, uv, number
       roadColour*=roadColour;
       roadRoughness=surfaceOverlay1(roadRoughness,roadOverlay.a);
       ${aoSpec ? 'surfaceAO=mix(1.0,surfaceAO,roadOverlayBlend); roadSpecOcclusion=mix(1.0,roadSpecOcclusion,roadOverlayBlend);' : ''}`;
+  }
+  // The wet path's masks (wetRoad.ts): the blend-wet mask's green, eased to 0.5 where the overlay is masked out, and the road details'
+  // alpha for the puddles (none without the map).
+  if (flags.wetEffects !== undefined) {
+    const wetGreen = has('blendWet') ? `${sample('blendWet')}.g` : '0.5';
+    albedo += `float roadWetMask=${overlay && wetGreen !== '0.5' ? `mix(0.5,${wetGreen},roadOverlayBlend)` : wetGreen};
+      float roadPuddleMask=${has('roadDetails') ? `${sample('roadDetails')}.a` : '1.0'};`;
   }
   albedo += `
     ${uniforms ? "" : `roadColour*=${tint}*${tint};`}

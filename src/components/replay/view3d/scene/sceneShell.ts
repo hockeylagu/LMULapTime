@@ -2,7 +2,7 @@ import { Box3, Group, MathUtils, Matrix4, Mesh, OrthographicCamera, PerspectiveC
 import type { SceneryBounds, SceneryLayoutResource } from '../../../../../shared/types/scenes/scenery.js';
 import type { ReplayDaylightClock } from '../../../../../shared/types/replay.js';
 import { VEHICLE_FILES } from '../../../../api/vehicles/bodyApi.js';
-import { createRealRoadSurface } from '../scenery/realRoad.js';
+import { createRealRoadSurface, medianWater } from '../scenery/realRoad.js';
 import { prepareLampSizes } from '../scenery/lampSize.js';
 import { setScene, setViewPixel } from '../shaders/sceneBlock.js';
 import { skyConditions } from '../atmosphere/skyDome.js';
@@ -603,7 +603,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       return true;
     },
     setDaylight(clock) { sessionClock = clock; light(shownDaylight(clock)); },
-    setRoadWater(water) { realRoad.setWater(sceneryRoot, water); invalidate(); },
+    setRoadWater(water) { realRoad.setWater(sceneryRoot, water); setScene('surface_roadWaterMedian', medianWater(water) / 255); invalidate(); },
     beforeFrame(hook) { frameHook = hook; },
     invalidate: () => invalidate(),
     dispose() {
