@@ -16,7 +16,7 @@ tyre change. Model version 28; capture `fddd2e17` (verified).
 |---|---|---|
 | 1 | Fuel/VE per lap | OK: VE median −0.0 % (20 eligible), fuel within ±1.5 % |
 | 2 | Laps | Miss (mechanism): garage 36 racing laps, 35 run (the LMP2 leader planned at pole × 1.015 = 91.2 s with no stop: 40 laps; it ran 39 with a 99.6 s start lap, median 91.26 s and a stop). The total changed 637 times, 624 of them in the leader's lap 23 (2243.5–2334.4 s): the stop-cost loop below |
-| 3 | Start load | OK (driver's choice): VE 1.51 lap at the flag against 0.44 reserve; the driver set more to be safe |
+| 3 | Start load | OK (driver's choice): VE 1.51 lap at the flag against 0.44 reserve; the driver set more to be safe. Fuel ratio 0.69 was the game's default, the WEC experience cap (forces a stop), not chosen: about 9 L over the 0.60 the app recommended for the first stint; the garage reading had no setting (`set -`) before the car left for the grid, so the checklist never said LOWER |
 | 4 | Formation lap | OK: fuel 0.16 lap, VE unchanged |
 | 5 | Stops | OK (driver's choice): planned lap 22, made at the end of lap 23; energy set 58 % against 54 % needed then. Lap 24 152.2 s |
 | 6 | Tyre wear | OK: no change, worst tread 0.74 at the flag against 0.762 planned |
@@ -50,6 +50,8 @@ plans (`historyFitsEvent`, `shared/domain/live/liveStrategyTracker.ts`); fuel hi
 estimate read 4.40 L a lap). Qualifying would have planned 4.57 % a lap. Test in `test/domain/live/liveStrategyTracker.test.ts`.
 
 **Watch list** (recheck at every review):
+- Garage fuel ratio unread before the car leaves for the grid (Fuji 12-04: the WEC default 0.69 against 0.60 recommended,
+  no LOWER shown): keeping the checklist up on the grid is "not now" (driver, 12-04).
 - v30 VE history against the game's estimate: at the next event with history, the garage source (history or game)
   and its laps against the laps run (first: Fuji 12-04 qualifying).
 - v29 stop cost held per planned stop: at the next race with a stop, the total steady through the stop's laps and the
