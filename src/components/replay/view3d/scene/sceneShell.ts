@@ -15,6 +15,7 @@ import { updateShownMatrices } from './shownMatrices.js';
 import { exposureType, followsCar, shadowCascadeSet, type CameraMode } from '../camera/cameraModes.js';
 import { createCameraRig, type CameraRig } from '../camera/cameraRig.js';
 import { addSceneEnvironment, cloudSun, sceneCloudCover, sceneLighting, sceneSun, sunSeenFrom, type SceneSun } from '../sceneEnvironment.js';
+import { blendOvercast, overcastShare } from '../atmosphere/timeOfDay.js';
 import type { CloudEye } from '../atmosphere/clouds.js';
 import { createSunMeter } from '../atmosphere/sunMeter.js';
 import { assertHazed } from '../atmosphere/haze.js';
@@ -178,6 +179,9 @@ export interface SceneShell {
 export const SUN_STEP_DEG = 0.25;
 /** How far the cloud cover moves before `setDaylight` lights the scene again, and the sun's visibility before the meter's shows. */
 const WEATHER_STEP = 0.01;
+/** A moment's clear-to-overcast share (atmosphere/timeOfDay.ts), and the moment showing another. */
+const overcastOf = (at: SceneSun) => overcastShare(at.weather.cloudCover, at.weather.sunVisibility);
+const withOvercast = (at: SceneSun, overcast: number): SceneSun => ({...at, weather: {...at.weather, overcast}});
 /** A frame's time budget, from its start: past it the car's reflection probe draws no further face (car/carReflection.ts). */
 const FRAME_BUDGET_MS = 8;
 
@@ -211,6 +215,14 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   const carTextureLoader = new CachedKtx2Loader(renderer, {start: startOf});
   // Until the camera is placed, the clouds are seen from the scene origin.
   let sun = sceneSun(layout, origin.y, shownDaylight(daylightClock), [origin.x, 0, origin.z]);
+  /**
+   * The sky's clear-to-overcast share (`weather.overcast`): it follows the weather's at the sky's `weatherBlendRate` per second, as the
+   * game's does, so a cloud passing the sun turns the sky over seconds instead of in a frame; the sun's own light follows the
+   * visibility as measured. `skyOvercast` is where it stands, shown again (`sun`) each WEATHER_STEP of it; `skyMovedAt` is the last
+   * frame's time it moved at.
+   */
+  let skyOvercast = overcastOf(sun), skyMovedAt = 0;
+  sun = withOvercast(sun, skyOvercast);
   // The exposure asks for frames of its own (`schedule`), which leave a frame quiet: it reads its state back only on quiet frames.
   const exposure = createAutoExposure(renderer, layout.camera, {rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, () => schedule(), exposureType('follow'),
     sun.weather.cloudCover, sun.weather.sunVisibility);
@@ -266,6 +278,17 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     if (Math.abs(visibility - (sun.clouds.sunVisibility ?? 1)) < WEATHER_STEP) return;
     sun = sunSeenFrom(sun, visibility);
     exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
+    environment.setSunVisibility(sun);
+  };
+  /** Moves the sky's shown share toward the weather's by the time since the last frame that moved it, asking for frames until there. */
+  const blendSky = () => {
+    const towards = overcastOf(sun), now = performance.now();
+    if (skyOvercast === towards) { skyMovedAt = 0; return; }
+    skyOvercast = blendOvercast(skyOvercast, towards, layout.sky.colourProfiles.weatherBlendRate, skyMovedAt ? Math.min(0.25, (now - skyMovedAt) / 1000) : 0);
+    skyMovedAt = now;
+    invalidate();
+    if (skyOvercast !== towards && Math.abs(skyOvercast - (sun.weather.overcast ?? skyOvercast)) < WEATHER_STEP) return;
+    sun = withOvercast(sun, skyOvercast);
     environment.setSunVisibility(sun);
   };
   // Each `render` call (main, shadow layers, probe, environment) would walk the whole graph: `draw` updates it once per frame.
@@ -416,6 +439,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       // A measure of the sun through the clouds still running, or cached shadow cascades still due, ask for the next frame.
       const seen = meter?.step(cloudEye()) ?? null;
       if (seen !== null) seeSun(seen);
+      blendSky();
       if (meter?.running) invalidate();
       if (environment.update(content?.casters() ?? NO_CASTERS)) invalidate();
       if (focusing()) invalidate(); // A texture just sharpened still coming into focus.
@@ -479,6 +503,8 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     if (!force && turnedDeg < SUN_STEP_DEG && Math.abs(cover - sun.clouds.cloudCover) < WEATHER_STEP && Math.abs(precipitation - sun.weather.precipitation) < WEATHER_STEP) return;
     const eye = cloudEye();
     sun = sceneSun(layout, origin.y, clock, eye); meter = sunMeter(sun, eye); switchNight(nightSwitch, nightState(sun));
+    if (force) skyOvercast = overcastOf(sun);
+    sun = withOvercast(sun, skyOvercast);
     exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
     // Before the environment exists, it is made from this sun. The car's probe saw the old light: a paused car kept a day probe at night.
     if (environment) { environment.setSun(sun); reflection.stale(); invalidate(); }

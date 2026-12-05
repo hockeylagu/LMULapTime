@@ -37,14 +37,14 @@ describe('autoExposure', () => {
 
   it('blends each profile toward its overcast look by the cloud cover squared, raised to the profile power', () => {
     // Full cover: the overcast look (target 1.5x, 7500 K, curve 2 / 0.5).
-    const covered = profileAt(TYPE, sun(30, 0), 1);
+    const covered = profileAt(TYPE, sun(30, 0), {cloudCover: 1});
     expect(covered.targetExposure).toBeCloseTo(0.6, 12); expect(covered.whiteBalanceK).toBe(7500); expect(covered.toneCurve).toEqual({a: 2, b: 0.5});
     expect([covered.lightDarkBorder, covered.minExposure, covered.maxExposure]).toEqual([2, 0.1, 5]);
     // Half cover with power 1: a quarter of the way (the sun is taken as half hidden by half the sky covered).
-    const half = profileAt(TYPE, sun(30, 0), 0.5);
+    const half = profileAt(TYPE, sun(30, 0), {cloudCover: 0.5});
     expect(half.targetExposure).toBeCloseTo(0.4 + 0.2 * 0.25, 12); expect(half.whiteBalanceK).toBeCloseTo(7125, 9);
     // Between profiles, each end blends first, then the position interpolates.
-    expect(profileAt(TYPE, sun(30, 30), 1).targetExposure).toBeCloseTo(0.45, 12);
+    expect(profileAt(TYPE, sun(30, 30), {cloudCover: 1}).targetExposure).toBeCloseTo(0.45, 12);
   });
 
   it('exposes by the law U · (B · T)^(1 - s) · (G / (U · L))^s inside the look limits: brighter scenes get less exposure, by the adaptation scale', () => {
@@ -92,9 +92,32 @@ describe('autoExposure', () => {
     const before = exposure.display();
     exposure.setSun(sun(70, 30), 1);
     expect(exposure.display()).not.toBe(before);
-    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, sun(70, 30), 1).toneCurve);
+    // The new sun at once; the clear-to-overcast share still the clear sky's, until frames move it (or a reset lands it).
+    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, sun(70, 30), {cloudCover: 1, overcast: 0}).toneCurve);
     expect(invalidate).toHaveBeenCalled();
+    exposure.reset();
+    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, sun(70, 30), {cloudCover: 1}).toneCurve);
     exposure.dispose();
+  });
+
+  it("turns from clear to overcast at the type's weather blend rate, frame by frame, asking for frames until there", () => {
+    const renderer = {
+      getContext: () => ({}), getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, render() {},
+      getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
+    } as unknown as WebGLRenderer;
+    const camera = testCamera(), invalidate = vi.fn(), exposure = createAutoExposure(renderer, camera, sun(30, 0), invalidate);
+    let now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const curveAt = (overcast: number) => profileAt(camera.types.external, sun(30, 0), {cloudCover: 1, overcast}).toneCurve;
+    try {
+      exposure.render(new Scene(), {} as never);
+      exposure.setSun(sun(30, 0), 1);
+      // 0.25 a second: after 2 s, half way; after 4 s, overcast, and no more frames asked for it.
+      for (let i = 0; i < 8; i++) { now += 250; exposure.render(new Scene(), {} as never, true); }
+      expect(exposure.display().toneCurve.a).toBeCloseTo(curveAt(0.5).a, 9);
+      for (let i = 0; i < 8; i++) { now += 250; exposure.render(new Scene(), {} as never, true); }
+      expect(exposure.display().toneCurve).toEqual(curveAt(1));
+    } finally { exposure.dispose(); vi.restoreAllMocks(); }
   });
 
   it("meters and adapts on the GPU: the canvas pass and the adaptation read one state target, the adaptation writes the other", () => {

@@ -1,7 +1,7 @@
 import { type Color, DepthTexture, FloatType, HalfFloatType, Matrix3, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture, type WebGLRenderer } from 'three';
 import { GAME_LIGHT_UNIT } from './atmosphere/sunSamples.js';
 import { withPass } from './shaders/sceneBlock.js';
-import { profilesAt, timeOfDayPosition, weatherWeight } from './atmosphere/timeOfDay.js';
+import { blendOvercast, overcastShare, profilesAt, timeOfDayPosition, weatherWeight, type WeatherShare } from './atmosphere/timeOfDay.js';
 import { bloomParameters, createBloom, type BloomParameters } from './bloom.js';
 import type { SceneryCamera, SceneryCameraLook, SceneryCameraProfile, SceneryCameraType, SceneryCameraTypeProfile, SceneryToneCurve } from '../../../../shared/types/scenes/scenery.js';
 
@@ -59,9 +59,9 @@ const SETTLED_STOPS = 0.01, ADAPT_PERIOD_S = 0.15;
  */
 /** The direct sun the profiles are chosen by: its RGB in the package's light unit and its elevation. */
 export interface ProfileSun { rgb: Color; elevationDeg: number }
-export function profileAt(type: SceneryCameraTypeProfile, sun: ProfileSun, cloudCover = 0, sunVisibility?: number): SceneryCameraLook {
+export function profileAt(type: SceneryCameraTypeProfile, sun: ProfileSun, weather: WeatherShare = {cloudCover: 0}): SceneryCameraLook {
   const look = (p: SceneryCameraProfile): SceneryCameraLook => {
-    return mixLooks(p, p.overcast, weatherWeight(cloudCover, p.weatherLerpPower, sunVisibility));
+    return mixLooks(p, p.overcast, weatherWeight(weather, p.weatherLerpPower));
   };
   const position = timeOfDayPosition(type.profiles.map(profile => profile.sunTarget), sun.rgb, sun.elevationDeg);
   const [low, high, t] = profilesAt(type.profiles, position);
@@ -151,12 +151,15 @@ export interface AutoExposure {
   collect(): void;
   /** Switches to a camera type's metering, exposure law, white balance and curve; exposure re-adapts from the next frame. */
   setType(type: SceneryCameraType): void;
-  /** Chooses every type's profile by another moment's sun and weather; the adapted level carries over. */
+  /**
+   * Chooses every type's profile by another moment's sun and weather; the adapted level carries over, and the clear-to-overcast share
+   * follows the weather's over the next frames at the type's `weatherBlendRate`.
+   */
   setSun(sun: ProfileSun, cloudCover: number, sunVisibility?: number): void;
   /**
    * Lands on the law's exposure at the next `RESET_METERINGS` meterings instead of adapting toward it: the viewer's jump between night
    * and day is no change of light an eye would adapt to. A first metering of a frame exposed for the other light may clip, so the
-   * next ones land again on a frame closer to right.
+   * next ones land again on a frame closer to right. The clear-to-overcast share lands on the weather's too.
    */
   reset(): void;
   /** The active type's display transform; the same object until the type or the sun changes. */
@@ -175,8 +178,8 @@ interface ResolvedType extends SceneryCameraLook {
   glare: BloomParameters;
 }
 
-function resolveType(profile: SceneryCameraTypeProfile, sun: ProfileSun, weather: {cloudCover: number; sunVisibility?: number}, camera: SceneryCamera): ResolvedType {
-  const time = profileAt(profile, sun, weather.cloudCover, weather.sunVisibility), w = profile.meteringWindow;
+function resolveType(profile: SceneryCameraTypeProfile, sun: ProfileSun, weather: WeatherShare, camera: SceneryCamera): ResolvedType {
+  const time = profileAt(profile, sun, weather), w = profile.meteringWindow;
   return {
     ...time, window: [w.x, 1 - w.y - w.height, w.width, w.height], adaptationScale: profile.adaptationScale, adaptation: profile.adaptation,
     balance: whiteBalance(time.whiteBalanceK), display: {toneCurve: time.toneCurve, outputGamma: camera.outputGamma},
@@ -184,6 +187,8 @@ function resolveType(profile: SceneryCameraTypeProfile, sun: ProfileSun, weather
   };
 }
 
+/** How far the shown clear-to-overcast share moves before the camera types are resolved for it again. */
+const OVERCAST_STEP = 0.01;
 /** The metered luminance never reads below this, so a black frame keeps a finite log. */
 const METER_FLOOR = 1e-4;
 /**
@@ -268,12 +273,17 @@ const ADAPT_SHADER = {
  */
 export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamera, sun: ProfileSun, invalidate: () => void, type: SceneryCameraType = 'external', cloudCover = 0, sunVisibility?: number): AutoExposure {
   const unit = meterUnit(camera.sceneLuminanceScale);
-  const resolve = (at: ProfileSun, weather: {cloudCover: number; sunVisibility?: number}): Record<SceneryCameraType, ResolvedType> => ({
+  const resolve = (at: ProfileSun, weather: WeatherShare): Record<SceneryCameraType, ResolvedType> => ({
     external: resolveType(camera.types.external, at, weather, camera),
     onboard: resolveType(camera.types.onboard, at, weather, camera),
     tv: resolveType(camera.types.tv, at, weather, camera),
   });
-  let types = resolve(sun, {cloudCover, sunVisibility}), activeType = type, active = types[type];
+  /**
+   * The moment's sun and weather, and the clear-to-overcast share the types are resolved for: it follows the weather's at the active
+   * type's `weatherBlendRate` per second (`blendOvercast`), resolved again each OVERCAST_STEP of it.
+   */
+  let profileSun = sun, weather: WeatherShare = {cloudCover, sunVisibility}, overcast = overcastShare(cloudCover, sunVisibility), resolvedOvercast = overcast;
+  let types = resolve(sun, {...weather, overcast}), activeType = type, active = types[type];
   const size = new Vector2();
   // Depth testing still uses the float attachment. The display and meter only sample the resolved colour.
   const hdr = new WebGLRenderTarget(1, 1, {
@@ -343,6 +353,7 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
   };
   apply(active);
   const unsettle = () => { settled = false; epoch++; invalidate(); };
+  const resolveOvercast = () => { resolvedOvercast = overcast; types = resolve(profileSun, {...weather, overcast}); apply(types[activeType]); unsettle(); };
 
   /** The pending reading's fetch, while one waits on its fence. */
   let collect: (() => void) | null = null;
@@ -392,9 +403,12 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
       activeType = next; apply(types[next]); meteredAt = -Infinity; unsettle();
     },
     setSun(at, cover, visibility) {
-      types = resolve(at, {cloudCover: cover, sunVisibility: visibility}); apply(types[activeType]); unsettle();
+      profileSun = at; weather = {cloudCover: cover, sunVisibility: visibility}; resolveOvercast();
     },
-    reset() { snaps = RESET_METERINGS; meteredAt = -Infinity; unsettle(); },
+    reset() {
+      overcast = overcastShare(weather.cloudCover, weather.sunVisibility); resolveOvercast();
+      snaps = RESET_METERINGS; meteredAt = -Infinity; unsettle();
+    },
     display: () => active.display,
     collect: () => collect?.(),
     link() {
@@ -413,6 +427,11 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
       // Adaptation runs on the wall clock, as the reference's does: on while the replay is paused, at one rate whatever its speed.
       const now = performance.now(), seconds = last ? Math.min(0.25, (now - last) / 1000) : 0;
       last = now;
+      const towards = overcastShare(weather.cloudCover, weather.sunVisibility);
+      if (overcast !== towards) {
+        overcast = blendOvercast(overcast, towards, camera.types[activeType].weatherBlendRate, seconds);
+        if (overcast === towards || Math.abs(overcast - resolvedOvercast) >= OVERCAST_STEP) resolveOvercast(); else invalidate();
+      }
       if (!quiet) { settled = false; epoch++; }
       exposureUniforms.exposure_state.value = states[current].texture;
       renderer.setRenderTarget(hdr);

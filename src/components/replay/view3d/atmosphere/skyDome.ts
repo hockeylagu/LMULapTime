@@ -18,7 +18,13 @@ import { NIGHT_DOME_GLSL, nightDome, nightUniforms, nightXyY, type NightDome } f
  */
 
 /** The weather the sky is drawn for: the layout's air pollution, the cloud cover C and the precipitation term S (0 to 1). */
-export interface SkyConditions { airPollution: number; cloudCover: number; precipitation: number; /** How much of the sun passes the clouds, 0 to 1; absent without a cloud field. */ sunVisibility?: number }
+export interface SkyConditions {
+  airPollution: number; cloudCover: number; precipitation: number;
+  /** How much of the sun passes the clouds, 0 to 1; absent without a cloud field. */
+  sunVisibility?: number;
+  /** The clear-to-overcast share shown (timeOfDay.ts `blendOvercast`); absent: the weather's own. */
+  overcast?: number;
+}
 
 /**
  * A layout's weather: its air pollution, the replay's cloud cover and its rain (0..255). The precipitation term is the game's
@@ -76,7 +82,7 @@ export interface SkyColourLook { gain: [number, number, number]; sunProximity: n
 export function skyColourLook(sky: ScenerySky, sun: Color, sunElevationDeg: number, weather: SkyConditions): SkyColourLook {
   const {profiles} = sky.colourProfiles;
   const look = (profile: ScenerySkyColourProfiles['profiles'][number]): SkyColourLook => {
-    const w = weatherWeight(weather.cloudCover, profile.weatherLerpPower, weather.sunVisibility), {clear, overcast} = profile;
+    const w = weatherWeight(weather, profile.weatherLerpPower), {clear, overcast} = profile;
     return {gain: [0, 1, 2].map(i => MathUtils.lerp(clear.gain[i], overcast.gain[i], w)) as [number, number, number], sunProximity: MathUtils.lerp(clear.sunProximity, overcast.sunProximity, w)};
   };
   const [low, high, t] = profilesAt(profiles, timeOfDayPosition(profiles.map(profile => profile.sunTarget), sun, sunElevationDeg));
