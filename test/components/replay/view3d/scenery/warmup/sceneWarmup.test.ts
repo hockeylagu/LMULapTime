@@ -34,7 +34,7 @@ const streamedTexture = (size = 1024) => {
 const drain = async () => { let ran = 0; while (frames.length && ran < 100) { await settledFrame(); ran++; } return ran; };
 
 /** A renderer double whose textures are on the GPU once `upload` ran for them, as after their first draw. */
-function fixture() {
+function fixture(still = () => false) {
   const bound: Texture[] = [], versions = new WeakMap<object, number>();
   // Like three: a source uploads once per version, then the texture's onUpdate runs. `bound` lists the swaps in order.
   const initTexture = (texture: Texture) => {
@@ -44,7 +44,7 @@ function fixture() {
     texture.onUpdate?.(texture);
   };
   const renderer = {getRenderTarget: () => null, setRenderTarget: () => {}, compile: () => {}, compileAsync: () => Promise.resolve(), initTexture, render: () => {}} as unknown as WebGLRenderer;
-  const changed = vi.fn(), warmup = createSceneWarmup(renderer, new Scene(), new PerspectiveCamera(), () => {}, changed, () => Promise.resolve(), () => {});
+  const changed = vi.fn(), warmup = createSceneWarmup(renderer, new Scene(), new PerspectiveCamera(), () => {}, changed, () => Promise.resolve(), () => {}, still);
   const upload = (made: Texture) => { made.needsUpdate = true; renderer.initTexture(made); };
   return {warmup, upload, changed, bound};
 }
@@ -118,6 +118,30 @@ it('swaps whole textures within the frame budget: the first one even if bigger, 
     expect(bound).toHaveLength(2);
     await drain();
     expect([big, other, small, smaller].some(isStreaming)).toBe(false);
+  } finally { warmup.dispose(); await drain(); }
+});
+
+it('sharpens a still view at its still pace, and goes back to the frame budget once the view moves', async () => {
+  let still = true;
+  const {warmup, upload, bound} = fixture(() => still), textures = [streamedTexture(2048), streamedTexture(2048), streamedTexture(512)];
+  const moving = [streamedTexture(2048), streamedTexture(2048)];
+  try {
+    for (const made of textures) { upload(made); warmup.sharpen(made); }
+    bound.length = 0;
+    warmup.shown();
+    await settledFrame(); // The frame that asks for the levels above.
+    frame(); // Still: 11 MiB in one frame, under the still pace's 32 MiB.
+    expect(bound).toHaveLength(3);
+    still = false;
+    for (const made of moving) { upload(made); warmup.sharpen(made); }
+    bound.length = 0;
+    // Moving: the still frame's 11 MiB is paid off 2 MiB a frame before anything goes, then one 5.3 MiB swap at a time.
+    const sent: number[] = [];
+    for (let i = 0; i < 12 && frames.length; i++) { await settledFrame(); sent.push(bound.length); }
+    expect(sent.indexOf(1)).toBeGreaterThan(2);
+    expect(sent.indexOf(2) - sent.indexOf(1)).toBeGreaterThan(1);
+    await drain();
+    expect([...textures, ...moving].some(isStreaming)).toBe(false);
   } finally { warmup.dispose(); await drain(); }
 });
 
@@ -228,6 +252,31 @@ it("links and draws a shown warm-up's materials one a frame before it ends; behi
     // Shown, the links went one material a frame, as the draws did; loading, all at once.
     expect(linked.map(([walked]) => walked)).toEqual([[first], [second]]);
     expect(linked[1][1]).toBeGreaterThan(linked[0][1]);
+  } finally { warmup.dispose(); }
+});
+
+it("links and draws a still view's warm-up materials without waiting for a frame each", async () => {
+  let target: WebGLRenderTarget | null = null;
+  const first = part(), second = part(), parts = new Set<Object3D>([first, second]), root = new Group().add(first, second);
+  const drawn: [Object3D, number][] = [], linked: [Object3D[], number][] = [], frameTarget = new WebGLRenderTarget(8, 8);
+  const render = (scene: Scene) => { scene.traverseVisible(object => { if (parts.has(object)) drawn.push([object, clock]); }); };
+  const compileAsync = (object: Object3D) => {
+    const walked: Object3D[] = [];
+    object.traverse(child => { if (parts.has(child)) walked.push(child); });
+    linked.push([walked, clock]);
+    return Promise.resolve();
+  };
+  const renderer = {getRenderTarget: () => target, setRenderTarget: (next: WebGLRenderTarget | null) => { target = next; }, initTexture: () => {}, compile: () => {},
+    compileAsync, render} as unknown as WebGLRenderer;
+  const warmup = createSceneWarmup(renderer, new Scene(), new PerspectiveCamera(), () => { target = frameTarget; }, () => {}, () => Promise.resolve(), () => {}, () => true);
+  try {
+    warmup.shown();
+    const start = clock;
+    await warmup.warm(root, new AbortController().signal);
+    // Both linked and drawn first, each on its own, all in the frame it began in.
+    expect(linked.map(([walked]) => walked)).toEqual([[first], [second]]);
+    expect(drawn.map(([object]) => object)).toEqual([first, second]);
+    expect([...linked, ...drawn].every(([, at]) => at === start)).toBe(true);
   } finally { warmup.dispose(); }
 });
 

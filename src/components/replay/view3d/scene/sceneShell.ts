@@ -172,6 +172,8 @@ export interface SceneShell {
   setRoadWater(water: Uint8Array | null): void;
   beforeFrame(hook: ((frameTime: number) => void) | null): void;
   invalidate(): void;
+  /** Whether the view is still: the replay clock and the camera unchanged a moment (`STILL_MS`), so a slow frame shows nothing. */
+  still(): boolean;
   dispose(): void;
 }
 
@@ -184,6 +186,8 @@ const overcastOf = (at: SceneSun) => overcastShare(at.weather.cloudCover, at.wea
 const withOvercast = (at: SceneSun, overcast: number): SceneSun => ({...at, weather: {...at.weather, overcast}});
 /** A frame's time budget, from its start: past it the car's reflection probe draws no further face (car/carReflection.ts). */
 const FRAME_BUDGET_MS = 8;
+/** How long the replay clock and the camera stay unchanged before the view counts as still (the warm-up's still pace). */
+const STILL_MS = 250;
 
 /** The scenery's switches at a moment (nightMoment.ts): day without the night model. */
 const nightState = ({lighting: {night}}: SceneSun): NightState => night ? {night: night.night, lightsOn: night.lightsOn} : DAY_STATE;
@@ -293,9 +297,15 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   };
   // Each `render` call (main, shadow layers, probe, environment) would walk the whole graph: `draw` updates it once per frame.
   scene.matrixWorldAutoUpdate = false;
+  /**
+   * When the view last changed: the replay clock or the camera's pose (`draw`). Still for `STILL_MS` (a paused replay, the camera at
+   * rest), the warm-up uploads at its still pace.
+   */
+  let movedAt = 0, stillTime = Number.NaN;
+  const stillEye = new Vector3(), stillTurn = new Quaternion(), still = () => performance.now() - movedAt > STILL_MS;
   const warmup = createSceneWarmup(renderer, scene, rig.perspective,
     () => { renderer.setRenderTarget(exposure.target); environment.applyHaze(); }, () => invalidate(), roots => environment.compileShadows(roots),
-    (root, view) => environment.drawShadowsFirst(root, view));
+    (root, view) => environment.drawShadowsFirst(root, view), still);
   // The loading screen's progress (the layout and cars were fetched before this ran), then the scenery still streaming in.
   const progress: SceneLoadProgress = {...NO_LOAD_PROGRESS, track: 1};
   let loading = true;
@@ -414,6 +424,9 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     if (texturesChanged()) report(); // Textures sharpen a band per frame, each frame asking for the next.
     const camera = rig.camera;
     desiredEye.copy(camera.position);
+    if (rig.timeSec !== stillTime || !desiredEye.equals(stillEye) || !camera.quaternion.equals(stillTurn)) {
+      movedAt = frameStart; stillTime = rig.timeSec; stillEye.copy(desiredEye); stillTurn.copy(camera.quaternion);
+    }
     if (rig.checksGround) ground.resolve(desiredEye, rig.focus, origin, correctedEye, rig.mode === 'orbit');
     else correctedEye.copy(desiredEye);
     const corrected = !correctedEye.equals(desiredEye);
@@ -607,6 +620,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     setRoadWater(water) { realRoad.setWater(sceneryRoot, water); setScene('surface_roadWaterMedian', medianWater(water) / 255); invalidate(); },
     beforeFrame(hook) { frameHook = hook; },
     invalidate: () => invalidate(),
+    still,
     dispose() {
       disposed = true; cancelAnimationFrame(frame); observer.disconnect(); stopTimeOfDay();
       renderer.domElement.removeEventListener('webglcontextlost', contextLost); document.removeEventListener('visibilitychange', invalidate);

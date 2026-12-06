@@ -400,6 +400,12 @@ export function createRaceField(
         if (shown === car.far) { shown.car.updateMatrix(); blobs.place(shown.car.matrix, car.footprint.min.y + car.fit.y, car.footprint); }
       }
       blobs.end();
+      // While the view is still (a paused replay), the next body's full models build ahead of need: built as a car comes near, they
+      // held the first seconds of play at 20-50 ms frames (Road Atlanta race, 2026-12-06). One body at a time, in the field's order.
+      if (shell.still() && nearLoads < NEAR_LOADS && followedLoads === 0) {
+        const next = fieldBodies.find(each => each.cars.length && !nearBuilds.has(each.folder));
+        if (next) void buildNear(next.cars[0].body);
+      }
       glows.draw(glowing);
       for (const [folder, body] of held) {
         // A body not yet in the field is the followed car's, whose full models came first: its parse stays.

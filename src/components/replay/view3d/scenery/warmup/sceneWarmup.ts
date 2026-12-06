@@ -16,6 +16,12 @@ const UPLOAD_SLICE_MS = 1, LOADING_SLICE_MS = 50;
  */
 const UPLOAD_BYTES_PER_FRAME = 2 * 1024 * 1024;
 /**
+ * The slice and bytes of a frame while the view is still (a paused replay, the camera at rest): a slow frame there shows nothing, so
+ * the uploads go near the loading screen's pace and the view is sharp sooner once it plays. Bytes still bound a frame, as the GPU
+ * copies after the call returns: the frame that starts the replay or moves the camera waits for at most this many to be copied.
+ */
+const STILL_SLICE_MS = 8, STILL_BYTES_PER_FRAME = 32 * 1024 * 1024;
+/**
  * Textures sharpen by bands of camera distance, metres, the largest first within a band: what covers the most of the view near the
  * camera first. Within a band the surfaces the cars drive on lead the rest of the scenery: a chunk's parts merge each material's
  * meshes, so tents and power lines across the chunk sat as near as the road (the road under the car came 136th of 419 on a cold
@@ -83,11 +89,12 @@ const list = (roots: Object3D | readonly Object3D[]): readonly Object3D[] => (ro
  * one texture after another within the frame's byte budget: the car's first, then the scenery nearest the camera, the
  * largest first within the same chunk. `changed` asks for a frame. `compileShadows` links the sun shadow's depth programs of the same
  * roots, which the shadow pass would otherwise link at their first cast, in a frame; `drawShadowsFirst` draws them once as that
- * pass does (`FirstDraws`).
+ * pass does (`FirstDraws`). `still` tells whether the view is still (`STILL_BYTES_PER_FRAME`).
  */
 export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, prepare: () => void,
   changed: () => void, compileShadows: (roots: readonly Object3D[]) => Promise<unknown>,
-  drawShadowsFirst: (root: Object3D, view: PerspectiveCamera) => void): SceneWarmup {
+  drawShadowsFirst: (root: Object3D, view: PerspectiveCamera) => void, still: () => boolean = () => false): SceneWarmup {
+  const frameBudget = () => (still() ? STILL_BYTES_PER_FRAME : UPLOAD_BYTES_PER_FRAME);
   const geometryWarmup = createGeometryWarmup(renderer), firstDraws = createFirstDraws(renderer, scene, drawShadowsFirst);
   const sent = new WeakSet<Texture>();
   const held = new Set<Texture>(), cars = new WeakSet<Texture>(), fieldCars = new WeakSet<Texture>(), places = new WeakMap<Texture, Box3[]>(), eye = new Vector3();
@@ -114,7 +121,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     if (disposed) return;
     // Half the frame while warm-ups wait: a car or chunk still missing shows more than a blurry texture.
     let uploaded = 0;
-    const budget = warmsWait ? UPLOAD_BYTES_PER_FRAME / 2 : UPLOAD_BYTES_PER_FRAME;
+    const budget = warmsWait ? frameBudget() / 2 : frameBudget();
     // Still paying off an upload: no order to build (a distance per blurry texture) for a frame that sends nothing.
     if (frameBytes >= budget) { sharpening = true; void nextFrame(); return; }
     camera.getWorldPosition(eye);
@@ -135,7 +142,8 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
    */
   const nextFrame = () => budgetFrame ??= new Promise<void>(resolve => {
     requestAnimationFrame(() => {
-      budgetFrame = null; frameBytes = Math.max(0, frameBytes - UPLOAD_BYTES_PER_FRAME);
+      // A frame pays off the budget of the pace it ran at: the bytes of still frames left when the view moves wait a few frames.
+      budgetFrame = null; frameBytes = Math.max(0, frameBytes - frameBudget());
       if (sharpening) sharpen();
       warmsWait = false;
       resolve();
@@ -148,12 +156,12 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
    * keep the page responsive. Each pause reads whether the scene shows now: a warm-up begun behind the loading screen waits on the
    * frames once the first one is out, since only a frame pays the bytes off.
    */
-  const budgetMs = () => (shown ? UPLOAD_SLICE_MS : LOADING_SLICE_MS);
+  const budgetMs = () => (!shown ? LOADING_SLICE_MS : still() ? STILL_SLICE_MS : UPLOAD_SLICE_MS);
   const slice = (): UploadSlice => {
     let end = performance.now() + budgetMs();
     return sentBytes => {
       if (shown) frameBytes += sentBytes;
-      if (performance.now() < end && (!shown || frameBytes < UPLOAD_BYTES_PER_FRAME)) return undefined;
+      if (performance.now() < end && (!shown || frameBytes < frameBudget())) return undefined;
       const paused = shown ? (warmsWait = true, nextFrame()) : nextTask();
       return paused.then(() => { end = performance.now() + budgetMs(); });
     };
@@ -170,15 +178,21 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     return compiled;
   };
   /**
-   * While the scene shows, one material's programs a frame: links run in the GPU process, and a GT3 body's 21 at once held the
-   * next frame there 230-330 ms (Barcelona race, 2026-11-27). Behind the loading screen everything links at once.
+   * The next material's turn: the next frame, or at once while the view is still (a frame held there shows nothing). Paced a frame
+   * each while paused, the full models built ahead of play (`raceField`) were still linking when it started (Road Atlanta race,
+   * 2026-12-06).
+   */
+  const stepOrFrame = () => (still() ? Promise.resolve() : nextFrame());
+  /**
+   * While the scene shows, one material's programs a frame (`stepOrFrame`): links run in the GPU process, and a GT3 body's 21 at once
+   * held the next frame there 230-330 ms (Barcelona race, 2026-11-27). Behind the loading screen everything links at once.
    */
   const paced = async (roots: readonly Object3D[], signal: AbortSignal) => {
     const links: Promise<unknown>[] = [];
     for (const {mesh} of materialMeshes(roots)) {
       if ((Array.isArray(mesh.material) ? mesh.material : [mesh.material]).every(material => linked.has(material))) continue;
       // oxlint-disable-next-line no-await-in-loop -- one material's links a frame
-      await nextFrame();
+      await stepOrFrame();
       signal.throwIfAborted();
       // A failed link rejects at the end, as an abort may leave the loop first.
       const link = compile([mesh]);
@@ -196,7 +210,8 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     return target !== null;
   };
   const warm = async (roots: readonly Object3D[], signal: AbortSignal, given?: Promise<unknown>, where?: Box3) => {
-    // While the scene shows, the links and the first draws go one material a frame; behind the loading screen, the first frame pays them.
+    // While the scene shows, the links and the first draws go one material a frame (at once while still); behind the loading screen,
+    // the first frame pays them.
     const pacing = shown && framesIntoTarget(), compiled = given ?? (pacing ? paced(roots, signal) : compile(roots));
     // The programs link off the main thread while the textures and geometry upload (a followed car's 0.1-0.6 s of links and
     // 0.3-1 s of uploads one after the other, 2026-11-17); a failed link rejects at the end.
@@ -239,7 +254,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     // oxlint-disable-next-line no-await-in-loop -- one root's geometry after another, in the same slices
     for (const root of roots) await geometryWarmup.upload(root, camera, signal, next);
     await compiled;
-    if (pacing) await firstDraws.draw(roots, camera, prepare, nextFrame, signal);
+    if (pacing) await firstDraws.draw(roots, camera, prepare, stepOrFrame, signal);
     for (const texture of textures) {
       if (!isStreaming(texture)) continue;
       if (where) places.set(texture, [...places.get(texture) ?? [], used.get(texture) ?? where]);

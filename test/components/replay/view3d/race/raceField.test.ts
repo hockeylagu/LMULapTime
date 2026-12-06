@@ -67,10 +67,10 @@ const windowOf = (count: number): RacePoseWindow => ({
 /** The slot's near car, once loaded. */
 const nearCar = (slot: number) => models.near.get(slot) as Group | undefined;
 
-function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | null> = async slot => body(slot), warm: (object: Object3D) => Promise<void> = async () => {}) {
+function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | null> = async slot => body(slot), warm: (object: Object3D) => Promise<void> = async () => {}, still = () => false) {
   const root = new Group(), changed = vi.fn(), report = vi.fn(), shareReflection = vi.fn(), cars = makeCars(count), window = windowOf(count);
   const shell = {
-    origin: new Vector3(), rig: {lodMultiplier: 1}, carTextures: {}, report, carTemplates: {hold: vi.fn(), release: vi.fn()}, exposureDisplay: () => ({}), surfaceHeight: () => 0, warm, shareReflection,
+    origin: new Vector3(), rig: {lodMultiplier: 1}, carTextures: {}, report, carTemplates: {hold: vi.fn(), release: vi.fn()}, exposureDisplay: () => ({}), surfaceHeight: () => 0, warm, shareReflection, still,
     placeCar: (car: Object3D, pose: RenderPose) => { car.position.set(pose.x, pose.y, pose.z); car.updateMatrix(); },
   } as unknown as SceneShell;
   const sets = createCarSets(shell.carTemplates, shell.carTextures, {} as SceneryShading, shell.surfaceHeight);
@@ -161,6 +161,21 @@ describe('createRaceField', () => {
     field.load([{slot: 0, metres: 10}, {slot: 2, metres: 20}]);
     await vi.waitFor(() => expect(field.has(1)).toBe(true));
     expect(farModel.mock.calls.map(([slot]) => slot).sort((a, b) => a - b)).toEqual([0, 1]);
+  });
+
+  it('builds a body’s full models ahead of need while the view is still, and not while it moves', async () => {
+    let still = false;
+    const {field, camera, place, ready} = setup(2, undefined, undefined, () => still);
+    await ready([0, 1]);
+    // Both cars far beyond their full models' distance.
+    place(0, -FROM_M * 3); place(1, -FROM_M * 4);
+    field.beforeDraw(camera);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(models.nearCalls).toBe(0);
+    still = true;
+    field.beforeDraw(camera);
+    await vi.waitFor(() => expect(models.nearCalls).toBe(2));
+    expect([nearCar(0)?.visible, nearCar(1)?.visible]).toEqual([false, false]); // Built, not drawn: both stay far.
   });
 
   it('builds every full model of a body when its first car turns near, and draws the six nearest in view with theirs', async () => {
