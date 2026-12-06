@@ -62,6 +62,8 @@ export interface ProbeState {
   longTasks: {startMs: number; durationMs: number}[];
   /** Programs linked while recording. */
   programLinks: number;
+  /** Programs linked since the page opened (the load's are those before the first frame). */
+  allLinks: number;
   /** Each program linked while recording: the recorded frame it fell in, the pass it linked in and its `SHADER_NAME`. */
   linkNames: {frame: number; pass: string; name: string}[];
   /** The fixed step (ms) the animation-frame timestamps advance by, or 0 for real time. */
@@ -74,6 +76,8 @@ export interface ProbeState {
   gpuDropped: number;
   /** With the uniform diagnostic, while recording: where three's uniform work goes. */
   uniformStats?: UniformStats;
+  /** While recording, uploads by pass, call and texture size (`main texSubImage2D 1024x256`; buffers by call only): calls and bytes. */
+  uploads: Record<string, {calls: number; bytes: number}>;
 }
 
 /**
@@ -99,8 +103,10 @@ interface ProbeWindow { replay3dProbe: ProbeState }
 /** `skipOffscreenDraws` is an experiment switch: draws into other single-sampled framebuffers (shadow maps, warm-up probes) are dropped, so a
  * run with and without it isolates what the shadow passes cost. The picture loses its shadows; never use it for a baseline.
  * `stepMs`: the fixed animation-frame step (0: real time). `uniformNames`: the uniform diagnostic (`UniformStats`), which adds a
- * cost per uniform call: compare its runs with each other only. */
-export function installProbe(skipOffscreenDraws: boolean, stepMs: number, uniformNames = false): void {
+ * cost per uniform call: compare its runs with each other only. `uploadCallers`: each upload of 64 KiB or more adds its callers' function
+ * names to its `uploads` key (meaningful with an unminified build). */
+export function installProbe(skipOffscreenDraws: boolean, stepMs: number, uniformNames = false, uploadCallers = false): void {
+  if (uploadCallers) Error.stackTraceLimit = 30;
   const PASS_NAMES = ['script', 'main', 'probe', 'depth', 'other'] as const;
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- measure.ts injects installProbe into the page by its source text, so its helpers must live inside it.
   const empty = () => ({calls: 0, draws: 0, kIndices: 0, uniforms: 0, textureBinds: 0, cpuMs: 0, gpuMs: 0});
@@ -108,7 +114,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     passes: Object.fromEntries(PASS_NAMES.map(name => [name, empty()])) as Record<typeof PASS_NAMES[number], ReturnType<typeof empty>>});
   // The fixed clock: one step per animation frame, every callback of a frame seeing the same time.
   let virtual = performance.now(), lastNative = -1;
-  const state: ProbeState = {recording: false, frames: [], longTasks: [], programLinks: 0, linkNames: [], stepMs, syncClock() { virtual = performance.now(); }, gpuTimer: false, gpuDropped: 0};
+  const state: ProbeState = {recording: false, frames: [], longTasks: [], programLinks: 0, linkNames: [], stepMs, syncClock() { virtual = performance.now(); }, gpuTimer: false, gpuDropped: 0, uploads: {}, allLinks: 0};
   (window as unknown as ProbeWindow).replay3dProbe = state;
   // The default buffer keeps 250 resource entries: a first view fetches several hundred package files, so the rest would go uncounted.
   performance.setResourceTimingBufferSize(10_000);
@@ -307,15 +313,48 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     }
     return 0;
   };
+  const writtenLevels = new WeakMap<WebGLTexture, Set<string>>(), seenPixels = new Set<string>();
   for (const name of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texSubImage3D', 'compressedTexSubImage3D']) {
-    wrap(proto, name, args => {
+    wrap(proto, name, (args, context) => {
       const bytes = bytesOf(args, name);
       current.uploadBytes += bytes;
       if (name.startsWith('buffer')) current.bufferUploadBytes += bytes;
+      // The size: texImage2D's 9-argument form and texSubImage2D give it after the offsets; a TexImageSource upload carries its own.
+      const at = {texImage2D: 3, compressedTexImage2D: 3, texSubImage2D: 4, compressedTexSubImage2D: 4, texSubImage3D: 5, compressedTexSubImage3D: 5}[name];
+      // A texture level written before (same texture, level and offset, load included) is marked `again`: a re-upload, not a first one.
+      let again = '';
+      if (at !== undefined) {
+        const target = Number(args[0]), gl = context as WebGL2RenderingContext;
+        const binding = target === gl.TEXTURE_2D ? gl.TEXTURE_BINDING_2D : target === gl.TEXTURE_2D_ARRAY ? gl.TEXTURE_BINDING_2D_ARRAY
+          : target === gl.TEXTURE_3D ? gl.TEXTURE_BINDING_3D : gl.TEXTURE_BINDING_CUBE_MAP;
+        const texture = gl.getParameter(binding) as WebGLTexture | null, spot = `${String(target)} ${args.slice(1, at).join(' ')}`;
+        if (texture) {
+          const seen = writtenLevels.get(texture) ?? new Set<string>();
+          if (seen.has(spot)) again = ' again'; else seen.add(spot);
+          writtenLevels.set(texture, seen);
+        }
+      }
+      if (!state.recording) return;
+      const source = args.at(-1) as {width?: number; height?: number} | undefined;
+      const size = at === undefined ? '' : typeof args[at] === 'number' ? ` ${String(args[at])}x${String(args[at + 1])}` : ` ${String(source?.width)}x${String(source?.height)}`;
+      // The callers past the probe's own frames, innermost first: three's upload path, then the app's function that asked for it.
+      const callers = uploadCallers && bytes >= 65_536
+        ? ` < ${(new Error().stack ?? '').split('\n').slice(3).map(line => /at (?:async )?([\w$.]+) \(/.exec(line)?.[1]).filter(Boolean).slice(0, 14).join(' < ')}` : '';
+      // The same pixels sent to another texture before (by size and sampled bytes): a duplicate copy on the GPU.
+      let same = '';
+      const data = args.find(arg => ArrayBuffer.isView(arg));
+      if (uploadCallers && bytes >= 65_536 && data) {
+        const view = new Uint8Array(data.buffer, data.byteOffset, data.byteLength), step = Math.floor(view.length / 64);
+        let print = `${String(view.length)}:`;
+        for (let i = 0; i < 64; i++) print += view[i * step + (i % 7)].toString(16);
+        if (seenPixels.has(print)) same = ' same-pixels'; else seenPixels.add(print);
+      }
+      const entry = state.uploads[`${pass} ${name}${size}${again}${same}${callers}`] ??= {calls: 0, bytes: 0};
+      entry.calls++; entry.bytes += bytes;
     });
   }
   wrap(proto, 'linkProgram', (args, context) => {
-    current.programLinks++;
+    current.programLinks++; state.allLinks++;
     if (!state.recording) return;
     state.programLinks++;
     state.linkNames.push({frame: state.frames.length, pass, name: programName(context, args[0])});

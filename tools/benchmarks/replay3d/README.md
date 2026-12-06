@@ -47,6 +47,20 @@ session's race replay, every car on its clock) with `--race-time` its opening se
 ratio 1), `REPLAY3D_BROWSER` channel (default `msedge`). The page runs at the app's own pixel-ratio cap; a 2560 monitor at
 fullscreen is `--width 2560 --height 1440`.
 
+`--profile-dir <folder>` keeps the browser profile between runs, so a run after the first loads with the shader programs an
+earlier run compiled from the browser's disk cache, as a circuit opened again does (`load.programLinks` counts the load's links).
+Every run still starts a new headless browser, whose first WebGL context costs about a second (8-12 ms in a running browser):
+subtract it before reading load times as a user's.
+
+`--trace-load` saves a Chrome trace of the load, every thread and the GPU process included, to `<label>-load-trace.json`
+(hundreds of MB; open it in DevTools' Performance panel, delete it after).
+
+`load.requests` in the result lists the requests until the first frame by kind (count, MiB, first start, last end), API calls
+included: what the load waited on.
+
+`--pause <seconds>` keeps the view paused that many wall seconds before play and reports those frames apart (`paused`: frames
+drawn, their intervals, uploads), to measure what the view does before play (the warm-up's still pace).
+
 `--trace <channel id>` opens the lap with that trace curtain shown (the fullscreen dock's channel with its 3D trace button on, e.g. `steer`, `tire-temps`, `pedals`), to
 measure the curtains against a run without.
 
@@ -97,7 +111,8 @@ ms in the same order), to
 - **Interval**: real time between the starts of two frames' callbacks (`performance.now()`). The animation-frame timestamp is the
   frame's planned begin, snapped to 60 Hz slots: a frame that starts late read a whole slot long and the next one a slot short.
 - **Per frame**: bytes uploaded to buffers and textures (a `bufferSubData` with a source offset or length counts that part only), program
-  links during play, long tasks during play.
+  links during play, long tasks during play. `uploads` in the result sums the played frames' uploads by pass, call and texture size,
+  the largest first; a texture level written before (load included) is marked `again`, so re-uploads stand apart from first uploads.
 
 The probe wraps `WebGL2RenderingContext` methods (draws, uniforms, texture binds), which adds a constant cost per call; compare runs
 with each other, not with numbers from other tools. A hidden or throttled browser window makes the numbers meaningless, which is why it runs headless.

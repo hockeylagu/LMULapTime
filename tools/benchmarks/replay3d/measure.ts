@@ -21,10 +21,17 @@ interface Page {
   evaluate<T>(callback: string): Promise<T>;
   context(): {newCDPSession(page: Page): Promise<CdpSession>};
 }
-interface CdpSession { send<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T> }
+interface CdpSession {
+  send<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
+  on(event: string, listener: (payload: {value?: unknown[]}) => void): void;
+}
 interface CpuProfile { nodes: {id: number; callFrame: {functionName: string; url: string; lineNumber: number}}[]; samples: number[]; timeDeltas: number[] }
 interface Browser { newPage(options: {viewport: {width: number; height: number}; deviceScaleFactor: number}): Promise<Page>; version(): string; close(): Promise<void> }
-interface Chromium { launch(options: {channel: string; headless: boolean; args: string[]}): Promise<Browser> }
+interface PersistentContext { newPage(): Promise<Page>; close(): Promise<void>; browser(): {version(): string} | null }
+interface Chromium {
+  launch(options: {channel: string; headless: boolean; args: string[]}): Promise<Browser>;
+  launchPersistentContext(directory: string, options: {channel: string; headless: boolean; args: string[]; viewport: {width: number; height: number}; deviceScaleFactor: number}): Promise<PersistentContext>;
+}
 
 export interface LapOptions {
   session: string; driver: number; lap: number; label: string; base: string;
@@ -39,12 +46,23 @@ export interface LapOptions {
   loadProfile?: boolean;
   /** The uniform diagnostic (`UniformStats` in probe.ts): uniform calls by name and pass, and each program's inventory. */
   uniformNames?: boolean;
+  /** Adds the app functions that called each upload of 64 KiB or more to its `uploads` entry (probe.ts); read with an unminified build. */
+  uploadCallers?: boolean;
   /** Race mode: every car of the session on its clock, as the session's race replay opens it (`mode=race`). */
   race?: boolean;
   /** Race mode only: the session second the race replay opens at (its `t`), else the session's start. */
   raceTime?: number;
   /** The lap view's trace curtain channel: the dock's channel (`dockChannel.ts`) with its 3D button on; none shows the racing lines. */
   trace?: string;
+  /** Wall seconds the view stays paused before play, measured apart (`paused` in the result); 0 plays at once (the 1.5 s settle aside). */
+  pauseSeconds?: number;
+  /**
+   * A browser profile folder kept between runs, so a run's load reads the shader programs an earlier run compiled from the
+   * browser's disk cache, as a circuit opened again does. Without it every run starts cold.
+   */
+  profileDir?: string;
+  /** Records a Chrome trace of the load, every thread (workers included), to `<label>-load-trace.json` beside the result. */
+  traceLoad?: boolean;
 }
 
 /** Playwright (or playwright-core) from `PLAYWRIGHT_NODE_MODULES`: the app does not depend on it. */
@@ -113,13 +131,15 @@ const flags = ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=d3d11', 
 export async function measureLap(options: LapOptions) {
   const {session, driver, lap, seconds, label, base, width, height, skipOffscreenDraws, cpuProfile} = options, profileLoad = cpuProfile || options.loadProfile === true;
   const stepMs = options.realClock ? 0 : STEP_MS;
-  const browser = await loadChromium().launch({channel: process.env.REPLAY3D_BROWSER ?? 'msedge', headless: true, args: flags});
+  const chromium = loadChromium(), channel = process.env.REPLAY3D_BROWSER ?? 'msedge';
+  const kept = options.profileDir ? await chromium.launchPersistentContext(options.profileDir, {channel, headless: true, args: flags, viewport: {width, height}, deviceScaleFactor: 1}) : null;
+  const browser = kept ? null : await chromium.launch({channel, headless: true, args: flags});
   try {
-    const page = await browser.newPage({viewport: {width, height}, deviceScaleFactor: 1});
+    const page = kept ? await kept.newPage() : await browser!.newPage({viewport: {width, height}, deviceScaleFactor: 1});
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     // tsx keeps function names through an `__name` helper; the page has no such helper, so give it a no-op one.
-    await page.addInitScript({content: `var __name = f => f; (${installProbe.toString()})(${String(skipOffscreenDraws)}, ${String(stepMs)}, ${String(options.uniformNames === true)});`});
+    await page.addInitScript({content: `var __name = f => f; (${installProbe.toString()})(${String(skipOffscreenDraws)}, ${String(stepMs)}, ${String(options.uniformNames === true)}, ${String(options.uploadCallers === true)});`});
     if (options.trace) {
       await page.addInitScript({content: `localStorage.setItem('lmu-map-trace-channel-v1', ${JSON.stringify(options.trace)}); localStorage.setItem('lmu-3d-trace-shown-v1', 'true');`});
     }
@@ -129,6 +149,14 @@ export async function measureLap(options: LapOptions) {
     const startProfile = async () => { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 250}); await cdp.send('Profiler.start'); };
     const stopProfile = async () => (await cdp.send<{profile: CpuProfile}>('Profiler.stop')).profile;
     if (profileLoad) await startProfile();
+    // The load's trace: tasks and script on every thread, the network, and when each ran (open it in DevTools' Performance panel).
+    const traceEvents: unknown[] = [];
+    let traced: Promise<void> | undefined;
+    if (options.traceLoad) {
+      cdp.on('Tracing.dataCollected', payload => { traceEvents.push(...payload.value ?? []); });
+      traced = new Promise(resolve => { cdp.on('Tracing.tracingComplete', () => resolve()); });
+      await cdp.send('Tracing.start', {transferMode: 'ReportEvents', traceConfig: {includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8.execute', 'loading', 'blink.user_timing', 'toplevel', 'gpu']}});
+    }
     const started = Date.now();
     const query = new URLSearchParams({sessionId: session, driverOrdinal: String(driver), lapOrdinal: String(lap), view: '3d', fullscreen: '1', ...(options.race ? {mode: 'race'} : {}), ...(options.race && options.raceTime !== undefined ? {t: String(options.raceTime)} : {})});
     await page.goto(`${base}/telemetry?${query.toString()}`);
@@ -136,6 +164,12 @@ export async function measureLap(options: LapOptions) {
     await page.waitForFunction(`document.querySelector('[data-replay-view="3d"] [role="alert"]')
       || (document.querySelector('[data-replay-view="3d"] canvas') && !document.querySelector('[data-replay-view="3d"] [data-testid="replay-3d-loading"]'))`, null, {timeout: 600_000, polling: 100});
     const readyMs = Date.now() - started;
+    if (traced) {
+      await cdp.send('Tracing.end');
+      await traced;
+      fs.mkdirSync(path.join('.cache', 'replay-3d-performance'), {recursive: true});
+      fs.writeFileSync(path.join('.cache', 'replay-3d-performance', `${label}-load-trace.json`), JSON.stringify({traceEvents}));
+    }
     const failure = await page.evaluate<string | null>(`document.querySelector('[data-replay-view="3d"] [role="alert"]')?.textContent ?? null`);
     if (failure) throw Error(`3D view failed: ${failure}`);
     const loadState = await page.evaluate<ProbeState>('window.replay3dProbe');
@@ -144,13 +178,41 @@ export async function measureLap(options: LapOptions) {
     const network = await page.evaluate<{startMs: number; queuedMs: number; ttfbMs: number; endMs: number; bytes: number}[]>(`performance.getEntriesByType('resource')
       .filter(entry => entry.name.includes('/api/data-plugin/'))
       .map(entry => ({startMs: entry.startTime, queuedMs: entry.requestStart - entry.startTime, ttfbMs: entry.responseStart - entry.requestStart, endMs: entry.responseEnd, bytes: entry.encodedBodySize}))`);
+    // Every request until the first frame by kind (its path's first segments, ids and file names left out): what the load waited on.
+    const requests = await page.evaluate<{kind: string; startMs: number; endMs: number; bytes: number}[]>(`performance.getEntriesByType('resource')
+      .filter(entry => entry.name.includes('/api/'))
+      .map(entry => ({kind: new URL(entry.name).pathname.split('/').slice(2, 5).filter(part => !/[0-9]/.test(part) && !part.includes('.')).join('/'),
+        startMs: entry.startTime, endMs: entry.responseEnd, bytes: entry.encodedBodySize}))`);
+    const byKind = new Map<string, typeof requests>();
+    for (const request of requests) byKind.set(request.kind, [...byKind.get(request.kind) ?? [], request]);
+    const loadRequests = [...byKind].map(([kind, list]) => ({kind, count: list.length,
+      MiB: round(list.reduce((sum, request) => sum + request.bytes, 0) / 1048576, 1), firstStartMs: Math.round(Math.min(...list.map(request => request.startMs))),
+      lastEndMs: Math.round(Math.max(...list.map(request => request.endMs)))})).sort((a, b) => b.lastEndMs - a.lastEndMs);
     const loadProfile = profileLoad ? await stopProfile() : null;
 
     // Let the first view's deferred work drain, then record the lap playing.
     await page.waitForTimeout(1500);
     await page.focus('[data-replay-view="3d"]');
+    // Paused before play: the frames drawn meanwhile (each upload asks for one) and what they uploaded.
+    let paused: {seconds: number; drawn: number; ms: ReturnType<typeof distribution>; over33ms: number; uploadMiB: number; uploadMiBBySecond: number[]} | undefined;
+    if (options.pauseSeconds) {
+      await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.frames = []; probe.recording = true; })()`);
+      await page.waitForTimeout(options.pauseSeconds * 1000);
+      const held = await page.evaluate<ProbeFrame[]>('(() => { const probe = window.replay3dProbe; probe.recording = false; return probe.frames; })()');
+      const drawnPaused = held.filter(frame => frame.passes.main.draws > 0).map(frame => frame.intervalMs);
+      paused = {seconds: options.pauseSeconds, drawn: drawnPaused.length, ms: distribution(drawnPaused), over33ms: drawnPaused.filter(ms => ms > 33).length,
+        uploadMiB: Math.round(held.reduce((sum, frame) => sum + frame.uploadBytes, 0) / 1048576), uploadMiBBySecond: []};
+      // When the pause's uploads went: by wall second, from the frames' intervals.
+      let elapsed = 0;
+      for (const frame of held) {
+        elapsed += frame.intervalMs;
+        const second = Math.min(Math.floor(elapsed / 1000), options.pauseSeconds - 1);
+        paused.uploadMiBBySecond[second] = (paused.uploadMiBBySecond[second] ?? 0) + frame.uploadBytes / 1048576;
+      }
+      paused.uploadMiBBySecond = Array.from({length: options.pauseSeconds}, (_, second) => Math.round(paused!.uploadMiBBySecond[second] ?? 0));
+    }
     // The fixed clock restarts from real time here, so the play key's first step is at most one step long.
-    await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.longTasks = []; probe.frames = []; probe.programLinks = 0; probe.linkNames = []; probe.syncClock(); probe.recording = true; })()`);
+    await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.longTasks = []; probe.frames = []; probe.programLinks = 0; probe.linkNames = []; probe.uploads = {}; probe.syncClock(); probe.recording = true; })()`);
     if (cpuProfile) await startProfile();
     const metric = async () => Object.fromEntries((await cdp.send<{metrics: {name: string; value: number}[]}>('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
     const before = await metric(), playStarted = Date.now();
@@ -175,7 +237,7 @@ export async function measureLap(options: LapOptions) {
     // The first frames after the recording flag include the play key's own work; skip them.
     const frames: ProbeFrame[] = play.frames.slice(5), drawn = frames.filter(frame => frame.passes.main.draws > 0), rendered = drawn.map(frame => frame.intervalMs);
     const result = {
-      label, timestamp: new Date().toISOString(), skipOffscreenDraws, browser: browser.version(), ...environment, viewport: {width, height},
+      label, timestamp: new Date().toISOString(), skipOffscreenDraws, browser: (kept?.browser() ?? browser)?.version() ?? 'unknown', ...environment, viewport: {width, height},
       lap: {session, driver, lap}, clock: stepMs > 0 ? `fixed ${round(stepMs, 3)} ms a frame` : 'real time', playedSeconds: seconds, wallSeconds: round(wallSeconds, 1), errors,
       load: {
         readyMs, longTasks: longTaskSummary(loadState.longTasks),
@@ -184,6 +246,7 @@ export async function measureLap(options: LapOptions) {
           queuedMs: distribution(network.map(entry => entry.queuedMs)), ttfbMs: distribution(network.map(entry => entry.ttfbMs)),
           firstStartMs: round(Math.min(...network.map(entry => entry.startMs)), 0), lastEndMs: round(Math.max(0, ...network.map(entry => entry.endMs)), 0),
         },
+        requests: loadRequests, programLinks: loadState.allLinks,
         ...(loadProfile ? {mainThreadWasmMs: wasmMs(loadProfile)} : {}),
       },
       frames: {
@@ -201,6 +264,10 @@ export async function measureLap(options: LapOptions) {
       playLinks: play.linkNames.map(link => ({...link, frame: link.frame - 5})), mainThread: busy,
       ...(profile && loadProfile ? {cpuTopLoad: topFunctions(loadProfile), cpuTopPlay: topFunctions(profile)} : {}),
       ...(play.uniformStats ? {uniformStats: play.uniformStats} : {}),
+      ...(paused ? {paused} : {}),
+      // Where the played frames' uploads went, the largest first, in MiB.
+      uploads: Object.entries(play.uploads).sort(([, a], [, b]) => b.bytes - a.bytes).slice(0, options.uploadCallers ? 300 : 30)
+        .map(([source, {calls, bytes}]) => ({source, calls, MiB: round(bytes / 1048576, 1)})),
     };
     const worstFrames = [...frames].sort((a, b) => b.intervalMs - a.intervalMs).slice(0, 10).map(frame => ({...frame, intervalMs: round(frame.intervalMs, 1)}));
     const directory = path.join('.cache', 'replay-3d-performance');
@@ -217,6 +284,6 @@ export async function measureLap(options: LapOptions) {
     if (profile) fs.writeFileSync(file.replace(/\.json$/, '.play.cpuprofile'), JSON.stringify(profile));
     return {result, file};
   } finally {
-    await browser.close();
+    await (kept ?? browser)?.close();
   }
 }
