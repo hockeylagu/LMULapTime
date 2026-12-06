@@ -28,6 +28,27 @@ export function replayDaylightClock(
     clock.cloudField = { cells: (t < 0.5 ? a : b)[3], upperDrift: a[1] + (b[1] - a[1]) * t, lowerDrift: a[2] + (b[2] - a[2]) * t, startUpperDrift: field[0][1], startLowerDrift: field[0][2], ...(cloudVariants ? { variants: [...cloudVariants] } : {}) };
     // The rain holds from one packet to the next (the game blends each in over a few seconds; packets come every ~3 s).
     clock.rain = (t >= 1 ? b : a)[4];
+    clock.paintDrops = paintDropShare(field, sessionTimeSec);
   }
   return clock;
+}
+
+/** How long a drop shows on the paint (s): the game's map fades 10 % a second, so a drop older than this is all but gone. */
+const DROP_LIFE_SEC = 30;
+
+/**
+ * The share of the car paint's full drop map showing at `timeSec`: the mean of √(rain / 255) over the last `DROP_LIFE_SEC`, each
+ * packet's rain held up to the next and none before the replay's first packet. The game adds drops at random at a rate of
+ * √(rain / 255) (WetBodyRainIntensity), fades its map 10 % a second and wipes it 60 s after the last drop, so a drop counts while it
+ * is younger than 30 s (the wipe then never cuts a younger one): 1 under full rain held 30 s, building up over 30 s and gone 30 s
+ * after the rain stops.
+ */
+function paintDropShare(field: ReadonlyArray<ReplayCloudFieldSample>, timeSec: number): number {
+  const from = timeSec - DROP_LIFE_SEC;
+  let sum = 0;
+  for (let i = 0; i < field.length; i++) {
+    const start = Math.max(field[i][0], from), end = Math.min(field[i + 1]?.[0] ?? Infinity, timeSec);
+    if (end > start) sum += Math.sqrt(Math.min(1, Math.max(0, field[i][4] / 255))) * (end - start);
+  }
+  return sum / DROP_LIFE_SEC;
 }

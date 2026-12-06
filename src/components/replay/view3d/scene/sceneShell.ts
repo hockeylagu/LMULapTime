@@ -499,6 +499,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     const turnedDeg = MathUtils.radToDeg(sceneLighting(layout, clock).sunDirection.angleTo(sun.lighting.sunDirection));
     // The rain's share of the wet road's depth follows every clock step; the sky's precipitation term relights like the cover.
     setScene('surface_wetRain', Math.sqrt(MathUtils.clamp((clock?.rain ?? 0) / 255, 0, 1)));
+    setScene('surface_paintDrops', clock?.paintDrops ?? 0);
     const cover = sceneCloudCover(layout, clock), precipitation = skyConditions(layout.daylight, cover, undefined, clock?.rain).precipitation;
     if (!force && turnedDeg < SUN_STEP_DEG && Math.abs(cover - sun.clouds.cloudCover) < WEATHER_STEP && Math.abs(precipitation - sun.weather.precipitation) < WEATHER_STEP) return;
     const eye = cloudEye();

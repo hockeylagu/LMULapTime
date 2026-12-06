@@ -39,7 +39,8 @@ export const PAINT_LAYERS = {
     uniform sampler2D paint_region, paint_aoSpec, paint_carbon;
     uniform vec4 paint_coat[5], paint_base[5]; uniform vec3 paint_lacquer[5];
     uniform vec3 paint_carbonColour, paint_flakeColour; uniform vec2 paint_carbonScale; uniform float paint_coatStrength, paint_lacquerThickness;
-    float paintCoat, paintCoatIndex, paintCoatRoughness, paintCoatF0, paintBaseF0, paintBaseSpecular, paintBaseRoughness, paintMetallic, paintBounce, paintAO, paintCoatOcclusion, paintBaseOcclusion; vec3 paintLacquer, paintFlake;
+    // paintCoatIndexBare and paintBaseIndex: the coat's and base's own indices, before the coat strength (car/wetPaint.ts re-blends).
+    float paintCoat, paintCoatIndex, paintCoatIndexBare, paintBaseIndex, paintCoatRoughness, paintCoatF0, paintBaseF0, paintBaseSpecular, paintBaseRoughness, paintMetallic, paintBounce, paintAO, paintCoatOcclusion, paintBaseOcclusion; vec3 paintLacquer, paintFlake;
     // Unpolarized Fresnel reflectance from air into a medium of index n, at incidence cosine c.
     float paintFresnelAvg(float c, float n) {
       float t = sqrt(max(1.0 - (1.0 - c * c) / (n * n), 0.0));
@@ -84,6 +85,7 @@ export function paintAlbedo(maps: PaintMaps, lookup: PaintLookup): string {
       // coat: strength, roughness, sqrt(index), base specular; base: roughness, sqrt(index), metallic (black only), carbon (red only).
       paintCoat = clamp(coat.x * paint_coatStrength, 0.0, 1.0);
       float coatIndex = mix(1.0, max(coat.z * coat.z, 1.0), paintCoat), baseIndex = max(base.y * base.y, 1.0);
+      paintCoatIndexBare = max(coat.z * coat.z, 1.0); paintBaseIndex = baseIndex;
       paintCoatIndex = coatIndex; paintCoatF0 = pow2((coatIndex - 1.0) / (coatIndex + 1.0));
       paintBaseF0 = pow2((baseIndex - coatIndex) / (baseIndex + coatIndex));
       paintCoatRoughness = coat.y; paintBaseSpecular = coat.w; paintBaseRoughness = base.x; paintMetallic = 0.5 * base.z;

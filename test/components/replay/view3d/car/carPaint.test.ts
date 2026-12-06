@@ -51,7 +51,7 @@ it("builds regional layered car paint on three's physical model", () => {
   expect(shader.fragmentShader).toContain('lit_sunDirection'); expect(shader.fragmentShader).not.toContain('directionalLights[');
   // Each coat reads the car's own cubes by the package's rule (bias for the clear coat, explicit for the base coat in the fixture).
   expect(shader.fragmentShader).toContain('clearcoatRadiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintCoatRoughness, false, paintCoatCos );');
-  expect(shader.fragmentShader).toContain('radiance = paintReflection( geometryViewDir, geometryNormal, paintBaseRoughness, true, paintBaseCos );');
+  expect(shader.fragmentShader).toContain('radiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintBaseRoughness, true, paintBaseCos );');
   // Both coats read the cube box-projected, their Fresnel at the half vector of the view and the direction read.
   expect(shader.fragmentShader).toContain('vec3 r = paintBoxRead(');
   expect(shader.fragmentShader).toContain('float dotNVcc = paintCoatCos < 0.0 ?');
@@ -138,11 +138,14 @@ it('loads the paint maps with the albedo for paint materials only', () => {
   expect(materialTexturePaths({id: 'g', name: 'SCREEN', paint: false, surface: {version: 4, kind: 'staticEffect', maps: {albedo: map('g')}}}, looks)).toEqual(['g']);
 });
 
-it('wets the clear coat under raindrops only while it rains, and darkens the base layer under them', () => {
+it('wets the clear coat under the drops the last 30 s of rain left, and darkens the base layer under them', () => {
   const shader = paintMaterial(paint({albedo: map('a')})).fragmentShader;
-  // The drops follow the scene's rain on the livery UV; the coat is wetted after the layers set it and before three's material takes it.
-  for (const marker of ['if (surface_wetRain > 0.0)', 'vec2 texel = vCarMapUv * 4096.0', 'paintCoatRoughness = mix(paintCoatRoughness, 0.1, paintDropWet)',
-    'paintCoatIndex = mix(paintCoatIndex, 1.33, paintDropWet)', 'clearcoatNormal = normalize(', 'saturate(1.1 - 0.25 * paintDropAmount']) {
+  // The drops showing follow the clock's drop share on the livery UV, each faded by its age; the coat is wetted after the layers
+  // set it and before three's material takes it.
+  // A drop smaller than the pixel is averaged into it (spread over the pixel, diluted by the area ratio), never cut.
+  for (const marker of ['if (rank >= surface_paintDrops) continue;', 'exp(-3.0 * rank / surface_paintDrops) * dilution',
+    'reach = max(radius, spread)', 'saturate(0.25 + 0.25 * bestOffset) * bestDilution', 'vec2 texel = vCarMapUv * 4096.0', 'paintCoatRoughness = mix(paintCoatRoughness, 0.1, paintDropWet)',
+    'paintCoatIndex = mix(1.0, mix(paintCoatIndexBare, 1.33, paintDropWet), paintCoat)', 'clearcoatNormal = normalize(', 'saturate(1.1 - 0.25 * paintDropAmount']) {
     expect(shader).toContain(marker);
   }
   const at = (marker: string) => shader.indexOf(marker);

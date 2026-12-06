@@ -154,7 +154,9 @@ function paintPart(maps: {region: boolean; aoSpec: boolean}, shading: ScenerySha
       // The sun's glint joins the direct sun's specular of both coats right after it is evaluated: `directLight` carries the shadowed sun.
       fragmentSunDirect: {at: 50, glsl: `    reflectedLight.directSpecular = paintGlint(reflectedLight.directSpecular, directLight, geometryViewDir, geometryNormal, paintBaseRoughness + paintCoatRoughness * paintCoat, material.specularColor, material.specularF90);
     clearcoatSpecularDirect = paintGlint(clearcoatSpecularDirect, directLight, geometryViewDir, geometryClearcoatNormal, paintCoatRoughness, material.clearcoatF0, material.clearcoatF90);`},
-      fragmentRadiance: {at: 0, glsl: `  radiance = paintReflection( geometryViewDir, geometryNormal, paintBaseRoughness, ${baseCoatLod === 'explicit'}, paintBaseCos );
+      // Both coats reflect along the clear coat's normal, a raindrop's tilt included, and take their Fresnel at that reflection (the
+      // game's one reflectionDir and cosFresnelDir): a drop changes how much sky the panel mirrors. Dry, the two normals are one.
+      fragmentRadiance: {at: 0, glsl: `  radiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintBaseRoughness, ${baseCoatLod === 'explicit'}, paintBaseCos );
   clearcoatRadiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintCoatRoughness, ${clearCoatLod === 'explicit'}, paintCoatCos );`},
       fragmentOcclusion: {at: 10, glsl: `    // The base coat reflects the environment by its specular strength and Schlick's Fresnel at the angle of the direction read.
     reflectedLight.indirectSpecular = radiance * paintBaseSpecular * (paintBaseF0 + (1.0 - paintBaseF0) * pow(1.0 - (paintBaseCos < 0.0 ? saturate(dot(normal, geometryViewDir)) : paintBaseCos), 5.0));
