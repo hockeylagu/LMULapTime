@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, PerspectiveCamera, type Scene, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { BoxGeometry, type BufferAttribute, Group, Mesh, PerspectiveCamera, type Scene, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createGeometryWarmup } from '../../../../../../src/components/replay/view3d/scenery/warmup/geometryWarmup.js';
 
@@ -30,6 +30,20 @@ it('uploads each shared geometry once offscreen, passing its bytes to the slice 
     expect(renderer.getRenderTarget()).toBeNull();
     await warmup.upload(root, new PerspectiveCamera(), new AbortController().signal, slice);
     expect(render).toHaveBeenCalledTimes(2);
+  } finally { warmup.dispose(); }
+});
+
+it("uploads a geometry again once it changed, passing the changed ranges' bytes (a batch a later chunk adds parts to)", async () => {
+  const {renderer, root, render, first} = fixture();
+  const slice = vi.fn((_bytes: number) => undefined), warmup = createGeometryWarmup(renderer), camera = new PerspectiveCamera();
+  try {
+    await warmup.upload(root, camera, new AbortController().signal, slice);
+    render.mockClear(); slice.mockClear();
+    const position = first.getAttribute('position') as BufferAttribute;
+    position.addUpdateRange(0, 6); position.needsUpdate = true;
+    await warmup.upload(root, camera, new AbortController().signal, slice);
+    expect(render).toHaveBeenCalledOnce();
+    expect(slice.mock.calls).toEqual([[6 * 4]]);
   } finally { warmup.dispose(); }
 });
 

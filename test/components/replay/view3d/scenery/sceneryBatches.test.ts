@@ -32,7 +32,8 @@ it('draws a material once across chunks, each chunk shown while it is in the sce
   const created = batches.add(first);
   expect(created).toHaveLength(1);
   const batch = created[0];
-  expect(batches.add(second)).toEqual([]); // The batch exists: nothing new to compile or upload.
+  // The batch exists: nothing new to compile, but the second chunk's parts in it to upload.
+  expect(batches.add(second)).toEqual([batch]);
   expect([batch.material, batch.perObjectFrustumCulled, batch.sortObjects]).toEqual([asphalt, false, false]);
   // A geometry two nodes use is stored once; the originals stay in their chunk, hidden and without geometry.
   expect([batch.getGeometryIdAt(0), batch.getGeometryIdAt(1), batch.getGeometryIdAt(2)]).toEqual([0, 0, 1]);

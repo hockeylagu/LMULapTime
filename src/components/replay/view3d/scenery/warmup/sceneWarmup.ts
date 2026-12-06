@@ -54,7 +54,7 @@ export interface SceneWarmup {
   warm(roots: Object3D | readonly Object3D[], signal: AbortSignal): Promise<void>;
   /**
    * As `warm`, with the uploads one call after another: chunks that arrive together compile together and upload in turn. A chunk
-   * comes with the scenery batches it created, which draw outside its root, and its world box (`where`): its textures sharpen
+   * comes with the scenery batches it put parts in, which draw outside its root, and its world box (`where`): its textures sharpen
    * in order of the camera's distance to the nearest of its parts that use them (the chunk's box for a texture none places).
    */
   queue(roots: Object3D | readonly Object3D[], signal: AbortSignal, where?: Box3): Promise<void>;
@@ -158,7 +158,10 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       return paused.then(() => { end = performance.now() + budgetMs(); });
     };
   };
+  /** Materials compiled here: a batch a later chunk adds parts to links nothing new. */
+  const linked = new WeakSet<Material>();
   const compile = (roots: readonly Object3D[]) => {
+    for (const {mesh} of materialMeshes(roots)) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) linked.add(material);
     // Programs depend on the render target (tone mapping, output colour space): compile for the HDR target the frame uses.
     const previous = renderer.getRenderTarget();
     prepare();
@@ -173,6 +176,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
   const paced = async (roots: readonly Object3D[], signal: AbortSignal) => {
     const links: Promise<unknown>[] = [];
     for (const {mesh} of materialMeshes(roots)) {
+      if ((Array.isArray(mesh.material) ? mesh.material : [mesh.material]).every(material => linked.has(material))) continue;
       // oxlint-disable-next-line no-await-in-loop -- one material's links a frame
       await nextFrame();
       signal.throwIfAborted();
@@ -246,9 +250,11 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
   return {
     warm: (roots, signal) => warm(list(roots), signal),
     queue(roots, signal, where) {
-      // Programs compile off the main thread: a chunk's start as it arrives, while the chunks before it compile and upload.
-      const all = list(roots), compiled = compile(all);
-      compiled.catch(() => {});
+      // Behind the loading screen, programs compile off the main thread: a chunk's start as it arrives, while the chunks before it
+      // compile and upload. While the scene shows, a chunk's links go one material a frame in its turn, as a car's: linked at once,
+      // a pit lane chunk's 4-5 held the frame 35-53 ms (Road Atlanta race, 2026-12-06).
+      const all = list(roots), compiled = shown ? undefined : compile(all);
+      compiled?.catch(() => {});
       const warmed = warming.then(async () => { signal.throwIfAborted(); await warm(all, signal, compiled, where); });
       warming = warmed.catch(() => {});
       return warmed;

@@ -231,6 +231,35 @@ it("links and draws a shown warm-up's materials one a frame before it ends; behi
   } finally { warmup.dispose(); }
 });
 
+it("links a chunk queued while the scene shows one material a frame, and a batch an earlier chunk linked not again", async () => {
+  const linked: [Object3D[], number][] = [], early = part(), batch = part(), late = part(), parts = new Set<Object3D>([early, batch, late]);
+  const compileAsync = (object: Object3D) => {
+    const walked: Object3D[] = [];
+    object.traverse(child => { if (parts.has(child)) walked.push(child); });
+    linked.push([walked, clock]);
+    return Promise.resolve();
+  };
+  let target: WebGLRenderTarget | null = null;
+  const frameTarget = new WebGLRenderTarget(8, 8);
+  const renderer = {getRenderTarget: () => target, setRenderTarget: (next: WebGLRenderTarget | null) => { target = next; }, initTexture: () => {}, compile: () => {},
+    compileAsync, render: () => {}} as unknown as WebGLRenderer;
+  const warmup = createSceneWarmup(renderer, new Scene(), new PerspectiveCamera(), () => { target = frameTarget; }, () => {}, () => Promise.resolve(), () => {});
+  try {
+    // Behind the loading screen a chunk links at once as it arrives, its batch with it.
+    await warmup.queue([new Group().add(early), batch], new AbortController().signal);
+    expect(linked.map(([walked]) => walked)).toEqual([[early, batch]]);
+    linked.length = 0;
+    warmup.shown();
+    let ended = false;
+    const done = warmup.queue([new Group().add(late), batch], new AbortController().signal).then(() => { ended = true; });
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition -- `ended` is set by the queue promise's callback, which the frames let run
+    while (!ended) await settledFrame();
+    await done;
+    expect(linked.map(([walked]) => walked)).toEqual([[late]]);
+    expect(linked[0][1]).toBeGreaterThan(0);
+  } finally { warmup.dispose(); }
+});
+
 it('compiles what a camera layer draws, hidden or not, and no stand-in in no layer', async () => {
   const compiled: Object3D[] = [];
   const renderer = {getRenderTarget: () => null, setRenderTarget: () => {}, initTexture: () => {}, render: () => {}, compile: () => {},

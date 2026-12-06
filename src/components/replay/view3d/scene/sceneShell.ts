@@ -323,13 +323,13 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
         grounded.catch(() => {}); // Awaited below; a texture failure may reject the load first.
       });
       realRoad.prepare(root); prepareLampSizes(root);
-      const created = batches.add(root);
+      const batched = batches.add(root);
       // The parts left out of the batches that the car's reflection does not draw either.
       root.traverse(object => { if ((object as Partial<Mesh>).isMesh === true && object.layers.mask !== 0 && !reflects(object)) ownNotReflected.push(object); });
       await lit; // A chunk's programs depend on the scene's environment.
       // Every day/night state warms (prepareSceneryMesh leaves them visible), so a switch uploads and links nothing; then the switch
       // shows the current one, before the chunk is shown.
-      await Promise.all([warmup.queue([root, ...created], signal, worldBox(chunk.bounds)), grounded]);
+      await Promise.all([warmup.queue([root, ...batched], signal, worldBox(chunk.bounds)), grounded]);
       signal.throwIfAborted();
       nightSwitch.add(root);
       return root;

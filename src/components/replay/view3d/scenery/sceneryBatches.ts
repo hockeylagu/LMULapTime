@@ -11,7 +11,8 @@ const ROAD_WATER_ATTRIBUTES = [REALROAD_POINT_ATTRIBUTE, SURFACE_WATER_ATTRIBUTE
 export interface SceneryBatches {
   /**
    * Moves `root`'s batchable meshes into their batches, hidden until the chunk joins the scene. Returns the batches this chunk
-   * created: they have programs to compile and buffers to upload.
+   * put parts in: the ones it created have programs to compile, and all have buffers to upload (an existing batch the chunk's
+   * parts; uploaded at its next draw, they would all go in the frame the chunk joins).
    */
   add(root: Object3D): BatchedMesh[];
   /** Shows each chunk's instances while its root is in the scene and visible. */
@@ -96,7 +97,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
   const hiddenInReflection: BatchedMesh[] = [];
   /** A card batch's widest card reach (`cardReach`), world metres. */
   const reaches = new Map<BatchedMesh, number>();
-  const batchFor = (key: string, mesh: Mesh<BufferGeometry, Material>, layout: string, fresh: BatchedMesh[]): Batch => {
+  const batchFor = (key: string, mesh: Mesh<BufferGeometry, Material>, layout: string): Batch => {
     const reflected = reflects(mesh), id = `${key}|${mesh.castShadow}|${mesh.receiveShadow}|${reflected}`, existing = batches.get(id);
     if (existing) {
       if (existing.mesh.material !== mesh.material || existing.mesh.customDepthMaterial !== mesh.customDepthMaterial) throw Error(`Scenery material ${key} draws with two materials (${mesh.name})`);
@@ -111,7 +112,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
     // Outside the scene until a chunk that draws from it is shown, like a chunk's root: three sets a drawn object's program even
     // with no instance to draw, so a batch in the scene before its chunk's warm-up would link its program on the main thread.
     const batch = {mesh: made, layout};
-    batches.set(id, batch); fresh.push(made);
+    batches.set(id, batch);
     if (!reflected) hiddenInReflection.push(made);
     byKey.set(key, [...byKey.get(key) ?? [], batch]);
     return batch;
@@ -150,7 +151,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
     add(root) {
       if (chunks.has(root)) throw Error('Scenery chunk batched twice');
       root.updateWorldMatrix(true, true);
-      const fresh: BatchedMesh[] = [], byBatch = new Map<BatchedMesh, Placed>(), moved: Mesh[] = [], keys = new Set<string>();
+      const byBatch = new Map<BatchedMesh, Placed>(), moved: Mesh[] = [], keys = new Set<string>();
       // A geometry several nodes use is stored once in its batch.
       const stored = new Map<BufferGeometry, number>(), switchedGeometry = new Set<BufferGeometry>();
       root.traverse(object => {
@@ -168,7 +169,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
         if (!batchable(mesh, maxTextures)) return;
         const key: unknown = mesh.userData.lmuMaterial;
         if (typeof key !== 'string') throw Error(`Scenery material without its package key (${mesh.name})`);
-        const batch = batchFor(key, mesh, layoutOf(mesh.geometry), fresh), total = totals.get(key)!;
+        const batch = batchFor(key, mesh, layoutOf(mesh.geometry)), total = totals.get(key)!;
         if (mesh.customDepthMaterial) reaches.set(batch.mesh, Math.max(reaches.get(batch.mesh) ?? 0, cardReach(mesh.geometry) * mesh.matrixWorld.getMaxScaleOnAxis()));
         const count = used.get(key) ?? {primitives: 0, draws: 0};
         used.set(key, count); keys.add(key);
@@ -205,7 +206,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
       // The road's water is rewritten as the scene's time moves: its array and the point ids it is gathered by stay.
       for (const key of keys) if (used.get(key)!.primitives === totals.get(key)!.primitives) for (const {mesh} of byKey.get(key) ?? []) releaseBatchOnUpload(mesh, ROAD_WATER_ATTRIBUTES);
       chunks.set(root, {placed: [...byBatch.values()], shown: false});
-      return fresh;
+      return [...byBatch.keys()];
     },
     sync() {
       for (const [root, chunk] of chunks) {
