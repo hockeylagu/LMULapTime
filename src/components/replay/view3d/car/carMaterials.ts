@@ -1,5 +1,5 @@
 import type { CarAppearance, CarMaterialRecipe, CarSurface } from '../../../../../shared/packageContract/index.js';
-import { Color, DoubleSide, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Data3DTexture, type IUniform, type Material, type ShaderMaterial, type Texture } from 'three';
+import { Color, DoubleSide, type Data3DTexture, type IUniform, type Material, type ShaderMaterial, type Texture } from 'three';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { hazePart } from '../atmosphere/haze.js';
 import { ALL_LAMPS } from '../night/cockpitLight.js';
@@ -10,7 +10,6 @@ import { shaderParts, surfaceSamplers, surfaceTextureUnits, surfaceUniforms } fr
 import { isUvAnimation } from '../scenery/materials/surfaceAnimation.js';
 import type { SurfaceConfig, SurfaceMap } from '../scenery/materials/surfaceConfig.js';
 import { surfaceDefines, surfaceFamilyPart, surfaceValues } from '../scenery/materials/surfaceProgram.js';
-import { MAX_ANISOTROPY } from '../scenery/materials/textureSource.js';
 import { textureFocusPart } from '../scenery/textureFocus.js';
 import { cascadeShadowPart } from '../shadows/cascadeSampling.js';
 import { ambientLookupPart } from '../shaders/ambientLookup.js';
@@ -19,6 +18,7 @@ import { litTemplate } from '../shaders/litTemplate.js';
 import { plainSurfaceMaterial } from '../shaders/plainSurface.js';
 import { GUARANTEED_TEXTURE_UNITS } from '../cars/carBatching.js';
 import { carPaint } from './carPaint.js';
+import type { CarMapTexture } from './carMapTexture.js';
 import { CAR_SURFACE_OVERHEAD_UNITS, carSurfaceProbe } from './carReflection.js';
 import { carMapPart, carStandardPart } from './carStandardSurface.js';
 import { cockpitOcclusionPart } from './cockpitOcclusion.js';
@@ -117,14 +117,8 @@ export function carMaterialKey(recipe: CarMaterialRecipe, appearance: CarAppeara
   return JSON.stringify([recipe.paint, recipe.paint ? appearance.paint : recipe.surface ?? null, albedoPath(recipe, appearance) ?? null, recipe.reflectionOcclusion ?? null]);
 }
 
-/** The map's own copy of a shared texture: repeat-wrapped (car UVs keep their native range) and decoded by the map's colour role. */
-function mapTexture(texture: (path: string) => Texture, map: SurfaceMap): Texture {
-  const copy = texture(map.texture);
-  copy.wrapS = RepeatWrapping; copy.wrapT = RepeatWrapping; copy.anisotropy = MAX_ANISOTROPY;
-  copy.colorSpace = map.srgb ? SRGBColorSpace : NoColorSpace;
-  copy.needsUpdate = true;
-  return copy;
-}
+/** The map's texture, decoded by its colour role. */
+const mapTexture = (texture: CarMapTexture, map: SurfaceMap): Texture => texture(map.texture, {srgb: map.srgb});
 
 /** A car material's family: its parts, the defines it needs, the samplers its lookups fade in, and what it frees and binds. */
 interface CarFamily {
@@ -188,12 +182,11 @@ function kindParameters(kind: string): ComposedParameters {
  * model with their albedo map, or their constant colour, and a lit race number's glow. A rear-view mirror is dark glass.
  *
  * The albedo is the appearance's paint texture for paint materials, the livery file of the same-named material when the appearance
- * has one, else the recipe's own map. `texture` returns a copy of the KTX2 texture at a `textures/<sha256>.ktx2.zst` path, the
- * caller's to set up: each map has its own for its UV channel. `shading` is the scenery package's shading section, read by the car
- * paint. `volume` returns a copy of the cabin volume at a `volumes/<sha256>.bin` path, for a material with a cockpit reflection
+ * has one, else the recipe's own map. `texture` gives each map its texture set up for the map's use (`CarMapTexture`). `shading`
+ * is the scenery package's shading section, read by the car paint. `volume` returns a copy of the cabin volume at a `volumes/<sha256>.bin` path, for a material with a cockpit reflection
  * occlusion (cockpitOcclusion.ts). `vertexColour`: whether its parts carry the package's vertex colour (without it, white).
  */
-export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppearance, texture: (path: string) => Texture, shading: SceneryShading, volume?: (path: string) => Data3DTexture, vertexColour = true): ShaderMaterial {
+export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppearance, texture: CarMapTexture, shading: SceneryShading, volume?: (path: string) => Data3DTexture, vertexColour = true): ShaderMaterial {
   if (isRearView(recipe)) {
     const glass = plainSurfaceMaterial({ colour: 0x000000, roughness: 1, metalness: 0, environment: 0 });
     glass.name = recipe.name;
@@ -228,14 +221,9 @@ export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppe
     if (path) {
       const channel = albedo ? UV_CHANNEL[albedo.uv] : undefined;
       if (channel === undefined) throw Error(`Car material ${recipe.name}: no albedo UV set (${albedo?.uv})`);
-      // Car UVs keep the package's native range (V in [-1, 0]), which relies on the glTF default REPEAT sampler; the KTX2 loader's
-      // clamp default pinned every lookup to the texture edge (a black car).
-      map = texture(path);
-      map.wrapS = RepeatWrapping; map.wrapT = RepeatWrapping; map.anisotropy = MAX_ANISOTROPY;
       // The map's UV scale tiles the texture (a [0,0] or missing scale is 1), folded into the map's UV transform.
       const [scaleU, scaleV] = albedo?.scale ?? [];
-      map.repeat.set(scaleU || 1, scaleV || 1);
-      map.channel = channel; map.needsUpdate = true;
+      map = texture(path, {channel, repeat: [scaleU || 1, scaleV || 1]});
     }
     family = config.kind === 'carPaint' && map ? paintFamily(config, map, texture, shading) : standardFamily(recipe, config, map);
   }
@@ -257,7 +245,7 @@ export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppe
 }
 
 /** Car paint over its albedo `map` (carPaint.ts), the albedo read by the map part, its lookups fading in. */
-function paintFamily(paint: CarSurface, map: Texture, texture: (path: string) => Texture, shading: SceneryShading): CarFamily {
+function paintFamily(paint: CarSurface, map: Texture, texture: CarMapTexture, shading: SceneryShading): CarFamily {
   const layered = carPaint(paint, map, texture, shading), mapPart = carMapPart(map, true);
   return {
     parts: [mapPart, layered.part], defines: layered.defines,

@@ -7,6 +7,7 @@ import { cockpitVolumeTexture } from '../car/cockpitOcclusion.js';
 import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp } from '../car/carLamps.js';
 import { flashes, lampStateFrames, litByEvent, rainLampsFlash, switches, type LampSwitch } from '../car/lampStates.js';
 import { createContactPlane } from '../car/carContactShadow.js';
+import { setUpMap, type CarMapTexture } from '../car/carMapTexture.js';
 import { createReadoutCanvas, type ReadoutCanvas } from '../car/readoutCanvas.js';
 import { createSlicer } from '../batching/batchedParts.js';
 import { MAP_COLORS } from '../../../../utils/themeColors.js';
@@ -148,6 +149,8 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
   };
   /** With `shareMaterials`, the materials of each parsed body, by content: every car of the body draws with the same ones. */
   const sharedMaterials = new WeakMap<Group, Map<string, Material>>(), shared = new WeakSet<Material>();
+  /** With `shareMaterials`, the maps of each parsed body's shared materials, by path and use (`mapOf` in `loadModel`). */
+  const sharedMaps = new WeakMap<Group, Map<string, Texture>>();
   /** A livery's parsed model and loaded textures, shared by the instances of that car built while they load (as the parse). */
   const parts = {body: new WeakMap<LoadedBody, ReturnType<typeof loadParts>>(), cabin: new WeakMap<LoadedBody, ReturnType<typeof loadParts>>()};
   const partsOf = (car: LoadedBody, kind: ModelKind) => {
@@ -178,6 +181,21 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       if (!original) throw Error(`Car ${car.vehicleId} declares no cabin volume ${path}`);
       return original.clone();
     };
+    /**
+     * The maps of the materials this build makes, one copy per path and use: a car file draws one texture from several materials
+     * (the same normal map under many names), and each copy is a GPU texture of its own that sharpens on its own (a race's cars
+     * sent 0.9 GB of pixels already on the GPU in 40 s, 2026-12-06). These materials go together: with the car, or with the body
+     * for shared ones (`shareMaterials`), whose cars and liveries share the copies too. A lamp's material goes with its car alone and
+     * keeps its own copies.
+     */
+    let maps = shareMaterials ? sharedMaps.get(template) : undefined;
+    if (!maps) { maps = new Map<string, Texture>(); if (shareMaterials) sharedMaps.set(template, maps); }
+    const mapOf: CarMapTexture = (path, use) => {
+      const key = `${path}|${JSON.stringify(use)}`;
+      let map = maps.get(key);
+      if (!map) { map = setUpMap(copyOf(path), use); maps.set(key, map); }
+      return map;
+    };
     const model = template.clone(true), glowMeshes = new Set<Object3D>();
     for (const name of hiddenNames) model.getObjectByName(name)?.removeFromParent();
     model.traverse(object => { if (isGlow(object)) glowMeshes.add(object); });
@@ -199,13 +217,13 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       const key = `${carMaterialKey(recipe, appearance)}${plain ? '|white' : ''}${screen ? '|readout' : ''}`;
       let created = materials.get(key);
       if (!created) {
-        let texture = copyOf;
+        let texture = mapOf;
         if (screen) {
           const albedo = recipe.surface?.maps.albedo?.texture;
           if (!albedo) throw Error(`Car ${car.vehicleId} readout material ${recipe.name} has no albedo map`);
           canvas ??= createReadoutCanvas(readout!, atlasOf);
           const shown = canvas.texture;
-          texture = path => path === albedo ? shown : copyOf(path);
+          texture = (path, use) => path === albedo ? setUpMap(shown, use) : mapOf(path, use);
         }
         created = createCarMaterial(recipe, appearance, texture, shading, volumeOf, !plain);
         // The canvas is the game's sRGB render target, whatever the file texture's colour role.
@@ -220,7 +238,7 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
       if (surfaces.includes(lamp)) {
         if (!litByEvent(lamp, rainFlashes)) return replace(current);
         // A pit or rain surface lamp: its own copy of its car material, dark (hidden) until its event lights it (`createLampStates`).
-        created = createCarMaterial(recipeOf(current), appearance, copyOf, shading, volumeOf, !white(current));
+        created = createCarMaterial(recipeOf(current), appearance, (path, use) => setUpMap(copyOf(path), use), shading, volumeOf, !white(current));
         created.userData.lampSwitch = {flashes: flashes(lamp, rainFlashes), rain: lightsWithRain(lamp, drawn), states: lamp.states, maps: new Map(), surface: true} satisfies LampSwitch;
         created.visible = false;
         lampMaterials.set(lamp, created);

@@ -6,6 +6,7 @@ import { createCarMaterial, materialTexturePaths } from '../../../../../src/comp
 import { composedTextures } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 import { SCENE_BLOCK, sceneBlock } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
+import { setUpMap, type CarMapTexture } from '../../../../../src/components/replay/view3d/car/carMapTexture.js';
 
 const region = (over: Record<string, unknown> = {}) => ({
   baseCoatRoughness: 0.3, baseCoatSpecStrength: 0.5, baseCoatRefractiveIndex: 2.25, clearCoatSpecStrength: 1, clearCoatRoughness: 0,
@@ -22,13 +23,13 @@ const paint = (maps: CarSurface['maps']): CarSurface => ({
 
 const appearance = (surface: CarSurface): CarAppearance => ({alias: 'x', albedo: 'a', paint: surface, optionNodes: []}) as unknown as CarAppearance;
 /** A car paint material as a car draws it (carMaterials.ts), its map copies by path. */
-function paintMaterial(surface: CarSurface, texture: (path: string) => Texture = () => new Texture()): ShaderMaterial {
+function paintMaterial(surface: CarSurface, texture: CarMapTexture = (_path, use) => setUpMap(new Texture(), use)): ShaderMaterial {
   return createCarMaterial({id: 'p', name: 'BODY', paint: true}, appearance(surface), texture, testShading());
 }
 
 it("builds regional layered car paint on three's physical model", () => {
   const textures: string[] = [];
-  const material = paintMaterial(paint({albedo: map('a', true), region: map('r', true), aoSpec: map('s', true), carbon: map('c', false)}), path => { textures.push(path); return new Texture(); });
+  const material = paintMaterial(paint({albedo: map('a', true), region: map('r', true), aoSpec: map('s', true), carbon: map('c', false)}), (path, use) => { textures.push(path); return setUpMap(new Texture(), use); });
   expect(textures).toEqual(['a', 'r', 's', 'c']);
   const shader = material, uniforms = shader.uniforms;
   expect(material.defines).toEqual({USE_ENVMAP: '', ENVMAP_TYPE_PMREM: '', USE_CLEARCOAT: ''});

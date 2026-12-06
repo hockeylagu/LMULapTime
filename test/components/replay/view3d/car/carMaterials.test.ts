@@ -6,13 +6,16 @@ import { composedGhost, composedParts, composedTextures } from '../../../../../s
 import { isPlainSurface } from '../../../../../src/components/replay/view3d/shaders/plainSurface.js';
 import { sceneryReflectionUniforms } from '../../../../../src/components/replay/view3d/scenery/materials/sceneryReflection.js';
 import { testShading } from '../../../../helpers/scenes/sceneryProfiles.js';
+import { setUpMap, type CarMapTexture } from '../../../../../src/components/replay/view3d/car/carMapTexture.js';
 
 const appearance = { alias: 'a', albedo: 'paint', optionNodes: [] } as unknown as CarAppearance;
+/** Each map its own texture, set up for its use as the car models' do. */
+const mapTexture: CarMapTexture = (_path, use) => setUpMap(new Texture(), use);
 const recipe = (scale?: [number, number]): CarMaterialRecipe => ({
   id: 'm', name: 'GRID', paint: false,
   surface: { version: 4, kind: 'diffuse', normalShadowInfluence: 1, finish: { roughness: 0.5, metalness: 0 }, maps: { albedo: { texture: 'a', uv: 'uv0', scale: scale as [number, number] } } },
 });
-const build = (scale?: [number, number]) => createCarMaterial(recipe(scale), appearance, () => new Texture(), testShading()).uniforms.map.value as Texture;
+const build = (scale?: [number, number]) => createCarMaterial(recipe(scale), appearance, mapTexture, testShading()).uniforms.map.value as Texture;
 
 const standardSurface: CarSurface = {
   version: 4, kind: 'standard', name: 'CARBON', flags: {}, normalYSign: -1, normalShadowInfluence: 0.5, finish: { roughness: 0.5, metalness: 0.5 },
@@ -62,7 +65,7 @@ it('draws a rear-view mirror as dark glass: no maps, no reflection', () => {
 });
 
 it('draws a standard material with its metal/roughness, AO/specular and normal maps at their own scales', () => {
-  const material = createCarMaterial(standard, appearance, () => new Texture(), testShading()), u = material.uniforms;
+  const material = createCarMaterial(standard, appearance, mapTexture, testShading()), u = material.uniforms;
   expect(Object.keys(u)).toEqual(expect.arrayContaining(['surface_albedo', 'surface_metalRough', 'surface_aoSpec', 'surface_normal']));
   expect((u.surface_scale_metalRough.value as Vector2).toArray()).toEqual([2, 2]);
   expect((u.surface_albedo.value as Texture).colorSpace).toBe(SRGBColorSpace);
@@ -83,7 +86,7 @@ it('draws car glass with the scenery glass program on the physical model, its re
     parameters: { adjust: { tint: [1, 1, 1], normalStrength: 1, roughness: 0.5, metalness: 0, specular: 0.5 } },
     maps: { albedo: { texture: 'textures/glass', uv: 'uv0', scale: [1, 1], srgb: true } },
   } };
-  const material = createCarMaterial(glass, appearance, () => new Texture(), testShading());
+  const material = createCarMaterial(glass, appearance, mapTexture, testShading());
   expect(material.transparent).toBe(true); expect(material.depthWrite).toBe(false); expect(material.forceSinglePass).toBe(false);
   expect(material.defines).toMatchObject({ IOR: '', USE_SPECULAR: '' });
   expect(material.uniforms.ior.value).toBe(1.5);
@@ -101,7 +104,7 @@ it('draws tyres, screens and windscreens with the surface program: a screen laye
   // A screen's backing layer is opaque (its alpha unused) and its readout layer blends over it, as the game draws them.
   const built = [of('tyre', { wear: { albedoMultiply: 0.6, roughnessAdjust: 0.3 } }), of('dashboard', screen, false), of('dashboard', screen, true),
     of('externalMonitor', screen, true), of('windscreen', { windscreen: {} }), of('windscreenInside')]
-    .map(made => createCarMaterial(made, appearance, () => new Texture(), testShading()));
+    .map(made => createCarMaterial(made, appearance, mapTexture, testShading()));
   // The surface program's family, on its own albedo map. The windscreen is on the standard model: three's physical model at index 1.5,
   // specular level 1 and white, as three drew it, is the same light.
   expect(built.map(material => composedParts(material)?.find(part => part.name === 'surface')?.ownTextures)).toEqual(Array.from({ length: 6 }, () => ['surface_albedo']));
@@ -110,8 +113,8 @@ it('draws tyres, screens and windscreens with the surface program: a screen laye
   ]);
 });
 it("orders blended parts by the game's sortOffset (the outside windscreen over the lamp glows), opaque parts first", () => {
-  const blended = (sortOffset?: number) => createCarMaterial({ ...recipe(), surface: { ...recipe().surface, renderState: { alphaBlend: true }, ...(sortOffset === undefined ? {} : { sortOffset }) } as CarSurface }, appearance, () => new Texture(), testShading());
-  const opaque = createCarMaterial({ ...recipe(), surface: { ...recipe().surface, sortOffset: 6 } as CarSurface }, appearance, () => new Texture(), testShading());
+  const blended = (sortOffset?: number) => createCarMaterial({ ...recipe(), surface: { ...recipe().surface, renderState: { alphaBlend: true }, ...(sortOffset === undefined ? {} : { sortOffset }) } as CarSurface }, appearance, mapTexture, testShading());
+  const opaque = createCarMaterial({ ...recipe(), surface: { ...recipe().surface, sortOffset: 6 } as CarSurface }, appearance, mapTexture, testShading());
   expect(carSortOffset({ ...recipe(), surface: { ...recipe().surface, sortOffset: 5 } as CarSurface })).toBe(5);
   expect(carSortOffset(undefined)).toBe(0);
   expect(carPartOrder([blended(5)])).toBe(5);
@@ -128,13 +131,13 @@ it('draws a blended lamp glow just before the glass of its own order, and after 
 
 it('draws an alpha-masked part one side, as every car part, its edges by alpha to coverage', () => {
   const masked: CarMaterialRecipe = { ...recipe(), surface: { ...recipe().surface, renderState: { alphaMask: true } } as CarSurface };
-  const material = createCarMaterial(masked, appearance, () => new Texture(), testShading());
+  const material = createCarMaterial(masked, appearance, mapTexture, testShading());
   expect(material.side).toBe(FrontSide); expect(material.alphaToCoverage).toBe(true); expect(material.alphaTest).toBe(0.5);
 });
 
 it('rejects a standard material without its surface description', () => {
   const bare: CarMaterialRecipe = { ...standard, surface: { ...standardSurface, flags: undefined } };
-  expect(() => createCarMaterial(bare, appearance, () => new Texture(), testShading())).toThrow('has no surface description');
+  expect(() => createCarMaterial(bare, appearance, mapTexture, testShading())).toThrow('has no surface description');
 });
 
 it('gives repeated materials of a car file one key, and tells apart a livery-textured or paint one', () => {

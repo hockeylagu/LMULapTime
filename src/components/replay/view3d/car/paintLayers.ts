@@ -1,7 +1,7 @@
 import type { CarSurface } from '../../../../../shared/packageContract/index.js';
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+import { Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
 import type { CarMapRef } from '../../../../../shared/packageContract/bodyDescriptor.js';
-import { MAX_ANISOTROPY } from '../scenery/materials/textureSource.js';
+import type { CarMapTexture } from './carMapTexture.js';
 
 /** The paint regions, in the order the region map blends them (black is what no channel covers). */
 const REGIONS = ['black', 'red', 'green', 'blue', 'white'] as const;
@@ -112,13 +112,8 @@ export function paintSamplers(maps: PaintMaps): string[] {
  * A paint map's own texture, sampled on the albedo's UVs with repeat and decoded by the map's colour role (the region map is a
  * colour stage: read through sRGB, then square-rooted in the shader).
  */
-function paintMap(texture: (path: string) => Texture, map: CarMapRef | undefined, fallback: Texture): Texture {
-  if (!map?.texture) return fallback;
-  const copy = texture(map.texture);
-  copy.wrapS = RepeatWrapping; copy.wrapT = RepeatWrapping; copy.anisotropy = MAX_ANISOTROPY;
-  copy.colorSpace = map.srgb ? SRGBColorSpace : NoColorSpace;
-  copy.needsUpdate = true;
-  return copy;
+function paintMap(texture: CarMapTexture, map: CarMapRef | undefined, fallback: Texture): Texture {
+  return map?.texture ? texture(map.texture, {srgb: map.srgb === true}) : fallback;
 }
 
 /** A paint description's named group of values; a missing one is a package error. */
@@ -133,7 +128,7 @@ function group(owner: Record<string, unknown> | undefined, name: string): Record
  * copy; a map the paint does not declare falls back to `albedo` and is not read, `paintAlbedo`), the maps it has, which shape the
  * program, and the textures the layers own. `dispose` frees the maps' copies.
  */
-export function paintLayers(paint: CarSurface, texture: (path: string) => Texture, albedo: Texture) {
+export function paintLayers(paint: CarSurface, texture: CarMapTexture, albedo: Texture) {
   const parameters = paint.parameters ?? {};
   const regions = REGIONS.map(name => group(group(parameters, 'regions'), name));
   const coat = regions.map(r => new Vector4(number(r, 'clearCoatSpecStrength'), number(r, 'clearCoatRoughness'), Math.sqrt(number(r, 'clearCoatRefractiveIndex')), number(r, 'baseCoatSpecStrength')));

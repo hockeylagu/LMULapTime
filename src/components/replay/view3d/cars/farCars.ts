@@ -4,6 +4,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Material, Me
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { normalizeVehicleId } from '../../../../../shared/packageContract/index.js';
 import { appearanceOf, startFileOf, type LoadedBody } from '../../../../api/vehicles/bodyApi.js';
+import { setUpMap } from '../car/carMapTexture.js';
 import { carPartOrder } from '../car/carMaterials.js';
 import { carMapPart, carStandardPart } from '../car/carStandardSurface.js';
 import { PAINT_LAYERS, PAINT_MAPS, paintAlbedo, paintLayers, paintSamplers } from '../car/paintLayers.js';
@@ -227,7 +228,7 @@ export function createFarCarLoader(carTextures: CarTextures) {
   const textured = async (body: LoadedBody, source: MeshStandardMaterial, path: string, paint?: CarAppearance['paint']): Promise<Material> => {
     const layerPaths = paint ? [...new Set(PAINT_MAPS.flatMap(key => paint.maps[key]?.texture ?? []))] : [];
     const [map, ...layerMaps] = await Promise.all([path, ...layerPaths].map(each => texture(body, each)));
-    const layers = paint ? paintLayers(paint, each => layerMaps[layerPaths.indexOf(each)], map) : undefined;
+    const layers = paint ? paintLayers(paint, (each, use) => setUpMap(layerMaps[layerPaths.indexOf(each)], use), map) : undefined;
     const own = farMaterial(source, paintShadowInfluence(body), {map, layers});
     own.addEventListener('dispose', () => { map.dispose(); layers?.dispose(); });
     return own;

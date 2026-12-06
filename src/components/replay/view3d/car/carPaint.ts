@@ -6,6 +6,7 @@ import type { ReflectionCubes } from '../reflectionCube.js';
 import { focusedLookup } from '../scenery/textureFocus.js';
 import type { ShaderDefines, ShaderPart } from '../shaders/composer.js';
 import { SCENE_BLOCK, sceneBlock } from '../shaders/sceneBlock.js';
+import type { CarMapTexture } from './carMapTexture.js';
 import { OVERHEAD_GLSL, overheadUniforms, type CarOverhead } from './overheadMap.js';
 import { PAINT_LAYERS, paintAlbedo, paintLayers, paintSamplers } from './paintLayers.js';
 import { WET_PAINT } from './wetPaint.js';
@@ -196,7 +197,7 @@ export interface CarPaint {
  * (an empty region map reads as zero). Maps the paint does not declare are not read (`paintAlbedo`). `shading` is the package's
  * shading section: the sun glint, its edge limit and the coat's sharp-reflection cutoff.
  */
-export function carPaint(paint: CarSurface, map: Texture, texture: (path: string) => Texture, shading: SceneryShading): CarPaint {
+export function carPaint(paint: CarSurface, map: Texture, texture: CarMapTexture, shading: SceneryShading): CarPaint {
   const layers = paintLayers(paint, texture, map);
   const overhead = {current: null as CarOverhead | null};
   const uniforms: Record<string, IUniform> = {
