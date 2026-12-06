@@ -223,7 +223,7 @@ export function createCameraRig(element: HTMLElement, origin: Vector3, changed: 
     if (!isDriverCamera(mode)) camera.up.set(0, 1, 0);
     positionCamera();
   };
-  return {
+  const rig: CameraRig = {
     perspective,
     get camera() { return camera; },
     get mode() { return mode; },
@@ -399,6 +399,32 @@ export function createCameraRig(element: HTMLElement, origin: Vector3, changed: 
     dispose() {
       element.removeEventListener('pointerdown', mapDragButtons, true);
       controls.dispose();
+      if (devGamePose.rig === rig) devGamePose.rig = null;
     },
+  };
+  if (import.meta.env.DEV) exposeGamePose(rig, origin);
+  return rig;
+}
+
+/** A game camera's pose in the LMU world (y up): its eye, view direction and vertical field of view in degrees. */
+export interface GameCameraPose { eye: [number, number, number]; forward: [number, number, number]; fovDeg: number }
+
+/** The rig the development hook moves: the last one made, until it is disposed. */
+const devGamePose: {rig: CameraRig | null} = {rig: null};
+
+/**
+ * Development only: `window.lmuGameCameraPose(pose)` stands the 3D view's free (orbit) camera at a game camera's pose, to compare the
+ * app's frame with a game frame from the same eye (wet paint checks against RenderDoc captures). LMU world to scene: (x − origin.x,
+ * y − origin.y, origin.z − z), directions (x, y, −z). The game camera's roll is not carried.
+ */
+function exposeGamePose(rig: CameraRig, origin: Vector3) {
+  devGamePose.rig = rig;
+  (window as unknown as {lmuGameCameraPose?: (pose: GameCameraPose) => void}).lmuGameCameraPose = ({eye, forward, fovDeg}) => {
+    const target = devGamePose.rig;
+    if (!target) return;
+    target.setMode('orbit');
+    target.perspective.fov = fovDeg; target.perspective.updateProjectionMatrix();
+    const at = new Vector3(eye[0] - origin.x, eye[1] - origin.y, origin.z - eye[2]);
+    target.frame(at, at.clone().addScaledVector(new Vector3(forward[0], forward[1], -forward[2]).normalize(), 20));
   };
 }
