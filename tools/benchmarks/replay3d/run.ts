@@ -25,7 +25,7 @@ if (![driver, lap].every(Number.isInteger) || !(seconds > 0) || !(width > 0) || 
 const {result, file} = await measureLap({
   session, driver, lap, seconds, width, height, label: option('label', session)!, base: option('base', 'http://localhost:5173')!,
   skipOffscreenDraws: args.includes('--skip-offscreen-draws'), cpuProfile: args.includes('--cpu-profile'), realClock: args.includes('--real-clock'),
-  uniformNames: args.includes('--uniform-names'), uploadCallers: args.includes('--upload-callers'), race: args.includes('--race'),
+  uniformNames: args.includes('--uniform-names'), uploadCallers: args.includes('--upload-callers'), programs: args.includes('--programs'), race: args.includes('--race'),
   raceTime: option('race-time') === undefined ? undefined : Number(option('race-time')), trace: option('trace'), pauseSeconds: Number(option('pause', '0')), traceLoad: args.includes('--trace-load'), profileDir: option('profile-dir'),
 });
 console.log(JSON.stringify(result, null, 1));

@@ -61,6 +61,9 @@ included: what the load waited on.
 `--pause <seconds>` keeps the view paused that many wall seconds before play and reports those frames apart (`paused`: frames
 drawn, their intervals, uploads), to measure what the view does before play (the warm-up's still pace).
 
+`--programs` lists every shader program linked, load and play (`programs`: its `SHADER_NAME` and parts, whether it linked
+during play, its `#define` lines, and `body`, a hash of its source without them): programs sharing a `body` differ by defines alone.
+
 `--trace <channel id>` opens the lap with that trace curtain shown (the fullscreen dock's channel with its 3D trace button on, e.g. `steer`, `tire-temps`, `pedals`), to
 measure the curtains against a run without.
 

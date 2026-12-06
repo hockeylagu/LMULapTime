@@ -48,6 +48,8 @@ export interface LapOptions {
   uniformNames?: boolean;
   /** Adds the app functions that called each upload of 64 KiB or more to its `uploads` entry (probe.ts); read with an unminified build. */
   uploadCallers?: boolean;
+  /** Reports every program linked (load and play) with its defines and source hash (`ProbeState.programs`). */
+  programs?: boolean;
   /** Race mode: every car of the session on its clock, as the session's race replay opens it (`mode=race`). */
   race?: boolean;
   /** Race mode only: the session second the race replay opens at (its `t`), else the session's start. */
@@ -266,6 +268,7 @@ export async function measureLap(options: LapOptions) {
       ...(play.uniformStats ? {uniformStats: play.uniformStats} : {}),
       ...(paused ? {paused} : {}),
       // Where the played frames' uploads went, the largest first, in MiB.
+      ...(options.programs ? {programs: play.programs} : {}),
       uploads: Object.entries(play.uploads).sort(([, a], [, b]) => b.bytes - a.bytes).slice(0, options.uploadCallers ? 300 : 30)
         .map(([source, {calls, bytes}]) => ({source, calls, MiB: round(bytes / 1048576, 1)})),
     };

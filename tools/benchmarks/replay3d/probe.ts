@@ -66,6 +66,11 @@ export interface ProbeState {
   allLinks: number;
   /** Each program linked while recording: the recorded frame it fell in, the pass it linked in and its `SHADER_NAME`. */
   linkNames: {frame: number; pass: string; name: string}[];
+  /**
+   * Every program linked since the page opened (`programs` reports them): its `SHADER_NAME`, whether it linked while recording,
+   * its `#define` lines, and a hash of its source without them, so programs that differ by defines alone share a `body`.
+   */
+  programs: {name: string; played: boolean; defines: string[]; body: string}[];
   /** The fixed step (ms) the animation-frame timestamps advance by, or 0 for real time. */
   stepMs: number;
   /** Puts the fixed clock back on real time (the bench calls it as it starts recording). */
@@ -114,7 +119,7 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
     passes: Object.fromEntries(PASS_NAMES.map(name => [name, empty()])) as Record<typeof PASS_NAMES[number], ReturnType<typeof empty>>});
   // The fixed clock: one step per animation frame, every callback of a frame seeing the same time.
   let virtual = performance.now(), lastNative = -1;
-  const state: ProbeState = {recording: false, frames: [], longTasks: [], programLinks: 0, linkNames: [], stepMs, syncClock() { virtual = performance.now(); }, gpuTimer: false, gpuDropped: 0, uploads: {}, allLinks: 0};
+  const state: ProbeState = {recording: false, frames: [], longTasks: [], programLinks: 0, linkNames: [], stepMs, syncClock() { virtual = performance.now(); }, gpuTimer: false, gpuDropped: 0, uploads: {}, allLinks: 0, programs: []};
   (window as unknown as ProbeWindow).replay3dProbe = state;
   // The default buffer keeps 250 resource entries: a first view fetches several hundred package files, so the rest would go uncounted.
   performance.setResourceTimingBufferSize(10_000);
@@ -355,6 +360,12 @@ export function installProbe(skipOffscreenDraws: boolean, stepMs: number, unifor
   }
   wrap(proto, 'linkProgram', (args, context) => {
     current.programLinks++; state.allLinks++;
+    const gl = context as {getAttachedShaders(p: unknown): unknown[] | null; getShaderSource(s: unknown): string | null};
+    const lines = (gl.getAttachedShaders(args[0]) ?? []).map(shader => gl.getShaderSource(shader) ?? '').join('\n').split('\n');
+    const defines = lines.filter(line => line.startsWith('#define ') && !line.startsWith('#define SHADER_NAME'));
+    let hash = 5381;
+    for (const line of lines) if (!line.startsWith('#define ')) for (let i = 0; i < line.length; i++) hash = (hash * 33 + line.charCodeAt(i)) | 0;
+    state.programs.push({name: programName(context, args[0]), played: state.recording, defines, body: (hash >>> 0).toString(16)});
     if (!state.recording) return;
     state.programLinks++;
     state.linkNames.push({frame: state.frames.length, pass, name: programName(context, args[0])});
