@@ -163,7 +163,7 @@ export interface SceneShell {
   /**
    * Lights the scene by the sun and weather of `clock`'s moment (the session's published sun without one): the sky, haze, sun light
    * and shadow, clouds, venue capture and exposure. A sun within SUN_STEP_DEG of the shown one, under the same cloud, changes
-   * nothing: each change redraws every shadow cascade and captures the venue again (a frame of a few tens of milliseconds). As the
+   * nothing: each change redraws every shadow cascade and captures the venue again over the next frames. As the
    * camera moves under the clouds, the sun's visibility through them is measured again over a few frames (atmosphere/sunMeter.ts):
    * the sky, haze, sun light and exposure follow it, the shadows and the venue capture stay.
    */
@@ -466,6 +466,10 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       drawnView = camera instanceof PerspectiveCamera ? drawnCameras.perspective.copy(camera, false) : drawnCameras.orthographic.copy(camera, false);
       for (const waiting of afterFrames.splice(0)) waiting.run();
       if (camera instanceof PerspectiveCamera) sight.update(rig.trackside, camera, rig.focus, frameStart);
+      // A new sun's venue capture steps after the frame too, first; the car's probe sees the new light once it shows.
+      const captured = environment.stepCapture(frameStart + FRAME_BUDGET_MS, environment.shadowsRedrawn);
+      if (captured !== 'idle') invalidate();
+      if (captured === 'captured') reflection.stale();
       // The car's reflection probe renders up to three faces after the frame (car/carReflection.ts), around the body's centre.
       if (car?.visible && reflection.update(car.getWorldPosition(probeCentre), environment.shadowsRedrawn, frameStart + FRAME_BUDGET_MS)) invalidate();
     } finally {

@@ -266,9 +266,24 @@ it("lights the scene by another moment's sun: sky, haze, light, foliage and shad
     // A settled frame draws nothing from the scene (the held tiles only take their static depth again).
     render.mockClear(); environment.update(); const settled = render.mock.calls.filter(([root]) => root === scene).length;
     environment.setSun(at(6 * 3600, 0.4));
-    expect(probe.cubemaps - cubemaps).toBe(2); expect(probe.render.mock.calls.length).toBe(firstEnvironments);
     render.mockClear(); environment.update();
     expect(settled).toBe(0); expect(render.mock.calls.filter(([root, camera]) => root === scene && camera instanceof OrthographicCamera)).toHaveLength(3);
+    // The capture steps after the frames, the last capture's light shown until its convolution's step.
+    const shown = scene.environment, faces = () => render.mock.calls.filter(([, camera]) => camera.parent instanceof CubeCamera).length;
+    render.mockClear();
+    expect(environment.stepCapture(0, true)).toBe('stepped'); expect(faces()).toBe(0); // A busy frame waits.
+    const steps: string[] = [];
+    for (let step = 0; step < 13; step++) steps.push(environment.stepCapture(0)); // Past its time: one face a step.
+    expect(steps).toEqual([...Array<string>(12).fill('stepped'), 'captured']); expect(faces()).toBe(12);
+    expect(probe.cubemaps - cubemaps).toBe(2); expect(probe.render.mock.calls.length).toBe(firstEnvironments);
+    expect(scene.environment).not.toBe(shown); expect(environment.stepCapture(0)).toBe('idle');
+    // A sun step while a capture is drawn takes another once it shows; with time left, a step draws a pass's six faces.
+    environment.setSun(at(6.5 * 3600, 0.4)); environment.stepCapture(0); environment.setSun(at(7 * 3600, 0.4));
+    render.mockClear();
+    const more = [environment.stepCapture(), environment.stepCapture(), environment.stepCapture()];
+    expect(more).toEqual(['stepped', 'stepped', 'captured']); expect(faces()).toBe(11);
+    expect(environment.stepCapture()).toBe('stepped'); expect(environment.stepCapture()).toBe('stepped'); expect(environment.stepCapture()).toBe('captured');
+    expect(environment.stepCapture()).toBe('idle');
   } finally { environment.dispose(); }
 });
 

@@ -81,9 +81,17 @@ export interface SceneEnvironment {
   captureVenue(): void;
   /**
    * Lights the scene by another moment's sun and weather: the sky, the haze, the sun's light and its shadow (every cascade is drawn
-   * again), the foliage and the clouds; the venue is captured again when it was captured already. Not during a render.
+   * again), the foliage and the clouds; the venue is captured again when it was captured already, over the next frames
+   * (`stepCapture`). Not during a render.
    */
   setSun(sun: SceneSun): void;
+  /**
+   * After a frame, steps the venue capture a new sun asked for: faces until `until` (`performance.now()` time), one at least, each
+   * pass prefiltered after its sixth, then the convolution in a step of its own, which shows the new light. The whole capture in one
+   * frame (two passes of six faces) took 45-59 ms (Road Atlanta race, 2026-12-06). A `busy` frame (`shadowsRedrawn`) waits. 'idle'
+   * with no capture due, 'captured' when this step showed it.
+   */
+  stepCapture(until?: number, busy?: boolean): 'idle' | 'stepped' | 'captured';
   /**
    * The same moment seen from elsewhere (`sunSeenFrom`): the sky, the haze and the sun's light follow the sun's new visibility
    * through the clouds; the shadows, the clouds and the environment captures stay. Not during a render.
@@ -284,37 +292,77 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   scene.onBeforeRender = () => { applyHaze(); applyLight(); };
   const [probeX, probeY, probeZ] = venue.environmentProbe.position;
   const probeAt = new Vector3(...nativeToScene({x: probeX, y: probeY, z: probeZ}, origin));
-  const captureVenue = () => {
+  /**
+   * The venue capture under way: its cube and camera, its pass (0 lit by the sun alone, 1 by the first pass's light too), the next
+   * face (6: both passes drawn, the convolution due), each pass's prefiltered light, and whether the light changed since it began.
+   */
+  let capture: {cube: WebGLCubeRenderTarget; camera: CubeCamera; pass: number; face: number; bounce: WebGLRenderTarget | null; probe: WebGLRenderTarget | null; again: boolean} | null = null;
+  const dropCapture = () => { if (capture) { capture.cube.dispose(); capture.bounce?.dispose(); capture.probe?.dispose(); capture = null; } };
+  const startCapture = () => {
+    dropCapture();
     // The cube keeps its mips: the reflection convolution reads them.
     const cube = new WebGLCubeRenderTarget(ENVIRONMENT_FACE_PX, {type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter}), camera = new CubeCamera(0.5, VENUE_PROBE_FAR_M, cube);
     if (camera.coordinateSystem !== renderer.coordinateSystem) { camera.coordinateSystem = renderer.coordinateSystem; camera.updateCoordinateSystem(); }
     camera.position.copy(probeAt); camera.updateMatrixWorld();
-    // The scene's world matrices update once per frame, not per render (sceneShell), and the capture may come before the first
-    // frame: without this, the sun's light has no direction yet and the probe sees the venue unlit by it.
-    scene.updateMatrixWorld();
-    const shown = dynamic.map(object => object.visible);
+    capture = {cube, camera, pass: 0, face: 0, bounce: null, probe: null, again: false};
+  };
+  /**
+   * Draws the capture's next faces until `until` (`performance.now()` time), one at least, as the game's probe sees the venue, and
+   * sets the scene back for the next frame: the frames between show the last capture's light.
+   */
+  const drawFaces = (current: NonNullable<typeof capture>, until: number) => {
+    const shown = dynamic.map(object => object.visible), environment = scene.environment, previous = renderer.getRenderTarget();
     try {
       dynamic.forEach(object => { object.visible = false; });
       // The game's probe is an unlit G-buffer relit by the sun or the moon and its own bounce: no glow, no lamps (dayLight.ts).
       setPass({surface_emission: 0});
-      // The first capture is lit by the sun alone; the second adds the light of the first. The environment stays set, at zero
+      // The first pass is lit by the sun alone; the second adds the light of the first. The environment stays set, at zero
       // intensity (a pass value of the composed programs, sceneLight.ts).
-      scene.environmentIntensity = 0;
+      if (current.bounce) scene.environment = current.bounce.texture;
+      else scene.environmentIntensity = 0;
       // Nor the scenery's reflection of the last capture, as on a first load: a capture at night kept the day's light in it.
       setSceneryReflection(venue.shading, null, integration);
-      for (let pass = 0; pass < 2; pass++) {
-        camera.update(renderer, scene);
-        const next = generator.fromCubemap(cube.texture);
-        scene.environment = next.texture; scene.environmentIntensity = 1; venueProbe?.dispose(); venueProbe = next;
+      const first = current.face;
+      for (; current.face < 6 && (current.face === first || performance.now() < until); current.face++) {
+        // The cube's mips, which the convolution reads, regenerate after the last face only.
+        current.cube.texture.generateMipmaps = current.face === 5;
+        renderer.setRenderTarget(current.cube, current.face);
+        renderer.render(scene, current.camera.children[current.face] as Parameters<WebGLRenderer['render']>[1]);
       }
-      reflection?.dispose(); venueCube?.dispose();
-      reflection = convolveReflection(renderer, cube, venue.shading.convolution.kernels); venueCube = cube;
-      setSceneryReflection(venue.shading, reflection.convolved, integration);
     } finally {
       dynamic.forEach((object, i) => { object.visible = shown[i]; });
       setPass({surface_emission: 1});
-      if (venueCube !== cube) cube.dispose();
+      scene.environment = environment; scene.environmentIntensity = 1;
+      setSceneryReflection(venue.shading, reflection?.convolved ?? null, integration);
+      renderer.setRenderTarget(previous);
     }
+  };
+  /** One step of the capture under way: faces (each pass prefiltered after its sixth), or the convolution and the new light shown. */
+  const stepCapture = (current: NonNullable<typeof capture>, until: number): 'stepped' | 'captured' => {
+    if (current.probe) {
+      capture = null;
+      reflection?.dispose(); venueCube?.dispose(); current.bounce?.dispose();
+      reflection = convolveReflection(renderer, current.cube, venue.shading.convolution.kernels); venueCube = current.cube;
+      setSceneryReflection(venue.shading, reflection.convolved, integration);
+      scene.environment = current.probe.texture; venueProbe?.dispose(); venueProbe = current.probe;
+      // The light changed while this capture was drawn: its later faces saw the new light, the earlier ones not.
+      if (current.again) startCapture();
+      return 'captured';
+    }
+    drawFaces(current, until);
+    if (current.face === 6) {
+      const prefiltered = generator.fromCubemap(current.cube.texture);
+      if (current.pass === 0) { current.bounce = prefiltered; current.pass = 1; current.face = 0; } else current.probe = prefiltered;
+    }
+    return 'stepped';
+  };
+  const captureVenue = () => {
+    // The scene's world matrices update once per frame, not per render (sceneShell), and the capture may come before the first
+    // frame: without this, the sun's light has no direction yet and the probe sees the venue unlit by it.
+    scene.updateMatrixWorld();
+    startCapture();
+    // All at once: with no time limit, a step draws a pass's six faces; the third step convolves and shows the light.
+    for (let current = capture; current && stepCapture(current, Infinity) !== 'captured'; current = capture);
   };
   return {
     setCamera(camera) { view = camera; },
@@ -330,7 +378,13 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     captureVenue,
     setSun(next) {
       light(next);
-      if (venueProbe) captureVenue();
+      if (!venueProbe) return;
+      if (capture) capture.again = true;
+      else startCapture();
+    },
+    stepCapture(until = Infinity, busy = false) {
+      if (!capture) return 'idle';
+      return busy ? 'stepped' : stepCapture(capture, until);
     },
     setSunVisibility(next) { light(next, false); },
     get shadowsRedrawn() { return cascades.pass.redrewStatic; },
@@ -347,6 +401,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       holdCascadeShadows(null); cascades.pass.dispose();
       scene.remove(sun, sun.target); sun.dispose();
       // The composed programs' environment too: the next shell's warm-up would bind the disposed one.
+      dropCapture();
       scene.environment = null; sceneEnvironmentMap.value = null; generator.dispose(); firstEnvironment?.dispose(); venueProbe?.dispose(); reflection?.dispose(); venueCube?.dispose();
       setSceneryReflection(venue.shading, null, integration); integration.dispose(); reflectedGround.geometry.dispose(); reflectedGround.material.dispose();
       sky.geometry.dispose(); sky.material.dispose();
