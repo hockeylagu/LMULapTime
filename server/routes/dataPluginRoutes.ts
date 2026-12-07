@@ -17,18 +17,24 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
     res.setHeader('Cache-Control','no-store'); next();
   });
   // Logos are large SVGs, loaded separately from telemetry's resolved vehicle records.
-  router.get('/vehicles/logos',(_req,res)=>res.json({packageRevision:provider.status.revision,logos:provider.logos()}));
+  router.get('/vehicles/logos',(_req,res)=>{res.type('application/json').send(provider.logosJson());});
   // One side-view outline SVG per listed car, by car id (`carModelId`); a car with no body has no entry.
-  router.get('/vehicles/outlines',(_req,res)=>res.json({packageRevision:provider.status.revision,outlines:provider.outlines()}));
+  router.get('/vehicles/outlines',(_req,res)=>{res.type('application/json').send(provider.outlinesJson());});
   router.get('/tracks/:layoutKey', (req,res)=>{
-    const record=provider.track(req.params.layoutKey);
-    if(!record){res.status(404).json({error:'Track data unavailable'});return;}
-    res.json({packageRevision:provider.status.revision,...record});
+    const body=provider.trackJson(req.params.layoutKey);
+    if(!body){res.status(404).json({error:'Track data unavailable'});return;}
+    res.type('application/json').send(body);
   });
   router.get('/scenery/:layoutKey', (req, res) => {
-    const layout = provider.sceneryLayout(req.params.layoutKey);
-    if (!layout) { res.status(404).json({error: '3D scenery unavailable for this layout'}); return; }
-    res.json(layout);
+    const body = provider.sceneryLayoutJson(req.params.layoutKey);
+    if (!body) { res.status(404).json({error: '3D scenery unavailable for this layout'}); return; }
+    res.type('application/json').send(body);
+  });
+  // All distinct cloud map `.bin` files concatenated in `cloudMapFiles` order: one request instead of ~52 over HTTP/1.1.
+  router.get('/rendering/clouds', (_req, res) => {
+    const bundle = provider.cloudsBundle();
+    if (!bundle) { res.status(404).json({error: 'Cloud maps unavailable'}); return; }
+    res.type('application/octet-stream').send(bundle);
   });
   // Scenery, vehicle body and cloud map files are served as is from the package folder (see `DataPlugin.filesRoot`), uncached like every response here.
   const root = provider.filesRoot();
@@ -41,9 +47,9 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
   // The decoded mip levels of the sky's cloud maps, `<sha256>.bin` (application/octet-stream), sliced by the client from the layout's `mipByteLengths`.
   files('/rendering/files', 'rendering', 'Rendering file');
   router.get('/vehicles/:identity/body', (req, res) => {
-    const body = provider.body(req.params.identity);
+    const body = provider.bodyJson(req.params.identity);
     if (!body) { res.status(404).json({error: '3D body unavailable for this vehicle'}); return; }
-    res.json(body);
+    res.type('application/json').send(body);
   });
   return router;
 }

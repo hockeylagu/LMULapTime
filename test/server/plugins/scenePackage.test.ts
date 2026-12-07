@@ -8,7 +8,7 @@ import { DataPlugin } from '../../../server/plugins/dataPlugin.js';
 import { createDataPluginRouter } from '../../../server/routes/dataPluginRoutes.js';
 import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, PACKAGE_FILES, sceneryChunkPath, sceneryTexturePath } from '../../../shared/packageContract/index.js';
 import { glb, reusableSyntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
-import { cloudMapFiles, loadClouds } from '../../../shared/domain/scenery/cloudMaps.js';
+import { cloudMapFiles, loadClouds, unpackCloudMaps } from '../../../shared/domain/scenery/cloudMaps.js';
 import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
 type Package = ReturnType<typeof reusableSyntheticPackage>;
@@ -396,10 +396,40 @@ describe('scenery, car and rendering routes', () => {
     for (const [key, map] of Object.entries(source.maps)) expect(decoded.maps[key].mips).toEqual(map.mips);
     for (const [key, map] of Object.entries(source.lightMaps)) expect(decoded.lightMaps[key].mips).toEqual(map.mips);
     expect((await request(app).get('/api/data-plugin/rendering/files/' + '0'.repeat(64) + '.bin')).status).toBe(404);
+
+    // Bundled cloud maps endpoint returns all distinct files in deterministic order in one request.
+    const bundled = await bytesOf(request(app).get('/api/data-plugin/rendering/clouds'));
+    expect(bundled.status).toBe(200);
+    expect(bundled.headers['content-type']).toContain('application/octet-stream');
+    const decodedBundle = loadClouds(clouds, unpackCloudMaps(clouds, Uint8Array.from(bundled.body as Buffer)));
+    for (const [key, map] of Object.entries(source.maps)) expect(decodedBundle.maps[key].mips).toEqual(map.mips);
+    for (const [key, map] of Object.entries(source.lightMaps)) expect(decodedBundle.lightMaps[key].mips).toEqual(map.mips);
+    expect(plugin.cloudsBundle()).toBe(plugin.cloudsBundle());
+
+    // Pre-serialized JSON buffers are cached per DataPlugin instance.
+    expect(plugin.sceneryLayoutJson('monza_gp')).toBe(plugin.sceneryLayoutJson('monza_gp'));
+    expect(plugin.trackJson('monza_gp')).toBe(plugin.trackJson('monza_gp'));
+    expect(plugin.bodyJson('TEST_CAR')).toBe(plugin.bodyJson('test_car.veh'));
+    expect(plugin.logosJson()).toBe(plugin.logosJson());
+    expect(plugin.outlinesJson()).toBe(plugin.outlinesJson());
+
+    const absent = express();
+    absent.use('/api/data-plugin', createDataPluginRouter(new DataPlugin()));
+    expect((await request(absent).get('/api/data-plugin/rendering/clouds')).status).toBe(404);
   });
 });
 
 describe('cloud map files', () => {
+  it('rejects a truncated or oversized cloud map bundle', () => {
+    const built = build(), plugin = new DataPlugin(built.dir);
+    const clouds = plugin.sceneryLayout('monza_gp')!.sky.clouds;
+    const bundle = Uint8Array.from(plugin.cloudsBundle()!);
+    expect(() => unpackCloudMaps(clouds, bundle.subarray(0, bundle.byteLength - 1))).toThrow(/Incomplete cloud map bundle/);
+    const oversized = new Uint8Array(bundle.byteLength + 1);
+    oversized.set(bundle);
+    expect(() => unpackCloudMaps(clouds, oversized)).toThrow(/Cloud map bundle:/);
+  });
+
   it('rejects a cloud map whose mip lengths do not add up to its size', () => {
     const built = build(), map = Object.values(built.rendering.sky.clouds.maps)[0];
     map.mipByteLengths = map.mipByteLengths.toReversed().slice(1);

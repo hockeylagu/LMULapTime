@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
+import { cloudMapFiles } from '../../shared/domain/scenery/cloudMaps.js';
 import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseManifest, parseOutlines, parseRenderingIndex, parseSetups, parseTrackCatalog, parseVehicleCatalog, trackLayoutPath, vehicleOutlineProblems, vehicleSetupProblems, type TrackCatalogRow } from '../../shared/packageContract/index.js';
 import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js';
 import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
@@ -15,15 +16,21 @@ import type { BodyResource } from '../../shared/types/scenes/car.js';
 /** Layouts whose package layout id differs from the circuit definition's. */
 const LAYOUT_ID_ALIASES: Record<string, string> = {daytona_road_course:'road_course',portimao_wec:'wec',laguna_seca:'full'};
 
-/** A package JSON file, contained in the package folder (a junction cannot point outside it) and at most `max` bytes. */
-function readPackageJson(base: string, relative: string, max: number): Buffer {
-  if (path.isAbsolute(relative) || relative.includes('\\') || relative.includes(':') || relative.split('/').some(p=>!p||p==='.'||p==='..') || !relative.endsWith('.json')) throw Error('Invalid resource path');
+/** A package file, contained in the package folder (a junction cannot point outside it) and at most `max` bytes. */
+function readPackageFile(base: string, relative: string, max: number): Buffer {
+  if (path.isAbsolute(relative) || relative.includes('\\') || relative.includes(':') || relative.split('/').some(p=>!p||p==='.'||p==='..')) throw Error('Invalid resource path');
   const file=fs.realpathSync(path.join(base,relative));
   const escaped=path.relative(base,file);
   if (escaped.startsWith('..') || path.isAbsolute(escaped)) throw Error('Escaping resource');
   const stat=fs.statSync(file);
   if (!stat.isFile() || stat.size>max) throw Error('Oversized resource');
   return fs.readFileSync(file);
+}
+
+/** A package JSON file, contained in the package folder (a junction cannot point outside it) and at most `max` bytes. */
+function readPackageJson(base: string, relative: string, max: number): Buffer {
+  if (!relative.endsWith('.json')) throw Error('Invalid resource path');
+  return readPackageFile(base, relative, max);
 }
 
 /**
@@ -44,6 +51,10 @@ export class DataPlugin {
   private scenery: SceneryStore | null = null;
   private bodies: BodyStore | null = null;
   private root = '';
+  /** Pre-serialized UTF-8 JSON buffers for HTTP routes: skips structuredClone and repeated JSON.stringify on immutable package data. */
+  private readonly jsonCache = new Map<string, Buffer>();
+  /** Concatenated bytes of every distinct cloud map `.bin` file in deterministic `cloudMapFiles` order (lazy, cached). */
+  private cachedCloudsBundle?: Buffer | null;
   public constructor(root?: string) {
     this.status = {state:root?'invalid':'absent',revision:'none',tracks:false,vehicles:false};
     if (!root) return;
@@ -99,6 +110,46 @@ export class DataPlugin {
         },
       };
     } catch {this.tracks.clear(); this.records.length=0; this.logoRecords.clear(); this.carOutlines = {}; this.carSetupDefinitions = []; this.scenery = null; this.bodies = null; /* Generic status never discloses local paths. */}
+  }
+  private cachedJson(cacheKey: string, build: () => unknown): Buffer {
+    const existing = this.jsonCache.get(cacheKey);
+    if (existing) return existing;
+    const buffer = Buffer.from(JSON.stringify(build()), 'utf8');
+    this.jsonCache.set(cacheKey, buffer);
+    return buffer;
+  }
+  public logosJson(): Buffer {
+    return this.cachedJson('logos', () => ({ packageRevision: this.status.revision, logos: this.logos() }));
+  }
+  public outlinesJson(): Buffer {
+    return this.cachedJson('outlines', () => ({ packageRevision: this.status.revision, outlines: this.carOutlines }));
+  }
+  public trackJson(key: string): Buffer | null {
+    const geometry = this.trackGeometry(key);
+    return geometry ? this.cachedJson(`track:${key}`, () => ({ packageRevision: this.status.revision, geometry })) : null;
+  }
+  public sceneryLayoutJson(key: string): Buffer | null {
+    const layout = this.scenery?.layouts.get(key);
+    return layout ? this.cachedJson(`scenery:${key}`, () => ({ ...layout, packageRevision: this.status.revision })) : null;
+  }
+  public bodyJson(identity: string): Buffer | null {
+    const row = this.bodies?.rows.get(normalizeVehicleId(identity));
+    return row ? this.cachedJson(`body:${row.folder}`, () => ({ ...row, packageRevision: this.status.revision })) : null;
+  }
+  /** All distinct cloud map `.bin` files concatenated in `cloudMapFiles` order so the 3D viewer fetches them in one request. */
+  public cloudsBundle(): Buffer | null {
+    if (this.cachedCloudsBundle !== undefined) return this.cachedCloudsBundle;
+    if (!this.scenery || !this.root) { this.cachedCloudsBundle = null; return null; }
+    try {
+      const parts: Buffer[] = [];
+      for (const [relative, map] of cloudMapFiles(this.scenery.clouds)) {
+        const bytes = readPackageFile(this.root, relative, map.byteLength);
+        if (bytes.byteLength !== map.byteLength) { this.cachedCloudsBundle = null; return null; }
+        parts.push(bytes);
+      }
+      this.cachedCloudsBundle = Buffer.concat(parts);
+    } catch { this.cachedCloudsBundle = null; }
+    return this.cachedCloudsBundle;
   }
   /** The layout index of a layout's scenery; chunk and texture bytes come from the files route, the cloud map bytes from the `rendering/` files. */
   public sceneryLayout(key: string): SceneryLayoutPayload | null {

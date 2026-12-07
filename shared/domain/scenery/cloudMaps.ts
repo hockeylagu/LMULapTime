@@ -16,6 +16,19 @@ export function cloudMapFiles(clouds: PackageClouds): Map<string, CloudMapFile> 
   return files;
 }
 
+/** Slices a single concatenated cloud-map bundle back into the `cloudMapFiles` map, in the same deterministic order. */
+export function unpackCloudMaps(clouds: PackageClouds, bundle: Uint8Array): Map<string, Uint8Array> {
+  const files = cloudMapFiles(clouds), result = new Map<string, Uint8Array>();
+  let at = 0;
+  for (const [filePath, map] of files) {
+    if (at + map.byteLength > bundle.byteLength) throw Error(`Incomplete cloud map bundle at ${filePath}`);
+    result.set(filePath, bundle.subarray(at, at + map.byteLength));
+    at += map.byteLength;
+  }
+  if (at !== bundle.byteLength) throw Error(`Cloud map bundle: ${bundle.byteLength} bytes, expected ${at}`);
+  return result;
+}
+
 /** The cloud field with its maps' mip bytes read from `files` (the content of each `cloudMapFiles` path). */
 export function loadClouds(clouds: PackageClouds, files: ReadonlyMap<string, Uint8Array>): SceneryClouds {
   const levels = (map: CloudMapFile) => {
