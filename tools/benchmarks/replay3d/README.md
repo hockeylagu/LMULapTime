@@ -59,7 +59,8 @@ subtract it before reading load times as a user's.
 included: what the load waited on.
 
 `--pause <seconds>` keeps the view paused that many wall seconds before play and reports those frames apart (`paused`: frames
-drawn, their intervals, uploads), to measure what the view does before play (the warm-up's still pace).
+drawn, their intervals, uploads, and the uploads and program links of each wall second), to measure what the view does before play
+(the warm-up's still pace) and when it is done: the last second with either.
 
 `--programs` lists every shader program linked, load and play (`programs`: its `SHADER_NAME` and parts, whether it linked
 during play, its `#define` lines, and `body`, a hash of its source without them): programs sharing a `body` differ by defines alone.

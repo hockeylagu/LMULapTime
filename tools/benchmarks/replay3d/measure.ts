@@ -97,6 +97,10 @@ function passSummary(frames: ProbeFrame[]) {
       totals: {calls: total('calls'), draws: total('draws'), kIndices: total('kIndices'), uniforms: total('uniforms'), textureBinds: total('textureBinds'), cpuMs: total('cpuMs'), gpuMs: total('gpuMs')}}];
   }));
 }
+/** Where uploads went (`ProbeState.uploads`), the `count` largest first, in MiB. */
+const uploadSources = (uploads: ProbeState['uploads'], count: number) => Object.entries(uploads).sort(([, a], [, b]) => b.bytes - a.bytes).slice(0, count)
+  .map(([source, {calls, bytes}]) => ({source, calls, MiB: Math.round(bytes / 1048576 * 10) / 10}));
+
 const longTaskSummary = (tasks: ProbeState['longTasks']) => ({
   count: tasks.length, totalMs: Math.round(tasks.reduce((sum, task) => sum + task.durationMs, 0)), maxMs: Math.round(Math.max(0, ...tasks.map(task => task.durationMs))),
 });
@@ -196,22 +200,27 @@ export async function measureLap(options: LapOptions) {
     await page.waitForTimeout(1500);
     await page.focus('[data-replay-view="3d"]');
     // Paused before play: the frames drawn meanwhile (each upload asks for one) and what they uploaded.
-    let paused: {seconds: number; drawn: number; ms: ReturnType<typeof distribution>; over33ms: number; uploadMiB: number; uploadMiBBySecond: number[]} | undefined;
+    let paused: {seconds: number; drawn: number; ms: ReturnType<typeof distribution>; over33ms: number; uploadMiB: number; uploadMiBBySecond: number[];
+      linksBySecond: number[]; uploads: ReturnType<typeof uploadSources>} | undefined;
     if (options.pauseSeconds) {
-      await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.frames = []; probe.recording = true; })()`);
+      await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.frames = []; probe.uploads = {}; probe.recording = true; })()`);
       await page.waitForTimeout(options.pauseSeconds * 1000);
-      const held = await page.evaluate<ProbeFrame[]>('(() => { const probe = window.replay3dProbe; probe.recording = false; return probe.frames; })()');
+      const {frames: held, uploads} = await page.evaluate<{frames: ProbeFrame[]; uploads: ProbeState['uploads']}>(
+        '(() => { const probe = window.replay3dProbe; probe.recording = false; return {frames: probe.frames, uploads: probe.uploads}; })()');
       const drawnPaused = held.filter(frame => frame.passes.main.draws > 0).map(frame => frame.intervalMs);
       paused = {seconds: options.pauseSeconds, drawn: drawnPaused.length, ms: distribution(drawnPaused), over33ms: drawnPaused.filter(ms => ms > 33).length,
-        uploadMiB: Math.round(held.reduce((sum, frame) => sum + frame.uploadBytes, 0) / 1048576), uploadMiBBySecond: []};
-      // When the pause's uploads went: by wall second, from the frames' intervals.
+        uploadMiB: Math.round(held.reduce((sum, frame) => sum + frame.uploadBytes, 0) / 1048576), uploadMiBBySecond: [], linksBySecond: [],
+        uploads: uploadSources(uploads, 30)};
+      // When the pause's uploads and program links went (when the view is done loading): by wall second, from the frames' intervals.
       let elapsed = 0;
       for (const frame of held) {
         elapsed += frame.intervalMs;
         const second = Math.min(Math.floor(elapsed / 1000), options.pauseSeconds - 1);
         paused.uploadMiBBySecond[second] = (paused.uploadMiBBySecond[second] ?? 0) + frame.uploadBytes / 1048576;
+        paused.linksBySecond[second] = (paused.linksBySecond[second] ?? 0) + frame.programLinks;
       }
       paused.uploadMiBBySecond = Array.from({length: options.pauseSeconds}, (_, second) => Math.round(paused!.uploadMiBBySecond[second] ?? 0));
+      paused.linksBySecond = Array.from({length: options.pauseSeconds}, (_, second) => paused!.linksBySecond[second] ?? 0);
     }
     // The fixed clock restarts from real time here, so the play key's first step is at most one step long.
     await page.evaluate(`(() => { const probe = window.replay3dProbe; probe.longTasks = []; probe.frames = []; probe.programLinks = 0; probe.linkNames = []; probe.uploads = {}; probe.syncClock(); probe.recording = true; })()`);
@@ -267,10 +276,8 @@ export async function measureLap(options: LapOptions) {
       ...(profile && loadProfile ? {cpuTopLoad: topFunctions(loadProfile), cpuTopPlay: topFunctions(profile)} : {}),
       ...(play.uniformStats ? {uniformStats: play.uniformStats} : {}),
       ...(paused ? {paused} : {}),
-      // Where the played frames' uploads went, the largest first, in MiB.
       ...(options.programs ? {programs: play.programs} : {}),
-      uploads: Object.entries(play.uploads).sort(([, a], [, b]) => b.bytes - a.bytes).slice(0, options.uploadCallers ? 300 : 30)
-        .map(([source, {calls, bytes}]) => ({source, calls, MiB: round(bytes / 1048576, 1)})),
+      uploads: uploadSources(play.uploads, options.uploadCallers ? 300 : 30),
     };
     const worstFrames = [...frames].sort((a, b) => b.intervalMs - a.intervalMs).slice(0, 10).map(frame => ({...frame, intervalMs: round(frame.intervalMs, 1)}));
     const directory = path.join('.cache', 'replay-3d-performance');
