@@ -79,9 +79,9 @@ export function syntheticPackage() {
   /** A road height grid of one 8-cell tile at the origin, every cell at 0 m. */
   const heights = Buffer.alloc(4 + 8 * 8 * 2 + 8);
   for (let cell = 0; cell < 64; cell++) heights.writeUInt16LE(1, 4 + cell * 2);
-  const roadHeight = { ...rowOf(store(sceneryHeightPath, heights)), cellM: 0.25, tileCells: 8, originM: [0, 0], tilesX: 1, tilesZ: 1, tiles: 1, heightOffsetM: 0, heightStepM: 0.001, corridorM: 5 };
+  const roadHeight = { ...rowOf(store(sceneryHeightPath, zstdCompressSync(heights))), cellM: 0.25, tileCells: 8, originM: [0, 0], tilesX: 1, tilesZ: 1, tiles: 1, heightOffsetM: 0, heightStepM: 0.001, corridorM: 5 };
   /** A RealRoad table of two points, one element each. */
-  const realRoad = { ...rowOf(store(sceneryRealRoadPath, Buffer.from(Uint32Array.of(0, 1).buffer))), points: 2, elements: 2 };
+  const realRoad = { ...rowOf(store(sceneryRealRoadPath, zstdCompressSync(Buffer.from(Uint32Array.of(0, 1).buffer)))), points: 2, elements: 2 };
   /** The layout row as the compact catalog states it. */
   const scenery = {
     layoutKey: 'monza_gp', sourceGeometryRevision: geometry.geometryRevision, routeLengthM: L, pitLaneLengthM: 0, shadowRangeM: 750, environmentProbe: { position: [10, 2, -20] }, irradianceProbes: [], roadHeight, realRoad,
@@ -95,8 +95,14 @@ export function syntheticPackage() {
     // The car reflection cube: it draws the chunks' own nodes flagged as reflected.
     reflection: { name: 'REFMAP0', textureSize: 1024, updateRate: 100, staticSwitchM: 300, observedClipM: 150 },
     textures: [{ texture: 0 }] as Array<Record<string, unknown>>,
-    // One material over the three chunks: 2 draw calls, 30 vertices and 10 triangles each.
-    materials: [{ key: '0123456789abcdef', vertices: 90, indices: 90, primitives: 6, draws: 6 }] as Array<Record<string, unknown>>,
+    vertexLayouts: [{ attributes: [
+      { name: 'NORMAL', itemSize: 3, componentType: 'float32', normalized: false },
+      { name: 'POSITION', itemSize: 3, componentType: 'float32', normalized: false },
+      { name: 'TEXCOORD_0', itemSize: 2, componentType: 'float32', normalized: false },
+    ], indexType: 'uint16' }] as Array<Record<string, unknown>>,
+    // One material over the three chunks: 2 draw calls, 30 vertices and 10 triangles each, drawn by casting and reflected nodes.
+    materials: [{ key: '0123456789abcdef', vertices: 90, indices: 90, primitives: 6, draws: 6, vertexLayout: 0,
+      byFlags: [{ castShadow: true, reflect: true, vertices: 90, indices: 90, primitives: 6, draws: 6 }] }] as Array<Record<string, unknown>>,
   };
 
   /** The rendering profiles as `rendering/index.json` states them: the sky per layout, the cloud maps as files. */

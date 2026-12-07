@@ -8,7 +8,10 @@ import { createSceneryBatches } from '../../../../../src/components/replay/view3
 
 const BOX = {vertices: 24, indices: 36};
 /** The package's totals for `key`: `primitives` boxes drawn `draws` times. */
-const totals = (key: string, primitives: number, draws: number): SceneryMaterialTotals => ({key, vertices: BOX.vertices * primitives, indices: BOX.indices * primitives, primitives, draws});
+const totals = (key: string, primitives: number, draws: number): SceneryMaterialTotals => {
+  const counts = {vertices: BOX.vertices * primitives, indices: BOX.indices * primitives, primitives, draws};
+  return {key, ...counts, vertexLayout: 0, byFlags: [{castShadow: true, reflect: false, ...counts}]};
+};
 /** A configured surface material (shared across chunks by the loader) with the package key `key`. */
 const material = (key?: string, options = {}) => { const made = new MeshStandardMaterial(options); made.userData.surfaceConfigured = true; made.userData.surfaceTextureUnits = 10; if (key) made.userData.lmuMaterial = key; return made; };
 const chunk = (...meshes: Array<[BufferGeometry, Material]>) => {

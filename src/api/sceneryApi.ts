@@ -1,11 +1,17 @@
 import { cloudMapFiles, loadClouds } from '../../shared/domain/scenery/cloudMaps.js';
 import { readRoadHeight } from '../../shared/domain/scenery/roadHeight.js';
+import { sceneryHeightPath, sceneryRealRoadPath } from '../../shared/packageContract/paths.js';
 import { realRoadBytes } from '../../shared/packageContract/scenery.js';
 import type { SceneryChunkFile, SceneryLayoutPayload, SceneryLayoutResource } from '../../shared/types/scenes/scenery.js';
 import { fetchBinary, fetchJson } from './apiClient.js';
 
 /** Content-named scenery files: a chunk GLB at `<sha256>.glb.zst` and the KTX2 textures it names at `textures/<sha256>.ktx2.zst` beside it. */
 export const SCENERY_FILES = '/api/data-plugin/scenery/files/';
+/** The URL of a package file under `scenery/` (the contract's path), which the files route serves from the package's scenery folder. */
+const sceneryFile = (packagePath: string) => {
+  if (!packagePath.startsWith('scenery/')) throw Error(`Not a scenery file: ${packagePath}`);
+  return `${SCENERY_FILES}${packagePath.slice('scenery/'.length)}`;
+};
 
 /** Content-named cloud map files of the package's `rendering/` folder: `<sha256>.bin`, the decoded mip levels of one map, largest first. */
 export const RENDERING_FILES = '/api/data-plugin/rendering/files/';
@@ -24,10 +30,11 @@ export async function fetchSceneryLayout(layoutKey: string, signal: AbortSignal)
       if (file.byteLength !== map.byteLength) throw Error(`Incomplete cloud map ${path}`);
       return [path, new Uint8Array(file)] as const;
     })),
-    fetchBinary(`${SCENERY_FILES}heights/${layout.roadHeight.sha256}.bin`, { signal, cache: 'default' }),
-    fetchBinary(`${SCENERY_FILES}realroad/${layout.realRoad.sha256}.bin`, { signal, cache: 'default' }),
+    fetchBinary(sceneryFile(sceneryHeightPath(layout.roadHeight.sha256)), { signal, cache: 'default' }),
+    fetchBinary(sceneryFile(sceneryRealRoadPath(layout.realRoad.sha256)), { signal, cache: 'default' }),
   ]);
-  if (realRoad.byteLength !== realRoadBytes(layout.realRoad)) throw Error(`RealRoad table: ${realRoad.byteLength} bytes, the layout states ${layout.realRoad.byteLength}`);
+  // The layout's `byteLength` is the stored (zstd) file's: the decoded table's length follows from its counts.
+  if (realRoad.byteLength !== realRoadBytes(layout.realRoad)) throw Error(`RealRoad table: ${realRoad.byteLength} bytes decoded, the layout's counts make ${realRoadBytes(layout.realRoad)}`);
   return {
     ...layout, sky: { ...layout.sky, clouds: loadClouds(layout.sky.clouds, new Map(maps)) }, roadHeightAt: readRoadHeight(layout.roadHeight, heights),
     // Little-endian, as every browser's typed arrays are.

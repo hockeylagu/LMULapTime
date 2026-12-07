@@ -2,10 +2,12 @@ import path from 'node:path';
 import { Router, static as serveStatic, type Response } from 'express';
 import { DataPlugin, dataPlugin } from '../plugins/dataPlugin.js';
 
-// A texture (KTX2) or a model (GLB) is stored as one zstd file: the browser undoes the encoding while downloading, off the main thread.
+// A texture (KTX2), a model (GLB) or a scenery table (road heights, RealRoad) is stored as one zstd file: the browser undoes the
+// encoding while downloading, off the main thread.
 const setHeaders = (res: Response, file: string) => {
   if (file.endsWith('.ktx2.zst')) { res.setHeader('Content-Type', 'image/ktx2'); res.setHeader('Content-Encoding', 'zstd'); }
   else if (file.endsWith('.glb.zst')) { res.setHeader('Content-Type', 'model/gltf-binary'); res.setHeader('Content-Encoding', 'zstd'); }
+  else if (file.endsWith('.bin.zst')) { res.setHeader('Content-Type', 'application/octet-stream'); res.setHeader('Content-Encoding', 'zstd'); }
   else if (file.endsWith('.bin')) res.setHeader('Content-Type', 'application/octet-stream');
 };
 

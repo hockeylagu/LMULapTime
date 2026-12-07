@@ -11,10 +11,10 @@ export const trackLayoutPath = (layoutKey: string): string => `tracks/${layoutKe
 /** Scenery chunk GLB and texture (or start) file of a content hash. */
 export const sceneryChunkPath = (sha256: string): string => `scenery/${sha256}.glb.zst`;
 export const sceneryTexturePath = (sha256: string): string => `scenery/textures/${sha256}.ktx2.zst`;
-/** Scenery road height grid of a content hash (raw little-endian, docs/SCENE_PACKAGE.md#road-height). */
-export const sceneryHeightPath = (sha256: string): string => `scenery/heights/${sha256}.bin`;
-/** Scenery RealRoad point table of a content hash (raw little-endian uint32, docs/SCENE_PACKAGE.md#realroad-elements). */
-export const sceneryRealRoadPath = (sha256: string): string => `scenery/realroad/${sha256}.bin`;
+/** Scenery road height grid of a content hash (raw little-endian in one zstd frame, docs/SCENE_PACKAGE.md#road-height). */
+export const sceneryHeightPath = (sha256: string): string => `scenery/heights/${sha256}.bin.zst`;
+/** Scenery RealRoad point table of a content hash (raw little-endian uint32 in one zstd frame, docs/SCENE_PACKAGE.md#realroad-elements). */
+export const sceneryRealRoadPath = (sha256: string): string => `scenery/realroad/${sha256}.bin.zst`;
 
 /** Vehicle body GLB (exterior, interior or far), texture (or start) file and descriptor. */
 export const bodyGlbPath = (sha256: string): string => `vehicles/${sha256}.glb.zst`;

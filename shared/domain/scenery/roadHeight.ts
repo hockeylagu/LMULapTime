@@ -13,7 +13,8 @@ const STEP_M = 0.1;
  */
 export function readRoadHeight(grid: SceneryRoadHeight, bytes: ArrayBuffer): RoadHeightLookup {
   const {cellM, tileCells: T, tilesX, tilesZ, tiles, heightOffsetM, heightStepM} = grid, [originX, originZ] = grid.originM;
-  if (bytes.byteLength !== grid.byteLength || bytes.byteLength !== roadHeightBytes(grid)) throw Error(`Road height file: ${bytes.byteLength} bytes, the layout states ${grid.byteLength}`);
+  // The grid's `byteLength` is the stored (zstd) file's: the decoded grid's length follows from its counts.
+  if (bytes.byteLength !== roadHeightBytes(grid)) throw Error(`Road height file: ${bytes.byteLength} bytes decoded, the grid's counts make ${roadHeightBytes(grid)}`);
   const index = new Uint32Array(bytes, 0, tilesX * tilesZ), perTile = T * T;
   const heights = new Uint16Array(bytes, 4 * tilesX * tilesZ, tiles * perTile);
   const columns = tilesX * T, rows = tilesZ * T;

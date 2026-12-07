@@ -118,9 +118,27 @@ export interface SceneryTextureFile {
  * The geometry of one material over a layout's chunks (venue-shared ones included). `key` is the `extras.lmuMaterial` of the chunk GLB materials: one
  * key is one material (textures, parameters, surface) in every chunk of the venue, and all its primitives share one vertex layout (attribute names,
  * types, component types, normalization) and are indexed triangles. `vertices` and `indices` count each primitive once; `primitives` counts them and
- * `draws` counts the node uses that draw them. Facts only: which materials the app draws together is the app's choice.
+ * `draws` counts the node uses that draw them. `vertexLayout` indexes the row's `vertexLayouts`: that shared layout, with the widest index type of its
+ * primitives. `byFlags` splits
+ * the totals by the drawing node's flags (`extras.lmuCastShadow`, `extras.lmuReflect`): a primitive counts in every group that draws it, its draws once per node, so the groups' draws sum to `draws` and their other counts to at least the material's.
+ * Facts only: which materials the app draws together is the app's choice.
  */
-export interface SceneryMaterialTotals {key: string; vertices: number; indices: number; primitives: number; draws: number}
+export interface SceneryMaterialTotals {key: string; vertices: number; indices: number; primitives: number; draws: number;
+  vertexLayout: number; byFlags: SceneryMaterialFlagTotals[]}
+/** One vertex attribute as the chunk GLBs store it: glTF name, components per vertex, component type and normalization. */
+export interface SceneryVertexAttribute {name: string; itemSize: number; componentType: 'int8' | 'uint8' | 'int16' | 'uint16' | 'uint32' | 'float32'; normalized: boolean}
+export type SceneryIndexType = 'uint16' | 'uint32';
+/**
+ * A row's `vertexLayouts` entry: the attributes sorted by name, and the widest index type of a material's primitives (every scenery primitive is
+ * indexed). The table lists each distinct layout once, in the order the key-sorted materials first use it; every entry is used.
+ */
+export interface SceneryVertexLayout {attributes: SceneryVertexAttribute[]; indexType: SceneryIndexType}
+/**
+ * A group of drawing nodes: their cast-shadow and reflect flags. A material is drawn either only by `FILLER_GROUND` nodes or by none (the chunker
+ * refuses one drawn by both), so a reader's per-material filler-ground rule needs no split.
+ */
+export interface SceneryMaterialFlags {castShadow: boolean; reflect: boolean}
+export interface SceneryMaterialFlagTotals extends SceneryMaterialFlags {vertices: number; indices: number; primitives: number; draws: number}
 
 /** A layout's reference to a table entry; `maxPx` is present only when the layout draws the file below its full size. */
 export interface SceneryTextureRef {texture: number; maxPx?: number}
@@ -151,7 +169,8 @@ export interface SceneryRangeFields {kind: 'main' | 'pit'; lapStartM: number; la
 export type CompactHorizonChunk = SceneryChunkFields & {kind: 'horizon'; textures: number[]};
 export type CompactSectorChunk = SceneryChunkFields & SceneryRangeFields & {textures: number[]};
 /**
- * The layout's road height grid, file `scenery/heights/<sha256>.bin` (docs/SCENE_PACKAGE.md#road-height): raw little-endian uint32 tile index
+ * The layout's road height grid, file `scenery/heights/<sha256>.bin.zst` (docs/SCENE_PACKAGE.md#road-height), one Zstandard frame whose
+ * `sha256` and `byteLength` are of the stored file. The table inside (`roadHeightBytes`) is raw little-endian uint32 tile index
  * [tilesZ * tilesX] (0xFFFFFFFF = no tile, else the stored tile number), uint16 heights [tiles * tileCells * tileCells] (0 = no data, else
  * heightOffsetM + (code - 1) * heightStepM; cell i along +x, j along +z at j * tileCells + i), then ambiguity bits [tiles * tileCells * tileCells / 8]
  * (cell c = bit c & 7 of byte c >> 3). Grid cell (tx * tileCells + i, tz * tileCells + j) has its centre at originM + (cell + 0.5) * cellM, in the
@@ -162,12 +181,13 @@ export interface SceneryRoadHeight {
   heightOffsetM: number; heightStepM: number; corridorM: number;
 }
 
-/** The file size a road height row implies. */
+/** The size of the table inside the file that a road height row implies. */
 export const roadHeightBytes = (grid: Pick<SceneryRoadHeight, 'tileCells' | 'tilesX' | 'tilesZ' | 'tiles'>): number =>
   4 * grid.tilesX * grid.tilesZ + grid.tiles * grid.tileCells * grid.tileCells * (2 + 1 / 8);
 
 /**
- * The layout's RealRoad point table, file `scenery/realroad/<sha256>.bin` (docs/SCENE_PACKAGE.md#realroad-elements): raw little-endian uint32 [points],
+ * The layout's RealRoad point table, file `scenery/realroad/<sha256>.bin.zst` (docs/SCENE_PACKAGE.md#realroad-elements), one Zstandard frame whose
+ * `sha256` and `byteLength` are of the stored file. The table inside (`realRoadBytes`) is raw little-endian uint32 [points],
  * entry p = the RealRoad element index (0 .. elements - 1) of venue point p in this layout, or `REALROAD_NONE` where the point is not part of this
  * layout's RealRoad. `points` is the venue's point count (the same in every layout of the venue); `elements` is the layout's element count, the
  * size of the game's per-element state (the replay's surface element index runs over it). Every element appears at least once.
@@ -184,7 +204,7 @@ export const REALROAD_NO_POINT = -1;
 export const REALROAD_KINDS = ['road', 'kerb'] as const;
 /** Upper bounds: point ids stay exact in float32 (2^24); element indices fit the replay's 21-bit start index. */
 export const REALROAD_MAX_POINTS = 1 << 24, REALROAD_MAX_ELEMENTS = 1 << 21;
-/** The file size a RealRoad row implies. */
+/** The size of the table inside the file that a RealRoad row implies. */
 export const realRoadBytes = (table: Pick<SceneryRealRoad, 'points'>): number => 4 * table.points;
 
 /**
@@ -228,6 +248,8 @@ export interface CompactLayoutRow {
   /** The game's car reflection set (REFMAP0); its instances are the chunk nodes flagged `lmuReflect`. */
   reflection: SceneryReflection;
   textures: SceneryTextureRef[];
+  /** The distinct vertex layouts of the materials, in their first-use order; `materials[].vertexLayout` indexes it. */
+  vertexLayouts: SceneryVertexLayout[];
   /** Sorted by key. */
   materials: SceneryMaterialTotals[];
 }
@@ -252,8 +274,11 @@ export const STREAMING_KEYS = ['residentBehindM', 'residentAheadM', 'freeCameraR
 const SESSIONS = ['race', 'qualify', 'practice1', 'practice2'];
 const TEXTURE_KEYS = ['sha256', 'byteLength', 'width', 'height', 'levels', 'format', 'srgb', 'gpuBytes'];
 const CHUNK_COMMON = ['id', 'kind', 'bounds', 'sha256', 'byteLength', 'triangles', 'vertices', 'drawCalls', 'shadowDrawCalls', 'shadowTriangles', 'reflectDrawCalls', 'reflectTriangles', 'geometryBytes', 'meshes', 'materials', 'textures'];
-const ROW_KEYS = ['layoutKey', 'sourceGeometryRevision', 'routeLengthM', 'pitLaneLengthM', 'shadowRangeM', 'environmentProbe', 'irradianceProbes', 'roadHeight', 'realRoad', 'daylight', 'night', 'horizon', 'sectors', 'reflection', 'textures', 'materials'];
-const MATERIAL_KEYS = ['key', 'vertices', 'indices', 'primitives', 'draws'];
+const ROW_KEYS = ['layoutKey', 'sourceGeometryRevision', 'routeLengthM', 'pitLaneLengthM', 'shadowRangeM', 'environmentProbe', 'irradianceProbes', 'roadHeight', 'realRoad', 'daylight', 'night', 'horizon', 'sectors', 'reflection', 'textures', 'vertexLayouts', 'materials'];
+const MATERIAL_KEYS = ['key', 'vertices', 'indices', 'primitives', 'draws', 'vertexLayout', 'byFlags'];
+const FLAG_TOTAL_KEYS = ['castShadow', 'reflect', 'vertices', 'indices', 'primitives', 'draws'];
+const COMPONENT_TYPE_NAMES = ['int8', 'uint8', 'int16', 'uint16', 'uint32', 'float32'];
+const MAX_ATTRIBUTES = 16;
 const REFLECTION_KEYS = ['name', 'textureSize', 'updateRate', 'staticSwitchM', 'observedClipM'];
 export const MATERIAL_KEY = /^[0-9a-f]{16}$/;
 const MAX_IRRADIANCE_PROBES = 64, MAX_LAYOUTS = 100, MAX_CHUNKS = 4096, MAX_TEXTURES = 8192, MAX_MATERIALS = 8192;
@@ -311,8 +336,9 @@ function materialSumProblems(row: any): string[] {
   return problems;
 }
 
-function parseMaterials(value: unknown, what: string): SceneryMaterialTotals[] {
+function parseMaterials(value: unknown, what: string, layouts: number): SceneryMaterialTotals[] {
   const list = array(value, what, MAX_MATERIALS);
+  let nextLayout = 0;
   if (!list.length) throw Error(`${what}: empty`);
   list.forEach((item, i) => {
     const at = `${what}[${i}]`, entry = record(item, at);
@@ -322,8 +348,61 @@ function parseMaterials(value: unknown, what: string): SceneryMaterialTotals[] {
     if ((entry.indices as number) % 3) throw Error(`${at}.indices: not whole triangles`);
     if ((entry.draws as number) < (entry.primitives as number)) throw Error(`${at}: fewer draws than primitives`);
     if (i > 0 && !((list[i - 1] as Obj).key as string < entry.key)) throw Error(`${what}: not sorted by key without duplicates at entry ${i}`);
+    const layout = count(entry.vertexLayout, `${at}.vertexLayout`);
+    if (layout > nextLayout || layout >= layouts) throw Error(`${at}.vertexLayout: not an entry of vertexLayouts in first-use order`);
+    if (layout === nextLayout) nextLayout++;
+    parseFlagTotals(entry, at);
   });
+  if (nextLayout !== layouts) throw Error(`${what}: vertexLayouts has entries no material uses`);
   return value as SceneryMaterialTotals[];
+}
+
+/** The row's distinct vertex layouts (no two alike). */
+function parseVertexLayouts(value: unknown, what: string): SceneryVertexLayout[] {
+  const list = array(value, what, MAX_MATERIALS);
+  if (!list.length) throw Error(`${what}: empty`);
+  list.forEach((item, i) => parseVertexLayout(item, `${what}[${i}]`));
+  if (new Set(list.map(item => JSON.stringify(item))).size !== list.length) throw Error(`${what}: duplicate entries`);
+  return value as SceneryVertexLayout[];
+}
+
+/** Attributes sorted by unique name with POSITION among them, known component types, item sizes 1-4; a uint16 or uint32 index type. */
+function parseVertexLayout(value: unknown, what: string): void {
+  const layout = record(value, what);
+  exactKeys(layout, ['attributes', 'indexType'], what);
+  const attributes = array(layout.attributes, `${what}.attributes`, MAX_ATTRIBUTES);
+  attributes.forEach((item, i) => {
+    const at = `${what}.attributes[${i}]`, attribute = record(item, at);
+    exactKeys(attribute, ['name', 'itemSize', 'componentType', 'normalized'], at);
+    if (typeof attribute.name !== 'string' || !/^[A-Z_][A-Z0-9_]{0,63}$/.test(attribute.name)) throw Error(`${at}.name: expected a glTF attribute name`);
+    if (i > 0 && !((attributes[i - 1] as Obj).name as string < attribute.name)) throw Error(`${what}.attributes: not sorted by name without duplicates at entry ${i}`);
+    if (![1, 2, 3, 4].includes(attribute.itemSize as number)) throw Error(`${at}.itemSize: expected 1 to 4`);
+    if (!COMPONENT_TYPE_NAMES.includes(attribute.componentType as string)) throw Error(`${at}.componentType: unknown`);
+    if (typeof attribute.normalized !== 'boolean') throw Error(`${at}.normalized: expected a boolean`);
+  });
+  if (!attributes.some(item => (item as Obj).name === 'POSITION')) throw Error(`${what}.attributes: no POSITION`);
+  if (layout.indexType !== 'uint16' && layout.indexType !== 'uint32') throw Error(`${what}.indexType: expected uint16 or uint32`);
+}
+
+/** The flag groups: sorted by (castShadow, reflect), false first, unique; draws summing to the material's, the other counts to at least it. */
+function parseFlagTotals(entry: Obj, at: string): void {
+  const what = `${at}.byFlags`, groups = array(entry.byFlags, what, 4);
+  if (!groups.length) throw Error(`${what}: empty`);
+  const sums = {vertices: 0, indices: 0, primitives: 0, draws: 0};
+  let previous = -1;
+  groups.forEach((item, i) => {
+    const there = `${what}[${i}]`, group = record(item, there);
+    exactKeys(group, FLAG_TOTAL_KEYS, there);
+    for (const key of ['castShadow', 'reflect']) if (typeof group[key] !== 'boolean') throw Error(`${there}.${key}: expected a boolean`);
+    const order = 2 * +(group.castShadow as boolean) + +(group.reflect as boolean);
+    if (order <= previous) throw Error(`${what}: not sorted by castShadow, reflect without duplicates at entry ${i}`);
+    previous = order;
+    for (const key of ['vertices', 'indices', 'primitives', 'draws'] as const) sums[key] += positiveCount(group[key], `${there}.${key}`);
+    if ((group.indices as number) % 3) throw Error(`${there}.indices: not whole triangles`);
+    if ((group.draws as number) < (group.primitives as number)) throw Error(`${there}: fewer draws than primitives`);
+  });
+  if (sums.draws !== entry.draws) throw Error(`${what}: draws do not sum to the material's`);
+  for (const key of ['vertices', 'indices', 'primitives'] as const) if (sums[key] < (entry[key] as number)) throw Error(`${what}: ${key} sum below the material's`);
 }
 
 function bounds(value: unknown, what: string): SceneryBounds {
@@ -458,7 +537,7 @@ function parseReflection(value: unknown, what: string): SceneryReflection {
 const ROAD_HEIGHT_KEYS = ['sha256', 'byteLength', 'cellM', 'tileCells', 'originM', 'tilesX', 'tilesZ', 'tiles', 'heightOffsetM', 'heightStepM', 'corridorM'];
 const MAX_HEIGHT_TILES = 1 << 20;
 
-/** A road height row: its shape and that `byteLength` is the size the grid implies. Whether the file matches is package validation's. */
+/** A road height row: its shape. `byteLength` is the stored file's; whether the file and the table inside it match is package validation's. */
 function parseRoadHeight(value: unknown, what: string): SceneryRoadHeight {
   const grid = record(value, what);
   exactKeys(grid, ROAD_HEIGHT_KEYS, what);
@@ -475,12 +554,11 @@ function parseRoadHeight(value: unknown, what: string): SceneryRoadHeight {
   finite(grid.heightOffsetM, `${what}.heightOffsetM`);
   positive(grid.heightStepM, `${what}.heightStepM`);
   nonNegative(grid.corridorM, `${what}.corridorM`);
-  const expected = roadHeightBytes({tileCells, tilesX, tilesZ, tiles});
-  if (grid.byteLength !== expected) throw Error(`${what}.byteLength: ${JSON.stringify(grid.byteLength)} is not the ${expected} bytes the grid implies`);
+  positiveCount(grid.byteLength, `${what}.byteLength`);
   return value as SceneryRoadHeight;
 }
 
-/** A RealRoad row: its shape and that `byteLength` is the size the table implies. Whether the file matches is package validation's. */
+/** A RealRoad row: its shape. `byteLength` is the stored file's; whether the file and the table inside it match is package validation's. */
 export function parseRealRoad(value: unknown, what: string): SceneryRealRoad {
   const table = record(value, what);
   exactKeys(table, ['sha256', 'byteLength', 'points', 'elements'], what);
@@ -488,7 +566,7 @@ export function parseRealRoad(value: unknown, what: string): SceneryRealRoad {
   const points = positiveCount(table.points, `${what}.points`, REALROAD_MAX_POINTS);
   const elements = positiveCount(table.elements, `${what}.elements`, REALROAD_MAX_ELEMENTS);
   if (elements > points) throw Error(`${what}: ${elements} elements from ${points} points`);
-  if (table.byteLength !== realRoadBytes({points})) throw Error(`${what}.byteLength: ${JSON.stringify(table.byteLength)} is not the ${realRoadBytes({points})} bytes the table implies`);
+  positiveCount(table.byteLength, `${what}.byteLength`);
   return value as SceneryRealRoad;
 }
 
@@ -555,7 +633,7 @@ function parseLayoutRow(value: unknown, what: string, table: SceneryTextureFile[
     return chunk;
   });
   parseReflection(row.reflection, `${what}.reflection`);
-  parseMaterials(row.materials, `${what}.materials`);
+  parseMaterials(row.materials, `${what}.materials`, parseVertexLayouts(row.vertexLayouts, `${what}.vertexLayouts`).length);
   const problems = layoutRowProblems({...row, horizon, sectors}, {links: false});
   if (problems.length) throw Error(`${what}: layout index is inconsistent: ${problems.slice(0, 5).join('; ')}`);
   const inChunks = new Set<number>([...horizon.textures, ...sectors.flatMap(sector => sector.textures)]);
