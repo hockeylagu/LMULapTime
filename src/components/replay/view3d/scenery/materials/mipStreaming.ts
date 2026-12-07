@@ -21,8 +21,12 @@ export interface DetailLoader extends LevelFile { missing: number; load(): Promi
  * be read. `onGpu` is set at the first upload, and `uploaded` runs then. `swapping` marks the dispose that frees the reduced storage.
  */
 interface Stream { reduced: MipLevel[]; above: MipLevel[]; missing: number; onGpu: boolean; swapping: boolean; detail?: DetailLoader; waiting?: boolean; failed?: boolean; uploaded?: () => void }
-/** Detail requests in flight at once: enough to keep the per-frame budget fed without holding every file in memory ahead of its turn. */
-const DETAIL_REQUESTS = 8;
+/**
+ * Detail requests in flight at once: enough to keep the per-frame budget fed without holding every file in memory ahead of its turn.
+ * While the view is still (`streamTexture`'s `still`), the frame's budget is 16 times larger: 8 left a paused race's view idle,
+ * waiting on its files (Spa, Le Mans, Daytona races, 2026-12-06).
+ */
+const DETAIL_REQUESTS = 8, STILL_DETAIL_REQUESTS = 24;
 let detailRequests = 0;
 const streams = new WeakMap<Texture, Stream>();
 
@@ -108,12 +112,12 @@ export function fullPixels(texture: Texture): number {
 
 /**
  * Sharpens a texture in one step if its full levels are in memory; returns the bytes uploaded: 0 when it is sharp, released, not
- * on the GPU yet or waiting for its missing levels (requested here, a few files at a time).
+ * on the GPU yet or waiting for its missing levels (requested here, a few files at a time, more while the view is `still`).
  */
-export function streamTexture(texture: Texture, renderer: WebGLRenderer): number {
+export function streamTexture(texture: Texture, renderer: WebGLRenderer, still = false): number {
   const stream = streams.get(texture);
   if (!stream?.onGpu) return 0;
-  if (stream.detail && detailRequests < DETAIL_REQUESTS) {
+  if (stream.detail && detailRequests < (still ? STILL_DETAIL_REQUESTS : DETAIL_REQUESTS)) {
     const load = stream.detail;
     stream.detail = undefined; stream.waiting = true; detailRequests++;
     void load.load().then(detail => {

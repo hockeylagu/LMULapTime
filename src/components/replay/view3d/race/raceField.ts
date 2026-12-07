@@ -22,6 +22,11 @@ import { envelopeBounds } from './carPick.js';
 
 /** Bodies loading their far models at once (each with all its cars), nearest the followed car first; and their full models. */
 const BODY_LOADS = 2, NEAR_LOADS = 1;
+/**
+ * The same while the view is still (a paused replay), where a slow frame shows nothing: one body's full models at a time left the
+ * view idle half of a 62-car field's 37 s to load everything paused (Spa, Le Mans, Daytona races, 2026-12-06).
+ */
+const STILL_BODY_LOADS = 4, STILL_NEAR_LOADS = 3;
 /** Full models drawn at once: the cars nearest the camera. */
 const NEAR_MAX = 6;
 /**
@@ -329,9 +334,10 @@ export function createRaceField(
       car.window = window; car.carIndex = carIndex;
     },
     load(distances) {
-      if (bodyLoads >= BODY_LOADS || followedLoads > 0) return;
+      const limit = shell.still() ? STILL_BODY_LOADS : BODY_LOADS;
+      if (bodyLoads >= limit || followedLoads > 0) return;
       const waiting = distances.filter(car => !field.has(car.slot)).sort((a, b) => a.metres - b.metres);
-      for (const {slot} of waiting.slice(0, BODY_LOADS - bodyLoads)) { field.set(slot, null); void loadBody(slot); }
+      for (const {slot} of waiting.slice(0, limit - bodyLoads)) { field.set(slot, null); void loadBody(slot); }
       reportLoads();
     },
     async near(slot) {
@@ -400,11 +406,12 @@ export function createRaceField(
         if (shown === car.far) { shown.car.updateMatrix(); blobs.place(shown.car.matrix, car.footprint.min.y + car.fit.y, car.footprint); }
       }
       blobs.end();
-      // While the view is still (a paused replay), the next body's full models build ahead of need: built as a car comes near, they
-      // held the first seconds of play at 20-50 ms frames (Road Atlanta race, 2026-12-06). One body at a time, in the field's order.
-      if (shell.still() && nearLoads < NEAR_LOADS && followedLoads === 0) {
-        const next = fieldBodies.find(each => each.cars.length && !nearBuilds.has(each.folder));
-        if (next) void buildNear(next.cars[0].body);
+      // While the view is still (a paused replay), the next bodies' full models build ahead of need: built as a car comes near, they
+      // held the first seconds of play at 20-50 ms frames (Road Atlanta race, 2026-12-06). `STILL_NEAR_LOADS` at a time, in the
+      // field's order.
+      if (shell.still() && followedLoads === 0) {
+        const waiting = fieldBodies.filter(each => each.cars.length && !nearBuilds.has(each.folder));
+        for (const next of waiting.slice(0, Math.max(0, STILL_NEAR_LOADS - nearLoads))) void buildNear(next.cars[0].body);
       }
       glows.draw(glowing);
       for (const [folder, body] of held) {

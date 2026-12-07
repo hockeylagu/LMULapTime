@@ -127,6 +127,25 @@ it('starts a texture read from its start file on those levels alone, and fetches
   expect([gpu.uploads[1].widths.slice(0, 3), gpu.uploads[1].sourceWidth, isStreaming(texture)]).toEqual([[2048, 1024, 512], 2048, false]);
 });
 
+it('asks for 8 textures’ levels at once while the view moves, 24 while it is still', async () => {
+  const gpu = fakeRenderer(), full = bc7(2048).mipmaps as MipLevel[];
+  const gate: {open?: () => void} = {};
+  const held = new Promise<void>(resolve => { gate.open = resolve; });
+  const detail = vi.fn(async () => { await held; return full.slice(0, 2); });
+  const textures = Array.from({length: 30}, () => {
+    const texture = bc7(512);
+    startStreaming(texture, {missing: 2, load: detail, ...file()});
+    texture.needsUpdate = true; gpu.renderer.initTexture(texture);
+    return texture;
+  });
+  for (const texture of textures) streamTexture(texture, gpu.renderer);
+  expect(detail).toHaveBeenCalledTimes(8);
+  for (const texture of textures) streamTexture(texture, gpu.renderer, true);
+  expect(detail).toHaveBeenCalledTimes(24);
+  gate.open!();
+  await vi.waitFor(() => { expect(textures.slice(0, 24).every(texture => streamTexture(texture, gpu.renderer) > 0 || !isStreaming(texture))).toBe(true); });
+});
+
 const unreadable = async (): Promise<MipLevel[]> => Promise.reject(Error('Request failed (404)'));
 
 it('keeps a texture on its reduced levels and reports the error when the levels above cannot be read or do not fit', async () => {

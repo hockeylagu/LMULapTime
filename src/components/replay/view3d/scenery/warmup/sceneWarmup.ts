@@ -129,7 +129,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       .sort((a, b) => a.band - b.band || b.pixels - a.pixels);
     for (const {texture} of order) {
       if (frameBytes >= budget) break;
-      const bytes = streamTexture(texture, renderer);
+      const bytes = streamTexture(texture, renderer, still());
       uploaded += bytes; frameBytes += bytes;
       if (!isStreaming(texture)) { blurry.delete(texture); sharp++; }
     }
