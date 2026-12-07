@@ -12,6 +12,7 @@ the driver's words, or none; **change** as setting, from -> to (labels); **reaso
 
 | Date | Car | Track | Session | Complaint | Change (from -> to) | Reason | Expected | Result next drive | Verdict |
 |---|---|---|---|---|---|---|---|---|---|
+| 2026-12-04 | GT3 BMW M4 LMGT3 | fuji_chicane | 2026_12_04_21_43_26-10R1 | none | none (baseline: Coach Dave "CDA_M4_FUJI_Race_Safe" with brake balance 49.5:50.5 -> 49.0:51.0, TC map 8 -> 6, power cut 6 -> 5, slip angle 9 -> 4) | Box 2: mid-corner push slow +2.26 [+0.8..+4.2] 191 s, medium +2.05, against entry +0.70 / +0.38 and exit +0.15 / +0.67. Box 3: tyres cold at track 20.9 C (lap means 63-76 C, middle +4 C over the edges, pressures at minimum). Wheelspin 1 per rear in 20 laps, no lockups. Offered and not taken: diff preload 120 -> 100 Nm, rear bar Detached -> P1, brake ducts one step closed (cool tracks only) | Baseline for the next drive of this car | | |
 
 ## Candidate rules
 
