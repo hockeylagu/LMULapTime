@@ -128,6 +128,13 @@ export function createShadowCasterPass(renderer: WebGLRenderer, scene: Scene): S
    */
   const swapCasters = (roots: readonly Object3D[], hide: readonly Object3D[], minCasterM: number) => {
     const hidden: Object3D[] = [], swapped: [Mesh, Material | Material[]][] = [];
+    /**
+     * The casting batches that sort their instances (see-through materials): depth needs no order, and a sorting batch builds and
+     * re-sends its draw list at each draw, for every shadow layer (part of the 17-58 lists re-sent a frame in the shadow passes,
+     * Road Atlanta to Le Mans races, 2026-12-06).
+     * Not sorting here, it draws the list its last sorted draw made; a change of its instances' visibility still rebuilds it.
+     */
+    const unsorted: BatchedMesh[] = [];
     for (const object of hide) if (object.visible) { object.visible = false; hidden.push(object); }
     for (const root of roots) root.traverseVisible(object => {
       if (object instanceof Mesh) {
@@ -139,6 +146,7 @@ export function createShadowCasterPass(renderer: WebGLRenderer, scene: Scene): S
         if (mesh.castShadow && (!sized || 2 * bounds.boundingSphere!.radius * mesh.matrixWorld.getMaxScaleOnAxis() >= minCasterM)) {
           swapped.push([mesh, mesh.material]);
           mesh.material = Array.isArray(mesh.material) ? mesh.material.map(material => depthOf(mesh, material)) : depthOf(mesh, mesh.material);
+          if (mesh instanceof BatchedMesh && mesh.sortObjects) { mesh.sortObjects = false; unsorted.push(mesh); }
           return;
         }
         hidden.push(mesh);
@@ -149,6 +157,7 @@ export function createShadowCasterPass(renderer: WebGLRenderer, scene: Scene): S
       casters: swapped.map(([mesh]) => mesh),
       restore: () => {
         for (const [mesh, material] of swapped) mesh.material = material;
+        for (const batch of unsorted) batch.sortObjects = true;
         for (const object of hidden) object.visible = true;
       },
     };

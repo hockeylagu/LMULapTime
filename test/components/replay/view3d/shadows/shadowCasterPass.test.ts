@@ -71,6 +71,20 @@ it('gives a batch its own depth material beside a plain mesh of the same materia
   expect(seen.map(depth => [depth.polygonOffset, depth.polygonOffsetFactor, depth.polygonOffsetUnits])).toEqual(Array.from({length: 3}, () => [true, 1, 419]));
 });
 
+it('draws a sorting batch unsorted into the shadow (depth needs no order), then sorts it again', () => {
+  const scene = new Scene(), sorting = new BatchedMesh(1, 100, 300, new MeshStandardMaterial({transparent: true, alphaTest: 0.5}));
+  sorting.addInstance(sorting.addGeometry(new BoxGeometry()));
+  sorting.castShadow = true; scene.add(sorting); scene.updateMatrixWorld(true);
+  let sortedInPass: boolean | undefined;
+  const renderer = {
+    autoClear: true, state: {buffers: {depth: {getReversed: () => false, setReversed() {}}}}, clear() {}, getRenderTarget: () => null, setRenderTarget() {}, getScissorTest: () => false, setScissorTest() {},
+    render() { sortedInPass = sorting.sortObjects; },
+  } as unknown as WebGLRenderer;
+  sorting.sortObjects = true;
+  createShadowCasterPass(renderer, scene).draw(new WebGLRenderTarget(4, 4), [{viewport: new Vector4(0, 0, 4, 4), light: new OrthographicCamera(), depthBias: noBias}], new PerspectiveCamera(), [], 0);
+  expect([sortedInPass, sorting.sortObjects]).toEqual([false, true]);
+});
+
 it('draws the shadow in plain depth while the scene uses a reversed depth range, then goes back to it', () => {
   const calls: Array<boolean | string> = [];
   const renderer = {
