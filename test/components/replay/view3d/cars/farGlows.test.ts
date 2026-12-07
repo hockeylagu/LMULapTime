@@ -39,7 +39,7 @@ const at = (x: number) => new Matrix4().makeTranslation(x, 0, 0);
 
 async function loadedGlows(far = farLamps()) {
   const parent = new Group(), changed = vi.fn();
-  const textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn() };
+  const textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn(), place: vi.fn() };
   const glows = createFarGlows(parent, textures, async () => {}, changed);
   glows.lamps(body('A'), far);
   glows.draw([{ body: body('A'), frame: at(0), braking: false, headlights: false }]);
@@ -110,7 +110,7 @@ describe('createFarGlows', () => {
 
   it('frees the glows it built when their compile fails, and leaves the body without glows', async () => {
     const parent = new Group();
-    const textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn() };
+    const textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn(), place: vi.fn() };
     const freed = vi.spyOn(InstancedMesh.prototype, 'dispose');
     let failed!: () => void;
     const compiled = new Promise<void>(resolve => { failed = resolve; });
@@ -125,7 +125,7 @@ describe('createFarGlows', () => {
   });
 
   it('leaves a body whose glow mesh names an unknown option part without glows', async () => {
-    const parent = new Group(), changed = vi.fn(), textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn() };
+    const parent = new Group(), changed = vi.fn(), textures = { load: vi.fn(async (_path: string) => new Texture()), copied: vi.fn(), place: vi.fn() };
     const glows = createFarGlows(parent, textures, async () => {}, changed);
     glows.lamps(body('A'), farLamps([2, 2, 2, 2, 2, 2]));
     glows.draw([{ body: body('A'), frame: new Matrix4(), braking: true, headlights: true }]);

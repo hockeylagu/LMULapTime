@@ -1,4 +1,5 @@
-import { Box3, Frustum, Group, Matrix4, Quaternion, Sphere, Vector3, type Object3D, type OrthographicCamera, type PerspectiveCamera } from 'three';
+import { Box3, Frustum, Group, Matrix4, Mesh, Quaternion, Sphere, Vector3, type Material, type Object3D, type OrthographicCamera, type PerspectiveCamera, type Texture } from 'three';
+import { composedTextures } from '../shaders/composer.js';
 import { normalizeVehicleId } from '../../../../../shared/packageContract/index.js';
 import type { RaceReplayCar } from '../../../../../shared/types/replay.js';
 import { RACE_LAMP, RACE_POSE_CHANNEL_COUNT, RACE_POSE_CHANNELS, type RacePoseWindow } from '../../../../../shared/domain/raceReplay/poseWindow.js';
@@ -67,6 +68,8 @@ interface FieldCar {
   footprint: Box3;
   near: DrawnCar | null;
   tier: 'far' | 'near';
+  /** The camera's distance to it at the last drawn frame, metres (its LOD distance, `beforeDraw`); Infinity without a pose. */
+  metres: number;
   /**
    * Its pose at the last drawn time (null while off the track or followed): `placed`, its own, copied from the scene's; and the
    * window and index its samples are in.
@@ -239,7 +242,7 @@ export function createRaceField(
         const car: FieldCar = {
           slot: each, body: entry.livery, of, far: {car: entry.car, parts: tables[present.indexOf(entry)]}, near: nearBySlot.get(each) ?? null,
           fit: {envelope: entry.car.getObjectByName('body-envelope')!, y: 0, window: null}, footprint,
-          tier: lent.has(each) ? 'near' : 'far', pose: null, placed: {x: 0, y: 0, z: 0, index: 0, fraction: 0}, orientation: new Quaternion(),
+          tier: lent.has(each) ? 'near' : 'far', metres: Infinity, pose: null, placed: {x: 0, y: 0, z: 0, index: 0, fraction: 0}, orientation: new Quaternion(),
           window: null, carIndex: 0, glowFrame: new Matrix4(),
         };
         of.cars.push(car); field.set(each, car);
@@ -256,6 +259,27 @@ export function createRaceField(
       for (const each of slots) if (field.get(each) === null) { if (aborted) field.delete(each); else field.set(each, 'none'); }
       if (!disposed) reportLoads();
     }
+  };
+  /**
+   * Tells the scene where each texture of a body's full models is (`CarTextures.place`): at the nearest of the cars drawing it, the
+   * car the cameras follow at the camera. A car without a pose, or not yet in the field, is nowhere.
+   */
+  const placeTextures = (set: DrawnCars, slots: readonly number[]) => {
+    const users = new Map<Texture, Set<number>>();
+    set.cars.forEach((near, index) => near.car.traverse(object => {
+      if (!(object instanceof Mesh)) return;
+      for (const material of [object.material as Material | Material[]].flat()) {
+        for (const texture of composedTextures(material) ?? []) users.set(texture, (users.get(texture) ?? new Set()).add(slots[index]));
+      }
+    }));
+    for (const [texture, drawing] of users) shell.carTextures.place(texture, () => {
+      let nearest = Infinity;
+      for (const slot of drawing) {
+        const car = field.get(slot);
+        nearest = Math.min(nearest, lent.has(slot) ? 0 : car && car !== 'none' ? car.metres : Infinity);
+      }
+      return nearest;
+    });
   };
   /**
    * Builds the full models of every car of the body at once, once, from one parse of the body, their parts sharing batches as their
@@ -298,6 +322,7 @@ export function createRaceField(
     } finally { nearLoads--; }
     // Once built: what the cars do with their models from here on is not the build's failure.
     set.cars.forEach((near, index) => { near.car.visible = false; root.add(near.car); nearBySlot.set(slots[index], near); });
+    placeTextures(set, slots);
     const contact = contactOf.get(folder);
     for (const car of field.values()) {
       if (!car || car === 'none' || car.of.folder !== folder) continue;
@@ -376,9 +401,11 @@ export function createRaceField(
         // A car out of view costs nothing more this frame (its shadow included): most of the field is behind the camera or far
         // round the lap. The world group mirrors native z: the car's centre goes through the root's world matrix.
         if (pose) centre.set(pose.x - origin.x, pose.y - origin.y, pose.z - origin.z).applyMatrix4(root.matrixWorld);
+        // The LOD distance: the view's multiplier keeps detail further out (`CameraRig.lodMultiplier`). Kept for every car, in view or
+        // not: its textures sharpen by it (`placeTextures`).
+        car.metres = pose ? camera.position.distanceTo(centre) / shell.rig.lodMultiplier : Infinity;
         if (!pose || !view.intersectsSphere(bounds.set(centre, CAR_RADIUS_M))) { hide(car.far); hide(car.near); car.tier = 'far'; continue; }
-        // The LOD distance: the view's multiplier keeps detail further out (`CameraRig.lodMultiplier`).
-        inView.push({car, metres: camera.position.distanceTo(centre) / shell.rig.lodMultiplier});
+        inView.push({car, metres: car.metres});
       }
       inView.sort((a, b) => a.metres - b.metres);
       let near = 0;

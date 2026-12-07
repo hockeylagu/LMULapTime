@@ -9,7 +9,7 @@ import type { SceneShell } from '../../../../../src/components/replay/view3d/sce
 import { createRaceField } from '../../../../../src/components/replay/view3d/race/raceField.js';
 import { createCarSets } from '../../../../../src/components/replay/view3d/cars/drawnCar.js';
 
-const models = vi.hoisted(() => ({far: new Map<number, unknown>(), near: new Map<number, unknown>(), nearCalls: 0, nearActive: 0, nearPeak: 0, nearFails: false}));
+const models = vi.hoisted(() => ({far: new Map<number, unknown>(), near: new Map<number, unknown>(), nearCalls: 0, nearActive: 0, nearPeak: 0, nearFails: false, map: undefined as unknown}));
 
 vi.mock('../../../../../src/components/replay/view3d/cars/farCars.js', async () => {
   const three = await import('three');
@@ -28,6 +28,9 @@ vi.mock('../../../../../src/components/replay/view3d/cars/farCars.js', async () 
 
 vi.mock('../../../../../src/components/replay/view3d/cars/carModels.js', async () => {
   const three = await import('three');
+  const {composedMaterial} = await import('../../../../../src/components/replay/view3d/shaders/composer.js');
+  const {litTemplate} = await import('../../../../../src/components/replay/view3d/shaders/litTemplate.js');
+  const {carMapPart} = await import('../../../../../src/components/replay/view3d/car/carStandardSurface.js');
   return {
     createCarModels: () => ({
       sharedMaterial: () => false,
@@ -37,7 +40,9 @@ vi.mock('../../../../../src/components/replay/view3d/cars/carModels.js', async (
         models.nearActive--;
         if (models.nearFails) throw Error('no option part');
         const group = new three.Group();
-        group.add(new three.Mesh(new three.BoxGeometry(1, 1, 1), new three.MeshStandardMaterial()));
+        // Every car of the body draws the body's one map, as the field's shared materials do.
+        models.map ??= new three.Texture();
+        group.add(new three.Mesh(new three.BoxGeometry(1, 1, 1), composedMaterial(litTemplate, [carMapPart(models.map as InstanceType<typeof three.Texture>, false)])));
         group.name = 'near-model';
         models.near.set(body.vehicleId, group);
         return group;
@@ -70,7 +75,7 @@ const nearCar = (slot: number) => models.near.get(slot) as Group | undefined;
 function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | null> = async slot => body(slot), warm: (object: Object3D) => Promise<void> = async () => {}, still = () => false) {
   const root = new Group(), changed = vi.fn(), report = vi.fn(), shareReflection = vi.fn(), cars = makeCars(count), window = windowOf(count);
   const shell = {
-    origin: new Vector3(), rig: {lodMultiplier: 1}, carTextures: {}, report, carTemplates: {hold: vi.fn(), release: vi.fn()}, exposureDisplay: () => ({}), surfaceHeight: () => 0, warm, shareReflection, still,
+    origin: new Vector3(), rig: {lodMultiplier: 1}, carTextures: {place: vi.fn()}, report, carTemplates: {hold: vi.fn(), release: vi.fn()}, exposureDisplay: () => ({}), surfaceHeight: () => 0, warm, shareReflection, still,
     placeCar: (car: Object3D, pose: RenderPose) => { car.position.set(pose.x, pose.y, pose.z); car.updateMatrix(); },
   } as unknown as SceneShell;
   const sets = createCarSets(shell.carTemplates, shell.carTextures, {} as SceneryShading, shell.surfaceHeight);
@@ -86,7 +91,8 @@ function setup(count: number, bodyOf: (slot: number) => Promise<LoadedBody | nul
     field.load(slots.map(slot => ({slot, metres: slot})));
     await vi.waitFor(() => expect(slots.every(slot => field.has(slot))).toBe(true));
   };
-  return {field, root, changed, camera, place, farCar, ready, bodyOfSpy, report, farModel, shareReflection, templates: shell.carTemplates as unknown as {hold: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn>}};
+  return {field, root, changed, camera, place, farCar, ready, bodyOfSpy, report, farModel, shareReflection, templates: shell.carTemplates as unknown as {hold: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn>},
+    placed: (shell.carTextures as unknown as {place: ReturnType<typeof vi.fn<(texture: unknown, metres: () => number) => void>>}).place};
 }
 
 /** The far cars' own materials (the mocked far models'), each spied for its dispose. */
@@ -94,7 +100,7 @@ const farMaterialSpies = () => [...models.far.values()].flatMap(model => (model 
 
 
 describe('createRaceField', () => {
-  beforeEach(() => { models.far.clear(); models.near.clear(); models.nearCalls = 0; models.nearActive = 0; models.nearPeak = 0; models.nearFails = false; });
+  beforeEach(() => { models.far.clear(); models.near.clear(); models.nearCalls = 0; models.nearActive = 0; models.nearPeak = 0; models.nearFails = false; models.map = undefined; });
   afterEach(() => { vi.restoreAllMocks(); });
 
   it('loads a body once for all its cars, and keeps a car without a body as a stand-in', async () => {
@@ -176,6 +182,20 @@ describe('createRaceField', () => {
     field.beforeDraw(camera);
     await vi.waitFor(() => expect(models.nearCalls).toBe(2));
     expect([nearCar(0)?.visible, nearCar(1)?.visible]).toEqual([false, false]); // Built, not drawn: both stay far.
+  });
+
+  it('places a full model’s textures at the nearest car drawing them, in view or not, and nowhere for a car without a pose', async () => {
+    const {field, camera, place, ready, placed} = setup(3, undefined, undefined, () => true);
+    await ready([0, 1, 2]);
+    place(0, -FROM_M * 3); place(1, FROM_M * 2); place(2, null); // Car 1 is behind the camera, out of view.
+    field.beforeDraw(camera);
+    await vi.waitFor(() => expect(placed).toHaveBeenCalled());
+    const [[texture, metres]] = placed.mock.calls;
+    expect([texture, placed.mock.calls.length]).toEqual([models.map, 1]); // One texture, drawn by all three cars.
+    field.beforeDraw(camera);
+    expect(metres()).toBeCloseTo(FROM_M * 2);
+    place(1, null); place(0, null); field.beforeDraw(camera);
+    expect(metres()).toBe(Infinity);
   });
 
   it('builds every full model of a body when its first car turns near, and draws the six nearest in view with theirs', async () => {

@@ -102,6 +102,36 @@ it('sharpens the car first, then the scenery nearest the camera, the track surfa
   } finally { warmup.dispose(); await drain(); }
 });
 
+/** With fake timers: lets the zero-delay tasks and the levels' promises settle, the longer timers aside. */
+const settle = async () => { for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(0); };
+/** With fake timers: runs frames until none is asked for, each settled. */
+const runFrames = async () => { for (let ran = 0; frames.length && ran < 50; ran++) { frame(); await settle(); } };
+
+it("sharpens a field car's textures by its distance, and keeps one further than 60 m on its reduced levels until the car comes near", async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  const {warmup, upload, bound} = fixture(), signal = new AbortController().signal;
+  const [nearCar, scenery, farCar] = [streamedTexture(), streamedTexture(), streamedTexture()];
+  let farMetres = 400;
+  try {
+    // The scenery 20 m away (in a box from 20 m), one car 5 m away, another 400 m.
+    const queued = warmup.queue(chunk(scenery), signal, box(20));
+    await settle(); await queued;
+    for (const made of [nearCar, scenery, farCar]) upload(made);
+    warmup.sharpen(nearCar, true); warmup.sharpen(farCar, true);
+    warmup.place(nearCar, () => 5); warmup.place(farCar, () => farMetres);
+    bound.length = 0;
+    warmup.shown();
+    await runFrames();
+    expect([...new Set(bound)]).toEqual([nearCar, scenery]);
+    expect([isStreaming(farCar), frames.length]).toEqual([true, 0]); // It waits: no frame loop runs for it.
+    expect(warmup.sharpening()).toEqual({sharp: 2, total: 2}); // A waiting far texture is not still to sharpen.
+    farMetres = 50;
+    await vi.advanceTimersByTimeAsync(500);
+    await runFrames();
+    expect([isStreaming(farCar), warmup.sharpening()]).toEqual([false, {sharp: 3, total: 3}]);
+  } finally { warmup.dispose(); vi.useRealTimers(); }
+});
+
 it('swaps whole textures within the frame budget: the first one even if bigger, the frames after it paying off the excess', async () => {
   const {warmup, upload, bound} = fixture(), [big, other, small, smaller] = [streamedTexture(2048), streamedTexture(2048), streamedTexture(512), streamedTexture(512)];
   try {

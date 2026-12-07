@@ -367,6 +367,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       if (!detail) return; // Read whole: nothing to sharpen.
       if (interior && !driverCameraUsed) warmup.hold(copy); else warmup.sharpen(copy, field);
     },
+    place: (texture, metres) => warmup.place(texture, metres),
   };
   // The first view's chunks are requested first, so their downloads overlap the lighting set up below: the sky's environment and
   // the car's reflection, built on the main thread, and the convolution program, linked off it.

@@ -26,9 +26,18 @@ const STILL_SLICE_MS = 8, STILL_BYTES_PER_FRAME = 32 * 1024 * 1024;
  * camera first. Within a band the surfaces the cars drive on lead the rest of the scenery: a chunk's parts merge each material's
  * meshes, so tents and power lines across the chunk sat as near as the road (the road under the car came 136th of 419 on a cold
  * load, 7.5 s after the first). The car the cameras ride on is in the first band with the road around it (its 76 textures ahead of
- * everything kept the road blurred 4 s more, 2026-11-17), a car of the race's field at `FIELD_CAR_RANK_M`.
+ * everything kept the road blurred 4 s more, 2026-11-17), a car of the race's field at the camera's distance to the nearest car
+ * drawing it (`place`; at `FIELD_CAR_RANK_M` until placed).
  */
 const BAND_M = 10, FIELD_CAR_RANK_M = 30;
+/**
+ * A field car's textures sharpen only inside this distance of the camera, metres. Its reduced levels (a quarter of the full size
+ * and less) draw the same as the full ones beyond about 10 m at 1080p: a 62-car field sent 4.4-5 GiB to sharpen every car paused
+ * (Spa, Le Mans, Daytona races, 2026-12-06). The margin is the seconds a car closing in takes to sharpen before it shows.
+ */
+const FIELD_SHARPEN_M = 60;
+/** How often textures waiting outside `FIELD_SHARPEN_M` are looked at again, ms, once nothing else waits. */
+const RECHECK_MS = 500;
 
 /** The bytes a texture's upload sends: its levels' data, else its image's pixels (four bytes each). */
 function textureBytes(texture: Texture): number {
@@ -68,9 +77,14 @@ export interface SceneWarmup {
   shown(): void;
   /**
    * Queues a car texture to sharpen: the car the cameras ride on (and the lap's ghost) ahead of everything; a car of the race's
-   * field (`field`) after the scenery around the camera (`FIELD_CAR_RANK_M`), before the scenery further away.
+   * field (`field`) by its distance (`place`), with the scenery of that distance.
    */
   sharpen(texture: Texture, field?: boolean): void;
+  /**
+   * Where a field car texture is: `metres` reads the camera's distance to the nearest car drawing it, read at each sharpening
+   * frame. It sharpens once inside `FIELD_SHARPEN_M`, and waits on its reduced levels further out.
+   */
+  place(texture: Texture, metres: () => number): void;
   /** Keeps a streamed texture on its reduced levels until `sharpenHeld`. */
   hold(texture: Texture): void;
   /** Sharpens the held textures from now on, ahead of the rest. */
@@ -98,8 +112,11 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
   const geometryWarmup = createGeometryWarmup(renderer), firstDraws = createFirstDraws(renderer, scene, drawShadowsFirst);
   const sent = new WeakSet<Texture>();
   const held = new Set<Texture>(), cars = new WeakSet<Texture>(), fieldCars = new WeakSet<Texture>(), places = new WeakMap<Texture, Box3[]>(), eye = new Vector3();
+  const fieldPlaces = new WeakMap<Texture, () => number>();
   const blurry = new Set<Texture>();
-  let shown = false, disposed = false, sharpening = false, warming = Promise.resolve(), sharp = 0;
+  /** The queued field textures outside `FIELD_SHARPEN_M` at the last sharpening frame: not counted as still to sharpen. */
+  let waitingFar = 0;
+  let shown = false, disposed = false, sharpening = false, warming = Promise.resolve(), sharp = 0, recheck: ReturnType<typeof setTimeout> | undefined;
   /**
    * The bytes uploaded and not yet paid for by a budget frame (more than a frame's budget after an upload bigger than it), the next
    * budget frame's wait while one is asked for, and whether a warm-up waits on it.
@@ -107,14 +124,16 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
   let frameBytes = 0, budgetFrame: Promise<void> | null = null, warmsWait = false;
   /**
    * A texture's rank: its distance band (`BAND_M`), the track surfaces and cars ahead of the other scenery of the band. The ridden
-   * car's comes before every band (the car, then the road under it), a field car's at `FIELD_CAR_RANK_M`, the scenery's by the
-   * camera's distance to the nearest place using it; unplaced ones last.
+   * car's comes before every band (the car, then the road under it), a field car's by the camera's distance to the nearest car
+   * drawing it (null outside `FIELD_SHARPEN_M`: it waits), the scenery's by the camera's distance to the nearest place using it;
+   * unplaced ones last.
    */
-  const band = (texture: Texture) => {
+  const band = (texture: Texture): number | null => {
     if (cars.has(texture)) return -1;
-    const metres = fieldCars.has(texture) ? FIELD_CAR_RANK_M
+    const field = fieldCars.has(texture), metres = field ? fieldPlaces.get(texture)?.() ?? FIELD_CAR_RANK_M
       : (places.get(texture) ?? []).reduce((nearest, box) => Math.min(nearest, box.distanceToPoint(eye)), Infinity);
-    return Math.floor(metres / BAND_M) * 2 + (fieldCars.has(texture) || trackSurfaceTextures.has(texture) ? 0 : 1);
+    if (field && metres > FIELD_SHARPEN_M) return null;
+    return Math.floor(metres / BAND_M) * 2 + (field || trackSurfaceTextures.has(texture) ? 0 : 1);
   };
   const sharpen = () => {
     sharpening = false;
@@ -125,8 +144,10 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     // Still paying off an upload: no order to build (a distance per blurry texture) for a frame that sends nothing.
     if (frameBytes >= budget) { sharpening = true; void nextFrame(); return; }
     camera.getWorldPosition(eye);
-    const order = [...blurry].map(texture => ({texture, band: band(texture), pixels: fullPixels(texture)}))
+    const ranked = [...blurry].map(texture => ({texture, band: band(texture), pixels: fullPixels(texture)}));
+    const order = ranked.filter((each): each is typeof each & {band: number} => each.band !== null)
       .sort((a, b) => a.band - b.band || b.pixels - a.pixels);
+    waitingFar = ranked.length - order.length;
     for (const {texture} of order) {
       if (frameBytes >= budget) break;
       const bytes = streamTexture(texture, renderer, still());
@@ -134,7 +155,9 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       if (!isStreaming(texture)) { blurry.delete(texture); sharp++; }
     }
     if (uploaded) changed();
-    if (blurry.size) { sharpening = true; void nextFrame(); }
+    if (blurry.size > waitingFar) { sharpening = true; void nextFrame(); }
+    // Only far field cars' textures wait: looked at again now and then, as their cars come near.
+    else if (blurry.size) recheck = setTimeout(() => { recheck = undefined; startSharpen(); }, RECHECK_MS);
   };
   /**
    * The next frame of the shared upload budget: it pays a frame's budget off the bytes sent, sharpens first, then lets the warm-ups
@@ -149,7 +172,11 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       resolve();
     });
   });
-  const startSharpen = () => { if (shown && !sharpening && blurry.size) { sharpening = true; void nextFrame(); } };
+  const startSharpen = () => {
+    if (!shown || sharpening || !blurry.size || disposed) return;
+    clearTimeout(recheck); recheck = undefined;
+    sharpening = true; void nextFrame();
+  };
   /**
    * During playback, uploads go in per-frame slices of time and of the frame's bytes, which all warm-ups share: a whole chunk or car
    * at once is the stall this avoids. Behind the loading screen nothing is drawn, so long slices only yield a task now and then to
@@ -292,7 +319,8 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
       held.clear();
       for (const texture of released) { cars.add(texture); whenUploaded(texture, () => { blurry.add(texture); startSharpen(); }); }
     },
-    sharpening: () => ({sharp, total: sharp + blurry.size}),
-    dispose() { disposed = true; held.clear(); blurry.clear(); geometryWarmup.dispose(); firstDraws.dispose(); },
+    place(texture, metres) { fieldPlaces.set(texture, metres); },
+    sharpening: () => ({sharp, total: sharp + blurry.size - waitingFar}),
+    dispose() { disposed = true; clearTimeout(recheck); held.clear(); blurry.clear(); geometryWarmup.dispose(); firstDraws.dispose(); },
   };
 }

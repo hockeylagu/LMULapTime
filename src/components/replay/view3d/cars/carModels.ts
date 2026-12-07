@@ -18,10 +18,12 @@ import type { CarTemplates } from './carTemplates.js';
  * The scene's car textures. `load` reads a shared texture by its `textures/<sha256>.ktx2.zst` path under the cars folder, from
  * its start file at `start` when the body lists one. `copied` is told of each map's own copy of a texture; `interior` says only
  * the car's interior uses it; `field` that a car of the race's field draws it (not the car the cameras ride on, nor the ghost).
+ * `place` tells where a field texture is: `metres` reads the camera's distance to the nearest car drawing it now (`SceneWarmup.place`).
  */
 export interface CarTextures {
   load(path: string, start: {path: string; skip: number} | undefined): Promise<Texture>;
   copied(copy: Texture, original: Texture, interior: boolean, field: boolean): void;
+  place(texture: Texture, metres: () => number): void;
 }
 
 /** Whether a lamp lights with the rain light: a rain lamp, or a pit lamp whose light a rain lamp also lists (same material and a node). */
