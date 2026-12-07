@@ -838,7 +838,7 @@ minute of the player. The same match holds in P27, Q11, Q12, BP30 and BQ12.
 |---|---|---|
 | b0 `0x20` puncture | confirmed (2 events) | R12 set 2364–2521 s, right-side wear and pressure drop to 0 at 2364 s; R11 3004–3313 s, Tyres Wear[4] = 0 on 12,243 of 15,421 set packets. Never set in P/Q/Bahrain; other byte 0 bits untested (no left-side event) |
 | b2 `0x20` active | strong | Clears on retire / finish |
-| b2 `0x40` wipers / rain light | strong | Never set in 5 dry sessions; R11 / R12 one transition each (2776 s / 2796 s), 246–279 s after Minimum Path Wetness reached 5; all 19 Hypercar slots of R12 switch on within 2734–2797 s; wet tyre change at 2438 s. No wiper or lamp channel to separate the two |
+| b2 `0x40` rain light | confirmed (writer) | The game's pose writer packs only the rain light here; the wiper switch is never written to the replay (2026-12-05, below). Never set in 5 dry sessions; R11 / R12 one transition each (2776 s / 2796 s), 246–279 s after Minimum Path Wetness reached 5; all 19 Hypercar slots of R12 switch on within 2734–2797 s; wet tyre change at 2438 s |
 | b2 `0x80` | unknown | Never on the player; 34.7 % of other cars' packets in R12, never with `0x40`; flickers ~4,000 times on slots 10–18 and 104 in BQ12 |
 | b13..15 | angular rates | The earlier field crossing b13 and b14 correlated with lateral motion. The individual pitch, yaw and roll fields are mapped in §2.15 C |
 | words 16/20/24/28 bits 0..12 wheel speed | confirmed | r 0.985–0.999 in six driving sessions, ~0.0219 m/s per count |
@@ -1474,8 +1474,17 @@ The one current list; each pass's evidence stays in §2.
 - Opcode 194 channel 1: what the loose-material value `255` means.
 - Opcodes the game defines but no replay holds (VCR_FORMAT §3.3): their layouts are unchecked.
 
-**Decoded but not read by the app:** the pose packet's hybrid mode and regen level, clutch, TC level, ABS, puncture,
-wipers / rain light and yaw rate. Map one when a feature needs it, all together in one cache version with a one-time
+#### Wiper state is not recorded (2026-12-05)
+
+Traced in the game executable. The car's wiper switch (0 off, 1 auto, 2 and 3 the two manual speeds; the wiper control cycles it,
+skipping auto when the auto-wipers aid is off) is read only by the control handler, the car's set-up and reset (auto by default),
+the per-frame wiper animation and the telemetry output (the shared memory's `wiperState`). No replay event writer reads it:
+not the pose writer (byte 2 `0x40` is the rain light, the car's own rain threshold) and not the visual-state event (op 143);
+none of the functions that read the switch writes an event. On playback the animation takes the speed from the session's rain (slow, then fast above a second threshold) while
+the car is away from its garage spot, so a replay's wipers follow the weather, not the driver's switch.
+
+**Decoded but not read by the app:** the pose packet's hybrid mode and regen level, clutch, TC level, ABS, puncture
+and yaw rate. Map one when a feature needs it, all together in one cache version with a one-time
 offline rewrite of the replays whose files are gone.
 
 ---
