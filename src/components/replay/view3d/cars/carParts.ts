@@ -19,6 +19,8 @@ interface Anchor {
   /** In the car's frame, as last synced. */
   frame: Matrix4;
   visible: boolean;
+  /** Whether the last sync moved it against the car or changed its visibility. */
+  changed: boolean;
 }
 
 /** A mesh of the car: fixed against its anchor, drawn by a batch instance or as itself. */
@@ -79,7 +81,7 @@ function bandOf(thresholds: readonly number[], distanceM: number): number {
  * its view and distance.
  */
 export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): CarParts {
-  const anchors: Anchor[] = [{node: car, parent: -1, path: new Matrix4(), frame: new Matrix4(), visible: true}];
+  const anchors: Anchor[] = [{node: car, parent: -1, path: new Matrix4(), frame: new Matrix4(), visible: true, changed: false}];
   const parts: CarPart[] = [], thresholds = new Set<number>();
   const walk = (node: Object3D, anchor: number, path: Matrix4, ranges: PartRange[], views: CockpitView[], inside: boolean) => {
     for (const child of node.children) {
@@ -90,7 +92,7 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
       if (range && taken) { thresholds.add(range.inM); if (range.outM !== null) thresholds.add(range.outM); }
       if ((range || own !== views) && !(child instanceof Mesh)) child.visible = true;
       if (MOVING.test(child.name)) {
-        anchors.push({node: child, parent: anchor, path: path.clone(), frame: new Matrix4(), visible: true});
+        anchors.push({node: child, parent: anchor, path: path.clone(), frame: new Matrix4(), visible: true, changed: true});
         walk(child, anchors.length - 1, new Matrix4(), inRange, own, taken);
         continue;
       }
@@ -118,7 +120,7 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
       placeCarFrame(car);
       for (const batch of table.own) batch.matrixWorld.copy(car.matrixWorld);
       const moved = first || !lastWorld.equals(car.matrixWorld);
-      lastWorld.copy(car.matrixWorld); first = false;
+      lastWorld.copy(car.matrixWorld);
       const relevel = seen !== levels.version;
       let changed = relevel || car.visible !== carVisible;
       carVisible = car.visible;
@@ -129,9 +131,11 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
         previous.copy(anchor.frame);
         anchor.frame.multiplyMatrices(parent.frame, anchor.path).multiply(node.matrix);
         node.matrixWorld.multiplyMatrices(car.matrixWorld, anchor.frame);
-        if (visible !== anchor.visible || !previous.equals(anchor.frame)) changed = true;
+        anchor.changed = first || visible !== anchor.visible || !previous.equals(anchor.frame);
+        if (anchor.changed) changed = true;
         anchor.visible = visible;
       }
+      first = false;
       seen = levels.version;
       // Only the parts' visibility is read for a car that neither moved nor moved its parts: no matrix products.
       for (const part of parts) {
@@ -142,8 +146,9 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
           continue;
         }
         const shown = carVisible && anchors[part.anchor].visible && part.mesh.visible;
-        // A car's own batch draws in its frame: it needs the parts again only when they move against the car.
-        let place = shown && (changed || (moved && batch.parent !== car));
+        // A car's own batch draws in its frame: it needs a part again only when its anchor moves against the car (the wheels and
+        // steering, not the body: rewriting every part as a wheel turned re-sent each of the followed car's batches every frame).
+        let place = shown && (relevel || anchors[part.anchor].changed || (moved && batch.parent !== car));
         const shadow = part.shadow;
         if (shown !== part.shown) {
           part.shown = shown; batch.setVisibleAt(part.instance, shown); table.onShown(batch, shown ? 1 : -1); place = shown;

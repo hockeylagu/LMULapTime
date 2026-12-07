@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { Box3, BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { BatchedMesh, Box3, BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial } from 'three';
 import { buildCarParts, setCameraDistance, setCockpitView } from '../../../../../src/components/replay/view3d/cars/carParts.js';
 import { makeCar } from '../../../../../src/components/replay/view3d/cars/carObject.js';
 import { rigModel } from '../../../../helpers/scenes/rigModel.js';
@@ -75,6 +75,26 @@ describe('buildCarParts', () => {
     // The same view again changes nothing either.
     full.mesh.visible = false; setCockpitView(car, 'out'); table.sync();
     expect(full.mesh.visible).toBe(false);
+  });
+
+  it("rewrites a car's own batch instances only for the parts whose node moved against the car", () => {
+    const model = new Group(), spin = new Group(), wheel = new Mesh(box, material), body = new Mesh(box, material);
+    spin.name = 'spin_fl'; spin.add(wheel); model.add(spin, body);
+    const car = makeCar('#38bdf8', false, model), table = buildCarParts(car);
+    const batch = new BatchedMesh(2, 100, 300, material), geometry = batch.addGeometry(box);
+    car.add(batch);
+    for (const part of table.parts.filter(each => each.mesh === wheel || each.mesh === body)) { part.batch = batch; part.instance = batch.addInstance(geometry); }
+    const written = vi.spyOn(batch, 'setMatrixAt');
+    table.sync();
+    expect(written).toHaveBeenCalledTimes(2); // Both placed at first.
+    written.mockClear();
+    // The car drives on and its wheel turns: its own batch draws in its frame, so only the wheel is written again.
+    car.position.set(4, 0, 2); spin.rotation.x = 0.5; table.sync();
+    const wheelInstance = table.parts.find(part => part.mesh === wheel)!.instance;
+    expect(written.mock.calls.map(([instance]) => instance)).toEqual([wheelInstance]);
+    written.mockClear();
+    car.position.set(8, 0, 4); table.sync();
+    expect(written).not.toHaveBeenCalled();
   });
 
   it('places an unbatched part at car world x anchor frame x rel, following the car and a turning spin node', () => {
