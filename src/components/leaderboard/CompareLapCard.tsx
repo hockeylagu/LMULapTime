@@ -148,12 +148,13 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
             )}
           </div>
 
-          {(cat || hasStatus) && (
+          {(cat || lap.guest || hasStatus) && (
             <div className="mt-1 flex items-center gap-1.5">
-              {cat && (
+              {(cat || lap.guest) && (
                 <PaceBadge
                   category={cat}
                   percentage={pct}
+                  guest={lap.guest}
                   showPercentage={true}
                   size="xs"
                 />

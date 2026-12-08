@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain } from 'lucide-react';
+import { CloudRain, UserRound } from 'lucide-react';
 import { PaceCategory } from '../../../shared/types/index.js';
 import { formatPacePercentage } from '../../../shared/domain/paceCategory.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
@@ -17,7 +17,19 @@ export interface PaceBadgeProps extends PaceBadgeValue {
   className?: string;
   /** Replaces the badge's own hover text (its category and percentage). */
   title?: string;
+  /** The lap's session was driven by a guest: a guest icon follows the badge, which also shows without a rating. */
+  guest?: boolean;
 }
+
+export const GUEST_MARK_TITLE = 'Driven by a guest: not counted in your stats';
+
+/** The guest icon of a session marked as driven by a guest, with its own hover text. */
+export const GuestMark: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span className={`inline-flex shrink-0 items-center text-lmu-warn ${className}`} title={GUEST_MARK_TITLE}
+    role="img" aria-label="Guest session">
+    <UserRound className="w-3 h-3" aria-hidden="true" />
+  </span>
+);
 
 /** The badge's own hover text: its category, and its percentage when it has one. */
 export const paceBadgeTitle = (category: PaceCategory, percentage?: number | null): string =>
@@ -36,6 +48,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
   className = '',
   wet = false,
   title,
+  guest = false,
 }) => {
   const sizeClasses = {
     xs: 'text-[11px] gap-1.5',
@@ -51,11 +64,12 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
       >
         <CloudRain className="w-3 h-3 shrink-0" aria-hidden="true" />
         <span className="tracking-[0.02em]">Wet</span>
+        {guest && <GuestMark />}
       </span>
     );
   }
 
-  if (!category) return null;
+  if (!category) return guest ? <GuestMark className={className} /> : null;
 
   const style = getPaceCategoryStyle(category);
 
@@ -69,6 +83,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
       {showPercentage && percentage != null && (
         <span className="font-mono text-lmu-muted">{formatPacePercentage(percentage)}</span>
       )}
+      {guest && <GuestMark />}
     </span>
   );
 };

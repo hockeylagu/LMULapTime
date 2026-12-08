@@ -5,7 +5,7 @@ import { driverLapsCount, isSessionEmpty } from '../../../shared/domain/sessions
 import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDisplayName.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import { PaceBadge } from '../common/PaceBadge.js';
+import { GuestMark, PaceBadge } from '../common/PaceBadge.js';
 import { ReplayIndicator } from '../common/replay/ReplayIndicator.js';
 import { CarIdentity } from '../vehicle/CarIdentity.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
@@ -105,11 +105,12 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
             category={pace.category}
             percentage={pace.percentage}
             wet={pace.wet}
+            guest={s.guest}
             showPercentage={true}
             size="xs"
           />
         ) : (
-          <span className="text-lmu-muted text-xs">-</span>
+          <span className="text-lmu-muted text-xs">-{s.guest && <GuestMark className="ml-1.5" />}</span>
         )}
       </td>
 

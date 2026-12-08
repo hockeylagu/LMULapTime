@@ -64,6 +64,7 @@ export const BestLapBlock: React.FC<BestLapBlockProps> = ({
           category={selectedDriver.bestLapPaceCategory}
           percentage={selectedDriver.bestLapPacePercentage}
           wet={selectedDriver.bestLapWet}
+          guest={session.guest}
           showPercentage={true}
           size="xs"
         />

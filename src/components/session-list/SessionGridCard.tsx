@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { driverLapsCount, isSessionEmpty } from '../../../shared/domain/sessions/sessionLaps.js';
 import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDisplayName.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import { PaceBadge } from '../common/PaceBadge.js';
+import { GuestMark, PaceBadge } from '../common/PaceBadge.js';
 import { ReplayIndicator } from '../common/replay/ReplayIndicator.js';
 import { CarIdentity } from '../vehicle/CarIdentity.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
@@ -128,11 +128,12 @@ export const SessionGridCard: React.FC<SessionGridCardProps> = ({
                   category={pace.category}
                   percentage={pace.percentage}
                   wet={pace.wet}
+                  guest={s.guest}
                   showPercentage
                   size="sm"
                 />
               ) : (
-                <span className="text-lmu-muted" title="No benchmark pace available">—</span>
+                <span className="text-lmu-muted" title="No benchmark pace available">—{s.guest && <GuestMark className="ml-1.5" />}</span>
               )}
             </div>
           </div>
