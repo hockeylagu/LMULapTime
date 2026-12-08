@@ -73,8 +73,8 @@ Not kept:
      ([REST reference](LMU_REST_API.md)).
 3. Add new content: a layout in `shared/domain/circuitDefinitions.ts`, a car through the vehicle
    catalog. Rebuild the data package when a track version or a car changed ([plugins](PLUGINS.md)).
-4. When LMU publishes a new Balance of Performance book (help centre, "Balance of Performance Books"),
-   fetch its PDF, run `node tools/release/readBopBook.mjs <book.pdf> <version>` (it writes
+4. When LMU publishes a new Balance of Performance book (help centre, "Balance of Performance Books"; on
+   release day it may be linked only from the version's Support Hub, as 1.5 was), fetch its PDF, run `node tools/release/readBopBook.mjs <book.pdf> <version>` (it writes
    `shared/domain/bop/books/<version>.json` and stops on a track heading it does not know) and import the file in
    `shared/domain/bop/bopBooks.ts`. The race plan scales earlier races' VE per lap by the stint energy change.
 5. Refresh the benchmarks (Settings, or the server does it at start when its copy is older than 24 h)
