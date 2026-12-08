@@ -70,9 +70,10 @@ const f1Map = (page: string, note = '') =>
   `Numbers and map positions: Formula 1 circuit map, formula1.com ${page} page (read 2026-11-18)${note}; no names or directions`;
 
 const WATKINS_GLEN_NASCAR = 'Numbers 1 to 4, names and directions: NASCAR.com "Analyzing each turn at Watkins Glen International", the 2.45-mile short course (read 2026-12-08)';
-/** Watkins Glen from the start line to the Loop-Chute, shared by both layouts. */
+/** Watkins Glen from the start line to the Loop-Chute, shared by both layouts. 4 sits at the Esses' last bend (a 39-degree right on
+ * the package centre line); left to the bends, the Inner Loop's sharper first bend took it. */
 const WATKINS_GLEN_START: TurnListEntry[] = [
-  turn(1, undefined, 'The 90', 'right'), turn(2, undefined, 'The Esses', 'right'), turn(3, undefined, 'The Esses', 'left'), turn(4, undefined, 'The Esses'),
+  turn(1, undefined, 'The 90', 'right'), turn(2, undefined, 'The Esses', 'right'), turn(3, undefined, 'The Esses', 'left'), turn(4, 1220, 'The Esses'),
   named('Inner Loop'), turn(5, undefined, 'Carousel', 'right'),
 ];
 /** Watkins Glen's last two turns: NASCAR's short-course 6 and 7. */
