@@ -193,6 +193,16 @@ const TARGETS: TargetScreenshot[] = [
     `,
   },
   {
+    name: 'Cars by Class (Class Pace Trajectory & Car Cards)',
+    url: 'http://localhost:5173/cars?demo=1',
+    outputPath: path.join(process.cwd(), 'assets', 'cars.png'),
+    waitMs: 4000,
+    evalBeforeCapture: `
+      const toastBtn = document.querySelector('button[aria-label="Dismiss toast"], button[aria-label="Close"]');
+      if (toastBtn) toastBtn.click();
+    `,
+  },
+  {
     name: 'Live Cockpit Dashboard (Monza Hypercar Race Mid-Stint & Live Pedals)',
     url: 'http://localhost:5173/live?demo=1&scenario=race&carClass=Hyper&controls=hidden',
     outputPath: path.join(process.cwd(), 'assets', 'live_dashboard.png'),
