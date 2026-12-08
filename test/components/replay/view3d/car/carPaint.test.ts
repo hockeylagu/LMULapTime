@@ -50,9 +50,11 @@ it("builds regional layered car paint on three's physical model", () => {
   expect(shader.fragmentShader).toContain('material.clearcoatF0 = vec3(paintCoatF0)');
   // The paint's diffuse takes the composed sun, not three's light loop.
   expect(shader.fragmentShader).toContain('lit_sunDirection'); expect(shader.fragmentShader).not.toContain('directionalLights[');
-  // Each coat reads the car's own cubes by the package's rule (bias for the clear coat, explicit for the base coat in the fixture).
+  // Each coat reads the car's own cubes by the package's rule (bias for the clear coat, explicit for the base coat in the fixture):
+  // the clear coat along its drop-tilted normal, the base coat along the panel's, both with the clear coat's Fresnel angle.
   expect(shader.fragmentShader).toContain('clearcoatRadiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintCoatRoughness, false, paintCoatCos );');
-  expect(shader.fragmentShader).toContain('radiance = paintReflection( geometryViewDir, geometryClearcoatNormal, paintBaseRoughness, true, paintBaseCos );');
+  expect(shader.fragmentShader).toContain('radiance = paintReflection( geometryViewDir, geometryNormal, paintBaseRoughness, true, paintBaseCos );');
+  expect(shader.fragmentShader).toContain('paintBaseCos = paintCoatCos;');
   // Both coats read the cube box-projected, their Fresnel at the half vector of the view and the direction read.
   expect(shader.fragmentShader).toContain('vec3 r = paintBoxRead(');
   expect(shader.fragmentShader).toContain('float dotNVcc = paintCoatCos < 0.0 ?');
