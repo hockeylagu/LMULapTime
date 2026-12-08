@@ -25,6 +25,11 @@ describe("the engineer's clip library", () => {
     }
   });
 
+  it('calls the one-make IC class by its class word, several of them "IC cars"', () => {
+    for (const sentence of ['IC behind.', 'Two IC cars behind.', 'Behind the IC.', 'Ahead of three IC cars.']) expect(known.has(sentence), sentence).toBe(true);
+    expect(library.filter(sentence => /\bICs\b|Chevrolet/.test(sentence))).toEqual([]);
+  });
+
   it('names a turn by its number, with its letter, else by its name', () => {
     expect(spokenTurn({ number: 10, suffix: 'A' })).toBe('Turn 10A');
     expect(spokenTurn({ name: 'Arnage' })).toBe('Arnage');

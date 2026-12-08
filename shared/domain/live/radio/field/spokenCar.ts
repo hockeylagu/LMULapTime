@@ -8,6 +8,10 @@ const SHORT_BRANDS: Record<string, string> = { 'Mercedes-AMG': 'Mercedes', 'Asto
 
 export const carClassOf = (car: Pick<LiveFieldCar, 'vehicleClass'>): string | null => knownCarClass(car.vehicleClass);
 export const classWord = (carClass: string | null): string => (carClass ? CLASS_WORDS[carClass] ?? 'car' : 'car');
+/** Class words that take no plural s: "Two IC cars", not "ICs" (driver, 2026-12-08). */
+const CLASS_PLURALS: Record<string, string> = { Innovative: 'IC cars' };
+/** Several cars of one class as said on the radio: "GT3s", "IC cars"; "cars" when the class is unknown. */
+export const classPlural = (carClass: string | null): string => (carClass ? CLASS_PLURALS[carClass] ?? (CLASS_WORDS[carClass] ? `${CLASS_WORDS[carClass]}s` : 'cars') : 'cars');
 
 /** A model's manufacturer as said on the radio: short; null when unknown. */
 export function spokenBrand(model: string | null | undefined): string | null {

@@ -1,6 +1,6 @@
 import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
-import { classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
+import { classPlural, classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
 import { WETNESS_STEPS } from './liveCalls.js';
 import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
@@ -79,7 +79,7 @@ function cars(): string[] {
 
 /** A group of cars: "Hypers", "GT3s", or "cars" when the classes are mixed or the player's own. */
 function groups(): string[] {
-  return [...new Set(VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS).map(model => `${classWord(model.carClass)}s`)), 'cars'];
+  return [...new Set(VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS).map(model => classPlural(model.carClass))), 'cars'];
 }
 
 function traffic(): string[] {

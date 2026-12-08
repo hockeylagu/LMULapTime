@@ -1,7 +1,7 @@
 import type { LiveCall } from '../liveCalls.js';
 import { aheadOf, type CarMotion, type FieldTrack } from './fieldTrack.js';
 import { classRank } from '../../../vehicleMapping.js';
-import { carClassOf, classWord, countWord, spokenCar } from './spokenCar.js';
+import { carClassOf, classPlural, countWord, spokenCar } from './spokenCar.js';
 
 /**
  * Seconds to the pass said only up to this: further out the guess misses by seconds (Daytona 2026-11-05), at 6 s the
@@ -177,7 +177,7 @@ export class TrafficWatch {
       // A car joining the train takes its call too, so it is not said once the cars ahead of it have passed.
       for (const approach of behind) if (!this.told.has(approach.motion.car.id)) this.told.set(approach.motion.car.id, behindEvent);
       const classes = new Set(behind.map(approach => carClassOf(approach.motion.car)));
-      const words = classes.size === 1 ? `${classWord([...classes][0])}s` : 'cars';
+      const words = classes.size === 1 ? classPlural([...classes][0]) : 'cars';
       const count = countWord(behind.length);
       calls.push({
         key: key(behindEvent), priority: 2, family: 'traffic', immediate: true,

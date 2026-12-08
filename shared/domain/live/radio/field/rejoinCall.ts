@@ -1,5 +1,5 @@
 import type { FieldTrack } from './fieldTrack.js';
-import { carClassOf, classWord, countWord, spokenCar } from './spokenCar.js';
+import { carClassOf, classPlural, countWord, spokenCar } from './spokenCar.js';
 
 /** Cars arriving at the pit exit within this many seconds of the player are named. */
 const EXIT_S = 3;
@@ -33,7 +33,7 @@ export function rejoinText(track: FieldTrack, lossSeconds: number): string | nul
   if (after.length > 1) {
     const classes = new Set(after.map(entry => carClassOf(entry.motion.car)));
     const only = classes.size === 1 ? [...classes][0] : null;
-    parts.push(`Ahead of ${countWord(after.length)} ${only && only !== playerClass ? `${classWord(only)}s` : 'cars'}.`);
+    parts.push(`Ahead of ${countWord(after.length)} ${only && only !== playerClass ? classPlural(only) : 'cars'}.`);
   }
   return parts.join(' ');
 }
