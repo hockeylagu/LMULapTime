@@ -815,7 +815,7 @@ export const CIRCUIT_SPECIFICATIONS: Record<string, CircuitSpecification> = {
     officialLengthMiles: 3.450,
     turnCount: 11,
     direction: 'Clockwise',
-    // Published figures vary (33-50 m); 41 m is a sim track database's, until the package measures it.
+    // Published figures vary (33-50 m); 41 m is a sim track database's.
     elevationChangeMeters: 41,
     famousCorners: ['The 90 (T1)', 'The Esses (T2-T4)', 'Back Straight', 'Inner Loop (Bus Stop)', 'Outer Loop', 'The Boot'],
     openedYear: 1956,
@@ -839,7 +839,7 @@ export const CIRCUIT_SPECIFICATIONS: Record<string, CircuitSpecification> = {
     officialLengthMiles: 2.428,
     turnCount: 9,
     direction: 'Clockwise',
-    // A sim track database's figure, until the package measures it.
+    // A sim track database's figure.
     elevationChangeMeters: 33,
     famousCorners: ['The 90 (T1)', 'The Esses (T2-T4)', 'Back Straight', 'Inner Loop (Bus Stop)', 'Outer Loop'],
     openedYear: 1956,
@@ -863,7 +863,7 @@ export const CIRCUIT_SPECIFICATIONS: Record<string, CircuitSpecification> = {
     officialLengthMiles: 2.439,
     turnCount: 14,
     direction: 'Clockwise',
-    // 24 ft of vertical gain on the 2014 road course (lapmeta), until the package measures it.
+    // 24 ft of vertical gain on the 2014 road course (lapmeta).
     elevationChangeMeters: 7,
     famousCorners: ['Yard of Bricks', 'Turn 1 Braking Zone', 'Infield Section', 'Oval Front Straight'],
     openedYear: 1909,
