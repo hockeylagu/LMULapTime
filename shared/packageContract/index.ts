@@ -15,6 +15,7 @@ export * from './outlines.js';
 export * from './setups.js';
 export * from './bodyDescriptor.js';
 export * from './scenery.js';
+export * from './limits.js';
 export * from './renderingTypes.js';
 export {parseRenderingIndex, renderingCloudMapFiles, renderingLayoutKeyProblems, expectedMipByteLengths, RENDERING_KEYS} from './rendering.js';
 export * from './shadows.js';

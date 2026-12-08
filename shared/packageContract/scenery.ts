@@ -9,6 +9,7 @@ import type {Obj, Vec3} from './strict.js';
 import {array, count, exactKeys, finite, knownKeys, nonNegative, orderedKeys, positive, positiveCount, record, sameJson, sha256, text, vec3} from './strict.js';
 import type {TextureStart} from './textures.js';
 import {parseTextureStart} from './textures.js';
+import {SCENERY_LIMITS} from './limits.js';
 
 export interface SceneryBounds {min: Vec3; max: Vec3}
 
@@ -281,7 +282,7 @@ const COMPONENT_TYPE_NAMES = ['int8', 'uint8', 'int16', 'uint16', 'uint32', 'flo
 const MAX_ATTRIBUTES = 16;
 const REFLECTION_KEYS = ['name', 'textureSize', 'updateRate', 'staticSwitchM', 'observedClipM'];
 export const MATERIAL_KEY = /^[0-9a-f]{16}$/;
-const MAX_IRRADIANCE_PROBES = 64, MAX_LAYOUTS = 100, MAX_CHUNKS = 4096, MAX_TEXTURES = 8192, MAX_MATERIALS = 8192;
+const {irradianceProbes: MAX_IRRADIANCE_PROBES, layouts: MAX_LAYOUTS, chunks: MAX_CHUNKS, textures: MAX_TEXTURES, materials: MAX_MATERIALS} = SCENERY_LIMITS;
 
 /** A venue-shared chunk (vNNN) is written once and used by several layouts of the venue. */
 const isSharedChunk = (chunk: {id: string}) => /^v\d+$/.test(chunk.id);
