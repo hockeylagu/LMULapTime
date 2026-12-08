@@ -69,6 +69,15 @@ const numberedAt = (positions: number[]): TurnListEntry[] => positions.map((mapM
 const f1Map = (page: string, note = '') =>
   `Numbers and map positions: Formula 1 circuit map, formula1.com ${page} page (read 2026-11-18)${note}; no names or directions`;
 
+const WATKINS_GLEN_NASCAR = 'Numbers 1 to 4, names and directions: NASCAR.com "Analyzing each turn at Watkins Glen International", the 2.45-mile short course (read 2026-12-08)';
+/** Watkins Glen from the start line to the Loop-Chute, shared by both layouts. */
+const WATKINS_GLEN_START: TurnListEntry[] = [
+  turn(1, undefined, 'The 90', 'right'), turn(2, undefined, 'The Esses', 'right'), turn(3, undefined, 'The Esses', 'left'), turn(4, undefined, 'The Esses'),
+  named('Inner Loop'), turn(5, undefined, 'Carousel', 'right'),
+];
+/** Watkins Glen's last two turns: NASCAR's short-course 6 and 7. */
+const WATKINS_GLEN_FINISH: TurnListEntry[] = [turn(10, undefined, undefined, 'left'), turn(11, undefined, undefined, 'right')];
+
 const FULL_LAYOUT_TURN_LISTS: Readonly<Record<string, LayoutTurnList>> = {
   bahrain_wec: {
     numberSource: 'series',
@@ -200,6 +209,34 @@ const FULL_LAYOUT_TURN_LISTS: Readonly<Record<string, LayoutTurnList>> = {
     sources: [LE_MANS_NAMES, 'Map positions: the order of "Circuit de la Sarthe track map", Wikimedia Commons (read 2026-11-18), on the centre line\'s bends; the second Ford chicane\'s right is taken as the Motul Turn, no bend following it'],
     gameCountNote: 'The official source names 20 corners and numbers none; the game counts 38, every bend including the kinks the names group or leave out.',
     turns: LE_MANS_TURNS.map(([name, direction, mapM]) => ({ name, direction, mapM })),
+  },
+  // Numbers and names only: map positions wait for the 1.5 package's centre lines.
+  watkins_glen_gp: {
+    numberSource: 'filled',
+    sources: [
+      WATKINS_GLEN_NASCAR,
+      'Numbers 1, 5, 6, 9, 10, 11 and names "The 90" (1), the Boot (6 to 9): Wikipedia "Watkins Glen International" (read 2026-12-08); 7 and 8, the Boot\'s middle, filled in order; 6 a left (same source)',
+    ],
+    turns: [...WATKINS_GLEN_START,
+      turn(6, undefined, 'The Boot', 'left'), turn(7, undefined, 'The Boot'), turn(8, undefined, 'The Boot'), turn(9, undefined, 'The Boot'),
+      ...WATKINS_GLEN_FINISH],
+    gameCountNote: 'The circuit numbers 11 turns and names the Inner Loop chicane between 4 and 5 without a number; the game counts 11.',
+  },
+  // The short course keeps the full layout's numbers (NASCAR numbers its last two 6 and 7).
+  watkins_glen_short: {
+    numberSource: 'series',
+    sources: [WATKINS_GLEN_NASCAR, 'Long-course numbers 10 and 11 for the last two and the name "The 90" (1): Wikipedia "Watkins Glen International" (read 2026-12-08), the short course runs from the Loop-Chute straight to Turn 10'],
+    turns: [...WATKINS_GLEN_START, ...WATKINS_GLEN_FINISH],
+    gameCountNote: 'NASCAR numbers 7 turns and names the Inner Loop chicane between 4 and 5; this list has 8, the game 9.',
+  },
+  indianapolis_rc: {
+    numberSource: 'series',
+    sources: ['Numbers and directions: NASCAR.com "Indianapolis Motor Speedway Road Course turn-by-turn analysis", the 2.439-mile road course (read 2026-12-08); no names'],
+    turns: [turn(1, undefined, undefined, 'right'), turn(2, undefined, undefined, 'left'), turn(3, undefined, undefined, 'right'),
+      turn(4, undefined, undefined, 'right'), turn(5, undefined, undefined, 'left'), turn(6, undefined, undefined, 'right'),
+      turn(7, undefined, undefined, 'left'), turn(8, undefined, undefined, 'right'), turn(9, undefined, undefined, 'left'),
+      turn(10, undefined, undefined, 'right'), turn(11, undefined, undefined, 'right'), turn(12, undefined, undefined, 'right'),
+      turn(13, undefined, undefined, 'left'), turn(14, undefined, undefined, 'right')],
   },
 };
 
