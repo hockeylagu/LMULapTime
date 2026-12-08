@@ -183,6 +183,10 @@ export function getCircuitSpecification(
   if (combined.includes('laguna') || combined.includes('seca')) return CIRCUIT_SPECIFICATIONS.laguna_seca;
   if (combined.includes('long beach') || combined.includes('longbeach')) return CIRCUIT_SPECIFICATIONS.long_beach;
   if (combined.includes('road atlanta') || combined.includes('roadatlanta') || combined.includes('michelin raceway')) return CIRCUIT_SPECIFICATIONS.road_atlanta;
+  if (combined.includes('watkins') || combined.includes('glen')) {
+    return /\bshort\b/.test(combined) ? CIRCUIT_SPECIFICATIONS.watkins_glen_short : CIRCUIT_SPECIFICATIONS.watkins_glen_gp;
+  }
+  if (combined.includes('indianapolis')) return CIRCUIT_SPECIFICATIONS.indianapolis_rc;
 
   return createUnknownCircuitSpec(venueOrKey, course);
 }

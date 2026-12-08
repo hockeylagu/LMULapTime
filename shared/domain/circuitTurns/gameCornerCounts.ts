@@ -22,4 +22,6 @@ export const GAME_CORNER_COUNTS: Readonly<Record<string, number>> = {
   sebring_full: 17, sebring_school: 7,
   silverstone_international: 8, silverstone_national: 6, silverstone_wec: 18,
   spa_gp: 20,
+  indianapolis_rc: 14,
+  watkins_glen_gp: 11, watkins_glen_short: 9,
 };

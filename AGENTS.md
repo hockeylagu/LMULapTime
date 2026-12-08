@@ -45,7 +45,7 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 ## 3. Non-Negotiable Domain Rules & Invariants
 
 ### A. Circuit Layout Disambiguation (Single Source of Truth)
-- **Central Definition**: All 32 layouts, benchmark targets, and engine `sceneDescs` are defined in `shared/domain/circuitDefinitions.ts` and resolved via `shared/domain/circuitSpecs.ts` (`getCircuitSpecification`).
+- **Central Definition**: All 35 layouts, benchmark targets, and engine `sceneDescs` are defined in `shared/domain/circuitDefinitions.ts` and resolved via `shared/domain/circuitSpecs.ts` (`getCircuitSpecification`).
 - **Never Cross-Pollinate**: Never mix records, benchmarks, or trajectories across different layouts of the same facility (e.g. Monza GP vs. Curva Grande; Bahrain GP vs. Outer; Sebring Full vs. School; Silverstone GP vs. National; Paul Ricard 1A-V2 vs. Short).
 - **Direct Resolution (No Shims)**: Call `getCircuitSpecification(...)` directly. Never add lookup tables, wrappers, or shims.
 

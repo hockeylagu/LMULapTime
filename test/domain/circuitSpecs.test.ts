@@ -257,7 +257,7 @@ describe('circuit short names', () => {
   const specs = Object.values(CIRCUIT_SPECIFICATIONS);
 
   it('gives every layout a unique, compact short name', () => {
-    expect(specs).toHaveLength(32);
+    expect(specs).toHaveLength(35);
     const names = specs.map(spec => spec.shortName);
     for (const name of names) {
       expect(name.trim()).not.toBe('');
