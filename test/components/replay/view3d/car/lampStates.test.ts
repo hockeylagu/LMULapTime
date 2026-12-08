@@ -34,6 +34,8 @@ it('switches a car lamp with the lap headlights and brake, hiding a frame withou
   const states = {off: 0, on: 1, brake: 2};
   const material = createLampMaterial(lamp(states, ['off', null, 'brake']), EMISSION, maps.get(0)!, {flashes: false, rain: false, states, maps});
   expect(maps.get(2)!.wrapT).toBe(RepeatWrapping);
+  // The glow lies 0.1 mm above its lens: placed in view space, as the car's parts are, so the two don't fight.
+  expect(material.vertexShader).toContain('vec4 view = modelViewMatrix * local;');
   const car = new Group(); car.add(new Mesh(new BoxGeometry(), material));
   // Brake in percent: braking above the package's CAR_BRAKE_LIGHT_THRESHOLD (2.5 %).
   const points = [{brake: 40}, {headlights: true, brake: 0}, {}, {brake: 2}] as ReplayTrajectoryPoint[];

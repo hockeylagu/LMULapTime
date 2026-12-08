@@ -94,10 +94,12 @@ export function createLampMaterial(lamp: CarLamp, glow: LampGlow, texture: Textu
         #ifdef USE_INSTANCING
         local = instanceMatrix * local; facing = mat3(instanceMatrix) * facing;
         #endif
-        vec4 world = modelMatrix * local;
-        vUv = uv; vNormal = normalize(mat3(modelMatrix) * facing); vView = normalize(cameraPosition - world.xyz);
+        // In view space, as the car's own parts are (three's modelViewMatrix, composed in double precision): through world space,
+        // hundreds of metres from the origin, the float rounding moves the glow by ~0.05 mm against the lens it lies 0.1 mm above.
+        vec4 view = modelViewMatrix * local;
+        vUv = uv; vNormal = normalize(normalMatrix * facing); vView = normalize(-view.xyz);
         ${display ? 'vColour = _lmu_colour;' : ''}
-        gl_Position = projectionMatrix * viewMatrix * world;
+        gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
       uniform sampler2D map; uniform float scale, boostGain, boostPower, opacity;
