@@ -1,4 +1,4 @@
-import { BufferGeometry, Group, InstancedMesh, type Matrix4, type Material, type Object3D } from 'three';
+import { BufferGeometry, Group, InstancedMesh, Matrix4, type Material, type Object3D, type Vector3 } from 'three';
 import { normalizeVehicleId, type CarLamp } from '../../../../../shared/packageContract/index.js';
 import { appearanceOf, startFileOf, type LoadedBody } from '../../../../api/vehicles/bodyApi.js';
 import { createLampMaterial, lampGlow } from '../car/carLamps.js';
@@ -23,8 +23,12 @@ export interface FarGlowCar {
 export interface FarGlows {
   /** A body's lamp glow meshes, given once its far model is read and before any of its cars is drawn. */
   lamps(body: LoadedBody, far: FarLamps): void;
-  /** The glowing lamps of these cars (nearest first, at most `FAR_GLOW_MAX`); a body without its glows yet starts loading them. */
-  draw(cars: readonly FarGlowCar[]): void;
+  /**
+   * The glowing lamps of these cars (nearest first, at most `FAR_GLOW_MAX`); a body without its glows yet starts loading them. The
+   * glows draw from `origin`, as the far cars' shared batches (`sharedBatchOrigin`): over the lamps they lie on, they need the same
+   * float32 precision.
+   */
+  draw(cars: readonly FarGlowCar[], origin: Vector3): void;
   dispose(): void;
 }
 
@@ -95,6 +99,8 @@ const free = (glows: Object3D) => {
  */
 export function createFarGlows(parent: Group, carTextures: CarTextures, warm: (object: Object3D) => Promise<void>, changed: () => void): FarGlows {
   const group = new Group(); group.name = 'far-glows'; parent.add(group);
+  /** A car's frame from the draw's origin. */
+  const placed = new Matrix4();
   const bodies = new Map<string, GlowFrame[] | 'loading' | 'failed'>(), farLamps = new Map<string, FarLamps>();
   let loading = false, disposed = false;
 
@@ -162,9 +168,12 @@ export function createFarGlows(parent: Group, carTextures: CarTextures, warm: (o
 
   return {
     lamps(body, far) { farLamps.set(body.resource.folder, far); },
-    draw(cars) {
+    draw(cars, origin) {
       for (const frames of bodies.values()) if (Array.isArray(frames)) for (const entry of frames) entry.mesh.count = 0;
+      group.position.copy(origin);
       for (const car of cars.slice(0, FAR_GLOW_MAX)) {
+        placed.copy(car.frame);
+        placed.elements[12] -= origin.x; placed.elements[13] -= origin.y; placed.elements[14] -= origin.z;
         const frames = bodies.get(car.body.resource.folder);
         if (frames === undefined) { if (!loading) void load(car.body); continue; }
         // Still loading, failed, or a body without a lamp that glows far.
@@ -173,7 +182,7 @@ export function createFarGlows(parent: Group, carTextures: CarTextures, warm: (o
         for (const entry of frames) {
           if (lampStateFrame(entry.lamp.states, car.headlights, car.braking) !== entry.frame) continue;
           if (!entry.options.every(name => shown.has(name))) continue;
-          entry.mesh.setMatrixAt(entry.mesh.count++, car.frame);
+          entry.mesh.setMatrixAt(entry.mesh.count++, placed);
         }
       }
       for (const frames of bodies.values()) if (Array.isArray(frames)) for (const {mesh} of frames) {

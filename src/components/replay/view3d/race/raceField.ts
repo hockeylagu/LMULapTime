@@ -11,7 +11,7 @@ import type { RenderPose } from '../scene/replayPose.js';
 import type { SceneShell } from '../scene/sceneShell.js';
 import { makeCar } from '../cars/carObject.js';
 import { buildCarParts, setCameraDistance, setCockpitView, type CarParts } from '../cars/carParts.js';
-import { batchCars, type CarBatchSet } from '../cars/carBatching.js';
+import { batchCars, sharedBatchOrigin, type CarBatchSet } from '../cars/carBatching.js';
 import type { CarSets, DrawnCar, DrawnCars } from '../cars/drawnCar.js';
 import { createFarCarLoader } from '../cars/farCars.js';
 import { createFarGlows, FAR_GLOW_MAX, type FarGlowCar } from '../cars/farGlows.js';
@@ -336,6 +336,8 @@ export function createRaceField(
   const inView: Array<{car: FieldCar; metres: number}> = [];
   /** The cars drawn this frame, and their places (`casters`), reused. */
   const casting: Object3D[] = [], castingAt: Vector3[] = [];
+  /** Where the shared batches and far glows draw from this frame (`sharedBatchOrigin`). */
+  const drawOrigin = new Vector3();
   return {
     has: slot => typeof field.get(slot) === 'object' && field.get(slot) !== null,
     bounds(slot) {
@@ -394,6 +396,9 @@ export function createRaceField(
     beforeDraw(camera) {
       camera.updateMatrixWorld();
       view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      sharedBatchOrigin(root.worldToLocal(camera.getWorldPosition(drawOrigin)));
+      for (const set of farSets) set.shared.position.copy(drawOrigin);
+      for (const set of nearSets) set.shared?.position.copy(drawOrigin);
       inView.length = 0;
       for (const car of field.values()) {
         if (!car || car === 'none' || lent.has(car.slot)) continue;
@@ -440,7 +445,7 @@ export function createRaceField(
         const waiting = fieldBodies.filter(each => each.cars.length && !nearBuilds.has(each.folder));
         for (const next of waiting.slice(0, Math.max(0, STILL_NEAR_LOADS - nearLoads))) void buildNear(next.cars[0].body);
       }
-      glows.draw(glowing);
+      glows.draw(glowing, drawOrigin);
       for (const [folder, body] of held) {
         // A body not yet in the field is the followed car's, whose full models came first: its parse stays.
         const of = fieldBodies.find(each => each.folder === folder);

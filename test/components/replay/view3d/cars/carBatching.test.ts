@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BatchedMesh, Box3, BoxGeometry, DataTexture, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Sphere, SphereGeometry, Vector3, type BufferGeometry, type Material } from 'three';
 import { layoutOf } from '../../../../../src/components/replay/view3d/batching/batchedParts.js';
-import { batchable, batchCars, SHADOW_ONLY_LAYER, UNSEEN_LAYER } from '../../../../../src/components/replay/view3d/cars/carBatching.js';
+import { batchable, batchCars, sharedBatchOrigin, SHADOW_ONLY_LAYER, UNSEEN_LAYER } from '../../../../../src/components/replay/view3d/cars/carBatching.js';
 import { buildCarParts, type CarParts } from '../../../../../src/components/replay/view3d/cars/carParts.js';
 import { makeCar } from '../../../../../src/components/replay/view3d/cars/carObject.js';
 import { composedMaterial, type ComposedParameters } from '../../../../../src/components/replay/view3d/shaders/composer.js';
@@ -140,6 +140,21 @@ describe('batchCars, several cars', () => {
       const frame = new Matrix4().multiply(mesh === item.rim ? item.spin.matrix : new Matrix4()).multiply(mesh.matrix);
       expectClose(carbon.getMatrixAt(instanceOf(item.table, mesh), at), new Matrix4().copy(item.root.matrix).multiply(frame));
     }
+  });
+
+  it('places the shared instances from the batches\' origin, near the camera, and again when it moves', async () => {
+    const { a, set, shared } = await field();
+    const carbon = set.batches.find(batch => batch.material === shared.carbon)!;
+    // The camera at (700.2, 3, -415.9) in the cars' parent: the origin snaps to the 32 m grid.
+    set.shared.position.copy(sharedBatchOrigin(new Vector3(700.2, 3, -415.9)));
+    expect(set.shared.position.toArray()).toEqual([704, 0, -416]);
+    a.table.sync();
+    const hull = () => new Vector3().setFromMatrixPosition(carbon.getMatrixAt(instanceOf(a.table, a.hull), at));
+    const world = new Vector3().setFromMatrixPosition(new Matrix4().copy(a.root.matrix).multiply(a.hull.matrix));
+    expect(hull().add(set.shared.position).distanceTo(world)).toBeLessThan(1e-9);
+    // The origin moves, the car does not: its instances are placed again.
+    set.shared.position.set(0, 0, 0); a.table.sync();
+    expect(hull().distanceTo(world)).toBeLessThan(1e-9);
   });
 
   it('batches the glass too, its instances sorted back to front; the opaque batches unsorted', async () => {

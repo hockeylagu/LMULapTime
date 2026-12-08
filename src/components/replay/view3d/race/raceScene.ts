@@ -211,8 +211,9 @@ export async function createRaceScene(
   const content = (): SceneContent => ({
     root, reflected: followed?.car ?? noCar,
     beforeDraw(camera: PerspectiveCamera | OrthographicCamera) {
-      followed?.parts?.sync(); followed?.cabin?.parts.sync();
+      // The field first: it moves the origin its shared batches draw from, which a followed car lent from them places its parts by.
       field.beforeDraw(camera);
+      followed?.parts?.sync(); followed?.cabin?.parts.sync();
     },
     casters() {
       const near = field.casters();

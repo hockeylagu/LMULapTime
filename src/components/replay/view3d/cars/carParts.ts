@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Mesh, type BatchedMesh, type BufferGeometry, type Object3D } from 'three';
+import { Box3, Matrix4, Mesh, Vector3, type BatchedMesh, type BufferGeometry, type Object3D } from 'three';
 
 export type CockpitView = 'in' | 'out';
 
@@ -57,6 +57,8 @@ export interface CarParts {
    */
   own: readonly BatchedMesh[];
   onShown: (batch: BatchedMesh, change: number) => void;
+  /** Set by the batching: where the batches shared with other cars draw from (their group's position, `sharedBatchOrigin`); null otherwise. */
+  origin: Vector3 | null;
 }
 
 /** A car's cockpit view and camera distance, which every part table of the car reads; `version` counts their changes. */
@@ -110,16 +112,18 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
   levels.band = bandOf(levels.thresholds, levels.distanceM);
   /** The car's levels as this table last showed them: -1 shows them at the first sync. */
   let seen = -1;
-  const frame = new Matrix4(), placed = new Matrix4(), previous = new Matrix4(), lastWorld = new Matrix4();
+  const frame = new Matrix4(), placed = new Matrix4(), previous = new Matrix4(), lastWorld = new Matrix4(), lastOrigin = new Vector3();
   const marksShow = (part: CarPart) => part.views.every(view => view === levels.view)
     && part.ranges.every(range => levels.distanceM >= range.inM && (range.outM === null || levels.distanceM < range.outM));
   let carVisible = false, first = true;
   const table: CarParts = {
-    car, parts, own: [], onShown: () => {},
+    car, parts, own: [], onShown: () => {}, origin: null,
     sync() {
       placeCarFrame(car);
       for (const batch of table.own) batch.matrixWorld.copy(car.matrixWorld);
-      const moved = first || !lastWorld.equals(car.matrixWorld);
+      const origin = table.origin, rebased = origin !== null && !lastOrigin.equals(origin);
+      if (origin) lastOrigin.copy(origin);
+      const moved = first || rebased || !lastWorld.equals(car.matrixWorld);
       lastWorld.copy(car.matrixWorld);
       const relevel = seen !== levels.version;
       let changed = relevel || car.visible !== carVisible;
@@ -156,7 +160,11 @@ export function buildCarParts(car: Object3D, within?: ReadonlySet<Object3D>): Ca
         }
         if (!place) continue;
         frame.multiplyMatrices(anchors[part.anchor].frame, part.rel);
+        // A shared batch's instance is placed from its group's origin, in double precision here: its instance matrices are float32 on
+        // the GPU, and from the track's origin, hundreds of metres away, their rounding (~0.05 mm) let a number plate fight the body
+        // it lies 0.1 mm over.
         const matrix = batch.parent === car ? frame : placed.multiplyMatrices(car.matrix, frame);
+        if (batch.parent !== car) { matrix.elements[12] -= origin!.x; matrix.elements[13] -= origin!.y; matrix.elements[14] -= origin!.z; }
         batch.setMatrixAt(part.instance, matrix);
         shadow?.batch.setMatrixAt(shadow.instance, matrix);
       }

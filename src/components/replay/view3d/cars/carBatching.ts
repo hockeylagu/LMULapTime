@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, FloatType, Group, Mesh, MeshBasicMaterial, Object3D, RedFormat, type BatchedMesh, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, FloatType, Group, Mesh, MeshBasicMaterial, Object3D, RedFormat, type BatchedMesh, type Material, type Vector3 } from 'three';
 import { BATCH_VERTEX_TEXTURES } from '../scenery/materials/shaderParts.js';
 import { addHiddenInstance, computeBatchBounds, createBatch, createShownCounts, createSlicer, layoutOf, releaseBatchOnUpload } from '../batching/batchedParts.js';
 import { composedTemplate } from '../shaders/composer.js';
@@ -87,6 +87,18 @@ function liveryLayers(batch: BatchedMesh, members: readonly CarPart[]): DataText
   return texture;
 }
 
+/** The grid the shared batches' origin snaps to, metres: it moves with the camera, but a still camera re-places no instance. */
+const ORIGIN_STEP_M = 32;
+
+/**
+ * The origin for shared batches (each set's `shared` group's position) near `at`, the camera in the cars' parent's frame, which it
+ * snaps in place: their instances are placed from it (`CarParts.origin`), so the cars near the camera keep the precision of small
+ * float32 numbers.
+ */
+export function sharedBatchOrigin(at: Vector3): Vector3 {
+  return at.divideScalar(ORIGIN_STEP_M).round().multiplyScalar(ORIGIN_STEP_M);
+}
+
 export interface CarBatchSet {
   /** The batches several cars share, for the caller to add beside the cars (their parent); empty for one car, whose batches ride in it. */
   readonly shared: Group;
@@ -128,6 +140,7 @@ export async function batchCars(tables: readonly CarParts[]): Promise<CarBatchSe
     groups.set(key, [...groups.get(key) ?? [], part]);
   }
   const single = tables.length === 1 ? tables[0] : null, shared = new Group(), batches: BatchedMesh[] = [], copied = new Set<BufferGeometry>();
+  if (!single) for (const table of tables) table.origin = shared.position;
   /** The parts the shadow-only batch casts for. */
   const casting: CarPart[] = [];
   /** The livery batches' layer textures. */
@@ -219,7 +232,7 @@ export async function batchCars(tables: readonly CarParts[]): Promise<CarBatchSe
       for (const batch of batches) { batch.visible = counts.of(batch) > 0; batch.layers.set(batch.material === SHADOW_ONLY ? SHADOW_ONLY_LAYER : 0); }
     },
     dispose() {
-      for (const table of tables) { table.own = []; table.onShown = () => {}; for (const part of table.parts) part.shadow = null; }
+      for (const table of tables) { table.own = []; table.onShown = () => {}; table.origin = null; for (const part of table.parts) part.shadow = null; }
       for (const batch of batches) { batch.removeFromParent(); batch.dispose(); }
       for (const texture of layerTextures) texture.dispose();
       shared.removeFromParent();
