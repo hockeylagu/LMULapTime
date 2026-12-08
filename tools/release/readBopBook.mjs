@@ -230,6 +230,7 @@ const TRACKS = new Map(/** @type {Array<[string, [string, string[]]]>} */ ([
   ['daytona', ['Daytona', ['daytona_road_course']]],
   ['fuji', ['Fuji', ['fuji_chicane', 'fuji_classic']]],
   ['imola', ['Imola', ['imola_gp']]],
+  ['indianapolis', ['Indianapolis', ['indianapolis_rc']]],
   ['interlagos', ['Interlagos', ['interlagos_gp']]],
   ['laguna seca', ['Laguna Seca', ['laguna_seca']]],
   ['le mans', ['Le Mans', ['sarthe_full']]],
@@ -245,6 +246,7 @@ const TRACKS = new Map(/** @type {Array<[string, [string, string[]]]>} */ ([
   ['sebring', ['Sebring', ['sebring_full', 'sebring_school']]],
   ['silverstone', ['Silverstone', ['silverstone_wec', 'silverstone_national', 'silverstone_international']]],
   ['spa', ['Spa', ['spa_gp']]],
+  ['watkins glen', ['Watkins Glen', ['watkins_glen_gp', 'watkins_glen_short']]],
 ]));
 /** The book's first cell of a car row per class → the app's car id (`carModelId`). */
 const CARS = /** @type {Record<string, Record<string, string>>} */ ({

@@ -1,6 +1,7 @@
 import book141 from './books/1.4.1.json' with { type: 'json' };
 import book142 from './books/1.4.2.json' with { type: 'json' };
 import book143 from './books/1.4.3.json' with { type: 'json' };
+import book15 from './books/1.5.json' with { type: 'json' };
 
 /** One car of one class on one track in an LMU Balance of Performance book; `car` is the app's car id (`carModelId`). */
 export type BopCarRow = BopHyperRow | BopGt3Row | BopGteRow | BopLmp2Row | BopLmp3Row;
@@ -80,7 +81,7 @@ export interface BopBook {
  * LMU's public BoP books (the help centre's "Balance of Performance Books"), oldest first. Each is the JSON
  * `tools/release/readBopBook.mjs` reads from the PDF; a new book is one more file and one more import here.
  */
-export const BOP_BOOKS: readonly BopBook[] = ([book141, book142, book143] as BopBook[])
+export const BOP_BOOKS: readonly BopBook[] = ([book141, book142, book143, book15] as BopBook[])
   .sort((a, b) => a.date.localeCompare(b.date));
 
 /**

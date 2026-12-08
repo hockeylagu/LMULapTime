@@ -7,13 +7,15 @@ const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
 
 describe('BoP books', () => {
   it('picks the newest book dated on or before the day', () => {
-    expect(BOP_BOOKS.map(book => book.version)).toEqual(['1.4.1', '1.4.2', '1.4.3']);
+    expect(BOP_BOOKS.map(book => book.version)).toEqual(['1.4.1', '1.4.2', '1.4.3', '1.5']);
     expect(bopBookAt(at('2026-08-09'))).toBeNull();
     expect(bopBookAt(Date.parse('2026-08-10T00:00:00Z'))?.version).toBe('1.4.1');
     expect(bopBookAt(at('2026-09-21'))?.version).toBe('1.4.1');
     expect(bopBookAt(at('2026-09-22'))?.version).toBe('1.4.2');
     expect(bopBookAt(at('2026-10-06'))?.version).toBe('1.4.3');
-    expect(bopBookAt(at('2027-01-01'))?.version).toBe('1.4.3');
+    expect(bopBookAt(at('2026-12-07'))?.version).toBe('1.4.3');
+    expect(bopBookAt(at('2026-12-08'))?.version).toBe('1.5');
+    expect(bopBookAt(at('2027-01-01'))?.version).toBe('1.5');
   });
 
   it('gives a car\'s stint energy on a layout, and none for fuel classes, unknown layouts or the two-generation Peugeot', () => {
