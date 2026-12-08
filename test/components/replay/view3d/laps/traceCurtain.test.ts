@@ -74,7 +74,7 @@ it('stands the cursor line where the car is between samples, as tall as the curt
   // Its width in pixels: 0.2 m a pixel 100 m from a 90° view 1000 px tall.
   setViewPixel(1000);
   const eye = new PerspectiveCamera(90, 1, 0.1, 1000); eye.position.set(1, 0, 100); eye.updateMatrixWorld();
-  layer.camera('chase', eye, () => 100); layer.cursor({index: 1, fraction: 0}, null);
+  layer.camera('chase', eye, () => 10); layer.cursor({index: 1, fraction: 0}, null);
   expect(cursor.scale.x).toBeCloseTo(0.2); expect(cursor.scale.z).toBeCloseTo(0.2);
   // Halfway to the next sample, as the car is: halfway there, halfway between the two heights.
   layer.cursor({index: 1, fraction: 0.5}, null);
@@ -105,16 +105,18 @@ const unread = () => { throw Error('read the lap distance'); };
 /** 8 % of the height a 50° camera sees at `d` m. */
 const wantedAt = (d: number) => 0.08 * 2 * d * Math.tan(Math.PI * 25 / 180);
 
-it('steps its height from a far free camera, with slack going down, and keeps its own beside the car', () => {
+it('steps its height as the camera pulls back, with slack going down, and keeps its own on car-mounted and trackside views', () => {
   const camera = new PerspectiveCamera(50);
-  for (const mode of ['chase', 'cockpit', 'trackside'] as const) expect(curtainStep(mode, camera, unread, 3)).toBe(0);
-  // Orbit: the step nearest 8 % of the height seen at the lap's nearest point; 500 m off wants ~37 m: 30 m (100 from 55 m).
-  expect(CURTAIN_STEPS_M[curtainStep('orbit', camera, () => 500, 0)]).toBe(30);
+  for (const mode of ['cockpit', 'hood', 'roof', 'trackside'] as const) expect(curtainStep(mode, camera, unread, 3)).toBe(0);
+  // Follow, chase and orbit: the step nearest 8 % of the height seen at the lap's nearest point; 500 m off wants ~37 m: 30 m (100 from 55 m).
+  for (const mode of ['follow', 'chase', 'orbit'] as const) {
+    expect(CURTAIN_STEPS_M[curtainStep(mode, camera, () => 500, 0)]).toBe(30);
+    expect(curtainStep(mode, camera, () => 20, 3)).toBe(0); // Close by: its own height.
+  }
   expect(wantedAt(500)).toBeCloseTo(37.3, 1);
   // Coming back to ~15 m wanted stays at 30 (slack); only under 13 m does it step down.
   expect(curtainStep('orbit', camera, () => 200, 2)).toBe(2);
   expect(CURTAIN_STEPS_M[curtainStep('orbit', camera, () => 150, 2)]).toBe(10);
-  expect(curtainStep('orbit', camera, () => 20, 3)).toBe(0); // Close by: its own height.
   // Overhead: from the frame, 600 m tall wants 48 m.
   expect(CURTAIN_STEPS_M[curtainStep('top', new OrthographicCamera(-300, 300, 300, -300), () => 0, 0)]).toBe(30);
   // A step stands the whole curtain, near parts and far parts alike.

@@ -122,7 +122,7 @@ export async function createReplayScene(
   let primaryIndex = 0;
   /** Where each car stands between its samples, for the curtains' cursor lines. */
   const primaryAt: CursorAt = {index: 0, fraction: 0}, ghostAt: CursorAt = {index: 0, fraction: 0};
-  /** Read only while a free camera shows a trace (`curtainStep`): it walks the lap's points when the camera moved. */
+  /** Read only when a camera that can zoom out shows a trace (`curtainStep`): it walks the lap's points when the camera moved. */
   const lapReach = () => shell.rig.lapReachM;
   /** The shell's content for a lap layer: the cars and lines, with the ghost's parts following the camera's distance. */
   const contentOf = (lap: LapLayer): SceneContent => {

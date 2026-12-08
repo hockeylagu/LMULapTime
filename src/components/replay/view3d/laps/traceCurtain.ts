@@ -9,6 +9,7 @@ import { sceneValue } from '../shaders/sceneBlock.js';
 import { unlitTemplate } from '../shaders/unlitTemplate.js';
 import { colourBaker, exposureDivide, fillHeights, joinedToPrevious } from './racingLine.js';
 import type { CameraMode } from '../camera/cameraModes.js';
+import { isDriverCamera } from '../camera/driverCameras.js';
 
 /** A channel's full chart range stands this tall over the road: a car height and a half, readable from a high chase view. */
 export const CURTAIN_HEIGHT_M = 3;
@@ -22,12 +23,12 @@ const EDGE_HALF_PX = 1;
 /** The foot sits just over the road, as the racing line. */
 const FOOT_LIFT_M = 0.02;
 /**
- * The curtain's full heights (m): its own beside the car, taller in steps from a far free camera. The height is the value, so it never
+ * The curtain's full heights (m): its own beside the car, taller in steps as the camera pulls back. The height is the value, so it never
  * follows the camera smoothly (driver, 2026-11-28: a height that grew with the distance read as the value changing, and one fixed
  * height was either unreadable from the air or towering close by); a step changes rarely and the legend names it.
  */
 export const CURTAIN_STEPS_M = [CURTAIN_HEIGHT_M, 10, 30, 100] as const;
-/** The height a free camera wants: this share of the height it sees at the lap's nearest point; it stands at the nearest step. */
+/** The height a zoomed-out camera wants: this share of the height it sees at the lap's nearest point; it stands at the nearest step. */
 const VIEW_SHARE = 0.08; // 5.5 % stepped up too late (driver, 2026-11-28).
 /**
  * Slack: a step is reached at the (geometric) midpoint to the one before it, and left downward only under this share of that
@@ -42,13 +43,13 @@ export const CURTAIN_RISE_ATTRIBUTE = 'curtainRise';
 const CURTAIN_WIDEN_ATTRIBUTE = 'curtainWiden';
 
 /**
- * The curtain's step (an index into `CURTAIN_STEPS_M`) for a camera `lapReach()` metres from the lap's nearest point (read only for a
- * free perspective camera, so turning it keeps the step), from the step it stands
- * at: the first beside the car (the car cameras and trackside, which frame it); from the free cameras (orbit and overhead), the step
+ * The curtain's step (an index into `CURTAIN_STEPS_M`) for a camera `lapReach()` metres from the lap's nearest point (read only for
+ * cameras that can pull away from the car, so turning it keeps the step), from the step it stands
+ * at: the first on car-mounted cameras and trackside (which frames the car); from follow, chase, orbit and overhead, the step
  * nearest `VIEW_SHARE` of the height seen there (an orthographic camera sees its frame's height everywhere), with slack going down.
  */
 export function curtainStep(mode: CameraMode, camera: PerspectiveCamera | OrthographicCamera, lapReach: () => number, current: number): number {
-  if (mode !== 'orbit' && mode !== 'top') return 0;
+  if (isDriverCamera(mode) || mode === 'trackside') return 0;
   const seen = 'isPerspectiveCamera' in camera ? 2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) * lapReach() : camera.top - camera.bottom;
   const wanted = seen / camera.zoom * VIEW_SHARE;
   let step = Math.min(current, CURTAIN_STEPS_M.length - 1);
