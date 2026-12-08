@@ -306,7 +306,7 @@ export interface ReplayDaylightClock {
   /** The track's rain at the moment, 0..255, from the last weather packet before it; absent like `cloudField`. */
   rain?: number;
   /**
-   * The share of the car paint's full drop map showing at the moment, 0..1: the mean of √(rain / 255) over the last 30 s
+   * The share of the car paint covered by raindrops at the moment, 0..1: built up by the rain since the drops were last wiped
    * (replayDaylightClock.ts); absent like `cloudField`.
    */
   paintDrops?: number;

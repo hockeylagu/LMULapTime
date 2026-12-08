@@ -33,22 +33,29 @@ export function replayDaylightClock(
   return clock;
 }
 
-/** How long a drop shows on the paint (s): the game's map fades 10 % a second, so a drop older than this is all but gone. */
-const DROP_LIFE_SEC = 30;
+/** The game wipes the car's drop map this long after the rain last stopped (s). */
+const DROP_WIPE_SEC = 60;
+/**
+ * The drops one second of full rain leaves, as a share of the map's texels in the exponent (coverage = 1 − e^(−k·∫√(rain/255) dt)):
+ * fitted to the game's map, 36 % covered at 622 s of Road Atlanta R1 7 (rain from 383 s, up to 25 then; game frame 37447).
+ */
+const DROP_BUILD_UP = 0.0096;
 
 /**
- * The share of the car paint's full drop map showing at `timeSec`: the mean of √(rain / 255) over the last `DROP_LIFE_SEC`, each
- * packet's rain held up to the next and none before the replay's first packet. The game adds drops at random at a rate of
- * √(rain / 255) (WetBodyRainIntensity), fades its map 10 % a second and wipes it 60 s after the last drop, so a drop counts while it
- * is younger than 30 s (the wipe then never cuts a younger one): 1 under full rain held 30 s, building up over 30 s and gone 30 s
- * after the rain stops.
+ * The share of the car paint covered by drops at `timeSec`, 0..1: 1 − e^(−k·N) with N the integral of √(rain / 255) since the
+ * map was last wiped, each packet's rain held up to the next and none before the replay's first packet. The game adds drops at
+ * random at a rate of √(rain / 255) (WetBodyRainIntensity) while any rain falls and wipes its map 60 s after the rain stops. Its
+ * 10 % a second fade does not show: the map's 8-bit steps round it to nothing at any frame rate, so drops build up, all of them
+ * fully wet, until the wipe (frames 37447 and 58560 of Road Atlanta R1 7). Taken from the rain record, not the playback, so a
+ * seek shows the same drops (the game starts a seek from an empty map).
  */
 function paintDropShare(field: ReadonlyArray<ReplayCloudFieldSample>, timeSec: number): number {
-  const from = timeSec - DROP_LIFE_SEC;
-  let sum = 0;
-  for (let i = 0; i < field.length; i++) {
-    const start = Math.max(field[i][0], from), end = Math.min(field[i + 1]?.[0] ?? Infinity, timeSec);
-    if (end > start) sum += Math.sqrt(Math.min(1, Math.max(0, field[i][4] / 255))) * (end - start);
+  let wet = 0, dryFrom: number | null = null;
+  for (let i = 0; i < field.length && field[i][0] < timeSec; i++) {
+    const start = field[i][0], end = Math.min(field[i + 1]?.[0] ?? Infinity, timeSec), rain = field[i][4];
+    if (rain > 0) { wet += Math.sqrt(Math.min(1, rain / 255)) * (end - start); dryFrom = null; continue; }
+    dryFrom ??= start;
+    if (end - dryFrom >= DROP_WIPE_SEC) wet = 0;
   }
-  return sum / DROP_LIFE_SEC;
+  return 1 - Math.exp(-DROP_BUILD_UP * wet);
 }

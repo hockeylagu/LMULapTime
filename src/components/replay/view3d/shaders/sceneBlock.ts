@@ -115,7 +115,7 @@ export const SCENE_BLOCK = blockLayout('LmuScene', [
   {name: 'surface_wetSpecularOcclusion', type: 'vec3'}, {name: 'surface_dielectricF0', type: 'float'},
   // The rain's share of the wet road's depth, √(rain / 255), and the track's median water, the depth of road decals (scenery/materials/wetRoad.ts).
   {name: 'surface_wetRain', type: 'float'}, {name: 'surface_roadWaterMedian', type: 'float'},
-  // The share of the car paint's drop map showing (ReplayDaylightClock.paintDrops; car/wetPaint.ts).
+  // The share of the car paint covered by drops (ReplayDaylightClock.paintDrops; car/wetPaint.ts).
   {name: 'surface_paintDrops', type: 'float'},
 ] as const);
 

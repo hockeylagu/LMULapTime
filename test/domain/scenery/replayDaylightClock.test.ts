@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { replayDaylightClock } from '../../../shared/domain/scenery/replayDaylightClock.js';
 
+/** The paint's covered share after `wetSec` seconds of full rain's worth since the last wipe. */
+const covered = (wetSec: number) => 1 - Math.exp(-0.0096 * wetSec);
+
 describe('replayDaylightClock', () => {
   it("starts every session at the replay's session start time of day", () => {
     expect(replayDaylightClock('Race', 1260, 30)).toEqual({session: 'race', startMinute: 1260, sessionTimeSec: 30});
@@ -39,15 +42,19 @@ describe('replayDaylightClock', () => {
     expect(replayDaylightClock('Race', 840, 25).rain).toBeUndefined();
   });
 
-  it("shows the paint's drops by the mean √(rain / 255) of the last 30 s: built up in 30 s, gone 30 s after the rain stops", () => {
-    // Dry from 0, full rain from 100 s, dry again from 200 s.
-    const field: Array<[number, number, number, string, number]> = [[0, 0, 0, 'a', 0], [100, 0, 0, 'a', 255], [200, 0, 0, 'a', 0]];
-    const drops = (t: number) => replayDaylightClock('Race', 840, t, null, field).paintDrops;
-    expect([50, 100, 115, 130, 180, 215, 230, 300].map(t => drops(t))).toEqual([0, 0, 0.5, 1, 1, 0.5, 0, 0]);
-    // Steady rain 47: √(47/255) = 0.43 of the map; none before the replay's first packet.
-    expect(drops(0)).toBe(0);
-    expect(replayDaylightClock('Race', 840, 60, null, [[0, 0, 0, 'a', 47]]).paintDrops).toBeCloseTo(Math.sqrt(47 / 255));
-    expect(replayDaylightClock('Race', 840, 15, null, [[0, 0, 0, 'a', 255]]).paintDrops).toBe(0.5);
+  it("covers the paint with drops built up by √(rain / 255) since the last wipe, 60 s after the rain stops", () => {
+    // Dry from 0, full rain from 100 s, dry from 200 s, rain 47 from 230 s, dry from 330 s.
+    const field: Array<[number, number, number, string, number]> = [[0, 0, 0, 'a', 0], [100, 0, 0, 'a', 255], [200, 0, 0, 'a', 0], [230, 0, 0, 'a', 47], [330, 0, 0, 'a', 0]];
+    const drops = (t: number) => replayDaylightClock('Race', 840, t, null, field).paintDrops ?? NaN;
+    expect([0, 50, 100].map(drops)).toEqual([0, 0, 0]);
+    expect(drops(150)).toBeCloseTo(covered(50));
+    // No fade: the drops stay through a dry spell under 60 s, then build up again.
+    expect(drops(220)).toBeCloseTo(covered(100));
+    const rain47 = Math.sqrt(47 / 255);
+    expect(drops(280)).toBeCloseTo(covered(100 + 50 * rain47));
+    expect(drops(389)).toBeCloseTo(covered(100 + 100 * rain47));
+    // Wiped 60 s after the rain stops.
+    expect([390, 500].map(drops)).toEqual([0, 0]);
     expect(replayDaylightClock('Race', 840, 25).paintDrops).toBeUndefined();
   });
 });

@@ -139,12 +139,13 @@ it('loads the paint maps with the albedo for paint materials only', () => {
   expect(materialTexturePaths({id: 'g', name: 'SCREEN', paint: false, surface: {version: 4, kind: 'staticEffect', maps: {albedo: map('g')}}}, looks)).toEqual(['g']);
 });
 
-it('wets the clear coat under the drops the last 30 s of rain left, and darkens the base layer under them', () => {
+it('wets the clear coat under the drops the rain built up, and darkens the base layer under them', () => {
   const shader = paintMaterial(paint({albedo: map('a')})).fragmentShader;
-  // The drops showing follow the clock's drop share on the livery UV, each faded by its age; the coat is wetted after the layers
-  // set it and before three's material takes it.
+  // The drops showing follow the clock's covered share on the livery UV over three layers, all at the game's stalled amount; the
+  // coat is wetted after the layers set it and before three's material takes it.
   // A drop smaller than the pixel is averaged into it (spread over the pixel, diluted by the area ratio), never cut.
-  for (const marker of ['if (rank >= surface_paintDrops) continue;', 'exp(-3.0 * rank / surface_paintDrops) * dilution',
+  for (const marker of ['pow(1.0 - min(surface_paintDrops, 0.99), 1.0 / 3.0)) / 0.409', 'if (paintDropHash(cell, salt) >= shown) continue;',
+    'a = 0.35 * saturate(8.0 * (1.0 - dot(offset, offset))) * dilution',
     'reach = max(radius, spread)', 'saturate(0.25 + 0.25 * bestOffset) * bestDilution', 'vec2 texel = vCarMapUv * 4096.0', 'paintCoatRoughness = mix(paintCoatRoughness, 0.1, paintDropWet)',
     'paintCoatIndex = mix(1.0, mix(paintCoatIndexBare, 1.33, paintDropWet), paintCoat)', 'clearcoatNormal = normalize(', 'saturate(1.1 - 0.25 * paintDropAmount']) {
     expect(shader).toContain(marker);
