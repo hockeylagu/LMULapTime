@@ -11,7 +11,7 @@ for (const car of VEHICLE_MODELS) {
   else MAPPING_CARS.push({ model: car.model, carClass: car.carClass, aliases });
 }
 const MAKERS = new Set(['aston', 'martin', 'bmw', 'chevrolet', 'corvette', 'ferrari', 'ford', 'lamborghini', 'lexus', 'mclaren', 'mercedes', 'amg', 'porsche', 'alpine', 'cadillac', 'genesis', 'glickenhaus', 'isotta', 'fraschini', 'peugeot', 'toyota', 'vanwall', 'oreca', 'adess', 'duqueine', 'ginetta', 'ligier']);
-const GENERIC = new Set(['gt3', 'lmgt3', 'gte', 'hyper', 'hypercar', 'hyp', 'lmp2', 'lmp3', 'p2', 'p3', 'lm', 'wec', 'elms', 'evo', 'evo2', 'hybrid', 'lmh', 'lmdh', 'r', 'amr', 'series']);
+const GENERIC = new Set(['gt3', 'lmgt3', 'gte', 'hyper', 'hypercar', 'hyp', 'lmp2', 'lmp3', 'p2', 'p3', 'lm', 'wec', 'elms', 'evo', 'evo2', 'hybrid', 'lmh', 'lmdh', 'r', 'amr', 'series', 'innovative', 'g56']);
 function presetClass(name: string): string | null {
   const parts = tokens(name);
   if (parts.includes('gt3') || parts.includes('lmgt3')) return 'GT3';
@@ -19,6 +19,7 @@ function presetClass(name: string): string | null {
   if (parts.some(part => ['hyp', 'hyper', 'hypercar', 'lmh', 'lmdh'].includes(part))) return 'Hyper';
   if (parts.includes('lmp3') || parts.includes('p3')) return 'LMP3';
   if (parts.includes('lmp2') || parts.includes('p2')) return 'LMP2';
+  if (parts.includes('innovative') || parts.includes('g56')) return 'Innovative';
   return null;
 }
 function matches(car: MappingCar, preset: PeripheralPreset): boolean {

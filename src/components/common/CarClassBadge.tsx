@@ -1,7 +1,7 @@
 import React from 'react';
 import { FOCUS_RING } from './buttonStyles.js';
 
-export type CarClassBadgeType = 'HY' | 'LMP2' | 'LMP3' | 'GT3' | 'GTE' | 'OTHER';
+export type CarClassBadgeType = 'HY' | 'LMP2' | 'LMP3' | 'GT3' | 'GTE' | 'IC' | 'OTHER';
 
 export interface CarClassBadgeConfig {
   badgeType: CarClassBadgeType;
@@ -99,6 +99,21 @@ export function getCarClassBadgeConfig(
         'border-lmu-warn-strong/30 text-lmu-warn-faded bg-transparent hover:border-lmu-warn-strong/90 hover:text-lmu-warn hover:bg-lmu-warn-deep/40',
       hasOrangeCorner: false,
       title: 'GTE',
+    };
+  }
+
+  // 6. Innovative (Garage 56) - Gray, labelled IC as in the game
+  if (carClass === 'Innovative') {
+    return {
+      badgeType: 'IC',
+      label: 'IC',
+      borderClass: 'border-lmu-gray-strong/90',
+      textClass: 'text-lmu-gray-soft',
+      bgClass: 'bg-lmu-gray-deep/60',
+      fadedClass:
+        'border-lmu-gray-strong/30 text-lmu-gray-faded bg-transparent hover:border-lmu-gray-strong/90 hover:text-lmu-gray-soft hover:bg-lmu-gray-deep/60',
+      hasOrangeCorner: false,
+      title: 'Innovative',
     };
   }
 

@@ -12,6 +12,7 @@ const CARS: Record<string, { name: string; lapSeconds: number }> = {
   LMP2_ELMS: { name: 'Oreca 07', lapSeconds: 100 },
   LMP3: { name: 'Ligier JS P325', lapSeconds: 118 },
   GTE: { name: 'Porsche 911 RSR', lapSeconds: 108 },
+  Innovative: { name: 'Chevrolet Camaro ZL1', lapSeconds: 106 },
 };
 
 /** Apply a class variant before session planning, retaining the selected scenario's display branch. */

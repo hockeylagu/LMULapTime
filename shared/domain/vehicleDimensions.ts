@@ -12,6 +12,7 @@ export const DEFAULT_CLASS_VEHICLE_SIZES: Readonly<Record<string, VehicleSize>> 
   LMP2: { lengthM: 4.7, widthM: 1.9 },
   LMP2_ELMS: { lengthM: 4.7, widthM: 1.9 },
   LMP3: { lengthM: 4.65, widthM: 1.9 },
+  Innovative: { lengthM: 4.9, widthM: 2 },
 };
 
 /** A neutral visual size when class identity is unavailable; never substitute another car. */

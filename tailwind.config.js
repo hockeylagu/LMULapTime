@@ -22,6 +22,7 @@ const FAMILIES = {
   violet: ['oklch(81.1% 0.111 293.571)', 'oklch(70.2% 0.183 293.541)', 'oklch(60.6% 0.25 292.717)', 'oklch(28.3% 0.141 291.089)'], // violet
   purple: ['oklch(82.7% 0.119 306.383)', 'oklch(71.4% 0.203 305.504)', 'oklch(62.7% 0.265 303.9)', 'oklch(29.1% 0.149 302.717)'], // purple
   orange: ['oklch(83.7% 0.128 66.29)', 'oklch(75% 0.183 55.934)', 'oklch(70.5% 0.213 47.604)', 'oklch(26.6% 0.079 36.259)'], // orange
+  gray: ['oklch(87% 0 0)', 'oklch(70.8% 0 0)', 'oklch(55.6% 0 0)', 'oklch(14.5% 0 0)'], // neutral
   teal: ['oklch(85.5% 0.138 181.071)', 'oklch(77.7% 0.152 181.912)', 'oklch(70.4% 0.14 182.503)', 'oklch(27.7% 0.046 192.524)'], // teal
 };
 
@@ -87,6 +88,8 @@ export default {
           purple: family(FAMILIES.purple),
           orange: family(FAMILIES.orange),
           teal: family(FAMILIES.teal),
+          // The Innovative class, gray as in the game; achromatic, so its faded step stays gray too
+          gray: { ...family(FAMILIES.gray), faded: 'oklch(62% 0 0)' },
         }
       },
       // The faces LMU's own platform renders (Windows): named first so a bare `monospace` never triggers the

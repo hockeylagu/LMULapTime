@@ -96,7 +96,7 @@ export interface DriverData {
   driverOrdinal?: number;
   name: string;
   carType: string;
-  /** Canonical class: Hyper, GT3, LMP2, LMP2_ELMS, LMP3 or GTE (unknown source labels are preserved). */
+  /** Canonical class: Hyper, GT3, LMP2, LMP2_ELMS, LMP3, GTE or Innovative (unknown source labels are preserved). */
   carClass: string;
   carNumber: string;
   teamName: string;

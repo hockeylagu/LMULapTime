@@ -2,7 +2,7 @@ import type { LiveFieldCar } from '../../../../types/liveField.js';
 import { knownCarClass, resolveCarManufacturer, resolveVehicle, SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../../vehicleMapping.js';
 
 /** The class as said on the radio. */
-const CLASS_WORDS: Record<string, string> = { Hyper: 'Hyper', LMP2: 'P2', LMP2_ELMS: 'P2', LMP3: 'P3', GTE: 'GTE', GT3: 'GT3' };
+const CLASS_WORDS: Record<string, string> = { Hyper: 'Hyper', LMP2: 'P2', LMP2_ELMS: 'P2', LMP3: 'P3', GTE: 'GTE', GT3: 'GT3', Innovative: 'IC' };
 /** Long brands said short (driver, 2026-10-26). */
 const SHORT_BRANDS: Record<string, string> = { 'Mercedes-AMG': 'Mercedes', 'Aston Martin': 'Aston', 'Isotta Fraschini': 'Isotta' };
 

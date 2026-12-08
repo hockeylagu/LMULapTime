@@ -9,6 +9,7 @@ import {
   matchesSessionCarClass,
   VEHICLE_CLASS_OPTIONS,
   listedCarId,
+  classRank,
 } from '../../shared/domain/vehicleMapping.js';
 
 describe('vehicleMapping utility', () => {
@@ -203,8 +204,16 @@ describe('vehicleMapping utility', () => {
 
     it('exposes canonical VEHICLE_CLASS_OPTIONS with All sentinel', () => {
       expect(VEHICLE_CLASS_OPTIONS.map(o => o.id)).toEqual([
-        'All', 'Hyper', 'GT3', 'LMP2', 'LMP2_ELMS', 'LMP3', 'GTE',
+        'All', 'Hyper', 'GT3', 'LMP2', 'LMP2_ELMS', 'LMP3', 'GTE', 'Innovative',
       ]);
+    });
+
+    it('knows the Garage 56 Camaro as the Innovative class, ranked between LMP3 and GTE', () => {
+      expect(normalizeCarClass('Innovative')).toBe('Innovative');
+      expect(resolveVehicle('24_23_HEND60106505')).toMatchObject({ carClass: 'Innovative', model: 'Chevrolet Camaro ZL1' });
+      expect(resolveVehicle('Hendrick Motorsport 2023 #24:LM')?.carClass).toBe('Innovative');
+      expect(classRank('Innovative')).toBeGreaterThan(classRank('GTE') ?? Infinity);
+      expect(classRank('Innovative')).toBeLessThan(classRank('LMP3') ?? -Infinity);
     });
   });
 
