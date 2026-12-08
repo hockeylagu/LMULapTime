@@ -73,6 +73,9 @@ Not kept:
      ([REST reference](LMU_REST_API.md)).
 3. Add new content: a layout in `shared/domain/circuitDefinitions.ts`, a car through the vehicle
    catalog. Rebuild the data package when a track version or a car changed ([plugins](PLUGINS.md)).
+   After the app switches to the new package, stop the app and run `tools/analysis/buildCornerPasses.ts` (twice for a new
+   layout: the second run builds its sequence passes) and `tools/analysis/buildRoadWater.ts`. Ingestion builds both only when a
+   replay is stored, and a layout whose centre line changed serves no corner times until the rebuild.
 4. When LMU publishes a new Balance of Performance book (help centre, "Balance of Performance Books"; on
    release day it may be linked only from the version's Support Hub, as 1.5 was), fetch its PDF, run `node tools/release/readBopBook.mjs <book.pdf> <version>` (it writes
    `shared/domain/bop/books/<version>.json` and stops on a track heading it does not know) and import the file in

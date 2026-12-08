@@ -162,7 +162,7 @@ Binary .Vcr ──> Worker Decode ──> Facts & Trajectory Blobs (SQLite) ─�
   `dbReplayLapRows.ts`. Rows hold served values; rule changes rewrite rows offline.
 - Road water: `replaySurface.ts` (surface events, §4.21; `buildRoadWater`) → `dbRoadWaterStore.ts` (`replay_road_water`,
   [format](REPLAY_CACHE_FORMAT.md#road-water)) → `GET /api/sessions/:sessionId/replay/road-water?t=`. Built once a replay's laps
-  are stored (`server/replay/roadWaterBuild.ts`, on the file ingest worker); `LMU_CACHE_DB` points the server at another
+  are stored (`server/replay/roadWaterBuild.ts`, on the file ingest worker; offline `tools/analysis/buildRoadWater.ts` for replays stored before their layout's package); `LMU_CACHE_DB` points the server at another
   database (a copy). Client: `scenery/roadWater.ts` (interpolation) → `useRaceScene` / `useReplayScene` → `realRoad.ts` `setWater` (per vertex, smoothed over the road triangles' neighbours, `refresh` as chunks arrive) and `medianWater` (the track median road decals take) → `materials/wetRoad.ts`.
 
 ### Corners (`server/corners/`, `shared/domain/cornerAnalysis/`, `shared/domain/cornerSequences/`)
@@ -179,7 +179,7 @@ Design rules are in the module comments (`turnLists.ts`, `cornerPasses.ts`, `seq
 | Corner card | `src/components/replay/cornerCard/` (`cornerInsight.ts`, `useCornerInsightIndex.ts`, `cornerCardShown.ts`) |
 | Consistency panel | `useCornerConsistency.ts`, `src/utils/cornerConsistency.ts`, `analysis/consistencySegments.ts` |
 | Shared UI | `src/components/common/HabitTags.tsx`, `CostSparkline.tsx` |
-| Offline tools | `tools/analysis/buildCornerPasses.ts` (rebuilds, app stopped), `buildSequenceMaps.ts`, `cornerAnalysis.ts`, `habitOutcomeCheck.ts` |
+| Offline tools | `tools/analysis/buildCornerPasses.ts` (rebuilds, app stopped), `buildRoadWater.ts` (replays without road water, app stopped), `buildSequenceMaps.ts`, `cornerAnalysis.ts`, `habitOutcomeCheck.ts` |
 
 Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/sessions/:id/corner-analysis`,
 `/api/sessions/:id/replay/corner-passes[?segments=sequences&driverOrdinal=]` (`sessionCornerPasses.ts`),
