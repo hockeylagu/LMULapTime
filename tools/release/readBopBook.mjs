@@ -69,8 +69,13 @@ export function readPdfPages(pdf) {
       for (const m of block[1].matchAll(new RegExp(`<([0-9A-Fa-f]+)>[${BYTE_WS}]*<([0-9A-Fa-f]+)>[${BYTE_WS}]*<([0-9A-Fa-f]+)>`, 'g'))) {
         const first = parseInt(m[1], 16);
         const last = parseInt(m[2], 16);
-        const start = parseInt(m[3], 16);
-        for (let code = first; code <= last; code++) map.set(code, String.fromCodePoint(start + code - first));
+        // The destination is UTF-16BE and may be several units (a ligature such as `ti`); the range steps its last unit.
+        const start = Buffer.from(m[3], 'hex');
+        for (let code = first; code <= last; code++) {
+          const dst = Buffer.from(start);
+          dst.writeUInt16BE(start.readUInt16BE(start.length - 2) + code - first, start.length - 2);
+          map.set(code, utf16.decode(dst));
+        }
       }
     }
     const wide = new RegExp(`<[0-9A-Fa-f]{4}>[${BYTE_WS}]*<[0-9A-Fa-f]{4}>[${BYTE_WS}]*endcodespacerange`).test(text);
@@ -100,7 +105,8 @@ export function readPdfPages(pdf) {
   if (!root) throw Error('No page tree');
   walk(root[0]);
 
-  const token = new RegExp(`\\((?:\\.|[^\\)])*\\)|<[0-9A-Fa-f${BYTE_WS}]*>|\\[|\\]|/[^${BYTE_WS}/\\[\\]()<>]+|[-+]?\\d*\\.?\\d+|[A-Za-z'"*]+`, 'g');
+  // A literal string runs to its first unescaped `)`: a font may give a glyph the code 0x29 (`\)` in the string).
+  const token = new RegExp(`\\((?:\\\\[^]|[^\\\\)])*\\)|<[0-9A-Fa-f${BYTE_WS}]*>|\\[|\\]|/[^${BYTE_WS}/\\[\\]()<>]+|[-+]?\\d*\\.?\\d+|[A-Za-z'"*]+`, 'g');
   return order.map(pageNumber => {
     const page = object(pageNumber);
     const fonts = dictBody(dictBody(page, 'Resources'), 'Font');
@@ -311,8 +317,11 @@ export function readBopBook(pages, version) {
     const compounds = /Dry Tyre Compounds \|([^\n]*)/.exec(page);
     if (compounds) track.compounds = compounds[1].match(/Soft|Medium|Hard|Wet/g) ?? [];
     let section = null;
+    // The GTE table puts the fuel tank before the power in the 1.4 books and after it from 1.5; its units row shows which.
+    let gteTankFirst = false;
     for (const line of lines) {
       for (const [prefix, name] of SECTIONS) if (line.startsWith(prefix) && !WORD.test(line.charAt(prefix.length))) section = name;
+      if (section === 'GTE' && line.startsWith('[kg]')) gteTankFirst = line.indexOf('[L]') < line.indexOf('[%]');
       if (section === 'Hyper' && /^(?:0\.\p{Nd}+|1)$/u.test(strip(line))) {
         const value = Number(line);
         track.ambient = Number.isInteger(value) ? `${value}.0` : String(value);
@@ -330,13 +339,15 @@ export function readBopBook(pages, version) {
       let values;
       try {
         if (section === 'LMP2') {
-          const r = rest.filter(cell => cell !== '²');
+          // The RPM's footnote mark (8500 in 6th gear) is its own cell in some books and joined to the number in others.
+          const r = rest.map(cell => cell.replace(/²$/, '')).filter(cell => cell !== '');
           if (r.length < 4) throw Error('missing columns');
           values = [['minWeightKg', bookNumber(r[0])], ['power', JSON.stringify(r[1])], ['maxRpm', bookNumber(r[2])], ['fuelTankL', bookNumber(r[3])]];
         } else {
           const columns = COLUMNS[section];
           if (section === 'LMP3' && !rest.length) throw Error('missing columns');
-          values = rest.slice(0, columns.length).map((cell, i) => [columns[i], bookNumber(cell)]);
+          const cellsInOrder = section === 'GTE' && gteTankFirst ? [rest[0], rest[2], rest[1], rest[3]] : rest;
+          values = cellsInOrder.slice(0, columns.length).map((cell, i) => [columns[i], bookNumber(cell)]);
         }
       } catch (error) {
         throw Error(`${heading} ${section} ${line}: ${error instanceof Error ? error.message : String(error)}`, {cause: error});

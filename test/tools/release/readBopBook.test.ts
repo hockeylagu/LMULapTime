@@ -9,7 +9,8 @@ function stream(text: string): Buffer {
 
 /** A one-page PDF with a deflated content stream and a font whose ToUnicode maps two-byte codes. */
 function pdf(content: string): Buffer {
-  const cmap = '1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0001> <0041> <0002> <00B2> endbfchar 1 beginbfrange <0010> <0012> <0030> endbfrange';
+  const cmap = '1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0001> <0041> <0002> <00B2> endbfchar '
+    + '3 beginbfrange <0010> <0012> <0030> <0029> <0029> <0034> <0022> <0023> <00740069> endbfrange';
   const objects = [
     Buffer.from('<< /Type /Pages /Kids [2 0 R] /Count 1 >>'),
     Buffer.from('<< /Type /Page /Parent 1 0 R /Resources 7 0 R /Contents 4 0 R >>'),
@@ -37,6 +38,12 @@ const page = [
   '07 ELMS | 1005 | ² | Base | 8750 | 75',
 ].join('\n');
 
+/** A page with one GTE row under the given units row, and an LMP2 row whose RPM carries its footnote mark. */
+const gteBook = (units: string, row: string) => readBopBook([[
+  'Road Atlanta | Date 08/12/2026', 'ROAD ATLANTA', 'LMGTE | Minimum', units, `Porsche | 911 RSR-19 | ${row}`,
+  'LMP2 | Minimum', '07 WEC | 1032 | Reduced | 8000² | 63',
+].join('\n')], '1.5');
+
 describe('BoP book reader', () => {
   it('reads car rows per class into one line each, keeping the book\'s numbers and the Peugeot generation', () => {
     expect(readBopBook([page], '1.4.3')).toBe(`{
@@ -59,6 +66,18 @@ describe('BoP book reader', () => {
     const content = 'q 1 0 0 1 0 0 cm BT /F2 10 Tf 1 0 0 1 50 700 Tm (Head\\101) Tj ET '
       + 'BT /F1 10 Tf 1 0 0 1 50 650 Tm [<0001> -2000 <00100011> 5 <0012>] TJ 0 -50 Td <0002> Tj ET Q';
     expect(readPdfPages(pdf(content))).toEqual(['HeadA\nA | 012\n²']);
+  });
+
+  it('reads an escaped ) in a string as its code and a several-unit range destination as text', () => {
+    const content = 'BT /F1 10 Tf 1 0 0 1 50 700 Tm (\\000\\)\\000\\042\\000\\043) Tj ET';
+    expect(readPdfPages(pdf(content))).toEqual(['4titj']);
+  });
+
+  it('reads the GTE power and tank in the order the units row gives, and an RPM with its footnote mark joined', () => {
+    const porsche = '"minWeightKg": 1398, "powerPct": 100, "fuelTankL": 98, "refuelLitresPerSecond": 3.2666';
+    expect(gteBook('[kg] | [%] | [L] | [L/s]', '1398 | 100 | 98 | 3.2666 | Standard')).toContain(porsche);
+    expect(gteBook('[kg] | [L] | [L/s] | [%]', '1398 | 98 | 100 | 3.2666 | Standard')).toContain(porsche);
+    expect(gteBook('[kg] | [%] | [L] | [L/s]', '1398 | 100 | 98 | 3.2666')).toContain('"maxRpm": 8000, "fuelTankL": 63');
   });
 
   it('stops on a track it does not know', () => {
