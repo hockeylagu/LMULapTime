@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
  * @typedef {{rows: VehicleRow[], keys: Map<string, Set<string>>}} VehicleMapping
  */
 /** @type {Record<string, string>} */
-const CLASS_TOKENS = {GT3: 'GT3', Hypercar: 'Hyper', LMP2: 'LMP2', LMP2_ELMS: 'LMP2_ELMS', LMP3: 'LMP3', GTE: 'GTE'};
+const CLASS_TOKENS = {GT3: 'GT3', Hypercar: 'Hyper', LMP2: 'LMP2', LMP2_ELMS: 'LMP2_ELMS', LMP3: 'LMP3', GTE: 'GTE', Innovative: 'Innovative'};
 const BLOCK = /(\/\/ <vehicle-keys>[^\n]*\n(?:[^\n]*\n)*?const VEHICLE_KEYS[^\n]*\{\n)((?:[^\n]*\n)*?)(\};\n\/\/ <\/vehicle-keys>)/;
 
 /** @param {unknown} value */
@@ -110,10 +110,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const inputs = process.argv.slice(2);
   if (!inputs.length) { console.error('Usage: node tools/release/updateVehicleKeys.mjs <getAllVehicles.json | .veh folder>...'); process.exit(1); }
   const file = path.resolve(import.meta.dirname, '../../shared/domain/vehicleMapping.ts');
-  const source = fs.readFileSync(file, 'utf8');
+  // A Windows checkout (core.autocrlf) has CRLF lines: read as LF, write back the file's own line ending.
+  const raw = fs.readFileSync(file, 'utf8');
+  const source = raw.replace(/\r\n/g, '\n');
   const mapping = readMapping(source);
   const before = [...mapping.keys.values()].reduce((n, set) => n + set.size, 0);
   const merged = mergeKeys(mapping, readEntries(inputs));
-  fs.writeFileSync(file, writeMapping(source, merged));
+  const written = writeMapping(source, merged);
+  fs.writeFileSync(file, raw.includes('\r\n') ? written.replace(/\n/g, '\r\n') : written);
   console.log(`Vehicle keys: ${before} → ${[...merged.values()].reduce((n, set) => n + set.size, 0)}`);
 }
