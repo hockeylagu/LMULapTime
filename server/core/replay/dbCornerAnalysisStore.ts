@@ -1,5 +1,6 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import { passFromRow, type CornerPassRow } from './dbCornerPassStore.js';
+import { notGuest } from '../sessionSummaries/guestSessions.js';
 import type { CornerPass } from '../../../shared/types/corners/cornerPasses.js';
 
 /** One counted official turn pass of a car of the class at the layout, with its driver and lap. */
@@ -41,9 +42,9 @@ export function getAnalysisSession(db: DatabaseType, sessionId: string): Analysi
   return (db.prepare(`SELECT ${SESSION_COLUMNS} WHERE s.id = ?`).get(sessionId) as AnalysisSessionRow | undefined) ?? null;
 }
 
-/** The player's sessions of the class at the layout, oldest first: the habit history's sessions. */
+/** The player's sessions of the class at the layout, oldest first: the habit history's sessions. A guest's are not the player's. */
 export function listAnalysisSessions(db: DatabaseType, layoutKey: string, carClass: string): AnalysisSessionRow[] {
-  return db.prepare(`SELECT ${SESSION_COLUMNS} WHERE s.layout_key = ? AND d.driver_class = ? ORDER BY s.timestamp, s.id`)
+  return db.prepare(`SELECT ${SESSION_COLUMNS} WHERE s.layout_key = ? AND d.driver_class = ? AND ${notGuest('s.id')} ORDER BY s.timestamp, s.id`)
     .all(layoutKey, carClass) as AnalysisSessionRow[];
 }
 

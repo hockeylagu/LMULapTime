@@ -7,6 +7,7 @@ import { SESSION_TYPE_BY_KIND, type CompareLapSort, type SessionKind } from '../
 import type { ComparableLapsResult } from '../../sessions/sessionAnalytics.js';
 import { comparisonLapKey, readComparisonLapRows } from './comparisonLapRows.js';
 import { availableReplayLapSql } from '../replay/replayLapAvailability.js';
+import { notGuestPlayer } from './guestSessions.js';
 
 export interface CompactCompareFilters {
   trackName?: string; trackVenue?: string; trackCourse?: string; carClass?: string; carType?: string; driverName?: string; sessionId?: string;
@@ -84,7 +85,9 @@ function comparisonScope(filters: CompactCompareFilters) {
   const classParts = classWhere(filters.carClass ?? '');
   const model = filters.carType?.trim().toLowerCase() ?? '';
   const humanParts = filters.humansOnly ? { where: ['d.is_human=1'], args: [] } : { where: [], args: [] };
-  let broad = append(append(trackParts, classParts), humanParts);
+  // A guest's laps are not the driver's: history lists and personal bests leave them out; one session's own laps keep them.
+  const guestParts: QueryParts = { where: [notGuestPlayer('d')], args: [] };
+  let broad = append(append(append(trackParts, classParts), humanParts), filters.sessionId ? { where: [], args: [] } : guestParts);
   if (model && model !== 'all') broad = append(broad, { where: ['d.vehicle_id IN (SELECT vehicle_id FROM vehicles WHERE car_model=?)'], args: [model] });
   if (filters.telemetryOnly) broad.where.push('s.recording_name IS NOT NULL');
   const driverParts: QueryParts = { where: [], args: [] };
@@ -96,7 +99,7 @@ function comparisonScope(filters: CompactCompareFilters) {
   const display = append(broad, driverParts);
   // The gold personal best is the driver's fastest lap of the layout and class: any car, any condition,
   // with or without a replay. Car, recording, session and lap filters only narrow the rows shown.
-  const personalBestScope = append(append(append(trackParts, classParts), humanParts), driverParts);
+  const personalBestScope = append(append(append(append(trackParts, classParts), humanParts), guestParts), driverParts);
   if (filters.sessionId) { display.where.push('s.id=?'); display.args.push(filters.sessionId); }
   const selected = { ...display, where: [...display.where], args: [...display.args] };
   if (filters.telemetryOnly) selected.where.push('l.is_valid=1', 'coalesce(l.is_pit_stop,0)=0', 'coalesce(l.is_out_lap,0)=0', 'l.lap_time>0');

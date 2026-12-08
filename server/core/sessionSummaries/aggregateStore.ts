@@ -26,9 +26,10 @@ export function initSessionAggregateSchema(db: Database): void {
   CREATE INDEX IF NOT EXISTS idx_session_facts_speed ON session_summary_facts(max_top_speed DESC,timestamp ASC) WHERE max_top_speed IS NOT NULL;`);
 }
 
-export function persistSessionAggregate(db: Database, session: DetailedSession, projection: SessionSummaryProjection): void {
+/** A guest's session (`guest`) is stored with no player: it adds no laps, distance, result or best of the driver's. */
+export function persistSessionAggregate(db: Database, session: DetailedSession, projection: SessionSummaryProjection, guest = false): void {
   const facts = projection.aggregate;
-  const player = projection.drivers.find(driver => driver.isPlayer);
+  const player = guest ? undefined : projection.drivers.find(driver => driver.isPlayer);
   const source = player ? session.drivers[player.driverOrdinal] : undefined;
   const values = {
     session_id: session.id, timestamp: session.timestamp, event_timestamp: facts.eventTimestamp,
@@ -37,14 +38,14 @@ export function persistSessionAggregate(db: Database, session: DetailedSession, 
     session_kind: projection.sessionKind, time_string: session.timeString ?? '', session_day: facts.sessionDay,
     is_empty: Number(projection.isEmpty), has_player: Number(Boolean(player)), driver_name: player?.driverName ?? '',
     car_type: player?.carType ?? '', car_class: (player?.carClass ?? ''), position: source ? classResult(source).position : null,
-    position_gain: facts.positionGain, laps_count: player?.lapsCount ?? 0, declared_laps_count: player?.declaredLapsCount ?? 0,
+    position_gain: guest ? null : facts.positionGain, laps_count: player?.lapsCount ?? 0, declared_laps_count: player?.declaredLapsCount ?? 0,
     clean_laps_count: player?.cleanLapsCount ?? 0, driving_time_seconds: player?.drivingTimeSeconds ?? 0,
     pit_stops_count: player?.pitStopsCount ?? 0,
     max_top_speed: player?.maxTopSpeed ?? null, best_lap_time: player?.bestLapTime ?? null,
     best_lap_wet: Number(player?.bestLapWet ?? false),
     best_lap_number: player?.bestLapNumber ?? null, best_s1: player?.bestS1 ?? null,
     best_s2: player?.bestS2 ?? null, best_s3: player?.bestS3 ?? null, consistency_score: player?.consistencyScore ?? null,
-    primary_lap_count: facts.primaryLapCount, primary_valid_lap_count: facts.primaryValidLapCount,
+    primary_lap_count: guest ? 0 : facts.primaryLapCount, primary_valid_lap_count: guest ? 0 : facts.primaryValidLapCount,
   };
   const columns = Object.keys(values);
   db.prepare(`INSERT INTO session_summary_facts (${columns.join(',')}) VALUES (${columns.map(key => `@${key}`).join(',')})

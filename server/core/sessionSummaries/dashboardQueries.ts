@@ -11,6 +11,7 @@ import { classResult } from '../../../shared/domain/classResult.js';
 import { querySessionPage, type SessionQuery } from './pageQueries.js';
 import { rateSessionCard, ratedSessionsCte } from './readTimePace.js';
 import { readSessionCards } from './cards.js';
+import { notGuest } from './guestSessions.js';
 
 export interface DashboardQueryOptions extends SessionQuery { revision?: string; referenceEntries?: Record<string, ReferenceLaptimeEntry>; }
 
@@ -64,7 +65,7 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
     SELECT count(*) sessions_count,coalesce(sum(s.laps_count),0) total_laps,coalesce(sum(s.clean_laps_count),0) clean_laps,
       coalesce(sum(s.driving_time_seconds),0) driving_seconds,coalesce(sum(s.pit_stops_count),0) pit_stops,
       ${DISTANCE_KM} distance_km
-    FROM session_summary_facts s
+    FROM session_summary_facts s WHERE ${notGuest('s.session_id')}
   `).get() as { sessions_count: number; total_laps: number; clean_laps: number; driving_seconds: number; pit_stops: number; distance_km: number };
   const trackRows = db.prepare(`SELECT s.track_venue,s.track_course,coalesce(sum(s.laps_count),0) laps,
       ${DISTANCE_KM} km
@@ -86,7 +87,7 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
   const maxTopSpeed = fastest?.max_top_speed ?? 0;
   const maxTopSpeedTrack = fastest ? getDisplayTrackName(fastest.track_venue, fastest.track_course) : '';
   const maxTopSpeedCar = fastest?.car_type ?? '';
-  const typeRows = db.prepare(`SELECT s.session_type,s.session_name,s.position,count(*) n FROM session_summary_facts s GROUP BY s.session_type,s.session_name,s.position`).iterate() as IterableIterator<{ session_type: string; session_name: string; position: number | null; n:number }>;
+  const typeRows = db.prepare(`SELECT s.session_type,s.session_name,s.position,count(*) n FROM session_summary_facts s WHERE ${notGuest('s.session_id')} GROUP BY s.session_type,s.session_name,s.position`).iterate() as IterableIterator<{ session_type: string; session_name: string; position: number | null; n:number }>;
   let practiceSessionsCount = 0; let qualifyingSessionsCount = 0; let raceSessionsCount = 0; let raceWinsCount = 0; let racePodiumsCount = 0;
   for (const row of typeRows) {
     if (row.session_type === 'Race') { raceSessionsCount+=row.n; if (row.position === 1) raceWinsCount+=row.n; if (row.position !== null && row.position > 0 && row.position <= 3) racePodiumsCount+=row.n; }
@@ -184,8 +185,8 @@ function dashboardTrends(db: DatabaseType, entries: Record<string, ReferenceLapt
   const dayRows = sessionDay ? db.prepare(`SELECT count(*) sessions_count,coalesce(sum(s.laps_count),0) laps,
       ${DISTANCE_KM} km
     FROM session_summary_facts s
-    WHERE s.session_day=?`).get(sessionDay) as { sessions_count: number; laps: number; km: number } : null;
-  const recentIds = (db.prepare(`SELECT session_id id FROM session_summary_facts s ORDER BY ${order} LIMIT 8`).all() as Array<{ id: string }>).map(value => value.id);
+    WHERE s.session_day=? AND ${notGuest('s.session_id')}`).get(sessionDay) as { sessions_count: number; laps: number; km: number } : null;
+  const recentIds = (db.prepare(`SELECT session_id id FROM session_summary_facts s WHERE ${notGuest('s.session_id')} ORDER BY ${order} LIMIT 8`).all() as Array<{ id: string }>).map(value => value.id);
   const recentMetrics = recentIds.length ? (() => {
     const placeholders = recentIds.map(() => '?').join(',');
     const lapCounts = db.prepare(`SELECT sum(primary_lap_count) total,sum(primary_valid_lap_count) valid FROM session_summary_facts

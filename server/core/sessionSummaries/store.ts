@@ -7,12 +7,14 @@ import { persistSessionAggregate } from './aggregateStore.js';
 import { writeSessionRows, clearDerivedColumns } from '../sessionRows/writer.js';
 import { readSession } from '../sessionRows/reader.js';
 import { readSessionCards } from './cards.js';
+import { isGuestSession, setGuestSession } from './guestSessions.js';
 const insertCondition = `INSERT INTO session_driver_condition_summaries VALUES (
  @sessionId,@driverOrdinal,@conditionGroup,@cleanCount,@cleanTimeSum,@cleanTimeSquareSum,@bestLapOrdinal,@bestLapTime,
  @bestS1,@bestS2,@bestS3,@fastestThreeCount,@fastestThreeTimeSum)`;
 
 /**
- * Replaces a session's summary rows and its card in one transaction.
+ * Replaces a session's summary rows and its card in one transaction. A guest's session has no player in the summaries:
+ * no player figures in its facts and no condition rows for the player's car, so no history read counts the guest.
  */
 export function persistSessionProjection(db: DatabaseType, session: DetailedSession, sourceRevision?: number): SessionSummaryProjection {
   const row = db.prepare('SELECT source_revision FROM sessions WHERE id = ?').get(session.id) as { source_revision: number } | undefined;
@@ -23,8 +25,10 @@ export function persistSessionProjection(db: DatabaseType, session: DetailedSess
     if (current && current.source_revision > revision) return false;
     db.prepare('DELETE FROM session_driver_condition_summaries WHERE session_id = ?').run(session.id);
     const conditionStmt = db.prepare(insertCondition);
-    for (const value of projection.conditions) conditionStmt.run(value);
-    persistSessionAggregate(db, session, projection);
+    const guest = isGuestSession(db, session.id);
+    const guestOrdinal = guest ? projection.drivers.find(driver => driver.isPlayer)?.driverOrdinal : undefined;
+    for (const value of projection.conditions) if (value.driverOrdinal !== guestOrdinal) conditionStmt.run(value);
+    persistSessionAggregate(db, session, projection, guest);
     // The normalized rows carry the per-driver and per-lap derived columns, so they are written with the projection.
     writeSessionRows(db, session, projection);
     db.prepare(`UPDATE sessions SET layout_key=?, session_kind=?, primary_driver_ordinal=?, is_empty=?,
@@ -38,6 +42,15 @@ export function persistSessionProjection(db: DatabaseType, session: DetailedSess
   });
   if (!run()) throw new Error(`Skipped stale session projection for ${session.id}`);
   return projection;
+}
+
+/** Marks or clears a session as driven by a guest and rebuilds its summaries, which hold the player's figures, with the mark. */
+export function markGuestSession(db: DatabaseType, sessionId: string, guest: boolean, setAt: number): void {
+  db.transaction(() => {
+    setGuestSession(db, sessionId, guest, setAt);
+    const session = readSession(db, sessionId);
+    if (session) persistSessionProjection(db, session);
+  })();
 }
 
 export function projectionState(db: DatabaseType, sessionId: string): SessionProjectionState | null {

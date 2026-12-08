@@ -284,6 +284,16 @@ describe('sessionRoutes and filterSessions', () => {
       expect(response.body).toHaveProperty('historyContext.personalBests', [{driverOrdinal:0,bestLapTime:120}]);
       expect(response.headers['cache-control']).toBe('no-store');
     });
+    it("marks a session as a guest's and back, validating the body and the session", async () => {
+      expect((await request(app).get('/api/sessions/sess_1')).body).toHaveProperty('guest', false);
+      const guestApp = express().use(express.json()).use(app);
+      expect((await request(guestApp).put('/api/sessions/sess_1/guest').send({ guest: true })).body).toEqual({ guest: true });
+      expect((await request(app).get('/api/sessions/sess_1')).body).toHaveProperty('guest', true);
+      expect((await request(guestApp).put('/api/sessions/sess_1/guest').send({ guest: false })).body).toEqual({ guest: false });
+      expect((await request(app).get('/api/sessions/sess_1')).body).toHaveProperty('guest', false);
+      expect((await request(guestApp).put('/api/sessions/sess_1/guest').send({ guest: 'yes' })).status).toBe(400);
+      expect((await request(guestApp).put('/api/sessions/sess_new/guest').send({ guest: true })).status).toBe(404);
+    });
     it('returns 404 for a source not yet ingested',async()=>{
       expect((await request(app).get('/api/sessions/sess_new')).status).toBe(404);
     });

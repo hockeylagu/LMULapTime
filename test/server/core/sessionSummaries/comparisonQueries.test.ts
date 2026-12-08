@@ -11,6 +11,7 @@ import { recordedCondition } from '../../../../shared/domain/compareLapScope.js'
 import { readSession } from '../../../../server/core/sessionRows/reader.js';
 import { retainSessionReplay } from '../../../helpers/retainedReplayFixture.js';
 import { queryCompactLeaderboard } from '../../../../server/core/sessionSummaries/leaderboardQueries.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 
 const paceTarget = vi.hoisted(() => ({ percentage: 67 }));
 vi.mock('../../../../server/benchmarks/referenceLaptimes.js', () => ({
@@ -187,6 +188,28 @@ describe('SQL comparison query', () => {
     expect(queries.mock.calls.some(([sql]) => sql.includes('session_events') || sql.includes('session_lap_passes'))).toBe(false);
     reads.mockRestore();
     queries.mockRestore();
+    db.close();
+  });
+
+  it("marks the player's laps of a guest session and leaves them out of history, not the other drivers'", () => {
+    const db = new Database(':memory:');
+    initDbSchema(db);
+    const source = fixture('guest', 100, 'Spa', [{ name: 'Player', player: true, laps: [lap(1, 100)] },
+      { name: 'Other', player: false, laps: [lap(1, 101)] }]);
+    const own = fixture('own', 50, 'Spa', [{ name: 'Player', player: true, laps: [lap(1, 103)] }]);
+    addSession(db, own);
+    addSession(db, source);
+    markGuestSession(db, source.id, true, 1);
+    const rows = comparisonRows.readComparisonLapRows(db, [0, 1].map(driverOrdinal => ({ session_id: source.id, driver_ordinal: driverOrdinal, lap_ordinal: 0 })));
+    expect(rows.get('guest_driver_0_lap_0')?.guest).toBe(true);
+    expect(rows.get('guest_driver_1_lap_0')?.guest).toBeUndefined();
+    // History lists and the gold PB leave the guest's laps out; the session's own laps keep them.
+    const history = queryCompactComparableLaps(db, { trackName: 'Spa', carClass: 'Hyper', driverName: 'player' });
+    expect(history.laps.map(item => [item.sessionId, item.isAllTimePB])).toEqual([['own', true]]);
+    expect(history.playerBestLap?.sessionId).toBe('own');
+    const guestOwn = queryCompactComparableLaps(db, { trackName: 'Spa', carClass: 'Hyper', sessionId: 'guest', driverName: 'player' });
+    expect(guestOwn.laps.map(item => [item.sessionId, item.isAllTimePB])).toEqual([['guest', false]]);
+    expect(queryCompactLeaderboard(db, { layoutKey: 'spa_gp', carClass: 'Hyper' }).entries.map(entry => entry.bestLap.sessionId)).toEqual(['own']);
     db.close();
   });
 

@@ -6,6 +6,7 @@ import { playerEntry, type LeaderboardQuery } from '../../../../shared/domain/le
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { upsertSession } from '../../../../server/core/dbSessionStore.js';
 import { queryCompactLeaderboard, queryCompactLeaderboardLayouts, queryCompactPlayerSessionBests } from '../../../../server/core/sessionSummaries/leaderboardQueries.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 import { driver, lap, MONZA_CURVA_GRANDE, session } from '../../../domain/leaderboardFixtures.js';
 
 const MONZA = { layoutKey: 'monza_gp', carClass: 'GT3' };
@@ -55,6 +56,20 @@ describe('compact leaderboard queries', () => {
     ];
     sessions.forEach(value => upsertSession(db, value, value.filename, value.timestamp, 1));
     expect(playerEntry(queryCompactLeaderboard(db, { layoutKey: 'monza_gp', carClass: 'GT3' }))?.top3Average).toBe(103);
+    db.close();
+  });
+
+  it("leaves a guest's laps out of the player's standing, the other drivers' kept", () => {
+    const db = dbOf([
+      session('own', [driver('Me', [lap(2, 102), lap(3, 103), lap(4, 104)], { isPlayer: true })], { timestamp: 1000 }),
+      session('guest', [driver('Me', [lap(2, 100), lap(3, 100.5), lap(4, 101)], { isPlayer: true }), driver('Other', [lap(2, 99)])],
+        { timestamp: 2000, online: true }),
+    ]);
+    markGuestSession(db, 'guest', true, 1);
+    const board = queryCompactLeaderboard(db, MONZA);
+    expect(playerEntry(board)).toMatchObject({ top3Average: 103, representativeLaps: 3, sessions: 1, bestLap: { sessionId: 'own', lapTime: 102 } });
+    expect(board.entries.map(entry => entry.driverName)).toEqual(['Other', 'Me']);
+    expect(queryCompactPlayerSessionBests(db, MONZA).map(best => best.sessionId)).toEqual(['own']);
     db.close();
   });
 

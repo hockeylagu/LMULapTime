@@ -15,6 +15,8 @@ import { dataPlugin } from '../plugins/dataPlugin.js';
 import { rateSessionDetail } from '../core/sessionSummaries/readTimePace.js';
 import { querySessionContext, querySessionPersonalBestById } from '../core/sessionSummaries/contextQueries.js';
 import { queryCompactDashboard } from '../core/sessionSummaries/dashboardQueries.js';
+import { isGuestSession } from '../core/sessionSummaries/guestSessions.js';
+import { markGuestSession } from '../core/sessionSummaries/store.js';
 import { getSessionLiveCaptures } from '../core/live/dbLiveCaptureStore.js';
 import { readSessionStrategy } from '../sessions/sessionStrategy.js';
 import { readSessionRacePlan } from '../core/live/dbRacePlanStore.js';
@@ -52,7 +54,14 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!session) return res.status(404).json({error:'Session not found'});
     attachPitServices(db,session);
     return res.json({...rateSessionDetail(session),liveCaptures:getSessionLiveCaptures(db,session.id),
-      historyContext:querySessionContext(db,session),revision:revision()});
+      guest:isGuestSession(db,session.id),historyContext:querySessionContext(db,session),revision:revision()});
+  });
+  router.put('/sessions/:id/guest', (req, res) => {
+    const guest: unknown = (req.body as { guest?: unknown } | undefined)?.guest;
+    if (typeof guest !== 'boolean') return res.status(400).json({ error: 'guest must be true or false' });
+    if (!db.prepare('SELECT 1 FROM sessions WHERE id = ?').get(req.params.id)) return res.status(404).json({ error: 'Session not found' });
+    markGuestSession(db, req.params.id, guest, Date.now());
+    return res.json({ guest });
   });
   router.get('/sessions/:id/strategy', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

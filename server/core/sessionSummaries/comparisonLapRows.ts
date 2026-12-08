@@ -18,7 +18,7 @@ interface ComparisonLapRow extends Row, ComparisonLapLocator {
   track_venue: string; track_course: string; track_length_meters: number | null;
   driver_name: string; car_type: string; car_class: string; best_lap_time: number | null; is_player: number;
   recording_name: string | null; path: string | null; file_size_bytes: number | null;
-  telemetry_available: number;
+  telemetry_available: number; guest: number;
   has_rain: number | null; weather_condition: NonNullable<DetailedSession['matchingReplayFile']>['weatherCondition'] | null;
 }
 
@@ -35,6 +35,7 @@ export function readComparisonLapRows(db: Database, locators: ComparisonLapLocat
       s.session_name,s.session_type,s.time_string,s.timestamp,
       s.track_venue,s.track_course,s.track_length_meters,
       dn.name driver_name,v.car_type,v.car_class,d.best_lap_time,d.is_player,
+      (d.is_player=1 AND EXISTS(SELECT 1 FROM guest_sessions g WHERE g.session_id=s.id)) guest,
       r.recording_name,r.path,r.file_size_bytes,r.has_rain,r.weather_condition,
       ${availableReplayLapSql('s.recording_name', 'dn.normalized_name', 'l.lap_number')} telemetry_available
     FROM json_each(?) picked
@@ -68,6 +69,7 @@ export function readComparisonLapRows(db: Database, locators: ComparisonLapLocat
       isSessionBest: lap.lapTime !== null && row.best_lap_time !== null && Math.abs(lap.lapTime - row.best_lap_time) < 0.0005,
     });
     dto.telemetryAvailable = Boolean(row.telemetry_available);
+    if (row.guest) dto.guest = true;
     return [comparisonLapKey(row), dto];
   }));
 }

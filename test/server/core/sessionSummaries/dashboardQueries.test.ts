@@ -4,6 +4,7 @@ import type { DetailedSession, LapData, ReferenceLaptimeEntry } from '../../../.
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { upsertSession } from '../../../../server/core/dbSessionStore.js';
 import { queryCompactDashboard } from '../../../../server/core/sessionSummaries/dashboardQueries.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 
 const makeSession = (id: string, timestamp: number, lapTime: number): DetailedSession => {
   const lap: LapData = { lapNumber: 1, position: 1, lapTime, s1: 30, s2: 30, s3: lapTime - 60,
@@ -177,6 +178,19 @@ describe('compact dashboard queries', () => {
     expect(result.trends.latestOuting?.driverOrdinal).toBe(0);
     expect(result.tracks).toContainEqual({ track: 'Monza', trackVenue: 'Monza', trackCourse: 'GP' });
     db.close();
+  });
+
+  it("leaves a guest's sessions out of the recent clean rate and consistency", () => {
+    const db = new Database(':memory:');
+    try {
+      initDbSchema(db);
+      upsertSession(db, makeSession('own', 1, 90), 'own.xml', 1, 1);
+      upsertSession(db, makeSession('guest', 2, 91), 'guest.xml', 2, 1);
+      db.prepare('UPDATE session_summary_facts SET primary_valid_lap_count=0 WHERE session_id=?').run('guest');
+      expect(queryCompactDashboard(db, {}).trends.recentCleanRate).toBe(50);
+      markGuestSession(db, 'guest', true, 1);
+      expect(queryCompactDashboard(db, {}).trends.recentCleanRate).toBe(100);
+    } finally { db.close(); }
   });
 
   it('reads aggregate facts without driver/lap history or extracting JSON scalars', () => {

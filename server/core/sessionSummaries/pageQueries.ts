@@ -111,7 +111,7 @@ interface ProgressionRow {
   time_string: string; driver_name: string; car_type: string; car_class: string; declared_laps_count:number; clean_laps_count: number;
   best_lap_time: number|null; best_s1: number|null; best_s2: number|null; best_s3: number|null;
   avg_lap_time: number|null; top3_average: number|null; consistency_score: number|null;
-  has_lap_rows:number;
+  has_lap_rows:number; guest:number;
 }
 
 /** Every progression point of the scope, oldest first: the chart's personal-best line, ranges and totals need the whole history. */
@@ -123,7 +123,8 @@ export function queryProgression(db: Database, options: SessionQuery): SessionPr
     a.time_string,${[...WEATHER_FIELDS, ...SETTINGS_FIELDS].map(field => `s.${field.col}`).join(',')},
     dn.name driver_name,v.car_type,d.driver_class car_class,coalesce(d.declared_laps_count,0) declared_laps_count,d.clean_laps_count,
     d.best_lap_time,d.best_s1,d.best_s2,d.best_s3,d.avg_lap_time,d.top3_average,d.consistency_score,
-    EXISTS(SELECT 1 FROM session_laps l WHERE l.session_id=s.id AND l.driver_ordinal=d.driver_ordinal) has_lap_rows
+    EXISTS(SELECT 1 FROM session_laps l WHERE l.session_id=s.id AND l.driver_ordinal=d.driver_ordinal) has_lap_rows,
+    EXISTS(SELECT 1 FROM guest_sessions g WHERE g.session_id=s.id) guest
     FROM sessions s ${join} JOIN session_summary_facts a ON a.session_id=s.id ${where.sql}
     ORDER BY s.timestamp ASC,s.id ASC`).all(...where.values) as Array<ProgressionRow & Record<string, unknown>>;
   return rows.map((r): SessionProgressionPoint => {
@@ -133,6 +134,7 @@ export function queryProgression(db: Database, options: SessionQuery): SessionPr
       weather:group(r,WEATHER_FIELDS) as SessionProgressionPoint['weather'] | undefined, settings:group(r,SETTINGS_FIELDS),
       carType:r.car_type || 'Unknown Car',carClass:r.car_class || 'General',driverName:r.driver_name || 'Unknown',bestLapTime:r.best_lap_time ?? null,bestS1:r.best_s1 ?? null,bestS2:r.best_s2 ?? null,bestS3:r.best_s3 ?? null,
       theoreticalBest,theoreticalGap:computeTheoreticalGap(r.best_lap_time,theoreticalBest),cleanLapsCount:r.clean_laps_count ?? 0,
-      declaredLapsCount:r.declared_laps_count ?? 0,avgLapTime:r.has_lap_rows ? r.avg_lap_time : null,top3Average:r.top3_average ?? null,consistencyScore:r.consistency_score ?? null};
+      declaredLapsCount:r.declared_laps_count ?? 0,avgLapTime:r.has_lap_rows ? r.avg_lap_time : null,top3Average:r.top3_average ?? null,consistencyScore:r.consistency_score ?? null,
+      ...(r.guest ? {guest:true} : {})};
   });
 }

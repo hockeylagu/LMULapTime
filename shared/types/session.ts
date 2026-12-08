@@ -204,6 +204,8 @@ export interface SessionMetadata {
   duckdbFilename?: string;
   /** Supplemental app-owned source, independent of native telemetry and replay availability. */
   liveCaptures?: SessionLiveCapture[];
+  /** The driver marked the session as driven by a guest: it counts in none of the driver's history. Read from `guest_sessions`. */
+  guest?: boolean;
 }
 
 /**
@@ -225,6 +227,8 @@ export interface DetailedSession extends SessionMetadata {
 
 export interface SessionProgressionPoint {
   sessionId: string;
+  /** Driven by a guest: the improvement chart leaves it out. */
+  guest?: boolean;
   timestamp: number;
   timeString: string;
   sessionType: string;
@@ -332,6 +336,8 @@ export interface ComparableLap {
   isPlayer?: boolean;
   tag?: string;
   matchingReplayFile?: string;
+  /** The player's lap from a session driven by a guest. */
+  guest?: boolean;
   /** Whether this exact driver's lap can be loaded from its linked recording. */
   telemetryAvailable?: boolean;
   hasRain?: boolean;

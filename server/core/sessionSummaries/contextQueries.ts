@@ -4,6 +4,7 @@ import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 import { findWeekendSessions } from '../../../shared/domain/sessions/weekendSessions.js';
 import { isSessionSummaryReady } from './store.js';
 import { readSessionCards } from './cards.js';
+import { notGuestPlayer } from './guestSessions.js';
 
 type PersonalBestScope = { where: string; args: string[] };
 
@@ -21,7 +22,7 @@ function sessionScope(db: Database, session: DetailedSession): PersonalBestScope
 function queryPersonalBest(db: Database, scope: PersonalBestScope, carClass: string, driverId: number): number | null {
   const best = db.prepare(`SELECT min(d.best_lap_time) best FROM sessions s
     CROSS JOIN session_drivers d ON d.session_id=s.id
-    WHERE ${scope.where} AND d.driver_class=? AND d.driver_id=? AND d.best_lap_time>0`);
+    WHERE ${scope.where} AND d.driver_class=? AND d.driver_id=? AND d.best_lap_time>0 AND ${notGuestPlayer('d')}`);
   return (best.get(...scope.args,carClass,driverId) as { best: number | null }).best;
 }
 

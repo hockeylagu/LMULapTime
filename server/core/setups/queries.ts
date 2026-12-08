@@ -60,7 +60,9 @@ const savedNames = (saved: readonly StoredSavedSetup[]): string[] => sortedNames
  */
 export function querySessionSetups(db: Database, sessionId: string, files: readonly SetupFile[]): SessionSetups | null {
   if (!db.prepare('SELECT 1 FROM sessions WHERE id=?').get(sessionId)) return null;
-  const car = db.prepare('SELECT car_class carClass,car_type model FROM session_summary_facts WHERE session_id=?')
+  // The session's own player car, read from its rows: a guest's session has no player in the summaries.
+  const car = db.prepare(`SELECT d.driver_class carClass,v.car_type model FROM session_drivers d
+    JOIN vehicles v ON v.vehicle_id=d.vehicle_id WHERE d.session_id=? AND d.is_player=1`)
     .get(sessionId) as { carClass: string; model: string } | undefined;
   const matching = linesMatcher(db, car ? carSetupFiles(files, car) : []);
   const matchingSaved = linesMatcher(db, car ? readSavedSetups(db, car) : []);

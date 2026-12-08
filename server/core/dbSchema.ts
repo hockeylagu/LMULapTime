@@ -182,6 +182,12 @@ export function initDbSchema(db: DatabaseType): void {
       PRIMARY KEY (layout_key, car_class, car_model, turn_id)
     ) WITHOUT ROWID;
 
+    -- Sessions the driver marked as driven by a guest (user state, never cleared): they count in none of the driver's history.
+    CREATE TABLE IF NOT EXISTS guest_sessions (
+      session_id TEXT PRIMARY KEY,
+      set_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
+
     CREATE TABLE IF NOT EXISTS replay_metadata (
       filename TEXT PRIMARY KEY,
       file_path TEXT NOT NULL,

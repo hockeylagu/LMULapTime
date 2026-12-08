@@ -41,6 +41,7 @@ function cardOf(session: Row, recording: Row | undefined, drivers: Row[]): Sessi
   const card = sessionScalars(session);
   if (recording) card.matchingReplayFile = unpackFields(recording, RECORDING_FIELDS);
   card.isEmpty = session.is_empty === 1;
+  if (session.guest === 1) card.guest = true;
   const playerOrdinal = session.player_driver_ordinal;
   const base = typeof playerOrdinal === 'number' && session.projection_error === null
     ? drivers.find(driver => driver.driver_ordinal === playerOrdinal) : undefined;
@@ -62,7 +63,8 @@ export function readSessionCards(db: DatabaseType, ids: readonly string[]): Sess
   for (let start = 0; start < ids.length; start += CHUNK) {
     const chunk = ids.slice(start, start + CHUNK);
     const marks = placeholders(chunk.length);
-    const sessions = db.prepare(`SELECT ${SESSION_SCALAR_COLUMNS}, is_empty, projection_error, primary_driver_ordinal
+    const sessions = db.prepare(`SELECT ${SESSION_SCALAR_COLUMNS}, is_empty, projection_error, primary_driver_ordinal,
+        EXISTS(SELECT 1 FROM guest_sessions g WHERE g.session_id = sessions.id) guest
       FROM sessions WHERE id IN (${marks})`).all(...chunk) as Row[];
     const recordings = bySession(db.prepare(`SELECT * FROM session_recordings WHERE session_id IN (${marks})`).all(...chunk) as Row[]);
     const drivers = bySession(db.prepare(`${DRIVER_WITH_DICTIONARIES} WHERE d.session_id IN (${marks})

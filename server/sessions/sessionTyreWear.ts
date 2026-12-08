@@ -10,6 +10,7 @@ import { fitTyreWear } from '../../shared/domain/strategy/tyreWear.js';
 import { NEW_TYRE_RISE } from '../../shared/domain/strategy/sessionStrategy.js';
 import { MAX_LAP_WEAR } from '../../shared/domain/live/liveCarCondition.js';
 import { resolveVehicle } from '../../shared/domain/vehicleMapping.js';
+import { notGuestPlayer } from '../core/sessionSummaries/guestSessions.js';
 import { readSessionLapStates } from './sessionStrategy.js';
 
 const directory = () => path.resolve(process.env.LMU_LIVE_CAPTURE_DIR || path.join('server', 'live-captures'));
@@ -94,7 +95,7 @@ export async function readTyreWearProfile(sessionDb: SessionStrategySource, layo
   const ids = sessionDb.getDb().prepare(`SELECT s.id, s.player_car_type FROM sessions s
     WHERE s.layout_key=? AND EXISTS (SELECT 1 FROM telemetry_metadata t WHERE t.matched_session_id=s.id)
     AND EXISTS (SELECT 1 FROM session_drivers d JOIN drivers n ON n.driver_id=d.driver_id
-      WHERE d.session_id=s.id AND d.is_player=1 AND n.name=?) ORDER BY s.timestamp DESC, s.id DESC`)
+      WHERE d.session_id=s.id AND d.is_player=1 AND n.name=? AND ${notGuestPlayer('d')}) ORDER BY s.timestamp DESC, s.id DESC`)
     .all(layoutKey, driverName) as Array<{ id: string; player_car_type: string }>;
   const laps: TyreWearLap[] = [];
   let sessions = 0;

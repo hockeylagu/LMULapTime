@@ -204,6 +204,14 @@ describe('ImprovementChart component', () => {
     expect(screen.getByText('1:45.123')).toBeInTheDocument();
   });
 
+  it("leaves a guest's session out", () => {
+    render(
+      <ImprovementChart progression={[mockProgressionData[0], { ...mockProgressionData[1], guest: true }]} tracks={['Spa']}
+        selectedTrack="Spa" setSelectedTrack={vi.fn()} selectedCarClass="Hyper" setSelectedCarClass={vi.fn()} />
+    );
+    expect(screen.getByText('Total Sessions').nextSibling).toHaveTextContent('1');
+  });
+
   it('filters by specific car model when selectedCarModel prop is provided', () => {
     const multiCarProgression = [
       mockProgressionData[0],

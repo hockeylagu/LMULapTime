@@ -5,6 +5,7 @@ import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDispla
 import { sessionWhere, carClassMatch, type SessionQuery, type SqlFragment } from './pageQueries.js';
 import { CIRCUIT_SPECIFICATIONS } from '../../../shared/domain/circuitDefinitions.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
+import { notGuest } from './guestSessions.js';
 
 export interface TrackDetailFilterOptions {
   carTypes: string[];
@@ -66,7 +67,8 @@ function trackBaseCte(carClass?: string, carType?: string, layoutKey?: string, t
     clauses.push(track.sql);
     values.push(...track.values);
   }
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  clauses.push(notGuest('s.id'));
+  const where = `WHERE ${clauses.join(' AND ')}`;
   // Reuse each session's class check across aggregates and best-lap selection.
   return { sql: `WITH base AS MATERIALIZED (
       SELECT s.id,s.track_venue,s.track_course,s.layout_key,s.timestamp,s.session_name,
@@ -157,14 +159,14 @@ export function queryTrackLatestSessionContext(db: Database, trackName: string, 
     carClass: row.car_class ?? undefined, carType: row.car_type ?? undefined } : {};
 }
 
-/** The player's average qualifying and finish positions at a track, each within their class. */
+/** The player's average qualifying and finish positions at a track, each within their class; a guest's sessions left out. */
 export function queryTrackPositionAverages(db: Database, trackName: string, carClass?: string, carType?: string): TrackPositionAverages {
   const scope = aggregateScopeSql(trackName, carClass, carType);
   const place = 'coalesce(nullif(d.class_position,0),d.position)';
   const row = db.prepare(`SELECT avg(CASE WHEN s.session_kind='qualifying' AND ${place}>0 THEN ${place} END) qualifying_average,
       avg(CASE WHEN s.session_kind='race' AND ${place}>0 THEN ${place} END) finish_average
     FROM sessions s LEFT JOIN session_drivers d ON d.session_id=s.id AND d.driver_ordinal=s.primary_driver_ordinal
-    WHERE s.player_driver_name IS NOT NULL AND ${scope.sql}`).get(...scope.values) as
+    WHERE s.player_driver_name IS NOT NULL AND ${notGuest('s.id')} AND ${scope.sql}`).get(...scope.values) as
     { qualifying_average: number | null; finish_average: number | null };
   return { qualifyingAveragePosition: row.qualifying_average, finishAveragePosition: row.finish_average };
 }

@@ -17,6 +17,7 @@ const exclusions: Record<string, string> = {
   '/api/rivals/pin': 'Changes the selected rival.',
   '/api/habit-focus/pin': "Changes the driver's focus corners.",
   '/api/habit-focus/unpin': "Changes the driver's focus corners.",
+  '/api/sessions/:id/guest': 'Marks or clears a session as driven by a guest.',
   '/api/cars/:id/saved-setups': "Saves a setup to the driver's library.",
   '/api/cars/:id/saved-setups/:savedId': "Overwrites or deletes a setup of the driver's library.",
   '/api/live/settings': 'Changes the live dashboard settings.',

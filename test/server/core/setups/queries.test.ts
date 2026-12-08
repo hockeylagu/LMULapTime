@@ -14,6 +14,7 @@ import { decodeCarSetup } from '../../../../server/telemetry/carSetup.js';
 import { carModelId } from '../../../../shared/domain/vehicleMapping.js';
 import { carSetupJson, FIXED_WING } from '../../../helpers/carSetupFixture.js';
 import { setupFile, svmText } from '../../setups/svmFixture.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 
 interface Drive { id: string; day: string; car?: string; venue?: string; course?: string; type?: DetailedSession['sessionType']; wet?: boolean; }
 
@@ -192,6 +193,11 @@ describe('setup queries', () => {
     expect(session.runs.map(run => run.fileNames)).toEqual([['Race'], ['Wing'], [], ['Race']]);
     // The same labels in another car name only that car's files.
     expect(querySessionSetups(db, 'l1', files)!.runs.map(run => run.fileNames)).toEqual([['Lexus']]);
+    // A guest's session still names its own car's files; the car's driven setups leave it out.
+    markGuestSession(db, 'l1', true, 1);
+    expect(querySessionSetups(db, 'l1', files)!.runs.map(run => run.fileNames)).toEqual([['Lexus']]);
+    expect(queryCarSetups(db, carModelId('GT3', 'Lexus RCF LMGT3'), files)!.setups).toEqual([]);
+    markGuestSession(db, 'l1', false, 2);
     const [base, wing] = session.runs.map(run => run.carSetupKey!);
     const car = queryCarSetups(db, BMW, files)!;
     expect(Object.fromEntries(car.setups.map(use => [use.carSetupKey, use.fileNames]))).toEqual({ [base]: ['Race'], [wing]: ['Wing'] });

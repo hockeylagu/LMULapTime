@@ -5,6 +5,7 @@ import { upsertSession } from '../../../../server/core/dbSessionStore.js';
 import { queryProgression, querySessionPage, sessionWhere } from '../../../../server/core/sessionSummaries/pageQueries.js';
 import { queryLivePersonalBest, querySessionContext, querySessionPersonalBest, querySessionPersonalBestById } from '../../../../server/core/sessionSummaries/contextQueries.js';
 import { computeProgression } from '../../../helpers/legacySessionAnalytics.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 import { normalizeCarClass } from '../../../../shared/domain/vehicleMapping.js';
 import { DRIVER_WITH_DICTIONARIES } from '../../../../server/core/sessionRows/reader.js';
 import type { DetailedSession, DriverData, LapData } from '../../../../shared/types/index.js';
@@ -157,6 +158,22 @@ describe('paged session queries', () => {
       expect(queryLivePersonalBest(db, 'Player', 'unknown', 'Hyper')).toBeNull();
       db.prepare('UPDATE sessions SET projection_revision=projection_revision-1').run();
       expect(queryLivePersonalBest(db, 'Player', 'monza_gp', 'Hyper')).toBeNull();
+    } finally { db.close(); }
+  });
+
+  it("leaves a guest's laps out of the player's personal best, live and on a session page", () => {
+    const db = new Database(':memory:');
+    try {
+      initDbSchema(db);
+      const own = fixture('own', 1);
+      const guest = fixture('guest', 2);
+      guest.drivers[0].bestLapTime = 85;
+      for (const value of [own, guest]) upsertSession(db, value, value.filePath, 1, 1);
+      expect(queryLivePersonalBest(db, 'Player', 'monza_gp', 'Hyper')).toBe(85);
+      markGuestSession(db, 'guest', true, 1);
+      expect(queryLivePersonalBest(db, 'Player', 'monza_gp', 'Hyper')).toBe(90);
+      expect(querySessionPersonalBestById(db, 'guest', 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ready: true });
+      expect(querySessionPage(db, {}).sessions.map(session => session.id)).toEqual(['guest', 'own']);
     } finally { db.close(); }
   });
 

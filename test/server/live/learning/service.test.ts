@@ -12,6 +12,7 @@ import { learningCohort } from '../../../../shared/domain/learning/cohort.js';
 import type { AutomaticLearningState } from '../../../../shared/domain/learning/automatic.js';
 import type { LiveCaptureManifest } from '../../../../shared/types/liveCapture.js';
 import type { StoredLearningEvent } from '../../../../shared/types/liveLearning.js';
+import { setGuestSession } from '../../../../server/core/sessionSummaries/guestSessions.js';
 
 function addSession(db: SessionDatabase): void {
   const raw = db.getDb();
@@ -136,6 +137,17 @@ describe('refreshLiveLearning', () => {
     expect(reads).toBe(1);
     expect(await refreshLiveLearning(db.getDb(), 'recordings', () => true, read)).toBe(0);
     expect(reads).toBe(1);
+  });
+
+  it("learns nothing from a guest's session, and learns it again when unmarked", async () => {
+    const { db } = verifiedDatabase();
+    setGuestSession(db.getDb(), 'session-verified', true, 1);
+    expect(await refreshLiveLearning(db.getDb(), 'recordings', () => false, readAllEvents)).toBe(0);
+    expect(getLearningSource(db.getDb(), 'recording-learning')?.state).toBe('stale');
+    expect(readCurrentLearningExamples(db.getDb())).toEqual([]);
+    setGuestSession(db.getDb(), 'session-verified', false, 2);
+    expect(await refreshLiveLearning(db.getDb(), 'recordings', () => false, readAllEvents)).toBe(1);
+    expect(readCurrentLearningExamples(db.getDb())).toHaveLength(2);
   });
 
   it('marks no-event captures ready with zero rows', async () => {

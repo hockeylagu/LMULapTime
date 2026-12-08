@@ -16,7 +16,7 @@ export async function refreshLiveLearning(db: Database, directory: string, sessi
     const manifest = entry.manifest;
     if (entry.matchStatus !== 'verified' || !manifest.sessionId || manifest.status === 'recording') continue;
     const inputs = learningProjectionInputs(db, entry);
-    if (!inputs) { setLearningSource(db, manifest.recordingId, '', 'stale', 'Capture ownership is no longer unique/current'); continue; }
+    if (!inputs) { setLearningSource(db, manifest.recordingId, '', 'stale', 'Capture ownership is no longer unique/current, or a guest drove its session'); continue; }
     const { signature, laps } = inputs;
     const previous = getLearningSource(db, manifest.recordingId);
     if (previous?.signature === signature && previous.state === 'ready') continue;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DetailedSession, LapData } from '../../../../shared/types/index.js';
 import { initDbSchema } from '../../../../server/core/dbSchema.js';
 import { upsertSession } from '../../../../server/core/dbSessionStore.js';
+import { markGuestSession } from '../../../../server/core/sessionSummaries/store.js';
 import { queryTrackDetailFilters, queryTrackDetailSummary, queryTrackPositionAverages, queryTrackSummaries } from '../../../../server/core/sessionSummaries/trackQueries.js';
 
 function makeSession(id: string, time: number, carType: string, carClass: string, lapTime: number): DetailedSession {
@@ -31,6 +32,10 @@ describe('track detail summary queries', () => {
     upsertSession(db, placed('quali', 2, 37, 13), 'quali.xml', 2, 10);
     expect(queryTrackPositionAverages(db, 'Monza', 'LMP3'))
       .toEqual({ qualifyingAveragePosition: 13, finishAveragePosition: 5 });
+    markGuestSession(db, 'race-b', true, 1);
+    markGuestSession(db, 'quali', true, 1);
+    expect(queryTrackPositionAverages(db, 'Monza', 'LMP3'))
+      .toEqual({ qualifyingAveragePosition: null, finishAveragePosition: 4 });
     db.close();
   });
 

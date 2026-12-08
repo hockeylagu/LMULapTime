@@ -13,6 +13,7 @@ import { WeekendSessionLink, WeekendSessionType } from '../../../../shared/domai
 import { sessionLapComparePath, sessionRaceReplayPath, sessionTelemetryPath } from '../sessionDetailHelpers.js';
 import { TrackCircuitLayout } from '../../track-detail/TrackCircuitLayout.js';
 import { SessionConditions, hasSessionConditions } from './SessionConditions.js';
+import { GuestSessionToggle } from './GuestSessionToggle.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
@@ -184,6 +185,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
 
             {/* The rules of the session and whose laps the page shows, one row of 32px controls */}
             <div className="flex items-center gap-2 shrink-0">
+              <GuestSessionToggle key={session.id} sessionId={session.id} guest={Boolean(session.guest)} />
               {(hasSettings || hasConditions) && (
                 <button
                   type="button"

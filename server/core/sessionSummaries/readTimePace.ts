@@ -7,7 +7,7 @@ import { rateDriversPace } from '../../sessions/sessionPaceRating.js';
 /**
  * The player's dry session bests rated against the current targets, as the CTE `rated` (id, timestamp, session_day,
  * track_venue, track_course, car_type, layout_key, car_class, lap_time, percentage). The targets go in as values and
- * SQLite rates the history, so no rating is stored. Null when there is no target.
+ * SQLite rates the history, so no rating is stored. A guest's session has no player there. Null when there is no target.
  */
 export function ratedSessionsCte(entries: Record<string, ReferenceLaptimeEntry>): { sql: string; values: (string | number)[] } | null {
   const targets = new Map<string, [string, string, number]>();

@@ -1,6 +1,7 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import type { PassKind } from './dbCornerPassStore.js';
 import { SHORTLIST_LAPS } from './dbCornerAnalysisStore.js';
+import { notGuest, notGuestPlayer } from '../sessionSummaries/guestSessions.js';
 
 /** The class reference shortlist: the quickest drivers by usual lap time, overall and in each car. */
 export const REFERENCE_OVERALL = 10;
@@ -64,6 +65,7 @@ export function listCornerTrendSessions(db: DatabaseType, scope: CornerTrendScop
     LEFT JOIN session_recordings rec ON rec.session_id = s.id
     LEFT JOIN ${TABLES[scope.kind].builds} b ON b.filename = rec.recording_name
     WHERE s.layout_key = $layoutKey AND ($carType = '' OR d.vehicle_id IN (SELECT vehicle_id FROM vehicles WHERE car_model = $carType))
+      AND ${notGuest('s.id')}
     ORDER BY s.timestamp, s.id
   `).all(params(scope)) as Array<Omit<CornerTrendSessionRow, 'current'> & { current: number | null }>;
   return rows.map(row => ({ ...row, current: row.current === 1 }));
@@ -89,7 +91,7 @@ export function listCornerTrendPasses(db: DatabaseType, scope: CornerTrendScope)
       JOIN session_recordings rec ON rec.session_id = s.id
       JOIN ${builds} b ON b.filename = rec.recording_name
       JOIN replay_driver_roster r ON r.filename = rec.recording_name AND r.driver_name = n.normalized_name
-      WHERE s.layout_key = $layoutKey AND ${CURRENT_BUILD}
+      WHERE s.layout_key = $layoutKey AND ${CURRENT_BUILD} AND ${notGuestPlayer('d')}
         AND CASE WHEN d.is_player = 1 THEN $carType = '' OR d.vehicle_id IN (SELECT vehicle_id FROM vehicles WHERE car_model = $carType) ELSE d.is_human = 1 END
     ),
     -- The counted laps first, once per lap: read per pass, the lap flags took 3.5 times as long (Le Mans, 2026-11-19).

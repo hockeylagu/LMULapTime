@@ -70,6 +70,7 @@ export const ImprovementChart: React.FC<ImprovementChartProps> = ({
 
   const activeTrack = selectedTrack === 'All' && tracks.length > 0 ? tracks[0] : selectedTrack;
   const rawTrackData = progression.filter((p) => {
+    if (p.guest) return false;
     const isTrackMatch = matchesTrack(trackVenue || activeTrack, p.trackVenue, p.trackCourse, trackVenue ? trackCourse : '');
 
     const matchesClass = !selectedCarClass || selectedCarClass === 'All' || p.carClass === selectedCarClass;

@@ -9,6 +9,7 @@ import {
   getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses, TARGET_CANDIDATES,
 } from '../../../server/core/replay/dbCornerAnalysisStore.js';
 import { memoryDatabase } from '../../helpers/memoryDatabase.js';
+import { setGuestSession } from '../../../server/core/sessionSummaries/guestSessions.js';
 
 // A square of 100 m sides with its start line 50 m along the centre line.
 const SQUARE: Array<[number, number]> = [];
@@ -172,6 +173,21 @@ describe('readCornerHabitTrends', () => {
     expect(readCornerHabitTrends(reader(db), 'square', 'GT3', '', loadTrack).habits.get(TURN)?.focus).toBe('pinned');
     expect(readSessionCornerAnalysis(reader(db), 's2', noTarget, loadTrack)?.focus.corners).toMatchObject([{ cornerId: TURN, pinned: true }]);
     expect(readCornerHabitTrends(reader(db), 'square', 'GT3', 'car b', loadTrack)).toEqual({ habits: new Map(), target: null });
+  });
+});
+
+describe('guest sessions', () => {
+  it("leave the habit history, a guest session's own debrief kept", () => {
+    const { db, add } = fixture();
+    for (const [session, brakeM, toApex] of [['s1', 90, 2100], ['s2', 92, 2080], ['s3', 100, 2000]] as const) {
+      add(session, 0, 'Ann', true, brakeM, [toApex, toApex, toApex, toApex]);
+      add(session, 1, 'Bob', false, 100, [2000, 2000, 2000]);
+    }
+    setGuestSession(db, 's3', true, 1);
+    expect(listAnalysisSessions(db, 'square', 'GT3').map(row => row.sessionId)).toEqual(['s1', 's2']);
+    expect(readCornerHabitTrends(reader(db), 'square', 'GT3', '', loadTrack).habits.get(TURN)?.series.map(point => point.session.sessionId))
+      .toEqual(['s1', 's2']);
+    expect(readSessionCornerAnalysis(reader(db), 's3', noTarget, loadTrack)?.sessionId).toBe('s3');
   });
 });
 
