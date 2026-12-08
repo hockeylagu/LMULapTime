@@ -17,24 +17,20 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 ## ✨ Highlights
 
 ### 🗺️ Replay & Telemetry Studio
-- **100 Hz columnar DuckDB telemetry**: Ingests native telemetry at microsecond precision, smoothly interpolated across the start/finish timing loop.
-- **2D track map & resizable layout**: Recorded trajectories with color-coded speed, pedal zones, delta/gain-loss heatmaps, and a live telemetry cursor in a resizable panel beside the charts. Bundled SVGs cover 32 layouts; calibrated road boundaries and physical profiles require an optional local data package.
-- **3D Replay View** *(requires optional local data package)*: Switch between 2D and 3D with one button. Streams track scenery, continuous day-to-night sky/clouds/floodlights, rain on the road and raindrops on car paint, and cascaded sun shadows in Three.js, with official car liveries, rolling wheels, turning steering wheels, live cockpit wheel/dash readouts, headlights/brake/rain/pit lamps (with night headlight beams), Chase/Cockpit/Hood/Roof/TV Trackside/Whole-Circuit cameras, and draped 3D racing lines or vertical 3D trace curtains (`Line` menu or any chart title).
-- **Fullscreen GPS map**: Follow-car camera with minimap HUD overlay, dynamic friction circle, sector lines, brake distance boards, ghost sync modes (`Distance`, `Time`, `From A`), and a docked live telemetry playback strip.
-- **Synchronized multi-channel traces**: Speed, lap delta, throttle & brake (with ABS/TC events), stepped gear changes, steering angle (in degrees) & steering force (FFB / estimated on replay-only laps) with real-time understeer/oversteer/scrub balance indicators, G-forces, dampers, tire temperatures & pressures, per-wheel slip, and Hypercar hybrid energy (SoC, Virtual Energy, Regen).
-- **Three-phase corner breakdown**: Micro-splits deconstructing every turn sequence into Entry (braking point, trail brake decay), Rotation (apex minimum speed, yaw rate), and Exit (throttle pick-up timing, traction), with a corner conclusion summary and a shared measure marker (`Set A` / `X`) for segment deltas.
+- **100 Hz telemetry fused with replays**: Reads LMU's native DuckDB telemetry at microsecond precision, fused with the replay trajectory and interpolated cleanly across the start/finish line.
+- **2D GPS map & fullscreen HUD**: Resizable map beside the charts with speed, pedal, delta, and gain/loss heatmaps, follow-car minimap, friction circle, brake boards, ghost sync (`Distance`, `Time`, `From A`), and a docked playback strip. Bundled SVGs cover 32 layouts; calibrated road boundaries require an optional local data package.
+- **3D Replay View** *(optional local data package)*: One-click 2D/3D toggle in Three.js with streamed scenery, day-to-night sky/floodlights, wet roads & paint raindrops, cascaded shadows, official liveries, live cockpit dash readouts, working car lamps, multiple camera modes (Chase, Cockpit, Hood, Roof, TV Trackside, Whole-Circuit), and draped 3D racing lines or vertical 3D trace curtains.
+- **Synchronized multi-channel traces**: Speed, delta, throttle & brake (ABS/TC), gear, steering angle & force (FFB / replay-estimated) with understeer/oversteer/scrub markers, G-forces, dampers, tyres, wheel slip, and Hypercar hybrid energy (SoC, VE, Regen), plus a shared `Set A` (`X`) segment-delta marker.
 
 ![Fullscreen GPS Map - Follow-Car & Minimap HUD](assets/fullscreen_gps_map.png)
 
 ![Fullscreen GPS Map - Portimão Circuit Layout, Pit Lane & Runoff](assets/fullscreen_gps_map_portimao.png)
 
 ### 🎬 Every Driver's Telemetry & Session Replay
-![Race Mode Replay - Every Car on One Clock & Standings Tower](assets/race_replay.png)
-- **Session Replay (2D & 3D, every car on one clock)**: Watch the entire field move together on a shared session clock (1–16x) in 2D or 3D (every car's body model, cockpit dash screens, head/brake lamps, and contact shadows) with a live standings tower (with car make logos), class gaps and intervals, followed-car lap & sector timing, pit/DNF states, an incident jump menu, and one-click switching with Lap View.
-- **Reverse-engineered replay format**: LMU's binary `.Vcr` replays (`gMb1.002f`) are decoded to extract the trajectory and telemetry of every car in the session: position, speed, throttle and brake (with ABS/TC), steering, gear, wheel speeds/slip, headlights, and brake temperatures.
-- **Your own laps at 100 Hz**: LMU's native DuckDB telemetry is read and fused with the replay trajectory, cut cleanly at the timing line.
-- **Compare against anyone**: any of your laps against any other driver's lap from the same layout, aligned on track position (or synced by time / from marker A): speed and delta traces, pedals, racing lines on the map, sector and corner gaps.
-- **Built for big files**: replays of several hundred MB are decoded in worker threads and cached, so the next look is instant.
+![Session Replay - Every Car on One Clock & Standings Tower](assets/race_replay.png)
+- **Session Replay (2D & 3D)**: Watch the whole field on one shared clock (1–16x) in 2D or 3D (car models, cockpit dash screens, lamps, contact shadows) with a live standings tower, class gaps/intervals, followed-car timing, pit/DNF states, incident jumps, and one-click switching with Lap View.
+- **Reverse-engineered `.Vcr` replays**: Decodes LMU's binary replay format (`gMb1.002f`) in worker threads (cached in SQLite) to extract every car's trajectory, pedals, ABS/TC, steering, gear, wheel slip, lamps, and brake temps.
+- **Compare against anyone**: Align any of your laps against any other driver on the same layout (by distance, time, or from marker A) across traces, racing lines, sectors, and corners.
 
 ### 🏆 Leaderboard & Rivals
 ![Leaderboard & Rivals](assets/leaderboard_rivals.png)
@@ -44,16 +40,17 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 
 ### 🏎️ Dashboard & Sessions
 ![Session Detail & Stint Analysis](assets/session_detail.png)
-- **True Pace & Consistency**: Calculates true pace (top 3 clean laps average), theoretical best, and lap consistency score exclusively from clean flying laps (out, in, and start laps filtered out).
-- **Multiclass race analysis**: Class-aware standings, online event & split headers, grid/finish position deltas, sector splits vs best same car, plan-vs-actual fuel/VE/tyre strategy debriefs, tire wear degradation profiles, stewards penalty logs, and guest-session tagging to keep someone else's drives out of your personal stats.
-- **Multi-session progression**: Interactive pace trajectory tracking performance evolution across stints, cars, and layouts.
-- **Cars by class**: every car of the game grouped by class with your laps, distance, sessions, records and benchmark pace level, as cards or one table. On top: your benchmark pace in each class over time (by date or by session), your laps by class, and each class's strongest and weakest circuits.
-- **Car page**: one car circuit by circuit: its best lap and benchmark pace on each circuit, the gap to your best lap of the class there and the car that holds it, its pace over time, latest sessions and the facts the game states for it.
-- **Setups library & builder**: inspect the setup your car left the garage with (read from telemetry recordings), browse saved `.svm` setups, compare any two side by side with differences highlighted, or build and save a new setup starting from a track's game default or Coach Dave setup (with per-setting explanations and BoP compounds/tank limits).
-
-![Cars by Class & Pace Progression](assets/cars.png)
+- **True Pace & Consistency**: Top-3 clean-lap average, theoretical best, and consistency score computed exclusively from clean flying laps (out, in, and start laps excluded).
+- **Multiclass race analysis**: Class-aware standings, online event & split headers, position deltas, sector splits vs best same car, plan-vs-actual fuel/VE/tyre strategy debriefs, tire wear profiles, stewards logs, and guest-session tagging.
+- **Multi-session progression**: Interactive pace trajectory across stints, cars, and layouts.
 
 ![Dashboard Overview](assets/dashboard.png)
+
+### 🚗 Cars & Setups
+![Cars by Class & Pace Progression](assets/cars.png)
+- **Cars by class**: Every LMU car grouped by class with laps, distance, records, benchmark pace over time (by date or session), and each class's strongest and weakest circuits.
+- **Car page**: Circuit-by-circuit best laps, benchmark pace, gap to your class best, pace history, recent sessions, and car specs.
+- **Setups library & builder**: Inspect setups driven from telemetry, browse saved `.svm` files, diff any two side by side, or build and save a new setup from a track's game default or Coach Dave setup (with per-setting explanations and BoP compounds/tank limits).
 
 ### ⏱️ Live Race Dashboard
 ![Live Race Dashboard - Race Stint, Pit Window & Pedals](assets/live_dashboard.png)
@@ -72,7 +69,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Deterministic coaching**: driving deficits ranked by time lost, repeatability and confidence (`priority = timeLoss * repeatability * confidence`).
 
 ### 🔌 Plug & Play
-- Finds the LMU Steam install, results, replays and telemetry on its own; handles long multi-stint sessions and multi-file telemetry.
+- Finds the LMU Steam install, results, replays, telemetry, and setups on its own; handles long multi-stint sessions and multi-file telemetry.
 - **Simagic wheel presets** (optional): with SimPro Manager running, switches the wheel to the preset mapped to your car once, in the garage, never on track. Map cars to presets in **Settings → Peripherals**.
 
 ---
@@ -87,6 +84,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - [`docs/TELEMETRY_FORMAT.md`](docs/TELEMETRY_FORMAT.md): LMU 100 Hz DuckDB telemetry tables and channels.
 - [`docs/VCR_FORMAT.md`](docs/VCR_FORMAT.md) / [`docs/analysis/VCR_ANALYSIS.md`](docs/analysis/VCR_ANALYSIS.md): the reverse-engineered binary replay format (`gMb1.002f`) and its accuracy.
 - [`docs/XML_FORMAT.md`](docs/XML_FORMAT.md): LMU results XML schema.
+- [`docs/SVM_FORMAT.md`](docs/SVM_FORMAT.md): LMU `.svm` setup file format.
 - [`docs/LMU_REST_API.md`](docs/LMU_REST_API.md): LMU's embedded REST API (`:6397`).
 
 ---
@@ -158,6 +156,7 @@ To adjust your paths or driver profile:
 | `npm run dev:server` | Starts the backend server using `tsx watch`. |
 | `npm run dev:client` | Starts the Vite development server. |
 | `npm run build` | Validates TypeScript types and compiles the production client bundle. |
+| `npm run lint` | Runs type-aware oxlint checks (zero warnings enforced). |
 | `npm test` | Runs the complete Vitest suite; latest verification is recorded in [CODE_MAP](docs/CODE_MAP.md). |
 | `npm run test:watch` | Runs Vitest in interactive watch mode. |
 | `npm run test:coverage` | Runs the test suite and generates V8 code coverage reports. |
