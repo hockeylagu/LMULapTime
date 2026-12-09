@@ -82,7 +82,13 @@ export class IncidentWatch {
     if (!player || track.length <= 0) return [];
     const now = track.now;
     this.followFlags(sectorFlags, now);
-    if (player.car.inPits || player.car.inGarage) return [];
+    if (player.car.inPits || player.car.inGarage) {
+      // The yellows said before the stop are over for the player: a sector still yellow at the exit is a new call, and no
+      // green comes for one said before it (Daytona race 2026-12-09: "Green, sector 1." on leaving the pits, 129 s after
+      // its yellow).
+      this.yellows.fill(null);
+      return [];
+    }
     const where = (lapDist: number) => turnAt(lapDist) ?? (track.sectorOf(lapDist) ? `sector ${track.sectorOf(lapDist)}` : null);
     /** The game's yellow over the spot, its sector's index; an incident said with it counts as that yellow's call. */
     const yellowAt = (lapDist: number): number | null => {

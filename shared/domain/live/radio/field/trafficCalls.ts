@@ -13,6 +13,8 @@ import { carClassOf, classPlural, countWord, spokenCar } from './spokenCar.js';
 const PASS_S = 3;
 /** A car this many seconds behind or more is not traffic yet. */
 const GAP_S = 4;
+/** A car further than this behind or ahead, in seconds at the player's speed, is out of reach. */
+const REACH_S = GAP_S * 2.5;
 /** Closing slower than this is no pass. */
 const CLOSING_MS = 1;
 /** A pass where the player is below this share of their top speed lands in a braking zone or corner (0.9-1.3 a lap). */
@@ -224,7 +226,7 @@ export class TrafficWatch {
       if (metres > track.length / 2) continue;
       const closing = faster ? motion.speed - player.speed : player.speed - motion.speed;
       const gap = metres / Math.max(player.speed, 10);
-      if (gap > GAP_S * 2.5) continue;
+      if (gap > REACH_S) continue;
       reach.add(car.id);
       if (!this.since.has(car.id)) this.since.set(car.id, Math.round(track.now));
       // The player on their own profile, the other car on its class's scaled to its pace now; each at its speed now
@@ -279,10 +281,14 @@ export class TrafficWatch {
   }
 }
 
-/** The nearest car behind on the track, within half a lap, that is further on in the race: it is lapping the player. */
+/**
+ * The nearest car behind on the track, within the call behind's reach (10 s at the player's speed), that is further on
+ * in the race: it is lapping the player. Half a lap could name a car far out of sight; the game raised the flag with the
+ * lapper 5-60 m behind (Daytona race 2026-12-09, four times, once as the player left the pit lane).
+ */
 function lapperBehind(track: FieldTrack, player: LiveFieldCar): LiveFieldCar | null {
   let nearest: LiveFieldCar | null = null;
-  let nearestMetres = track.length / 2;
+  let nearestMetres = Math.min(track.length / 2, REACH_S * Math.max(player.speed, 10));
   const playerDistance = player.totalLaps * track.length + player.lapDist;
   for (const { car } of track.cars.values()) {
     if (car.isPlayer || car.inPits || car.inGarage || car.finishStatus !== 0) continue;

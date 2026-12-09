@@ -48,12 +48,23 @@ Field and incidents
   false, the other drivers not being on the player's track. Qualifying not yet read as public counts as private.
 - Slow cars are called within 8 s, stopped cars within 15 s at the player's pace: slow cars called 11-15 s ahead had
   usually picked up a second later (2026-11-22).
-- A car that is said once is not said again as it comes back on track or rejoins (2026-11-24).
+- A car that is said once is not said again as it comes back on track or rejoins (2026-11-24). A car rejoins only
+  driving: one retired and moved off by the game is not rejoining (Daytona 2026-12-09: two cars that crashed, stood
+  off for 23-30 s and were moved to the infield at 5346-5409 m were each said as "Turn 12. Car rejoining, careful.").
 - A call is made only if it ends a second before the car is reached (at 16 characters a second).
 - Green: "Green, sector N." only for a yellow that was said, and only while that sector is ahead within 15 s or the
-  player is in it (2026-11-26).
+  player is in it (2026-11-26). The yellows said before a stop are forgotten in the pits: a sector still yellow at
+  the exit is said again, and gets its green (2026-12-09: "Green, sector 1." at the very reading the player left the
+  pits at Daytona, for the yellow said 129 s before, on the way to the pit entry).
 - Pit traffic: a car beyond the track edge on the pit lane's side, within 300 m past the fork or before the merge, is
-  on the pit road and never said as slow or off; cars on the track itself are always said (2026-11-26).
+  on the pit road and never said as slow or off; cars on the track itself are always said (2026-11-26). It stays pit
+  traffic while within 500 m of the fork or the merge, and so does a car just out of the pits (2026-12-09, the
+  driver after the Daytona race: "some call where not right when the car was in the pit lane or exiting"). The game
+  measures a car near the pit lane from the pit lane's own path, so it reads on the track: at Daytona from 290 m past
+  the fork, in the pits only 380 m past it (5511 m of 5747), out of them 315 m before the merge (599 m against 914 m;
+  the player's native Path Lateral, and every car's `inPit` in the replay). Two cars braking for the pit lane were
+  said as "Turn 12. Slow car, left. In your path." and "Turn 12. Slow car, right.", the second with its "Turn 12
+  clear." 0.2 s later as it entered the pits. The player's own line and pace are not learned on the pit road.
 - Shared memory is the source for yellows and incidents; the LMU REST API is only read alongside as a check
   (allowlisted reads, at most 1 Hz) and used only where shared memory has nothing (2026-11-21).
 - LMU has local yellows only (no full-course yellow or safety car, 2026-10-26); if a patch adds one, add its call.

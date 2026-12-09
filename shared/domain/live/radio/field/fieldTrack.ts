@@ -28,6 +28,13 @@ const JUMP_M = 80;
  * the track itself are always watched, at the Bus Stop before the fork and La Source after the merge too.
  */
 const PIT_ROAD_M = 300;
+/**
+ * A car seen on the pit road, or in the pits, stays pit traffic while it is within this of the fork or the merge: the
+ * game measures it from the pit lane's own path there, so it reads on the track. Daytona race 2026-12-09: on that path
+ * from 290 m past the fork, in the pits only 380 m past it, and out of them 315 m before the merge; two cars braking
+ * for the pit lane were called "Slow car" in Turn 12.
+ */
+const PIT_REACH_M = 500;
 /** Beyond the track edge by more than this is off track (online `pathLateral` noise and kerbs, 2026-10-29). */
 const OFF_MARGIN_M = 3;
 
@@ -48,6 +55,8 @@ export interface CarMotion {
   rejoinedAt: number | null;
   /** The car froze and jumped on before: its next stall waits longer. */
   lagging: boolean;
+  /** In the pits, or on the pit road to or from them (`PIT_REACH_M`). */
+  pitRoad: boolean;
   history: Array<{ t: number; progress: number }>;
 }
 
@@ -123,6 +132,13 @@ export class FieldTrack {
       || aheadOf(car.lapDist, this.pitLane.exit * this.length, this.length) <= PIT_ROAD_M;
   }
 
+  /** Within `PIT_REACH_M` past the pit lane's fork or before its merge. */
+  private nearPitLane(lapDist: number): boolean {
+    if (!this.pitLane || this.length <= 0) return false;
+    return aheadOf(this.pitLane.entry * this.length, lapDist, this.length) <= PIT_REACH_M
+      || aheadOf(lapDist, this.pitLane.exit * this.length, this.length) <= PIT_REACH_M;
+  }
+
   private bin(lapDist: number): number {
     const at = ((lapDist % this.length) + this.length) % this.length;
     return Math.min(this.fieldSpeed.length - 1, Math.floor(at / BIN_M));
@@ -134,7 +150,7 @@ export class FieldTrack {
     // Unseen for a while, or the clock went back (a restart): start the car again.
     if (!motion || t - last > 5 || last > t) {
       motion = { car, progress: car.lapDist, speed: car.speed, slowSince: null, offSince: null, rejoinedAt: null,
-        lagging: motion?.lagging ?? false, history: [] };
+        lagging: motion?.lagging ?? false, pitRoad: false, history: [] };
       this.cars.set(car.id, motion);
     }
     const step = wrap(car.lapDist - motion.car.lapDist, this.length);
@@ -150,13 +166,16 @@ export class FieldTrack {
     while (motion.history.length > 2 && t - motion.history[1].t >= SPEED_WINDOW_S) motion.history.shift();
     const first = motion.history[0];
     motion.speed = t - first.t >= SPEED_WINDOW_S * 0.5 ? (motion.progress - first.progress) / (t - first.t) : car.speed;
-    const running = !car.inPits && !car.inGarage && car.finishStatus === 0 && car.lapDist >= 0 && !this.onPitRoad(car);
+    motion.pitRoad = car.inPits || car.inGarage || this.onPitRoad(car) || (motion.pitRoad && this.nearPitLane(car.lapDist));
+    const running = car.finishStatus === 0 && car.lapDist >= 0 && !motion.pitRoad;
     const reference = this.fieldSpeedAt(car.lapDist);
     const slow = running && (motion.speed < STOPPED_MS || (reference !== null && motion.speed < reference * SLOW_SHARE));
     motion.slowSince = slow ? motion.slowSince ?? t : null;
     const off = running && Math.abs(car.pathLateral) > Math.abs(car.trackEdge) + OFF_MARGIN_M;
-    // A real off, not a wide line over the kerb: two seconds beyond the edge.
-    if (!off && motion.offSince !== null && t - motion.offSince >= 2) motion.rejoinedAt = t;
+    // A real off, not a wide line over the kerb: two seconds beyond the edge. Back on the track, driving: a car retired
+    // and moved off by the game is not rejoining (Daytona race 2026-12-09: two crashed cars moved to the infield, each
+    // said as "Turn 12. Car rejoining, careful.").
+    if (running && !off && motion.offSince !== null && t - motion.offSince >= 2) motion.rejoinedAt = t;
     motion.offSince = off ? motion.offSince ?? t : null;
     if (running && !slow && !car.isPlayer) {
       const bin = this.bin(car.lapDist);
@@ -182,7 +201,8 @@ export class FieldTrack {
       this.lapStartedAt = t;
     } else if (this.playerLaps !== car.totalLaps) this.lapStartedAt = null;
     this.playerLaps = car.totalLaps;
-    if (car.inPits || car.inGarage || car.lapDist < 0 || motion.speed < 10) return;
+    // The pit road is not the player's line or pace (Daytona race 2026-12-09: out of the pits 315 m before the merge).
+    if (motion.pitRoad || car.lapDist < 0 || motion.speed < 10) return;
     const bin = this.bin(car.lapDist);
     this.playerSpeed[bin] = this.playerSpeed[bin] === 0 ? motion.speed : this.playerSpeed[bin] + 0.3 * (motion.speed - this.playerSpeed[bin]);
     this.playerTop = Math.max(this.playerTop, this.playerSpeed[bin]);
