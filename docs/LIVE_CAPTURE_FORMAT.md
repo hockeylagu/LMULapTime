@@ -1,4 +1,4 @@
-# App live capture: channels, storage and learning
+# App live capture: channels, storage and forecast records
 
 Current implementation reference, reviewed 2026-10-18.
 For LMU's own exporter see [native telemetry](TELEMETRY_FORMAT.md): its DuckDB schema differs
@@ -147,7 +147,7 @@ every car (cache v10; on the 2026-11-10 Le Mans race r >= 0.9995 against the cap
 fuses wheel slip only. New attempts use version 5.
 
 Version 4 (2026-10-27) appends six raw hybrid channels, kept for validating the live deployment advice
-(`strategy.deployment`, [checklist](plans/README.md#live-dashboard-and-learning)). They are stored as the
+(`strategy.deployment`, [checklist](plans/README.md#live-dashboard)). They are stored as the
 game reports them, in this order, with frame `raw` (no ISO frame, no sign convention); a car without a hybrid
 system records zeros (non-finite floats are NULL):
 
@@ -186,7 +186,7 @@ Producer definitions: [rF2 shared-memory wheel contract](https://github.com/TheI
 Saved-frame decoder/writer tests verify persistence, not independent physical calibration. Historical
 C# JSONL rounded values and replaced nonfinite input with zero, so a recorded zero alone is not proof
 of a valid physical zero. Current live normalization preserves the distinction above. Controlled
-wheel-frame/setup comparisons remain in the [work queue](plans/README.md#live-dashboard-and-learning).
+wheel-frame/setup comparisons remain in the [work queue](plans/README.md#live-dashboard).
 
 Additional shared-memory evidence is sparse:
 
@@ -372,7 +372,7 @@ survive separately under the normal invalidation rules.
 No audit JSON/CSV endpoints, export UI, export workers or SQLite audit compatibility layer remain.
 Fresh databases do not create `live_strategy_audit`; no automatic deletion migration is shipped.
 
-## Learning: implemented scope and remaining gates
+## Forecast records for race reviews
 
 Versioned events freeze fuel/VE forecasts at lap start and pair them with independently measured
 outcomes, without requiring a dashboard client. A forecast waits until the meter has measured the lap just
@@ -385,71 +385,9 @@ versions and missing predictions. Deleted raw recordings do not automatically de
 facts; subsequent canonical changes can invalidate them. Old recordings without forecast events
 cannot retroactively supply a valid frozen prediction.
 
-`npm run learning:evaluate -- <sqlite-path> <holdout-fraction>` reads an existing SQLite snapshot.
-With no arguments it uses `server/lmu_cache.db` and a 0.25 holdout. Start the updated backend first if
-learning storage is not initialized. Evaluation keeps whole sessions in chronological partitions,
-separates fuel/VE metrics and exact compatible layout/car/driver/patch/condition/compound/model cohorts,
-and compares frozen predictions to measured consumption. Bias is predicted minus actual.
+The examples feed the race review only (`tools/analysis/listLearningErrors.ts`: each stored forecast against its
+lap). The app fits no correction from them: the automatic learning (cohort calibration, acceptance gates, models in
+`live_learning_models`, the Settings readiness panel) was removed on 2026-12-09, after it had applied no correction:
+of 126 cohorts, 116 lacked evidence and 10 failed to beat the baseline, whose error was already 2-3.5 % a lap.
+Git history holds it if it is needed again.
 
-The CLI also fits an offline correction candidate using earlier sessions only. For each exact cohort
-and resource, it takes the median of each training session's `actual - predicted` residuals, then
-the median across sessions. Equal session weight prevents one endurance race from dominating.
-The adjustment is shrunk by `trainSessions / (trainSessions + 3)` and capped to ±10% of each forecast.
-Training needs at least three sessions and 15 examples; held-out evaluation needs two later sessions
-and 10 examples (policy version 2; version 1 asked for 30 and 20). A candidate must improve MAE by at least 5%, with no increase in p95 absolute error,
-underprediction count or mean shortfall. Fuel and VE retain their separate units.
-
-Report version 3 includes calibration parameters, baseline/candidate errors, evidence counts,
-exclusion gates and automatic model status. These fixed version-1 policy thresholds are engineering
-defaults, not a validated accuracy guarantee. The CLI is read-only; the automatic lifecycle below
-owns persistence and activation, with fresh sessions required for acceptance.
-
-Automatic learning runs after reconciliation/projection refresh, outside loaded sessions and open
-writer handles. A read-only worker screens candidates, then persists fixed parameters, their exact
-cohort and supporting-data signature in `live_learning_models`. Screening never activates a model.
-Acceptance requires at least two sessions and 10 examples that started **after candidate creation**,
-passing the same error gates. Backfilled historical sessions cannot serve as fresh acceptance.
-The candidate is not refitted on acceptance data. Further off-track evaluations withdraw it if support
-changes, acceptance evidence disappears or prospective error gates regress; replacements start validation again.
-
-The live planner uses eligible active corrections, bounded to ±10%, over its rolling estimator/game
-fallback. Lap-start training events still freeze the uncorrected baseline (version 5), preventing
-recursive bias fitting; corrected advice/audits use model version 5 (4 before 2026-10-22: reserve kept at
-the finish, laps left at the class leader's pace without the planned stop, the pit timer for a stop made now). Resource/garage plans disclose
-the baseline and applied adjustment, and dashboard source text identifies learned advice.
-Exact layout, car, driver, XML patch, weather, compound and baseline source/version must match; weather
-uses the training rule (`liveTrackWet`: wet from Damp path wetness or `RAIN_WET_MIN` rain), not the planner's drying hysteresis.
-Because shared memory has no verified patch, runtime patch trust requires a verified completed capture
-started during this observed continuous game run. Closing LMU clears trust; until a new result is
-matched after restart, ordinary estimation applies. No last-known patch is guessed across game runs.
-
-Worker work is cancelled at session load, bounded to 15 seconds, and discarded if SQLite changed
-while it ran. Live lookups always serve the corrections last committed to SQLite, so a discarded or
-failed refresh keeps them; a learning failure never stops capture link synchronization. Unchanged data skips repeated
-evaluation. All per-frame use is an in-memory lookup with no database reads. Set
-`LMU_LIVE_LEARNING=0` before starting the server to disable automatic promotion/use; recording continues.
-These implementation gates are engineering defaults; actual improvement and overhead still require
-real-game acceptance. Audit checkpoints remain in the consolidated recording source;
-real-game validation remains in the
-[active plan](plans/README.md#live-dashboard-and-learning). Current module ownership is described in the
-[current implementation map](CODE_MAP.md).
-
-## Learning readiness in Settings
-
-Settings → **Learning** runs only when **Check evidence** is pressed.
-It shows automatic learning configuration and active/validating correction counts, usable measurements,
-verified recording counts, failed/pending processing, unavailable raw
-files, separate fuel/VE earlier/later counts, offline matching-group results and readable exclusion
-reasons. Expand the minimum-evidence section for policy requirements and unmet checks. The checked
-time identifies the snapshot; refresh manually after ingestion completes. Passing offline checks
-alone never enables corrections. Recording, fitting, prospective acceptance and withdrawal run
-automatically without this button; it only refreshes the displayed status. Available corrections
-still require current-run patch trust and an exact live match before use.
-
-`GET /api/live/learning/readiness` supplies this compact status from the same canonical evaluation as the CLI.
-It returns aggregate counts and reasons. The audit checkpoints remain available directly in DuckDB.
-The server defers work while a game session is loaded or capture writer handles remain open. A new
-session or client disconnect cancels an in-flight check. Evaluation uses one independent read-only
-SQLite worker, a consistent transaction, the existing 100,000-example bound and a 15-second timeout;
-no recording file is opened, and no report is persisted. Busy/time-out errors offer manual retry.
-Opening Settings does not start a check or recurring requests. All live predictions stay unchanged.

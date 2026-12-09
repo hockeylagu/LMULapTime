@@ -86,7 +86,6 @@ export function benchmarkCases(cohort: BenchmarkCohort, store: SessionDatabase):
     'replay-cache': '/api/replays/cache',
     'corner-sequence-maps': '/api/corner-sequences/maps',
     'live-settings': '/api/live/settings',
-    'live-learning': '/api/live/learning/readiness',
   })) add(id, url.split('?')[0], url);
   add('live-stream', '/api/live/stream', undefined, 'Server-sent event stream: stays open, has no response time.');
   for (const resource of ['devices', 'presets', 'mappings', 'loaded-presets']) add(`peripheral-${resource}`, `/api/peripherals/:id/${resource}`, undefined, 'Requires enabled hardware integration; covered by fake-plugin route tests.');

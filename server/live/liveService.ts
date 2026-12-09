@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import { LIVE_BASELINE_MODEL_VERSION, LIVE_MODEL_VERSION } from '../../shared/domain/live/liveAudit.js';
+import { LIVE_MODEL_VERSION } from '../../shared/domain/live/liveAudit.js';
 import { deriveLiveState, isLiveOnTrack, isLiveSessionLoaded } from '../../shared/domain/live/liveLifecycle.js';
 import type { LiveGameScreen, LiveScoringReading, LiveVehicleReading } from '../../shared/domain/live/liveLifecycle.js';
 import type { LiveCarReading } from '../../shared/domain/live/liveCarCondition.js';
@@ -34,7 +34,6 @@ import { layoutTurnNamer } from './radio/layoutTurns.js';
 import type { SseSink } from './sse.js';
 import type { LiveCaptureController } from './capture/controller.js';
 import { LiveLearningCapture } from '../../shared/domain/learning/capture.js';
-import type { AutomaticLearningRuntime } from './learning/runtime.js';
 import type { TyreWearProfile } from '../../shared/types/liveStrategy.js';
 
 /** How often buffered pedal samples go out to the pages (about 25 batches a second). */
@@ -55,7 +54,6 @@ interface LiveClient {
 }
 
 export interface LiveServiceOptions {
-  learning?: AutomaticLearningRuntime;
   /** Durable capture also keeps safe REST polling alive without dashboard subscribers. */
   capture?: LiveCaptureController;
   /** Replaces the shared memory worker (tests). */
@@ -118,14 +116,7 @@ export class LiveService {
   private lastTimingAt = 0;
   private lastTimingDiagnosticAt = -Infinity;
   private tyreSurfaceAvgC: number | null = null;
-  private readonly strategy = new LiveStrategyTracker((kind, predicted, source, condition, compound) => {
-    const player = this.lastReading?.player;
-    if (!player) return null;
-    return this.options.learning?.correct(kind, predicted, {
-      layoutKey: this.identity.identity?.layoutKey ?? null, vehicleModel: this.identity.identity?.vehicleModel ?? null,
-      driverName: player.driverName ?? '', condition, compound, modelVersion: LIVE_BASELINE_MODEL_VERSION, predictionSource: source,
-    }) ?? null;
-  });
+  private readonly strategy = new LiveStrategyTracker();
   private readonly results = new LiveResultTracker();
   private lastDiagnosticStrategyAt = -Infinity;
   private readonly learning = new LiveLearningCapture();

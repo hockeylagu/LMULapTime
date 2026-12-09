@@ -44,10 +44,11 @@ the lap view's corner conclusion. Rules, thresholds and their validation sit in 
   pass the check and become the cause under "minimum speed lower". 13 of 34 layouts have 1 or 2 turns with an odd road
   edge, fixed in the track pipeline when a turn matters.
 
-## Live dashboard and learning
+## Live dashboard
 
-Capture, learning lifecycle and the dashboard are implemented. [Live capture format](../LIVE_CAPTURE_FORMAT.md)
-owns channels, schema, clocks, recording ownership and correction gates; it supersedes old inventories.
+Capture, forecast records and the dashboard are implemented. [Live capture format](../LIVE_CAPTURE_FORMAT.md)
+owns channels, schema, clocks and recording ownership; it supersedes old inventories. The automatic fuel/VE learning
+was removed on 2026-12-09 (no correction ever passed its gates).
 Tyre crossover is locally implemented (wetness-step rule, race plan/MFD, garage check and demo scenarios;
 rule in `shared/domain/live/liveTyreCrossover.ts`). Voice integration remains in the voice proposal.
 Slightly wet = 0.125 is confirmed (Daytona 2026-11-05). Compare the crossover advice with actual stops and lap times
@@ -56,18 +57,17 @@ through the race-review skill; thresholds change only when several races agree.
 Every race goes through the race-review skill (local) and its
 [log](../evidence/RACE_REVIEW_LOG.md): about 20 reviewed events since 2026-10-23 cover full practice, qualifying and
 race weekends, real stops (service, refuel, tyres), capture/native/replay linking, wet and online forecast states,
-`learning:evaluate` with its cohort gates (box 10: every cohort still gated or insufficient), and tyre wear (box 6).
+the stored forecasts against each lap (box 1), and tyre wear (box 6).
 Recovery was seen twice: the game crashing (Daytona 2026-11-05, two recordings) and the app server closed mid-race
-(capture `interrupted`, laps before it reached the learning). Still never checked:
+(capture `interrupted`, laps before it kept). Still never checked:
 
 - Pause, HUD/sector agreement, and that watching a replay records nothing.
 - The page from the seat (27-inch 1440p at 50+ inches): pit instructions, fuel/VE targets, the pedal trace.
 - Recording with no dashboard open; writer failures (bounded queues, explicit gaps) in private practice only, never a
   race.
 - Game frame time, CPU and disk with and without capture, in matched conditions.
-- A learned correction passing its gates and serving in a race, then its fallback and withdrawal.
 
-Damage/weather learning and automatic recording eviction remain separate future work; diagnostic deletion is manual.
+Automatic recording eviction remains separate future work; diagnostic deletion is manual.
 
 ### Agreed next direction, not fresh delivery claims
 

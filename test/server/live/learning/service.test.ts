@@ -3,13 +3,7 @@ import { SessionDatabase } from '../../../../server/core/db.js';
 import { memoryDatabase } from '../../../helpers/memoryDatabase.js';
 import { getLiveCaptureIndexRows, setLiveCaptureAvailability, setLiveCaptureMatch, upsertLiveCapture } from '../../../../server/core/live/dbLiveCaptureStore.js';
 import { getLearningSource, readCurrentLearningExamples } from '../../../../server/core/live/dbLiveLearningStore.js';
-import { evaluateLiveLearning } from '../../../../server/live/learning/report.js';
-import { learningReadiness } from '../../../../server/live/learning/readiness.js';
 import { refreshLiveLearning } from '../../../../server/live/learning/service.js';
-import { AutomaticLearningRuntime } from '../../../../server/live/learning/runtime.js';
-import { readLearningModels } from '../../../../server/core/live/dbLearningModelStore.js';
-import { learningCohort } from '../../../../shared/domain/learning/cohort.js';
-import type { AutomaticLearningState } from '../../../../shared/domain/learning/automatic.js';
 import type { LiveCaptureManifest } from '../../../../shared/types/liveCapture.js';
 import type { StoredLearningEvent } from '../../../../shared/types/liveLearning.js';
 import { setGuestSession } from '../../../../server/core/sessionSummaries/guestSessions.js';
@@ -71,54 +65,6 @@ function events(): StoredLearningEvent[] {
   }
   return result;
 }
-
-describe('automatic correction runtime', () => {
-  const identity = { layoutKey: 'monza_gp', vehicleModel: 'Ferrari 296 GT3', driverName: 'Player One',
-    condition: 'dry', compound: 'Medium', modelVersion: 3, predictionSource: 'measured' as const };
-  const state: AutomaticLearningState = { version: 1, models: [{ cohort: learningCohort({ ...identity, gameVersion: 'Build-42' })!,
-    resourceKind: 'fuel', adjustment: 1, screenedThrough: 1, createdAt: 1, supportSessions: [], supportSignature: '',
-    state: 'active', validationExamples: 20, validationSessions: 2 }] };
-
-  it('uses only a verified patch from this continuous run, exact identity and bounded corrections; restart clears trust', async () => {
-    const { db, capture } = verifiedDatabase();
-    const runtime = new AutomaticLearningRuntime();
-    runtime.gameRunning(true, capture.startedAt - 1);
-    expect(runtime.correct('fuel', 2, identity)).toBeNull();
-    await runtime.refresh(db.getDb(), () => false, async () => state);
-    expect(runtime.correct('fuel', 2, identity)).toEqual({ perLap: 2.2, adjustment: 2.2 - 2 });
-    expect(runtime.correct('ve', 2, identity)).toBeNull();
-    expect(runtime.correct('fuel', 2, { ...identity, compound: 'Soft' })).toBeNull();
-    expect(runtime.correct('fuel', 2, { ...identity, layoutKey: null })).toBeNull();
-    expect(readLearningModels(db.getDb())).toEqual(state);
-    // A refresh that loses a race with another write keeps serving the committed models.
-    db.setMetadata('touched', '1');
-    await runtime.refresh(db.getDb(), () => false, async () => { db.setMetadata('changed', '1'); return { version: 1, models: [] }; });
-    expect(runtime.correct('fuel', 2, identity)).toEqual({ perLap: 2.2, adjustment: 2.2 - 2 });
-    runtime.gameRunning(false); runtime.gameRunning(true, capture.startedAt + 1);
-    await runtime.refresh(db.getDb(), () => false, async () => state);
-    expect(runtime.correct('fuel', 2, identity)).toBeNull();
-    setLiveCaptureMatch(db.getDb(), capture.recordingId, null, null, 'pending');
-    await runtime.refresh(db.getDb(), () => false, async () => state);
-    expect(runtime.correct('fuel', 2, identity)).toBeNull();
-  });
-
-  it('discards a stale worker snapshot, cancels for loaded sessions and honors the disable switch', async () => {
-    const { db, capture } = verifiedDatabase();
-    const runtime = new AutomaticLearningRuntime(); runtime.gameRunning(true, capture.startedAt - 1);
-    await runtime.refresh(db.getDb(), () => false, async () => { db.setMetadata('changed', '1'); return state; });
-    expect(readLearningModels(db.getDb()).models).toHaveLength(0);
-    await runtime.refresh(db.getDb(), () => false, async (_filename, signal) => {
-      runtime.cancel(); expect(signal.aborted).toBe(true); return state;
-    });
-    expect(readLearningModels(db.getDb()).models).toHaveLength(0);
-    let called = false;
-    await runtime.refresh(db.getDb(), () => true, async () => { called = true; return state; });
-    const disabled = new AutomaticLearningRuntime(false); disabled.gameRunning(true, capture.startedAt - 1);
-    await disabled.refresh(db.getDb(), () => false, async () => { called = true; return state; });
-    expect(called).toBe(false);
-    expect(disabled.correct('fuel', 2, identity)).toBeNull();
-  });
-});
 
 const readAllEvents = async (): Promise<StoredLearningEvent[]> => events();
 
@@ -205,41 +151,5 @@ describe('refreshLiveLearning', () => {
     expect(await refreshLiveLearning(db.getDb(), 'recordings', () => loaded, read)).toBe(1);
     expect(readCurrentLearningExamples(db.getDb())).toEqual([]);
     expect(getLearningSource(db.getDb(), 'recording-learning')?.state).toBe('stale');
-  });
-
-  it('excludes a projection with stale XML flags from evaluation before refresh', async () => {
-    const { db } = verifiedDatabase();
-    await refreshLiveLearning(db.getDb(), 'recordings', () => false, async () => events());
-    db.getDb().prepare(`UPDATE session_laps SET is_representative=0 WHERE session_id='session-verified' AND lap_number=2`).run();
-    const report = evaluateLiveLearning(db.getDb());
-    expect(report.dataset).toMatchObject({ currentExamples: 2, eligible: 0, excluded: 2 });
-    expect(report.dataset.exclusions['stale-projection']).toBe(2);
-    expect(report.calibration.cohorts).toEqual([]);
-    expect(learningReadiness(db.getDb()).dataset.exclusions['stale-projection']).toBe(2);
-  });
-
-  it('reports offline candidates from eligible compact facts without writing or enabling corrections', async () => {
-    const { db, capture } = verifiedDatabase();
-    await refreshLiveLearning(db.getDb(), 'recordings', () => false, async () => events());
-    setLiveCaptureAvailability(db.getDb(), capture.recordingId, false);
-    const before = db.getDb().prepare('SELECT total_changes() AS count').get();
-    const report = evaluateLiveLearning(db.getDb());
-    expect(report.reportVersion).toBe(3);
-    expect(report.historicalCorrectionsEnabled).toBe(false);
-    expect(report.dataset.eligible).toBe(2);
-    expect(report.calibration.activationEnabled).toBe(false);
-    expect(report.calibration.summary.insufficientEvidence).toBe(2);
-    expect(report.calibration.cohorts).toEqual(expect.arrayContaining([
-      expect.objectContaining({ resourceKind: 'fuel', state: 'insufficient-evidence', model: null }),
-      expect.objectContaining({ resourceKind: 've', state: 'insufficient-evidence', model: null }),
-    ]));
-    const readiness = learningReadiness(db.getDb());
-    expect(readiness).toMatchObject({ state: 'evaluated', historicalCorrectionsEnabled: false,
-      sessions: { training: 1, heldOut: 0 }, dataset: { eligible: 2 }, captures: { unavailable: 1 } });
-    expect(readiness.resources).toEqual(expect.arrayContaining([
-      expect.objectContaining({ kind: 'fuel', trainingExamples: 1, heldOutExamples: 0, passingCohorts: 0, insufficientCohorts: 1 }),
-      expect.objectContaining({ kind: 've', trainingExamples: 1, passingCohorts: 0, insufficientCohorts: 1 }),
-    ]));
-    expect(db.getDb().prepare('SELECT total_changes() AS count').get()).toEqual(before);
   });
 });

@@ -293,7 +293,7 @@ events support analysis without inventing unavailable measurements.
 Capture only covers sessions driven while the backend records. XML identity, completed-lap anchors
 and XML game patch establish ownership. Unknown timing and coverage gaps remain explicit.
 See [Live capture format](LIVE_CAPTURE_FORMAT.md) for channels, clocks, schema, diagnostics and learning;
-[remaining work](plans/README.md#live-dashboard-and-learning) includes calibration and real-game validation.
+[remaining work](plans/README.md#live-dashboard) includes calibration and real-game validation.
 
 ## Versioning and provenance
 

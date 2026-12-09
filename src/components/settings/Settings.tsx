@@ -10,7 +10,6 @@ import { ReferenceLaptimesCard } from './ReferenceLaptimesCard.js';
 import { FolderPathsCard } from './FolderPathsCard.js';
 import { LiveDashboardCard } from './LiveDashboardCard.js';
 import { PeripheralsCard } from './peripherals/PeripheralsCard.js';
-import { LearningReadinessPanel } from './learning/LearningReadinessPanel.js';
 import { ReplayCacheCard } from './ReplayCacheCard.js';
 import { SequenceMapsCard } from './sequences/SequenceMapsCard.js';
 import { SettingsSidebar } from './SettingsSidebar.js';
@@ -106,8 +105,6 @@ export const Settings: React.FC<SettingsProps> = ({ status, onUpdatePaths, repla
         return <LiveDashboardCard />;
       case 'peripherals':
         return <PeripheralsCard />;
-      case 'learning':
-        return <LearningReadinessPanel />;
       case 'reference-benchmarks':
         return (
           <ReferenceLaptimesCard

@@ -19,7 +19,7 @@ what**. Keep it current (section 9).
 |---|---|---|---|
 | XML results log | `UserData/LOG/Results/*.xml` | `server/core/dbSessionSync.ts` → `LmuParser.parseSessionXml` (`server/sessions/parser.ts`) | `sessions` + `session_recordings`, `session_drivers`, `session_laps`, `session_lap_passes`, `session_events`; dictionaries `drivers`, `vehicles`, `teams` |
 | Binary replay | `UserData/Replays/*.Vcr` | `server/core/replay/dbReplaySync.ts` → `server/replay/worker/replayTrajectoryWorker*.ts` → `replayTrajectory.ts` → `replayFacts.ts` | `replay_metadata`, `replay_trajectories`, `replay_facts`, `replay_laps`, `replay_conditions`, `replay_driver_events`, `replay_running_order`, `replay_corner_passes`, `replay_sequence_passes`, `corner_sequence_maps`, `replay_road_water` (`server/replay/roadWaterBuild.ts`) |
-| App live capture | `server/live-captures/*.live.duckdb` | `server/live/capture/controller.ts` → recording worker; XML reconciliation | Raw streams in DuckDB; SQLite holds attachments and learning projections |
+| App live capture | `server/live-captures/*.live.duckdb` | `server/live/capture/controller.ts` → recording worker; XML reconciliation | Raw streams in DuckDB; SQLite holds attachments and forecast examples |
 | Native 100 Hz telemetry | `UserData/Telemetry/*.duckdb` | `server/telemetry/telemetryCatalog.ts` → `telemetryMatcher.ts` (`enrichDuckDbFileInfo`: metadata, laps, `CarSetup` via `carSetup.ts`) → `duckdbReader.ts`; a catalogued file with no setup row is read once more | `telemetry_metadata`, `telemetry_lap_cache`; setups in `car_setups`, `car_setup_settings`, `car_setup_gears`, `telemetry_file_setups` (the driver's saved setups, user data, in `saved_setups`, `saved_setup_settings`) |
 
 ### SQLite storage
@@ -313,7 +313,7 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 | Clips | `shared/domain/live/radio/radioSentences.ts`, `tools/dev/prepareVoiceClips.ts` → uncommitted `public/voice/george/` |
 | Demo | `demo/LiveStrategySpeech.tsx`, `useStrategyRadio.ts`, `DemoRadioSampler.tsx`, `demoRadio.ts` |
 
-### Live capture and learning ([format](LIVE_CAPTURE_FORMAT.md), [open checks](plans/README.md#live-dashboard-and-learning))
+### Live capture and forecast records ([format](LIVE_CAPTURE_FORMAT.md), [open checks](plans/README.md#live-dashboard))
 | Owner | Responsibility |
 |---|---|
 | `server/live/capture/controller.ts`, `recordingWorker.ts`, `recordingStore.ts` | Player capture, worker-owned DuckDB writes, recovery |
@@ -321,10 +321,10 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 | `capture/diagnostics.ts`, `liveReaderWorker.ts` | Session diagnostics |
 | `server/core/live/dbLiveCaptureStore.ts`, `capture/reconcile.ts` | Attachment index and XML ownership |
 | `capture/evidenceService.ts`, `evidenceReader.ts`; `shared/domain/live/liveTelemetryFusion.ts` (fused into `/telemetry` on the server) | Read-only lap evidence and its use |
-| `shared/domain/learning/` (`capture.ts`, `examples.ts`, `evaluate.ts`, `calibration.ts`, `automatic.ts`) | Frozen forecasts, examples, acceptance gates |
-| `server/live/learning/` (`service.ts`, `runtime.ts`, `automaticWorker.ts`, `readiness.ts`) | Projection refresh, model lifecycle, readiness (`settings/learning/LearningReadinessPanel.tsx`) |
-| `server/core/live/dbLiveLearningStore.ts`, `dbLearningModelStore.ts` | Learning facts and models |
-| `tools/analysis/evaluateLiveLearning.ts`, `listLearningErrors.ts`, `evaluateTyreWear.ts`, `listWheelSlipEvents.ts`, `.claude/skills/race-review/` | Post-race review ([log](evidence/RACE_REVIEW_LOG.md)) |
+| `shared/domain/learning/` (`capture.ts`, `examples.ts`) | Frozen fuel/VE forecasts at lap start and their lap's measured use, for the race reviews (no correction is fitted) |
+| `server/live/learning/` (`service.ts`, `reader.ts`, `inputs.ts`) | Off-track projection of the forecast events into compact examples |
+| `server/core/live/dbLiveLearningStore.ts` | Forecast examples (`live_learning_examples`, `live_learning_sources`) |
+| `tools/analysis/listLearningErrors.ts`, `evaluateTyreWear.ts`, `listWheelSlipEvents.ts`, `.claude/skills/race-review/` | Post-race review ([log](evidence/RACE_REVIEW_LOG.md)) |
 
 Vite and the dev watcher ignore `server/live-captures/` (active recordings are locked on Windows).
 Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
@@ -357,8 +357,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 | `SEQUENCE_MAP_VERSION` | `shared/domain/cornerSequences/sequenceMap.ts` | Sequence map rules change | Maps then sequence passes rebuilt offline (same tool) |
 | `TELEMETRY_LINK_RULE` | `server/telemetry/telemetryLinks.ts` | DuckDB linking changes | Links re-evaluated |
 | `LIVE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Live plan behaviour changes | New audit cohort |
-| `LIVE_BASELINE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Uncorrected fuel/VE formula changes | Learning cohorts restart |
-| `CALIBRATION_POLICY.version` | `shared/domain/learning/calibration.ts` | Learning gates change | Models re-evaluated |
+| `LIVE_BASELINE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Fuel/VE forecast formula changes | Stored forecasts keep their version |
 | `LIVE_CAPTURE_NORMALIZATION_VERSION` | `shared/types/liveCapture.ts` | Recorded channels or units change | New recordings only; versions 3 and newer stay readable |
 
 ---

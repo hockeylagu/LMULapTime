@@ -31,7 +31,6 @@
     "telemetry:record": "tsx tools/telemetryRecorder.ts record",
     "telemetry:dump": "tsx tools/telemetryRecorder.ts dump",
     "vcr:correlate": "tsx tools/analysis/correlateVcr.ts",
-    "learning:evaluate": "tsx tools/analysis/evaluateLiveLearning.ts",
     "screenshots": "tsx tools/captureScreenshots.ts",
     "check:local-data": "node tools/release/checkLocalData.mjs",
     "lint": "oxlint --type-aware --max-warnings 0 --report-unused-disable-directives && oxlint --vitest-plugin -A all -D vitest/no-focused-tests --max-warnings 0 test && node tools/release/checkLintReasons.mjs"

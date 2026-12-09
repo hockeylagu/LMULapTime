@@ -90,7 +90,7 @@ function resourceCheck(plan: LiveGaragePlan, practice: boolean, race: boolean): 
   return {
     label: name,
     target: formatAmount(needed, unit), current: formatAmount(set, unit), unit, action,
-    note: plan.learning ? 'LEARNED CORRECTION' : plan.perLapSource === 'history' ? 'FROM YOUR RACES HERE' : plan.perLapSource === 'game' ? 'GAME ESTIMATE' : plan.perLapSource === null ? 'USE NOT MEASURED' : undefined,
+    note: plan.perLapSource === 'history' ? 'FROM YOUR RACES HERE' : plan.perLapSource === 'game' ? 'GAME ESTIMATE' : plan.perLapSource === null ? 'USE NOT MEASURED' : undefined,
   };
 }
 

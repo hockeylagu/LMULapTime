@@ -186,7 +186,7 @@ export function racePlanView(snapshot: LiveSnapshot): RacePlanView {
     const left = race ? (now ? race.atStopNow : race.atPit) : null;
     const reserve = resource?.perLap != null ? resource.reserveLaps * resource.perLap : null;
     // Not yet the car's own measured use: where the figures come from rides on the line, as the stint lead once said.
-    const source = resource?.learning ? 'LEARNED' : resource?.perLapSource === 'game' ? 'GAME EST.' : resource?.perLapSource === 'history' ? 'YOUR RACES' : null;
+    const source = resource?.perLapSource === 'game' ? 'GAME EST.' : resource?.perLapSource === 'history' ? 'YOUR RACES' : null;
     const atPit = left != null ? [`AT PIT ~${formatAmount(left, unit)}${unit}`, deployment && ratio ? null : source].filter(Boolean).join(' · ') : null;
     energy.detailTone = left != null && reserve !== null && left < reserve - 0.05 ? 'loss' : 'data';
     // A hybrid's deployment holds the systems column: the ratio, also an MFD value, rides with the energy.

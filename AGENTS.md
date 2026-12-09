@@ -10,7 +10,7 @@ Architectural standards, domain rules, and coding conventions for AI agents.
 Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ultimate (LMU)** (rFactor 2 engine lineage). Ingests 100 Hz DuckDB telemetry, binary `.Vcr` replays, XML session logs, and live app capture streams (`*.live.duckdb`).
 
 - **Frontend**: React 19, TypeScript (strict), Vite 8, Tailwind CSS v4, Recharts, Lucide React, path routing (`BrowserRouter`).
-- **Backend**: Node.js + Express 5 (port 3001), Better-SQLite3 (WAL mode), DuckDB Node reader, Fast-XML-Parser, Koffi (rFactor 2 shared memory FFI), worker threads (VCR decoding, live recording, learning), Server-Sent Events (SSE).
+- **Backend**: Node.js + Express 5 (port 3001), Better-SQLite3 (WAL mode), DuckDB Node reader, Fast-XML-Parser, Koffi (rFactor 2 shared memory FFI), worker threads (VCR decoding, live recording, forecast records), Server-Sent Events (SSE).
 - **Tools**: TSX telemetry recorder (`tools/telemetryRecorder.ts`), TSX analysis scripts (`tools/analysis/`), benchmark suites (`tools/benchmarks/`), data guard scripts (`tools/release/checkLocalData.mjs`).
 
 ---
@@ -21,7 +21,7 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 |---|---|
 | `docs/` | Reverse-engineered specs, API docs, plans, and [`CODE_MAP.md`](docs/CODE_MAP.md) |
 | `server/core/` | SQLite coordinator (`db.ts`), schema (`dbSchema.ts`), modular stores (`ingest/`, `live/`, `replay/`, `sessionRows/`, `sessionSummaries/`) |
-| `server/live/` | Live capture controller, RF2 shared memory reader, LMU REST poller, SSE streamer, learning runtime (`capture/`, `learning/`) |
+| `server/live/` | Live capture controller, RF2 shared memory reader, LMU REST poller, SSE streamer, forecast records (`capture/`, `learning/`) |
 | `server/sessions/` | XML parser (`parser.ts`), lap classification, replay matching, pit stops, analytics |
 | `server/replay/` | Trajectory/telemetry services, upgrade runner, `decode/` (.Vcr decoding), `worker/` (worker thread) |
 | `server/telemetry/` | DuckDB 100 Hz reader, catalog, session links, coordinate fusion |
@@ -72,10 +72,10 @@ Telemetry analytics, lap comparison, and race intelligence hub for **Le Mans Ult
 - **Session-Replay Matching**: Match strictly on layout, driver, and timestamp constraints (`replayMatching.ts`). Withdraw invalid links (`dbReplayLinkStore.ts`); never guess. Protect against reused replay filenames with collision versioning (`dbReplayIdentity.ts`).
 - **Timing Line Continuity**: Interpolate start/finish line crossings smoothly (`lapLineCut.ts`) without losing 4-corner channels or injecting zeroed samples. Repair station glitches (`stationGlitches.ts`).
 
-### G. Live Capture, Evidence & Online Learning Invariants
+### G. Live Capture & Evidence Invariants
 - **Worker-Owned DuckDB Recording**: Active `.live.duckdb` capture files are exclusively owned and written by worker threads (`recordingWorker.ts`). The main thread and HTTP evidence readers must never write to active recordings; read operations use read-only handles or queue evidence reads to eliminate DuckDB file lock contention.
 - **Strict XML Reconciliation & Ownership**: Completed live captures are reconciled against official XML session logs (`reconcile.ts`, `dbLiveCaptureStore.ts`). Live evidence supplements and enriches telemetry data without overwriting official XML lap times or timing line definitions.
-- **Deterministic Online Learning & Acceptance Gates**: Learned model corrections (`shared/domain/learning/`, `server/live/learning/`) must pass acceptance calibration gates (`calibration.ts`, `evaluate.ts`) before being applied or committed to SQLite (`dbLiveLearningStore.ts`, `dbLearningModelStore.ts`). If a projection refresh fails or is discarded, existing committed models must continue serving without interruption.
+- **Forecast Records, No Learned Corrections**: `shared/domain/learning/` and `server/live/learning/` only record each lap's frozen fuel/VE forecast against its measured use (`dbLiveLearningStore.ts`) for the race reviews. Plans use the event's measured laps, history or the game's estimate; no correction is fitted at runtime (removed 2026-12-09).
 
 ---
 

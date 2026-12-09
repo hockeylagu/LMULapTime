@@ -66,7 +66,6 @@ describe('Settings navigation', () => {
       'Overview',
       'Reference Benchmarks',
       'Live Dashboard',
-      'Learning',
       'Peripherals',
       'Cached Replays',
       'Corner Sequences',

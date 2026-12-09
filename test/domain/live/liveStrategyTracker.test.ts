@@ -121,36 +121,6 @@ describe('LiveStrategyTracker', () => {
     expect(context(tracker, qualifying, { lapsLeft: null })?.garage?.raceStrategy).toMatchObject({
       chosen: { treadAtFlag: 0.74 }, basis: { wear: 'history' } });
   });
-  it('uses learned consumption for advice but freezes the original baseline and preserves raw measurements', () => {
-    const tracker = new LiveStrategyTracker((_kind, predicted) => ({ perLap: predicted + 0.2, adjustment: 0.2 }));
-    tracker.applyRest({ type: 'tireManagement', vePerLap: 3, fuelPerLap: 2, newSets: 2,
-      selected: { compound: 'Medium', used: false, wear: 1 } });
-    const strategy = context(tracker, at(0));
-    expect(strategy?.resource).toMatchObject({ perLap: 3.2, perLapSource: 'game', learning: { baselinePerLap: 3, adjustment: 0.2 } });
-    expect(tracker.learningForecasts().ve).toMatchObject({ perLap: 3, perLapSource: 'game' });
-    expect(tracker.observations().ve).toBeNull();
-    const garage = context(tracker, at(1, { inRealtime: false }));
-    expect(garage?.garage).toMatchObject({ perLap: 3.2, learning: { baselinePerLap: 3, adjustment: 0.2 } });
-    const fallback = new LiveStrategyTracker(() => null);
-    fallback.applyRest({ type: 'tireManagement', vePerLap: 3, fuelPerLap: 2, newSets: 2,
-      selected: { compound: 'Medium', used: false, wear: 1 } });
-    expect(context(fallback, at(0))?.resource?.perLap).toBe(3);
-  });
-
-  it('looks up corrections with the training wet rule, not the planner hysteresis', () => {
-    const conditions: string[] = [];
-    const tracker = new LiveStrategyTracker((_kind, _predicted, _source, condition) => { conditions.push(condition); return null; });
-    tracker.applyRest({ type: 'tireManagement', vePerLap: 3, fuelPerLap: 2, newSets: 2,
-      selected: { compound: 'Wet', used: false, wear: 1 } });
-    context(tracker, at(0, { raining: 20 / 255 }));
-    expect(conditions[conditions.length - 1]).toBe('wet');
-    // Rain 10/255 is still wet for the planner (dry again only below 7) but dry for the training labels (13).
-    context(tracker, at(1, { raining: 10 / 255 }));
-    expect(conditions[conditions.length - 1]).toBe('dry');
-    // A damp track (LMU's lowest wetness step, 0.05) is wet without rain.
-    context(tracker, at(2, { avgPathWetness: 0.05 }));
-    expect(conditions[conditions.length - 1]).toBe('wet');
-  });
   it('pairs fuel and VE on the same clean crossings, carries ratios into the garage, and keeps them on a wet track', () => {
     const tracker = new LiveStrategyTracker();
     tracker.applyCar(steadyCar(0));

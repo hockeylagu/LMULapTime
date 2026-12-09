@@ -70,7 +70,6 @@ describe('Settings overview card', () => {
       'Overview',
       'Reference Benchmarks',
       'Live Dashboard',
-      'Learning',
       'Peripherals',
       'Cached Replays',
       'Corner Sequences',

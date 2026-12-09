@@ -1,4 +1,4 @@
-import { LucideIcon, LayoutDashboard, Film, Database, HardDrive, Radio, ChartNoAxesCombined, Gamepad2, Spline } from 'lucide-react';
+import { LucideIcon, LayoutDashboard, Film, Database, HardDrive, Radio, Gamepad2, Spline } from 'lucide-react';
 import { AppStatus } from '../../../shared/types/index.js';
 
 export interface SettingsSectionDef {
@@ -31,13 +31,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     icon: Radio,
     description: 'Live dashboard options, the tray browser monitor, and an offline demo with sample scenarios',
     keywords: ['live', 'dashboard', 'pedal', 'trace', 'history', 'duration', 'reserve', 'demo', 'offline', 'preview', 'scenarios', 'cockpit', 'auto open', 'open', 'start', 'launch', 'window', 'fullscreen', 'game', 'shared memory', 'diagnostics', 'debug', 'recording', 'monitor', 'display', 'screen', 'tray', 'browser', 'double click'],
-  },
-  {
-    id: 'learning',
-    title: 'Learning',
-    icon: ChartNoAxesCombined,
-    description: 'Recorded fuel and virtual energy evidence, exclusions and offline prediction readiness',
-    keywords: ['learning', 'evidence', 'prediction', 'fuel', 'energy', 'consumption', 'calibration', 'measurements', 'exclusions', 'readiness'],
   },
   {
     id: 'peripherals', title: 'Peripherals', icon: Gamepad2,

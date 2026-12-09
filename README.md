@@ -61,7 +61,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Race engineer radio calls**: speaks concise pit, traffic, weather/crossover, fuel/VE, and deployment calls on the live dashboard (with a voice sampler in the offline demo) and logs them in the session debrief.
 - **Lap timing**: current lap and sector splits against your best, track conditions, and a live throttle & brake trace.
 - **Offline demo**: practice, qualifying and race scenarios to try it without driving (`/live?demo=1`).
-- **Live capture & learning**: each session is recorded to its own DuckDB file, reconciled with the results XML, and feeds validated fuel/VE forecast corrections (`LMU_LIVE_LEARNING=0` disables them). See [live capture storage](docs/LIVE_CAPTURE_FORMAT.md).
+- **Live capture**: each session is recorded to its own DuckDB file, reconciled with the results XML, and keeps each lap's fuel/VE forecast against its use for race reviews. See [live capture storage](docs/LIVE_CAPTURE_FORMAT.md).
 
 ### 🎯 Coaching & Corner Trends
 - **Corner analysis & turn sequences**: entry (braking, trail brake), rotation (apex speed) and exit (throttle pick-up) per layout and class, with consistency scoring, corner conclusions, and faster-class comparison fallback when no same-car lap is faster.
@@ -80,7 +80,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - [`docs/plans/README.md`](docs/plans/README.md): completed work, active branch work and remaining priorities.
 - [`docs/CODE_MAP.md`](docs/CODE_MAP.md): implementation, routes, storage and cache versions.
 - [`docs/PLUGINS.md`](docs/PLUGINS.md): optional local data packages, setup and fallback.
-- [`docs/LIVE_CAPTURE_FORMAT.md`](docs/LIVE_CAPTURE_FORMAT.md): app-owned live recordings, diagnostics and learning evidence.
+- [`docs/LIVE_CAPTURE_FORMAT.md`](docs/LIVE_CAPTURE_FORMAT.md): app-owned live recordings, diagnostics and forecast records.
 - [`docs/TELEMETRY_FORMAT.md`](docs/TELEMETRY_FORMAT.md): LMU 100 Hz DuckDB telemetry tables and channels.
 - [`docs/VCR_FORMAT.md`](docs/VCR_FORMAT.md) / [`docs/analysis/VCR_ANALYSIS.md`](docs/analysis/VCR_ANALYSIS.md): the reverse-engineered binary replay format (`gMb1.002f`) and its accuracy.
 - [`docs/XML_FORMAT.md`](docs/XML_FORMAT.md): LMU results XML schema.
@@ -160,7 +160,6 @@ To adjust your paths or driver profile:
 | `npm test` | Runs the complete Vitest suite; latest verification is recorded in [CODE_MAP](docs/CODE_MAP.md). |
 | `npm run test:watch` | Runs Vitest in interactive watch mode. |
 | `npm run test:coverage` | Runs the test suite and generates V8 code coverage reports. |
-| `npm run learning:evaluate` | Read-only chronological fuel/VE baseline and bounded correction candidate report; does not activate corrections. |
 | `npm run telemetry:probe` | Probes live memory-mapped telemetry structures via TypeScript diagnostic tool. |
 | `npm run telemetry:record`| Records live session telemetry to disk via TypeScript diagnostic tool. |
 | `npm run telemetry:dump` | One-shot diagnostic dump of shared memory buffers via TypeScript diagnostic tool. |

@@ -81,16 +81,13 @@ const round = (value: number, digits: number): number => Math.round(value * 10 *
  * no use or lap time crosses layouts (AGENTS.md section 3A). Deterministic: no clock of its own.
  */
 export class LiveStrategyTracker {
-  public constructor(private readonly correct?: (kind: LiveResourceKind, predicted: number,
-    source: 'measured' | 'game', condition: 'dry' | 'wet', compound: string) => { perLap: number; adjustment: number } | null) {}
   /** Raw clean-lap measurements; separate from the rolling estimate used by the planner. */
   public observations(): LiveUsageObservation {
     return { fuel: this.meters.fuel.latestUse, ve: this.meters.ve.latestUse,
       fuelNowLitres: this.car && this.car.fuelCapacityLiters > 0 ? this.car.fuelLiters : null, veNowPercent: this.ve };
   }
-  /** Freeze both resources using the same estimator as the live planner, including game fallback. */
+  /** The event's own estimate of both resources (measured, else the game's), recorded with each lap for the race reviews. */
   public learningForecasts(): Record<LiveResourceKind, Pick<LiveResourcePlan, 'perLap' | 'perLapSource' | 'lapsMeasured'>> {
-    // Always freeze the uncorrected baseline: learning must never recursively fit its own adjustment.
     return { fuel: this.basePerLap('fuel'), ve: this.basePerLap('ve') };
   }
   private eventKey: string | null = null;
@@ -106,8 +103,6 @@ export class LiveStrategyTracker {
   private sessionUse = { fuel: 0, ve: 0, laps: 0 };
   /** Wet or dry, with hysteresis (null before the first reading). */
   private wet: boolean | null = null;
-  /** Conditions of the last reading by the training rule (`liveTrackWet`), not the planner's hysteresis; null before one. */
-  private wetness: 'wet' | 'dry' | null = null;
   /** Each wheel's measured wear per lap this event (FL, FR, RL, RR). */
   private eventTyreWear: TyreWheelValues | null = null;
   private eventCompound = '';
@@ -177,7 +172,7 @@ export class LiveStrategyTracker {
     this.meters.ve.clear();
     this.meters.fuel.clear();
     this.eventLaps = []; this.qualifyingBest = null;
-    this.ratios = []; this.wet = null; this.wetness = null; this.eventTyreWear = null; this.eventCompound = ''; this.ratioOptions = []; this.eventEstimate = null;
+    this.ratios = []; this.wet = null; this.eventTyreWear = null; this.eventCompound = ''; this.ratioOptions = []; this.eventEstimate = null;
     this.resetSession();
     this.sessionKey = null;
   }
@@ -288,7 +283,6 @@ export class LiveStrategyTracker {
       this.tyres.reset();
     }
     this.wet = wet;
-    this.wetness = liveTrackWet(reading.raining, reading.avgPathWetness) ? 'wet' : 'dry';
     this.followLaps(reading, context.latestLap);
     const fuelUse = this.meters.fuel.latestUse;
     const veUse = this.meters.ve.latestUse;
@@ -409,19 +403,12 @@ export class LiveStrategyTracker {
     return this.wet ? null : estimateFromHistory(this.raceHistory, kind, this.eventCompound || this.usage?.selected?.compound || null);
   }
 
-  /**
-   * The use per lap: the event's own laps, else the player's earlier races here, else the game's estimate with its
-   * learned correction (fitted to the game's estimate, not to the races). The learning keeps the uncorrected
-   * baseline (`learningForecasts`), never the history.
-   */
-  private perLap(kind: LiveResourceKind): Pick<LiveResourcePlan, 'perLap' | 'perLapSource' | 'lapsMeasured' | 'learning'> {
+  /** The use per lap: the event's own laps, else the player's earlier races here, else the game's estimate. */
+  private perLap(kind: LiveResourceKind): Pick<LiveResourcePlan, 'perLap' | 'perLapSource' | 'lapsMeasured'> {
     const base = this.basePerLap(kind);
     const history = base.perLapSource === 'measured' ? null : this.history(kind)?.perLap ?? null;
     if (history !== null && this.historyFitsEvent(kind, history)) return { perLap: history, perLapSource: 'history', lapsMeasured: 0 };
-    const correction = base.perLap !== null && base.perLapSource !== null && base.perLapSource !== 'history' && this.wetness !== null && this.eventCompound
-      ? this.correct?.(kind, base.perLap, base.perLapSource, this.wetness, this.eventCompound) : null;
-    return correction && Number.isFinite(correction.perLap) && correction.perLap > 0
-      ? { ...base, perLap: correction.perLap, learning: { baselinePerLap: base.perLap!, adjustment: correction.adjustment } } : base;
+    return base;
   }
 
   /**
@@ -662,7 +649,7 @@ export class LiveStrategyTracker {
     // Planned from any garage before the race; once the race clock runs it is the race plan's job.
     const raceStrategy = race && clockRunning ? null : this.raceStrategy(kind, plan.lapSeconds, leaderLapSeconds, resource, reserveLaps, tyres,
       sessionKind === 'qualifying' || (sessionKind === 'practice' && this.schedule?.hasQualifying === true));
-    return { ...plan, ...(resource.learning ? { learning: resource.learning } : {}), ...(qualifyingMinutes !== null ? { forQualifying: true } : {}),
+    return { ...plan, ...(qualifyingMinutes !== null ? { forQualifying: true } : {}),
       tyres, tyreCoverage: null, raceStrategy };
   }
 

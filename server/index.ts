@@ -34,7 +34,6 @@ import { reconcileLiveCaptures } from './live/capture/reconcile.js';
 import { LiveEvidenceReader } from './live/capture/evidenceReader.js';
 import { readUnlessRecording } from './live/capture/evidenceService.js';
 import { refreshLiveLearning } from './live/learning/service.js';
-import { AutomaticLearningRuntime } from './live/learning/runtime.js';
 import { startSystemTray } from './desktop/systemTray.js';
 import { PeripheralHost } from './peripherals/peripheralHost.js';
 import { createPeripheralRouter } from './routes/peripherals/peripheralRoutes.js';
@@ -98,7 +97,6 @@ const startReferenceLaptimeRefresh = (): void => {
 
 const captureDirectory = path.resolve(process.env.LMU_LIVE_CAPTURE_DIR || path.join('server', 'live-captures'));
 const liveCaptureLog = new CacheSyncLog('live telemetry DuckDB files', captureDirectory);
-const automaticLearning = new AutomaticLearningRuntime(process.env.LMU_LIVE_LEARNING !== '0');
 const liveCapture = new LiveCaptureController({
   directory: captureDirectory,
   diagnostics: new LiveDiagnostics(captureDirectory, loadLiveSettings(sessionDb).diagnostics),
@@ -130,9 +128,6 @@ async function refreshLiveCaptureLinks(discover = false): Promise<void> {
     if (result.changed) sessionDb.markSessionDataChanged();
     if (!liveCapture.hasOpenRecordingHandle) {
       await refreshLiveLearning(sessionDb.getDb(), captureDirectory, () => liveService.isSessionLoaded());
-      // Learning is optional: its failure must never stop capture links below.
-      await automaticLearning.refresh(sessionDb.getDb(), () => liveService.isSessionLoaded() || liveCapture.hasOpenRecordingHandle)
-        .catch((error: unknown) => console.error('[Live learning] Refresh failed:', error));
     }
     if (liveService.isSessionLoaded()) return;
     liveCapture.synchronizeLinks(getLiveCaptureIndexRows(sessionDb.getDb())
@@ -144,7 +139,6 @@ async function refreshLiveCaptureLinks(discover = false): Promise<void> {
 }
 
 const liveService = new LiveService({
-  learning: automaticLearning,
   capture: liveCapture,
   reserveSeconds: loadLiveSettings(sessionDb).reserveSeconds,
   radio: {
@@ -165,8 +159,6 @@ const liveService = new LiveService({
   tyreWearRevision: () => `${sessionDb.getSessionRevision()}:${sessionDb.getTelemetryMetadataRevision()}`,
 });
 liveService.events.on('session-loaded', loaded => serverContext.setLiveSessionLoaded(loaded));
-liveService.events.on('session-loaded', loaded => { if (loaded) automaticLearning.cancel(); });
-liveService.events.on('game-running', running => automaticLearning.gameRunning(running));
 const peripheralHost = new PeripheralHost(sessionDb, liveService);
 app.use('/api/peripherals', createPeripheralRouter(peripheralHost));
 
@@ -212,7 +204,6 @@ if (process.env.NODE_ENV !== 'test') {
     peripheralHost.stop();
     stopSystemTray?.();
     server.close();
-    automaticLearning.cancel();
     const finish = (code: number): void => {
       const exitFile = process.env.LMU_DEV_EXIT_FILE;
       if (exitDevelopment && exitFile) {
