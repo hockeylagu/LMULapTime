@@ -11,7 +11,7 @@ const CLASSES: Record<string, Pick<LiveFieldCar, 'vehicleClass' | 'vehicleName' 
 };
 
 const car = (id: number, carClass: string, individualPhase: number, isPlayer = false): LiveFieldCar => ({
-  id, isPlayer, place: id, ...CLASSES[carClass], totalLaps: 0, sector: 1, lapDist: 0, speed: 50, pathLateral: 0, trackEdge: 6,
+  id, isPlayer, place: id, ...CLASSES[carClass], totalLaps: 0, lapStartEt: 0, lastLapTime: 0, sector: 1, lapDist: 0, speed: 50, pathLateral: 0, trackEdge: 6,
   inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase,
 });
 
@@ -37,7 +37,7 @@ describe('green flag call', () => {
     const greens: Record<string, number> = { Hyper: 10, LMP2: 20, GT3: 30 };
     const heard = run(new GreenFlagWatch(), 0, 60, (t, carClass) => (t >= greens[carClass] ? 5 : 9));
     expect(heard.map(({ text, priority }) => [text, priority])).toEqual([
-      ['Hyper, green flag.', 2], ['P2, green flag.', 2], ['GT3, green flag.', 1],
+      ['Hyper green flag.', 2], ['P2 green flag.', 2], ['GT3 green flag.', 1],
     ]);
     expect(heard[0]).toMatchObject({ family: 'clock', immediate: true });
     expect(heard[2].key).toMatch(/\|green-GT3$/);
@@ -48,7 +48,7 @@ describe('green flag call', () => {
   it('says nothing for the classes after the player\'s own green', () => {
     const greens: Record<string, number> = { GT3: 10, LMP2: 20, Hyper: 30 };
     const heard = run(new GreenFlagWatch(), 0, 60, (t, carClass) => (t >= greens[carClass] ? 5 : 9));
-    expect(heard.map(call => call.text)).toEqual(['GT3, green flag.']);
+    expect(heard.map(call => call.text)).toEqual(['GT3 green flag.']);
   });
 
   it('says "Green flag." once for a single start, every class green within a second', () => {

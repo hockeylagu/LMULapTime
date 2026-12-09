@@ -19,7 +19,7 @@ const LEXUS = { vehicleClass: 'GT3', vehicleName: 'Lexus Custom Team 2026 #397',
 interface Driven { car: LiveFieldCar; speed: (car: LiveFieldCar) => number }
 
 const car = (id: number, lapDist: number, patch: Partial<LiveFieldCar> = {}): LiveFieldCar => ({
-  id, isPlayer: false, place: id, ...LEXUS, totalLaps: 3, sector: 1, lapDist, speed: 50, pathLateral: -1, trackEdge: -6,
+  id, isPlayer: false, place: id, ...LEXUS, totalLaps: 3, lapStartEt: 0, lastLapTime: 0, sector: 1, lapDist, speed: 50, pathLateral: -1, trackEdge: -6,
   inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5, ...patch,
 });
 
@@ -43,7 +43,7 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
         const sector = lapDist < 1000 ? 1 : lapDist < 2000 ? 2 : 0;
         driven.car = { ...driven.car, lapDist, totalLaps, speed, sector };
       }
-      const calls = watch.observe(t, LENGTH, 5, { sectorFlags: flags, cars: cars.map(driven => driven.car) }, {
+      const calls = watch.observe(t, LENGTH, 5, { sectorFlags: flags, maxLaps: 2147483647, cars: cars.map(driven => driven.car) }, {
         snapshot, pitLaneSeconds: 30, privateSessions, pitLane, playerFlag, turnAt: lapDist => (lapDist > 1400 && lapDist < 1600 ? 'Turn 6' : null),
       });
       for (const call of calls) if (!heard.some(entry => entry.key === call.key)) heard.push(call);
@@ -100,12 +100,15 @@ const heardAfterMovingOff = (secondsAway: number) => {
   return radio.texts();
 };
 
+/** The player second behind a leader lapping in 100 s, `laps` done. */
+const leaderOnLap = (laps: number) => [car(1, 0, { place: 2, isPlayer: true }), car(2, 10, { place: 1, totalLaps: laps, lapStartEt: laps * 100, lastLapTime: 100 })];
+
 /** The calls of a session whose game phase steps through `phases` with the player as `patch` puts it. */
 const pitOpen = (kind: 'practice' | 'qualifying' | 'race', patch: Partial<LiveFieldCar>, phases = [0, 5]) => {
   const watch = new FieldWatch();
   const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
   const context = { snapshot: { ...base, session: { ...base.session!, kind } }, pitLaneSeconds: null, turnAt: () => null };
-  const field = { sectorFlags: [11, 11, 11] as [number, number, number], cars: [car(1, 0, { isPlayer: true, ...patch })] };
+  const field = { sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true, ...patch })] };
   return phases.flatMap((phase, index) => watch.observe(index, LENGTH, phase, field, context));
 };
 
@@ -562,9 +565,18 @@ describe('field calls', () => {
   it('stays silent off a green track, in the pits, and keeps traffic quiet on the race\'s first lap', () => {
     const watch = new FieldWatch();
     const context = { snapshot: liveSnapshot({ strategy: liveStrategy() }), pitLaneSeconds: null, turnAt: () => null };
-    const field = { sectorFlags: [11, 11, 11] as [number, number, number], cars: [car(1, 0, { isPlayer: true })] };
+    const field = { sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true })] };
     expect(watch.observe(1, LENGTH, 3, field, context)).toEqual([]);
     expect(watch.observe(1.2, LENGTH, 5, field, { ...context, snapshot: null })).toEqual([]);
     expect(watch.observe(1.4, LENGTH, 5, { ...field, cars: [car(1, 0, { isPlayer: true, inPits: true })] }, context)).toEqual([]);
+  });
+
+  it("says the leader's last lap under a full course yellow too", () => {
+    const watch = new FieldWatch();
+    const context = { snapshot: liveSnapshot({ audit: { runId: 'run', status: 'recording' } }), pitLaneSeconds: null, turnAt: () => null };
+    // The clock ends at 1200 s (`liveSession`): the leader's crossing at 1100 s starts its last lap.
+    expect(watch.observe(1050, LENGTH, 6, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: leaderOnLap(10) }, context)).toEqual([]);
+    expect(watch.observe(1101, LENGTH, 6, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: leaderOnLap(11) }, context))
+      .toMatchObject([{ text: 'Leader on the last lap.', priority: 3, family: 'clock' }]);
   });
 });

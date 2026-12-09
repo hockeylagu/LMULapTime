@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deploymentText, liveCalls, wetnessStep } from '../../../../shared/domain/live/radio/liveCalls.js';
+import { deploymentText, liveCalls, startOpening, wetnessStep } from '../../../../shared/domain/live/radio/liveCalls.js';
 import type { LiveDeployment } from '../../../../shared/types/liveStrategy.js';
 import type { LiveSnapshot } from '../../../../shared/types/live.js';
 import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
@@ -339,6 +339,11 @@ describe('radio calls', () => {
     expect(grid(30)[0].key).toContain('start-30');
     expect(grid(28).map(call => call.text)).toEqual(['Formation lap in 30 seconds.']);
     expect(grid(10).map(call => call.key.split('|').at(-1))).toEqual(['start-10']);
+    // The game's 60 s call too (driver, 2026-12-09: "we are missing the formation lap in 60 sec, the game call that").
+    expect(grid(61)).toEqual([]);
+    expect(grid(60)).toMatchObject([{ text: 'Formation lap in 60 seconds.', priority: 1, family: 'clock' }]);
+    expect(grid(58).map(call => call.key.split('|').at(-1))).toEqual(['start-60']);
+    expect(grid(56)).toEqual([]);
     // Joined late: no stale mark.
     expect(grid(20)).toEqual([]);
     expect(grid(5)).toEqual([]);
@@ -347,15 +352,33 @@ describe('radio calls', () => {
     expect(grid(10, { endSeconds: null })).toEqual([]);
   });
 
+  it('opens the countdown with the time left, as a mark when one is that close (driver, 2026-12-09)', () => {
+    expect(startOpening(17)).toEqual({ event: 'start-10', text: 'Formation lap in 10 seconds.' });
+    expect(startOpening(12)).toEqual({ event: 'start-10', text: 'Formation lap in 10 seconds.' });
+    expect(startOpening(44)).toEqual({ event: 'start-open', text: 'Formation lap in 40 seconds.' });
+    expect(startOpening(37)).toEqual({ event: 'start-30', text: 'Formation lap in 30 seconds.' });
+    expect(startOpening(29)).toEqual({ event: 'start-30', text: 'Formation lap in 30 seconds.' });
+    expect(startOpening(26)).toEqual({ event: 'start-open', text: 'Formation lap in 25 seconds.' });
+    expect(startOpening(6)).toEqual({ event: 'start-open', text: 'Formation lap in 5 seconds.' });
+    expect(startOpening(59)).toEqual({ event: 'start-60', text: 'Formation lap in 60 seconds.' });
+    expect(startOpening(56)).toEqual({ event: 'start-open', text: 'Formation lap in 55 seconds.' });
+    expect(startOpening(64)).toEqual({ event: 'start-60', text: 'Formation lap in 1 minute.' });
+    expect(startOpening(179)).toEqual({ event: 'start-open', text: 'Formation lap in 2 minutes.' });
+    expect(startOpening(659)).toEqual({ event: 'start-open', text: 'Formation lap in 10 minutes.' });
+    expect(startOpening(660)).toBeNull();
+    expect(startOpening(4.9)).toBeNull();
+  });
+
   it('says the time left at each mark the race is long enough for', () => {
     expect(atMark(3600, 1790)).toEqual(['Thirty minutes to go.']);
-    expect(atMark(3600, 1190)).toEqual(['Twenty minutes to go.']);
+    // No twenty minutes (driver, 2026-12-09: "drop the 20 min remaining").
+    expect(atMark(3600, 1190)).toEqual([]);
     expect(atMark(3600, 590)).toEqual(['Ten minutes to go.']);
     expect(atMark(3600, 290)).toEqual(['Five minutes to go.']);
     expect(atMark(3600, 1730)).toEqual([]);
-    // A 20-minute race does not open with "Twenty minutes to go.", a 26-minute race does.
-    expect(atMark(1200, 1195)).toEqual([]);
-    expect(atMark(1560, 1195)).toEqual(['Twenty minutes to go.']);
+    // A 30-minute race does not open with "Thirty minutes to go.", a 36-minute race does.
+    expect(atMark(1800, 1795)).toEqual([]);
+    expect(atMark(2160, 1795)).toEqual(['Thirty minutes to go.']);
     expect(atMark(960, 590)).toEqual(['Ten minutes to go.']);
     // Hours only in races of 2 hours or more, each whole hour below the length.
     expect(atMark(5400, 3590)).toEqual([]);

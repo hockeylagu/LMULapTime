@@ -33,9 +33,10 @@ export function classPhases(cars: readonly LiveFieldCar[]): Record<string, numbe
  * The race's green flag as LMU 1.5's race director says it (driver, 2026-12-08: "can we have the same green flag call
  * of the multiclass like the game does?"). A class is green when its first car's own phase turns green with the
  * session's; when no car's phase ever moves from 0, every class at the session's green. Every class green within 1 s
- * is one start: "Green flag." (P1, key `green`). Classes started apart are said each: "Hyper, green flag.", the
+ * is one start: "Green flag." (P1, key `green`). Classes started apart are said each: "Hyper green flag.", the
  * player's own class P1, the classes before it P2 at once (the player's start is next), nothing after it. Only on
- * the race's first lap with the player in the car.
+ * the race's first lap with the player in the car. No comma after the class: the voice read "IC, green flag." as
+ * "ick" (driver, 2026-12-09: "IC was named ick to I-C"), "IC green flag." as I-C.
  */
 export class GreenFlagWatch {
   private session: string | null = null;
@@ -81,9 +82,9 @@ export class GreenFlagWatch {
     for (const [carClass] of [...this.greenAt].toSorted((a, b) => a[1] - b[1])) {
       const word = classWord(carClass);
       if (carClass === playerClass) {
-        calls.push({ key: key(`green-${carClass}`), text: word === 'car' ? 'Green flag.' : `${word}, green flag.`, priority: 1, family: 'clock' });
+        calls.push({ key: key(`green-${carClass}`), text: word === 'car' ? 'Green flag.' : `${word} green flag.`, priority: 1, family: 'clock' });
       } else if (!ownGreen && word !== 'car') {
-        calls.push({ key: key(`green-${carClass}`), text: `${word}, green flag.`, priority: 2, family: 'clock', immediate: true, waitSeconds: 10 });
+        calls.push({ key: key(`green-${carClass}`), text: `${word} green flag.`, priority: 2, family: 'clock', immediate: true, waitSeconds: 10 });
       }
     }
     return calls;

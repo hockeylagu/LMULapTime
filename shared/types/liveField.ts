@@ -9,6 +9,9 @@ export interface LiveFieldCar {
   vehicleName: string;
   vehFilename: string;
   totalLaps: number;
+  /** Session clock when the lap in progress started (rF2 `mLapStartET`), and the last lap's time, 0 or less when none. */
+  lapStartEt: number;
+  lastLapTime: number;
   /** rF2 `mSector`: 1 and 2 are sectors 1 and 2, 0 is sector 3. */
   sector: number;
   /** Metres from the start line along the lap; negative before the car first crosses it. */
@@ -41,5 +44,7 @@ export interface LivePrivateSessions { qualifying: boolean; practice: boolean }
 export interface LiveFieldReading {
   /** rF2 `mSectorFlag`, sectors 1-3: 1 is yellow, 11 green (Portimão, 2026-10-29). */
   sectorFlags: [number, number, number];
+  /** rF2 `mMaxLaps`: the race length in laps; a timed race reads a value no car reaches. */
+  maxLaps: number;
   cars: LiveFieldCar[];
 }

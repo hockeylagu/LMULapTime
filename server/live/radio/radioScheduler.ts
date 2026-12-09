@@ -97,9 +97,14 @@ export class RadioScheduler {
     if (!enabled) { this.drop('expired'); this.strategyCalls = []; this.fieldCalls = []; }
   }
 
-  /** Every candidate, most important first; within a priority the field's (incidents, traffic) before strategy. */
+  /**
+   * Every candidate, most important first; within a priority the field's (incidents, traffic) before strategy. A key
+   * both propose is one call, the field's: the countdown's first call can be a formation lap mark's.
+   */
   private candidates(): LiveCall[] {
-    return [...this.fieldCalls, ...this.strategyCalls].map((call, index) => ({ call, index }))
+    const calls = new Map<string, LiveCall>();
+    for (const call of [...this.fieldCalls, ...this.strategyCalls]) if (!calls.has(call.key)) calls.set(call.key, call);
+    return [...calls.values()].map((call, index) => ({ call, index }))
       .sort((a, b) => a.call.priority - b.call.priority || a.index - b.index).map(({ call }) => call);
   }
 
@@ -241,12 +246,12 @@ export class RadioScheduler {
       this.spend(waiting, 'expired', now);
       return;
     }
+    if (waiting.missing) return;
     const slot = this.slot(now);
     if (slot === null || slot === this.usedSlot || this.talking(now)) return;
     if (waiting.call.priority === 3 && this.p3ThisLap >= P3_PER_LAP) { this.spend(waiting, 'dropped-budget', now); return; }
     this.waiting = null;
     this.usedSlot = slot;
-    if (waiting.missing) return;
     if (waiting.call.priority === 3) this.p3ThisLap += 1;
     this.deliver(waiting.id, waiting.call, now);
     this.select();

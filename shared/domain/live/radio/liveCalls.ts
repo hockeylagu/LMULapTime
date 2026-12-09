@@ -199,14 +199,40 @@ type CallSink = (event: string, text: string, priority: LiveCallPriority, family
 const BEFORE_PHASE = 0;
 const FORMATION_PHASE = 3;
 /** Seconds to the formation lap said on the grid; each only within 3 s after its mark, so a late join says no stale one. */
-export const START_MARKS = [30, 10] as const;
+export const START_MARKS = [60, 30, 10] as const;
 const START_MARK_WINDOW_S = 3;
+/** The opening call says the minutes up to this many (`startOpening`). */
+export const START_OPENING_MAX_MINUTES = 10;
+const startMarkText = (mark: number): string => `Formation lap in ${mark} seconds.`;
+
+/**
+ * The first call of the countdown, from the seconds left when it is first seen with the player in the car (driver,
+ * 2026-12-09: "the 60s will be close so, i still want a call when the countdown begins"; online the driver gets in with
+ * 5-20 s left): inside a mark's window, that mark; from 60 s the whole minutes rounded down, "Formation lap in 1
+ * minute." keyed as the 60 s mark so that mark is not said again; below, the seconds rounded down to 5, said as the
+ * mark when they are a mark or within 5 s above one ("in 10 seconds" with 17 s left, keyed as that mark), else
+ * "Formation lap in 40 seconds." (`start-open`). Nothing under 5 s nor past `START_OPENING_MAX_MINUTES`.
+ */
+export function startOpening(left: number): { event: string; text: string } | null {
+  if (!(left >= 5) || left >= (START_OPENING_MAX_MINUTES + 1) * 60) return null;
+  const own = START_MARKS.find(mark => left <= mark && left > mark - START_MARK_WINDOW_S);
+  if (own !== undefined) return { event: `start-${own}`, text: startMarkText(own) };
+  if (left >= 60) {
+    const minutes = Math.floor(left / 60);
+    return minutes === 1 ? { event: 'start-60', text: 'Formation lap in 1 minute.' } : { event: 'start-open', text: `Formation lap in ${minutes} minutes.` };
+  }
+  const rounded = Math.floor(left / 5) * 5;
+  const mark = START_MARKS.find(value => rounded >= value && rounded - value <= 5);
+  return mark !== undefined ? { event: `start-${mark}`, text: startMarkText(mark) } : { event: 'start-open', text: `Formation lap in ${rounded} seconds.` };
+}
 
 /**
  * The race start, as LMU 1.5's race director says it, so the driver can switch theirs off (2026-12-08): on the grid
- * "Formation lap in 30 seconds." and "in 10 seconds.", then "Formation lap. Pit lane closed." in the formation phase
+ * "Formation lap in 60 seconds." (driver, 2026-12-09: "we are missing the formation lap in 60 sec, the game call
+ * that"), "in 30 seconds." and "in 10 seconds.", then "Formation lap. Pit lane closed." in the formation phase
  * (P1). On the grid (phase 0) the session clock runs out at the formation lap: `endSeconds` read 64 and the formation
- * began at 67 s in both online Road Atlanta races of 2026-12-01. The green flag, by class, is the field's
+ * began at 67 s in both online Road Atlanta races of 2026-12-01. The countdown's first call (`startOpening`) is the
+ * field's, which keeps the seconds left when the player was first seen on the grid; the green flag, by class, too
  * (`GreenFlagWatch`), which reads every car's phase.
  */
 function startCalls(session: NonNullable<LiveSnapshot['session']>, call: CallSink): void {
@@ -214,7 +240,7 @@ function startCalls(session: NonNullable<LiveSnapshot['session']>, call: CallSin
   if (session.gamePhase === BEFORE_PHASE && session.endSeconds !== null) {
     const left = session.endSeconds - session.elapsedSeconds;
     for (const mark of START_MARKS) {
-      if (left <= mark && left > mark - START_MARK_WINDOW_S) call(`start-${mark}`, `Formation lap in ${mark} seconds.`, 1, 'clock');
+      if (left <= mark && left > mark - START_MARK_WINDOW_S) call(`start-${mark}`, startMarkText(mark), 1, 'clock');
     }
   }
   if (session.gamePhase === FORMATION_PHASE) call('formation', 'Formation lap. Pit lane closed.', 1, 'clock');
@@ -226,9 +252,10 @@ const HOURS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', '
 /** The time left in a timed race worth a call, in seconds, with its words (`radioSentences` lists them all). */
 export const CLOCK_MARKS: ReadonlyArray<readonly [number, string]> = [
   ...HOURS.map((hours, index) => [(index + 1) * 3600, `${hours} ${index === 0 ? 'hour' : 'hours'} to go.`] as const).toReversed(),
-  [1800, 'Thirty minutes to go.'], [1200, 'Twenty minutes to go.'], [600, 'Ten minutes to go.'], [300, 'Five minutes to go.'],
+  // No twenty minutes (driver, 2026-12-09: "drop the 20 min remaining").
+  [1800, 'Thirty minutes to go.'], [600, 'Ten minutes to go.'], [300, 'Five minutes to go.'],
 ];
-/** A mark is said only in a race longer than it by this much: a 20-minute race does not open with "Twenty minutes to go.". */
+/** A mark is said only in a race longer than it by this much: a 30-minute race does not open with "Thirty minutes to go.". */
 const MARK_MARGIN = 300;
 /** Hour marks only in races this long or longer. */
 const HOUR_RACE = 7200;

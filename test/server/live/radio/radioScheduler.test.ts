@@ -3,6 +3,7 @@ import type { LiveCall } from '../../../../shared/domain/live/radio/liveCalls.js
 import type { LiveRadioCallEvent, LiveRadioOutcome, LiveSnapshot } from '../../../../shared/types/live.js';
 import { RadioScheduler, type RadioLogEntry } from '../../../../server/live/radio/radioScheduler.js';
 import { liveCalls } from '../../../../shared/domain/live/radio/liveCalls.js';
+import { FieldWatch } from '../../../../shared/domain/live/radio/field/fieldCalls.js';
 import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
 
 /** `hears`: the page says every call at once, reported by the next pedal sample; false, the test reports the outcomes. */
@@ -97,7 +98,6 @@ describe('radio scheduler', () => {
     expect(radio.said()).toEqual(['box-in-2.', 'menu-short.']);
   });
 
-  it('keeps two P3 calls a lap and drops the third', () => {
   it('keeps a waiting call through one missing reading and says it once', () => {
     const radio = setup();
     radio.propose(call('off', 2));
@@ -126,6 +126,7 @@ describe('radio scheduler', () => {
     expect(radio.log.map(entry => entry.key)).toEqual(['off', 'off']);
   });
 
+  it('keeps two P3 calls a lap and drops the third', () => {
     const radio = setup();
     for (const key of ['p3-a', 'p3-b', 'p3-c']) {
       radio.propose(call(key, 3));
@@ -141,8 +142,8 @@ describe('radio scheduler', () => {
     radio.propose(call('old', 2));
     radio.propose(call('new', 2));
     expect(radio.outcomes.get(1)).toBe('replaced');
-    radio.propose(null);
     radio.drive(1.2, false);
+    radio.propose(null);
     expect(radio.outcomes.get(2)).toBe('expired');
     radio.propose(call('slow', 2));
     radio.drive(121, false);
@@ -297,6 +298,26 @@ describe('radio scheduler', () => {
   });
 });
 
+/** The grid from `left` seconds before the formation lap, the field read five times a second: every call said. */
+const countdown = (left: number) => {
+  const sent: string[] = [];
+  const scheduler = new RadioScheduler({
+    log: () => 1, settle: () => undefined, send: event => { sent.push(event.text); return true; }, recordingId: () => 'rec-1',
+  }, true, liveCalls);
+  const field = new FieldWatch();
+  const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
+    session: liveSession({ kind: 'race', gamePhase: 0, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 64 - left }) };
+  scheduler.observePedal({ t: 64 - left, throttle: 0, brake: 1 });
+  scheduler.observeSnapshot(snapshot);
+  for (let elapsed = 64 - left; elapsed <= 64; elapsed += 0.2) {
+    snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
+    scheduler.observePedal({ t: elapsed, throttle: 0, brake: 1 });
+    scheduler.observeField(field.observe(elapsed, 3000, 0, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: [] },
+      { snapshot, pitLaneSeconds: null, turnAt: () => null }));
+  }
+  return sent;
+};
+
 describe('radio scheduler clock calls', () => {
   it('says the formation lap mark from field readings while the held snapshot only has its clock moved', () => {
     const sent: string[] = [];
@@ -314,5 +335,15 @@ describe('radio scheduler clock calls', () => {
       scheduler.observeField([]);
     }
     expect(sent).toEqual(['Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
+  });
+
+  it('opens the countdown once with the time left on getting in, and says each later mark once (driver, 2026-12-09)', () => {
+    expect(countdown(17)).toEqual(['Formation lap in 10 seconds.']);
+    expect(countdown(44)).toEqual(['Formation lap in 40 seconds.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
+    // The minute is the 60 s mark's: not said twice.
+    expect(countdown(64)).toEqual(['Formation lap in 1 minute.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
+    // Joined inside a mark's window: the mark, once.
+    expect(countdown(29)).toEqual(['Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
+    expect(countdown(4)).toEqual([]);
   });
 });

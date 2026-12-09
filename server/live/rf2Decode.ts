@@ -98,6 +98,8 @@ function decodeField(buffer: Buffer, count: number): LiveFieldReading {
       vehicleName: cString(buffer, base + at.vehicleName, 64),
       vehFilename: cString(buffer, base + at.vehFilename, 32),
       totalLaps: buffer.readInt16LE(base + at.totalLaps),
+      lapStartEt: buffer.readDoubleLE(base + at.lapStartET),
+      lastLapTime: buffer.readDoubleLE(base + at.lastLapTime),
       sector: buffer.readInt8(base + at.sector),
       lapDist: buffer.readDoubleLE(base + at.lapDist),
       speed: Math.hypot(buffer.readDoubleLE(velocity), buffer.readDoubleLE(velocity + 8), buffer.readDoubleLE(velocity + 16)),
@@ -110,7 +112,8 @@ function decodeField(buffer: Buffer, count: number): LiveFieldReading {
       individualPhase: buffer.readUInt8(base + at.individualPhase),
     });
   }
-  return { sectorFlags: [buffer.readInt8(flags), buffer.readInt8(flags + 1), buffer.readInt8(flags + 2)], cars };
+  return { sectorFlags: [buffer.readInt8(flags), buffer.readInt8(flags + 1), buffer.readInt8(flags + 2)],
+    maxLaps: buffer.readInt32LE(SCORING.info + SCORING_INFO.offsets.maxLaps), cars };
 }
 
 /**

@@ -157,12 +157,25 @@ Race director calls (2026-12-08)
   it". The game's own event list is the template: grid and countdown to the start, formation lap, green flag by class
   (1.5 starts classes apart online), pit lane open and closed, penalties, the blue flag ("stay predictable", at most
   every 120 s), and a text-only time remaining. Built in `liveCalls.ts` and `radio/field/`:
-  - "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys `start-30`, `start-10`): race, on the
-    grid (game phase 0, lifecycle `starting`), from the session clock: in phase 0 `endSeconds - elapsedSeconds` is
-    the seconds to the formation lap (both online Road Atlanta races of 2026-12-01, recordings f6cec8a4 and 668d7e63:
-    `endSeconds` 64 on the grid, the formation from 67 s; Watkins Glen offline read 63). Each only within 3 s after its
-    mark, so a late join says no stale one; the driver often gets in with 5-20 s left, so the 10 s call matters most.
-    Nothing without `endSeconds`.
+  - "Formation lap in 60 seconds.", "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys
+    `start-60`, `start-30`, `start-10`): race, on the grid (game phase 0, lifecycle `starting`), from the session
+    clock: in phase 0 `endSeconds - elapsedSeconds` is the seconds to the formation lap (both online Road Atlanta races
+    of 2026-12-01, recordings f6cec8a4 and 668d7e63: `endSeconds` 64 on the grid, the formation from 67 s; Watkins Glen
+    offline read 63). Each only within 3 s after its mark, so a late join says no stale one; the driver often gets in
+    with 5-20 s left, so the 10 s call matters most. Nothing without `endSeconds`. The 60 s mark since 2026-12-09 (the
+    driver: "we are missing the formation lap in 60 sec, the game call that").
+  - The countdown's first call (2026-12-09, the driver: "the 60s will be close so, i still want a call when the
+    countdown begins"; online the driver gets in with 5-20 s left, joined at 48-59 s of 64 at Road Atlanta): said once
+    as the countdown is first seen with the player in the car (race, phase 0, lifecycle `starting`, in realtime,
+    `endSeconds` known; `startOpening` in `liveCalls.ts`, kept by `FieldWatch` from that first reading). The rule, on
+    the seconds left then: inside a mark's 3 s window, that mark; from 60 s, the whole minutes rounded down, "Formation
+    lap in 1 minute." (keyed `start-60`, so the 60 s mark is not said again) up to "Formation lap in 10 minutes."
+    (nothing earlier: the first reading under 11 minutes is the one); below a minute, the seconds rounded down to a
+    multiple of 5: when that is a mark or within 5 s above one, the mark's own call and key ("Formation lap in 10
+    seconds." with 17 s left, `start-10`), else "Formation lap in 40 seconds." (P1, key `start-open`); nothing under 5
+    s. The later marks follow at their own time: joined at 44 s, "in 40 seconds", then 30 and 10. Kept from the first
+    reading, not judged on each: judged again, the next mark's key came early ("in 30 seconds" with 39 s left after "in
+    40 seconds"). A key both the field and the snapshot propose is one call in the scheduler.
   - "Formation lap. Pit lane closed." (P1, key `formation`): race, game phase 3. The start calls are said before the
     green (lifecycle `starting`), unlike every other call.
   - The green flag by class, as the game says it (driver, 2026-12-08: "can we have the same green flag call of the
@@ -170,19 +183,33 @@ Race director calls (2026-12-08)
     starts). `GreenFlagWatch` (`radio/field/greenFlagCall.ts`), race, first lap: a class is green when its first car's
     own phase (`mIndividualPhase`, decoded for every car) turns green with the session's phase 5; when no car's
     phase ever moves from 0, every class at the session's green. Every class green within 1 s (offline, a single
-    start): "Green flag." once (P1, key `green`). Otherwise "Hyper, green flag." as each class goes green (keys
+    start): "Green flag." once (P1, key `green`). Otherwise "Hyper green flag." as each class goes green (keys
     `green-<class>`): the player's own class P1, the classes before it P2 at once (their start says the player's is
     next), nothing for the classes after. Class words as the traffic calls say them (Hyper, P2, P3, GT3, GTE, IC),
-    one clip per class: "GT3, green flag.". Unverified until an online 1.5 race: whether LMU sets
+    one clip per class: "GT3 green flag.". No comma since 2026-12-09 (the driver: "IC was named ick to I-C"): the
+    voice's phonemizer (en-gb) reads "IC, green flag." as one word, `ˈaɪk`, and "IC green flag." as `ˌaɪsˈiː`; "IC
+    behind." and the other library sentences were already right. Unverified until an online 1.5 race: whether LMU sets
     `mIndividualPhase` per class online (no 1.5 online race recorded yet). The race's pit lane opens at the green,
     so no second call.
   - "Pit lane open." (P1, key `pit-lane-open`, `FieldWatch`): practice and qualifying, once, when the game phase turns
     green with the player in the garage or the pits; a green seen from the monitor is said on getting in the car, and
     nothing once the player is out on track.
-  - Time left (P3, keys `to-go-<seconds>`, the rule of "Ten minutes to go."): "Thirty minutes to go.", "Twenty minutes
-    to go.", "Ten minutes to go.", "Five minutes to go.", each only in a race longer than the mark plus 5 minutes (a
-    20-minute race does not open with "Twenty minutes to go."); in races of 2 hours or more also "One hour to go." and
+  - Time left (P3, keys `to-go-<seconds>`, the rule of "Ten minutes to go."): "Thirty minutes to go.", "Ten minutes
+    to go.", "Five minutes to go.", each only in a race longer than the mark plus 5 minutes (a 30-minute race does not
+    open with "Thirty minutes to go."); no twenty minutes since 2026-12-09 (the driver: "drop the 20 min remaining");
+    in races of 2 hours or more also "One hour to go." and
     each whole hour below the length ("Two hours to go." ... "Twenty-three hours to go."), with the same margin.
+  - "Leader on the last lap." (P3, key `leader-last-lap`, clock family; 2026-12-09, the driver: "we dont have the call
+    that the leader has entered the last race"; LMU 1.5's race director has the event): race only, once, through the
+    overall leader's (place 1, any class) last lap; `LeaderLastLapWatch` (`radio/field/leaderLastLapCall.ts`), since
+    the snapshot carries no leader. Decided as the player's race "Last lap." is (`computeLapsLeft` with the player as
+    leader): in a timed race the leader's lap is its last when the time left at its line crossing (`endSeconds -
+    lapStartEt`) is above 0 and no more than its lap time, the median of its last three laps from its second; in a lap
+    race when it has completed `maxLaps - 1` laps (`mMaxLaps`, which a timed race sets past any car's laps; no lap race
+    recorded yet). Nothing when the player leads, nor on a reading that proposes the player's own "Last lap." (laps
+    left 1). Watkins Glen race of 2026-12-08: the leader crossed at 3751.8 s with 12.2 s left against laps of 95.3-96.2
+    s, so the call fires then (the clock ended at 3764 s, the leader took the flag at 3850.0 s; the player's own "Last
+    lap." came at about 3790 s).
   - The blue flag is a trigger, not a call (driver, 2026-12-08: "no need to call blue flag only that there's a car
     behind the trigger can be the blue flag with our other detection for a car behind"): when the player's `mFlag`
     turns to 6 (the blue flag online, 2026-10-28/29), "Hyper Porsche behind." for the nearest car behind on the track
@@ -190,6 +217,10 @@ Race director calls (2026-12-08)
     ("Ferrari behind."); nothing when none is seen. P2 at once, `TrafficWatch.blue`, on the call behind's own key and
     `told`, so a car the corner rule named, or names next, is never said twice; a same-class lapper (no traffic call
     covers it) is keyed by the player's lap, so a flickering flag does not repeat it. "Blue flag." is never said.
+    The car is looked for within the call behind's reach (10 s at the player's speed), not half a lap: the four blue
+    flags of the Daytona race 2026-12-09 came with the lapper 5-60 m behind. One came as the player left the pit lane
+    ("IC behind.", 660.2 s, 4 s after the pits): right, the lapping Camaro was 60 m behind on the track and followed
+    10 m behind into Turn 1, so a player merging from the pit lane keeps the call.
   - The recording keeps the raw `gamePhase`, `startLight`, `numRedLights`, the player's `individualPhase` and `flag`,
     and each class's first car's phase (`classPhases`), on change (`scoring` observation, LIVE_CAPTURE_FORMAT), so the
     next race shows when the game raised the blue flag and started each class, against our calls.
@@ -225,8 +256,8 @@ would ask it? Silence is an answer too: no call means "on plan".
 | What is that yellow, is my line blocked? | "Yellow, Turn 6. Car stopped, left. In your path." | Within ~15 s of reaching it |
 | Who is coming, when do they pass? | "Hyper Ferrari behind." | Within 3 s of the pass |
 | Am I catching / being caught? | "Gap to P4 1.2, closing." | After the line |
-| How long is left? Time for another quali lap? | "Thirty minutes to go." "One hour to go." "Last lap." "One more lap after this." | At those moments; each mark only in a race longer than it by 5 minutes (2026-12-08) |
-| Are we starting? Is the pit lane open? | "Formation lap in 10 seconds." "Formation lap. Pit lane closed." "Hyper, green flag." "GT3, green flag." / "Green flag." "Pit lane open." | Race grid, formation and each class's green up to the player's; practice and qualifying green with the player in the pits (2026-12-08) |
+| How long is left? Time for another quali lap? | "Thirty minutes to go." "One hour to go." "Leader on the last lap." "Last lap." "One more lap after this." | At those moments; each mark only in a race longer than it by 5 minutes (2026-12-08); the leader's last lap unless the player leads (2026-12-09) |
+| Are we starting? Is the pit lane open? | "Formation lap in 1 minute." "Formation lap in 10 seconds." "Formation lap. Pit lane closed." "Hyper green flag." "GT3 green flag." / "Green flag." "Pit lane open." | Race grid, formation and each class's green up to the player's; practice and qualifying green with the player in the pits (2026-12-08) |
 | Who is the blue flag for? | "Hyper Porsche behind." | When the game raises it and no call behind named the car (2026-12-08) |
 | Penalty? | "Penalty pending." ("Drive-through" / "Stop and go" if type is verified) | At once |
 | Am I on pace? | Not spoken: the dashboard delta | — |

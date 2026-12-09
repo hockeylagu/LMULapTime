@@ -1,14 +1,16 @@
 import type { LiveSessionKind, LiveSnapshot } from '../../../../types/live.js';
 import type { LiveFieldReading, LivePrivateSessions } from '../../../../types/liveField.js';
-import type { LiveCall } from '../liveCalls.js';
+import { START_OPENING_MAX_MINUTES, startOpening, type LiveCall } from '../liveCalls.js';
 import { racePlanMode } from '../racePlanMode.js';
 import { FieldTrack, type PitLaneEnds } from './fieldTrack.js';
 import { GreenFlagWatch } from './greenFlagCall.js';
 import { IncidentWatch, type TurnNamer } from './incidentCalls.js';
+import { LeaderLastLapWatch } from './leaderLastLapCall.js';
 import { rejoinText } from './rejoinCall.js';
 import { TrafficWatch, type TrafficMiss } from './trafficCalls.js';
 
-/** rF2 game phase: green flag. Formation, countdown and pause speeds would spoil the field's speed profile. */
+/** rF2 game phases: before the session (the grid) and the green flag. Formation, countdown and pause speeds would spoil the field's speed profile. */
+const BEFORE_PHASE = 0;
 const GREEN_PHASE = 5;
 
 /** What the field calls read besides the cars: the snapshot (session, run, strategy), the turns and the pit lane loss. */
@@ -38,18 +40,23 @@ function alone(kind: LiveSessionKind, sessions: LivePrivateSessions | null): boo
  * The calls from the whole field, read at the scoring rate (plan steps 3 and 4): incidents ahead and the game's
  * sector yellows, multiclass traffic, and where the player rejoins after the stop. Incident calls speak on the race's
  * first lap too; traffic and the blue flag trigger do not. Only on a green track while driving in realtime, and never in a
- * private session; "Pit lane open." in the garage too, and the race's green flag by class (`GreenFlagWatch`).
+ * private session; "Pit lane open." in the garage too, the countdown's first call on the grid (`startOpening`), the
+ * race's green flag by class (`GreenFlagWatch`) and the leader's last lap (`LeaderLastLapWatch`), under yellow too.
  */
 export class FieldWatch {
   private readonly track = new FieldTrack();
   private readonly incidents = new IncidentWatch();
   private readonly traffic = new TrafficWatch();
   private readonly green = new GreenFlagWatch();
+  private readonly leaderLastLap = new LeaderLastLapWatch();
   private run: string | null = null;
   /** The session, its last game phase, and whether "Pit lane open." waits for the player in the pits. */
   private phaseSession: string | null = null;
   private phase: number | null = null;
   private pitOpen = false;
+  /** The run, and the countdown's first call kept from the first grid reading in the car: null for none, undefined before. */
+  private openingRun: string | null = null;
+  private opening: { event: string; text: string } | null | undefined = undefined;
 
   public observe(t: number, trackLength: number, gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
     const snapshot = context.snapshot;
@@ -61,7 +68,8 @@ export class FieldWatch {
       this.incidents.reset();
       this.traffic.reset();
     }
-    const clock = [...this.pitLaneOpen(gamePhase, field, context), ...this.green.calls(t, gamePhase, field.cars, snapshot)];
+    const clock = [...this.pitLaneOpen(gamePhase, field, context), ...this.startOpen(t, gamePhase, snapshot),
+      ...this.green.calls(t, gamePhase, field.cars, snapshot), ...this.leaderLastLap.calls(field.cars, field.maxLaps, snapshot)];
     if (!snapshot || !session || gamePhase !== GREEN_PHASE || !session.inRealtime || trackLength <= 0) return clock;
     this.track.pitLane = context.pitLane ?? null;
     this.track.observe(t, trackLength, field.cars);
@@ -102,6 +110,29 @@ export class FieldWatch {
     if (!this.pitOpen || !snapshot || !session?.inRealtime) return [];
     return [{ key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, 'pit-lane-open'].join('|'),
       text: 'Pit lane open.', priority: 1, family: 'clock' }];
+  }
+
+  /**
+   * The countdown's first call (`startOpening`), from the seconds left at the first grid reading with the player in
+   * the car, kept for the run and proposed while the grid lasts (P1, the scheduler says it once). Kept, not judged
+   * again: on a later reading the next mark's key would come early ("in 30 seconds" with 39 s left after "in 40
+   * seconds"). Keyed as the mark when it says one, so the mark call (`liveCalls`) is not said again.
+   */
+  private startOpen(t: number, gamePhase: number, snapshot: LiveSnapshot | null): LiveCall[] {
+    const session = snapshot?.session;
+    const run = session ? `${snapshot.identity?.layoutKey ?? ''}|${session.sessionCode}|${snapshot.audit?.runId ?? ''}` : null;
+    if (run !== this.openingRun) {
+      this.openingRun = run;
+      this.opening = undefined;
+    }
+    if (!snapshot || !session || session.kind !== 'race' || gamePhase !== BEFORE_PHASE || snapshot.lifecycle !== 'starting'
+      || !session.inRealtime || session.endSeconds === null) return [];
+    const left = session.endSeconds - t;
+    // Past the longest opening the countdown is not yet called: the first reading inside it is.
+    if (this.opening === undefined && left < (START_OPENING_MAX_MINUTES + 1) * 60) this.opening = startOpening(left);
+    if (!this.opening) return [];
+    return [{ key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, this.opening.event].join('|'),
+      text: this.opening.text, priority: 1, family: 'clock' }];
   }
 
   /** The faster cars that went by with no call behind since the last take (`TrafficMiss`). */

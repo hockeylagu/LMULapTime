@@ -83,12 +83,12 @@ const answers = (replay: boolean) => (path: string): Promise<RestAnswer> => {
 };
 
 const carOnLine = (id: number, lapDist: number, sector: number) => ({
-  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed: 50,
+  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, lapStartEt: 0, lastLapTime: 0, sector, lapDist, speed: 50,
   pathLateral: 0, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5,
 });
 
 const fieldCar = (id: number, lapDist: number, sector: number, speed = 50) => ({
-  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed,
+  id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, lapStartEt: 0, lastLapTime: 0, sector, lapDist, speed,
   pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5,
 });
 
@@ -326,7 +326,7 @@ describe('LiveService', () => {
     const sink = new FakeSink();
     service.addClient(sink);
     for (let t = 30; t <= 33; t += 0.2) {
-      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [carOnLine(1, 900 + 50 * (t - 30), 1), carOnLine(2, 1500 + 50 * (t - 30), 2), carOnLine(3, 2500 + 50 * (t - 30), 0)] } }),
+      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], maxLaps: 2147483647, cars: [carOnLine(1, 900 + 50 * (t - 30), 1), carOnLine(2, 1500 + 50 * (t - 30), 2), carOnLine(3, 2500 + 50 * (t - 30), 0)] } }),
         { t, throttle: 0.5, brake: 0.2 });
     }
     const call = sink.events().indexOf('call');
@@ -344,7 +344,7 @@ describe('LiveService', () => {
       const { service, frame } = setup({ pit: { get }, radio: { enabled: true, log: vi.fn(() => 7), settle: vi.fn(() => true) } });
       const sink = new FakeSink();
       service.addClient(sink);
-      const at = (t: number) => frame(reading({ sessionCode: 5, currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11],
+      const at = (t: number) => frame(reading({ sessionCode: 5, currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], maxLaps: 2147483647,
         cars: [fieldCar(1, 900 + 50 * (t - from), 1), fieldCar(2, 1500, 2, 0), fieldCar(3, 1900 + 50 * (t - from), 2), fieldCar(4, 2500 + 50 * (t - from), 0)] } }),
       { t, throttle: 0.5, brake: 0.2 });
       at(from);
@@ -364,7 +364,7 @@ describe('LiveService', () => {
     const sink = new FakeSink();
     service.addClient(sink);
     for (let t = 30; t <= 33; t += 0.2) {
-      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], cars: [fieldCar(1, 900 + 50 * (t - 30), 1), fieldCar(2, 1500, 2, 0), fieldCar(3, 1900 + 50 * (t - 30), 2), fieldCar(4, 2500 + 50 * (t - 30), 0)] } }),
+      frame(reading({ currentEt: t, trackLength: 3000, field: { sectorFlags: [11, 1, 11], maxLaps: 2147483647, cars: [fieldCar(1, 900 + 50 * (t - 30), 1), fieldCar(2, 1500, 2, 0), fieldCar(3, 1900 + 50 * (t - 30), 2), fieldCar(4, 2500 + 50 * (t - 30), 0)] } }),
         { t, throttle: 0.5, brake: 0.2 });
     }
     expect(sink.data(sink.events().indexOf('call'))).toMatchObject({ priority: 1 });
