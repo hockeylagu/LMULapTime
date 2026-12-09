@@ -91,11 +91,13 @@ const READS: PitRead[] = [
     parse: body => { const condition = parseVehicleCondition(body); return condition && { type: 'condition', condition }; },
   },
   {
-    path: '/rest/garage/UIScreen/TireManagement', every: { track: 60_000, garage: 20_000 }, trigger: 'tireManagement',
+    path: '/rest/garage/UIScreen/TireManagement', every: { track: 60_000, garage: 5000 }, trigger: 'tireManagement',
     crashesInReplay: false, parse: parseTireManagement,
   },
   { path: '/rest/garage/UIScreen/RepairAndRefuel', every: { track: 120_000, garage: 120_000 }, once: true, crashesInReplay: false, parse: parsePitStopTimes },
-  { path: '/rest/garage/getPlayerGarageData', every: { garage: 5000 }, crashesInReplay: false, parse: parseGarageData },
+  // The garage's load and tyres follow the driver's changes within a few seconds: with the state check and the MFD about
+  // 0.85 reads a second, under the one-a-second cap; each answered in under 20 ms in a live garage (2026-10-16).
+  { path: '/rest/garage/getPlayerGarageData', every: { garage: 2000 }, crashesInReplay: false, parse: parseGarageData },
   { path: '/rest/sessions/weather', every: { track: 60_000, garage: 60_000 }, crashesInReplay: false, parse: parseForecast },
   // The race length for the garage before the start; it does not change during the event. Never read in a replay
   // yet, so it waits for its own state check like the read that crashed one.
@@ -157,10 +159,13 @@ export class LivePitPoller {
 
   public setMode(mode: PitPollMode, sessionKey = ''): void {
     if (mode === this.mode && sessionKey === this.sessionKey) return;
-    if (sessionKey !== this.sessionKey) { this.onceDone.clear(); this.lastMenu = null; }
+    const newSession = sessionKey !== this.sessionKey;
+    if (newSession) { this.onceDone.clear(); this.lastMenu = null; }
     this.sessionKey = sessionKey;
     this.mode = mode;
-    this.generation++;
+    // Only another session (or going off) makes an answer in flight stale: the garage's last answer, read as the car
+    // leaves, is still the load it went out with.
+    if (newSession || mode === 'off') this.generation++;
     this.due.clear();
     this.gameStateDue = 0;
     this.unsafeCheckFresh = false;

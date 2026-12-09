@@ -226,4 +226,39 @@ describe('LivePitPoller', () => {
     expect(t.paths.length).toBeGreaterThan(count);
     t.poller.stop();
   });
+
+  it('reads the garage load every 2 s and the tyres every 5 s, and keeps the answer in flight when the car leaves', async () => {
+    const t = setup();
+    t.poller.setMode('garage', 'race');
+    await vi.advanceTimersByTimeAsync(20 * PIT_POLL_TICK_MS);
+    const count = (path: string) => t.paths.filter(read => read === path).length;
+    expect(count('/rest/garage/getPlayerGarageData')).toBeGreaterThanOrEqual(6);
+    expect(count('/rest/garage/UIScreen/TireManagement')).toBeGreaterThanOrEqual(3);
+    // At most one read a second.
+    expect(t.paths.length).toBeLessThanOrEqual(21);
+    t.poller.stop();
+
+    // The garage answer arrives after the car has left: it is still the load it went out with.
+    const garage = { VM_VIRTUAL_ENERGY: { stringValue: '85% (17.4 laps)' }, VM_FUEL_LEVEL: { stringValue: '0.90' } };
+    let release: ((answer: RestAnswer) => void) | null = null;
+    const onUpdate = vi.fn();
+    const poller = new LivePitPoller({ onUpdate, onReplay: vi.fn(), get: (path: string) => path === '/rest/garage/getPlayerGarageData'
+      ? new Promise<RestAnswer>(resolve => { release = resolve; })
+      : Promise.resolve(path === STATE ? { ok: true, body: navState(false) } : { ok: true, body: {} }) });
+    poller.setMode('garage', 'race');
+    await vi.advanceTimersByTimeAsync(2 * PIT_POLL_TICK_MS);
+    poller.setMode('track', 'race');
+    release!({ ok: true, body: garage });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onUpdate).toHaveBeenCalledWith({ type: 'garage', veStart: 85, fuelStart: null, fuelRatio: 0.9 });
+    // Another session's answer is not this one's.
+    onUpdate.mockClear();
+    poller.setMode('garage', 'race');
+    await vi.advanceTimersByTimeAsync(2 * PIT_POLL_TICK_MS);
+    poller.setMode('garage', 'qualifying');
+    release!({ ok: true, body: garage });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'garage' }));
+    poller.stop();
+  });
 });
