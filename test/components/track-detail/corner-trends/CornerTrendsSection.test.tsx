@@ -153,7 +153,7 @@ describe('CornerTrendsSection', () => {
   it('asks for any car model as an empty car type, and says when no session has corner times', async () => {
     api.fetchCornerTrends.mockResolvedValue(response([corner(1, [])], { noReplay: 4 }));
     renderInRouter(<CornerTrendsSection layoutKey="spa_gp" carClass="GT3" carModel="All" />);
-    expect(await screen.findByText(/No session here has corner times yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No corner times to show for these sessions/)).toBeInTheDocument();
     expect(api.fetchCornerTrends).toHaveBeenCalledWith('spa_gp', 'GT3', '', expect.any(AbortSignal));
   });
 

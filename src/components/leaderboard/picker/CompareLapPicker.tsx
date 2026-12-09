@@ -98,7 +98,7 @@ export const CompareLapPicker: React.FC<CompareLapPickerProps> = ({ laps, anchor
         </div>
 
         {sessions.length === 0 ? (
-          <p className="py-6 text-center text-xs text-lmu-muted">No lap of yours matches these filters on this layout.</p>
+          <p className="py-6 text-center text-xs text-lmu-muted">None of your laps on this layout match these filters.</p>
         ) : (
           <div>
             <div className={`${PICKER_ROW_GRID} pt-3 pb-1.5 pr-1 border-b border-lmu-border/60 text-[10px] font-bold uppercase tracking-wider text-lmu-muted`}>

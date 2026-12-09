@@ -169,7 +169,7 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
         </p>
       )}
       {trends && trends.sessions.total > 0 && !anyPoint && (
-        <p role="status" className="text-xs text-lmu-muted py-4">No session here has corner times yet: they come from sessions with a replay.</p>
+        <p role="status" className="text-xs text-lmu-muted py-4">No corner times to show for these sessions. Corner times come from session replays.</p>
       )}
       {trends && anyPoint && (
         <div>

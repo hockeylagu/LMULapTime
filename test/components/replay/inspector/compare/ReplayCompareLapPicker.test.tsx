@@ -264,6 +264,6 @@ describe('ReplayCompareLapPicker', () => {
 
   it('displays an empty state when the server returns no laps', () => {
     renderPicker({ laps: [], filter: 'same-session-lap' });
-    expect(screen.getByText('No other valid laps found for this driver in the current session.')).toBeInTheDocument();
+    expect(screen.getByText('None of your other laps in this session match these filters.')).toBeInTheDocument();
   });
 });

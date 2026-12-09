@@ -36,7 +36,7 @@ export const BenchmarkLapsSummaryCard: React.FC<BenchmarkLapsSummaryCardProps> =
   <SectionCard compact icon={Zap} title="Best pace" className="h-full flex flex-col">
     <RankedList
       expanded={showMoreBenchmarks}
-      empty="No benchmark lap data"
+      empty="No laps to compare with a benchmark yet"
       items={visibleRefLaps.map(item => {
         const pace = getPaceCategoryStyle(item.category);
         const sessionId = item.sessionId;

@@ -190,7 +190,7 @@ describe('CarsPage', () => {
     renderPage('Hyper');
     await loaded();
     fireEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
-    expect(screen.getByText('No rated lap in this period.')).toBeInTheDocument();
+    expect(screen.getByText('No benchmark pace to show for this period.')).toBeInTheDocument();
     expect(screen.getByText('Driving days').parentElement).toHaveTextContent('0');
     expect(screen.getByText('Best day').parentElement).toHaveTextContent('—');
   });
@@ -342,7 +342,7 @@ describe('CarsPage', () => {
     view.unmount();
 
     renderPage('Hyper');
-    expect(await screen.findByText('No dry lap on a circuit with a benchmark yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No laps to compare with a benchmark yet.')).toBeInTheDocument();
   });
 
   it('reports a failed load and loads again on retry', async () => {

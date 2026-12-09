@@ -142,7 +142,7 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
     const baseRef = telemetryRef(base);
     if (!targetRef || !baseRef) {
       const lap = !targetRef ? target : base;
-      const reason = lap.telemetryAvailable === false ? 'is not in its linked recording' : 'has no session telemetry locator';
+      const reason = lap.telemetryAvailable === false ? 'is not in its linked recording' : 'has no telemetry available';
       throw new LapDebriefUnavailableError(`${lap.driverName}'s lap ${lap.lapNumber ?? '-'} ${reason}.`);
     }
     return loadLapPairDebrief(targetRef, baseRef, signal);

@@ -102,9 +102,9 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
       <div className="flex-1 flex flex-col">
         {!scale ? (
           <p role="status" className="flex-1 flex items-center justify-center text-xs text-lmu-muted py-10 text-center">
-            {period !== 'all' ? 'No rated lap in this period.'
-              : pace.length ? 'No pace level yet: a class needs three dry sessions on one circuit that has a benchmark.'
-              : 'No dry lap on a circuit with a benchmark yet.'}
+            {period !== 'all' ? 'No benchmark pace to show for this period.'
+              : pace.length ? 'Pace level needs three sessions in the same class and layout, each with a dry lap rated against a benchmark.'
+              : 'No laps to compare with a benchmark yet.'}
           </p>
         ) : (
           <>

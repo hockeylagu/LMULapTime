@@ -274,7 +274,7 @@ describe('CarDetailPage', () => {
       circuits: detail.circuits.map(circuit => ({ ...circuit, bestPacePercentage: null })) }));
     renderPage();
     await loaded();
-    expect(screen.getByText('No dry lap on a circuit with a benchmark yet.')).toBeInTheDocument();
+    expect(screen.getByText('No laps to compare with a benchmark yet.')).toBeInTheDocument();
     expect(screen.getByTestId('car-pace')).toHaveTextContent(/^—$/);
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(rows.every(row => within(row).getAllByRole('cell')[1].textContent === '—')).toBe(true);

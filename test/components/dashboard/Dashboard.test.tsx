@@ -58,7 +58,7 @@ describe('Dashboard component', () => {
     const fetchMock = mockDashboardApi(makeDashboardData());
     render(<Dashboard onSelectSession={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(await screen.findByText('No sessions found matching filters.')).toBeInTheDocument();
+    expect(await screen.findByText('No sessions match these filters.')).toBeInTheDocument();
     expect(screen.queryByText('Totals')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-hero-command-center')).not.toBeInTheDocument();
   });

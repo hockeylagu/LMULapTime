@@ -88,6 +88,6 @@ describe('ReplayInspectorHeader', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Comparison cache unavailable');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetryCompareLaps).toHaveBeenCalledOnce();
-    expect(screen.queryByText(/No player replay-backed laps/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/None of your laps with telemetry/)).not.toBeInTheDocument();
   });
 });

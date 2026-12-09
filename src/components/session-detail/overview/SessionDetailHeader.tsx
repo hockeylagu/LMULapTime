@@ -220,7 +220,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
             {refEntry ? (
               <BenchmarkLadder benchmark={refEntry} current={selectedDriver?.bestLapPaceCategory} />
             ) : (
-              <p className="text-xs text-lmu-muted">No benchmark for this layout and class yet. Update the benchmarks in Settings.</p>
+              <p className="text-xs text-lmu-muted">No benchmark to show for this layout and class. Review benchmarks in Settings.</p>
             )}
           </div>
         </div>

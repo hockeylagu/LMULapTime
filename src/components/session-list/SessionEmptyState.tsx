@@ -9,7 +9,7 @@ export interface SessionEmptyStateProps {
 }
 
 export const SessionEmptyState: React.FC<SessionEmptyStateProps> = ({
-  emptyMessage = 'No sessions found matching filters.',
+  emptyMessage = 'No sessions match these filters.',
   onResetFilters,
   hideEmptyNotice,
 }) => {

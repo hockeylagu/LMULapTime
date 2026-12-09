@@ -200,10 +200,10 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
             </div>
           ) : laps.length === 0 ? (
             <p className="py-8 text-center text-xs text-lmu-muted">
-              {filter === 'same-session-lap' && 'No other valid laps found for this driver in the current session.'}
-              {filter === 'same-sessions' && 'No other replay-backed laps found in this session.'}
-              {filter === 'player' && 'No player replay-backed laps found matching your filters.'}
-              {filter === 'all' && 'No replay-backed laps found matching your filters.'}
+              {filter === 'same-session-lap' && 'None of your other laps in this session match these filters.'}
+              {filter === 'same-sessions' && 'No other laps in this session match these filters.'}
+              {filter === 'player' && 'None of your laps with telemetry match these filters.'}
+              {filter === 'all' && 'No laps with telemetry match these filters.'}
               <span className="block mt-1">{controls.condition === 'all' ? 'Try changing your filters.' : 'Try All conditions or change your filters.'}</span>
             </p>
           ) : (

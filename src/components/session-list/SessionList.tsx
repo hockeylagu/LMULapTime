@@ -14,7 +14,7 @@ export const SessionList: React.FC<SessionListProps> = ({
   onOpenReplay,
   showTrackColumn = true,
   getPaceBadge,
-  emptyMessage = 'No sessions found matching filters.',
+  emptyMessage = 'No sessions match these filters.',
   onResetFilters,
   hideEmptyNotice,
   headerTitle,

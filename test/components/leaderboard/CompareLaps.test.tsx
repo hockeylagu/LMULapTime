@@ -140,7 +140,7 @@ describe('CompareLaps component', () => {
         compareRequest={{ key: 1, lap: mine, reference: rivalLap, analyse: true }}
       />
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent('has no session telemetry locator');
+    expect(await screen.findByRole('alert')).toHaveTextContent('has no telemetry available');
   });
 
   it('analyses the requested pair once: putting it back after removing a lap waits for the click', async () => {
@@ -155,7 +155,7 @@ describe('CompareLaps component', () => {
         compareRequest={{ key: 1, lap: mine, reference: rivalLap, analyse: true }}
       />
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent('has no session telemetry locator');
+    expect(await screen.findByRole('alert')).toHaveTextContent('has no telemetry available');
 
     fireEvent.click(within(screen.getByTestId('compare-baseline')).getByTitle('Remove from comparison'));
     fireEvent.click(await screen.findByRole('button', { name: /\+ Rival/ }));

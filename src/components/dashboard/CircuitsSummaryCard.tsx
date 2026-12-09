@@ -37,7 +37,7 @@ export const CircuitsSummaryCard: React.FC<CircuitsSummaryCardProps> = ({
     <SectionCard compact icon={MapPin} title="Circuits" actions={<UnitToggle unit={unit} onChange={setUnit} />} className="h-full flex flex-col">
       <RankedList
         expanded={showMoreTracks}
-        empty="No track data"
+        empty="No driving history by circuit yet"
         items={displayTracks.map((item, i) => ({
           key: item.track,
           name: item.trackVenue ? getCircuitSpecification(item.trackVenue, item.trackCourse).shortName : item.track,

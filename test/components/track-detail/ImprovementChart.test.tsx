@@ -149,7 +149,7 @@ describe('ImprovementChart component', () => {
       />
     );
 
-    expect(screen.getByText(/No session data found for this track/i)).toBeInTheDocument();
+    expect(screen.getByText(/No lap times to show/i)).toBeInTheDocument();
   });
 
   it('orders out-of-sequence progression points chronologically', () => {

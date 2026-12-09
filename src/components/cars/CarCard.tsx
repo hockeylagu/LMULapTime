@@ -48,7 +48,7 @@ export const CarPace: React.FC<{ car: CarSummary }> = ({ car }) => {
       </span>
     );
   }
-  return <span className="text-lmu-muted" data-testid="car-pace" title="No dry lap on a circuit with a benchmark">—</span>;
+  return <span className="text-lmu-muted" data-testid="car-pace" title="No laps to compare with a benchmark yet">—</span>;
 };
 
 const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (

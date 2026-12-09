@@ -422,7 +422,7 @@ describe('TrackDetail component', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: 'CustomModCircuit' })).toBeInTheDocument();
-      expect(screen.getByText(/No reference benchmarks found for this track/i)).toBeInTheDocument();
+      expect(screen.getByText(/No benchmark to show for this layout and class/i)).toBeInTheDocument();
     });
   });
 
@@ -649,7 +649,7 @@ describe('TrackDetail component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('No sessions found matching filters.')).toBeInTheDocument();
+      expect(screen.getByText('No sessions match these filters.')).toBeInTheDocument();
     });
 
     const resetBtn = screen.getByRole('button', { name: /Reset All Filters/i });
@@ -657,7 +657,7 @@ describe('TrackDetail component', () => {
     fireEvent.click(resetBtn);
 
     await waitFor(() => {
-      expect(screen.queryByText('No sessions found matching filters.')).not.toBeInTheDocument();
+      expect(screen.queryByText('No sessions match these filters.')).not.toBeInTheDocument();
     });
   });
 });

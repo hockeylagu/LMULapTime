@@ -118,7 +118,7 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
       {(benchmarkState === 'loading' || (benchmarkState === 'ready' && !benchmarkSortAvailable && trackList.length > 0)) && (
         <div role="status" aria-live="polite" className="text-xs text-lmu-muted">
           {benchmarkState === 'loading' ? 'Loading benchmark targets…' : (
-            <p>No matching benchmark targets. <Link className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text" to="/settings">Review benchmarks in Settings</Link>.</p>
+            <p>No benchmark pace to show for these layouts. <Link className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text" to="/settings">Review benchmarks in Settings</Link>.</p>
           )}
         </div>
       )}

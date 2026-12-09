@@ -71,7 +71,7 @@ const ClassHolder: React.FC<{ circuit: CarCircuit; carClass: string }> = ({ circ
 };
 
 const Pace: React.FC<{ percentage: number | null }> = ({ percentage }) => (percentage === null
-  ? <span className="text-lmu-muted" title="No dry lap rated against a benchmark here">{DASH}</span>
+  ? <span className="text-lmu-muted" title="No laps to compare with a benchmark on this layout">{DASH}</span>
   : <PaceBadge category={getPaceCategoryFromPercentage(percentage)} percentage={percentage} showPercentage />);
 
 /** A column header: a sort button inside the th (the settings tables' markup), the Table Header style inherited. */

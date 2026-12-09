@@ -58,9 +58,9 @@ describe('LapDebriefPanel', () => {
   });
 
   it('says why when there is no debrief', async () => {
-    loader.load.mockRejectedValue(new LapDebriefUnavailableError("Rival's lap has no session telemetry locator."));
+    loader.load.mockRejectedValue(new LapDebriefUnavailableError("Rival's lap has no telemetry available."));
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: /Where's the time/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('no session telemetry locator');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no telemetry available');
   });
 });

@@ -163,7 +163,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
           </div>
         ) : (
           <div role="status" className="pt-3 border-t border-lmu-border/50 py-3 text-center text-xs text-lmu-muted">
-            No reference benchmarks found for this track. Update reference lap time benchmarks in Settings.
+            No benchmark to show for this layout and class. Review benchmarks in Settings.
           </div>
         )}
 

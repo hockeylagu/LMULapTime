@@ -474,7 +474,7 @@ export function useReplayInspectorData({
       (trajectory?.currentLap === targetLap ? trajectory.lapOrdinal : undefined) ??
       (trajectory ? undefined : initialLapOrdinal ?? 0);
     if (lapOrdinal === undefined) {
-      setError('This lap has no session telemetry locator');
+      setError('Telemetry is unavailable for this lap.');
       pendingLandingRef.current = null;
       setIsTrajLoading(false);
       return;

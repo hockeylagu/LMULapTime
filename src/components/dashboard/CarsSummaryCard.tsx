@@ -37,7 +37,7 @@ export const CarsSummaryCard: React.FC<CarsSummaryCardProps> = ({
     <SectionCard compact icon={Car} title="Cars" actions={<UnitToggle unit={unit} onChange={setUnit} />} className="h-full flex flex-col">
       <RankedList
         expanded={showMoreCars}
-        empty="No car data"
+        empty="No driving history by car yet"
         items={displayCars.map((item, i) => ({
           key: item.car,
           name: item.car,

@@ -112,7 +112,7 @@ export const ImprovementPaceChart: React.FC<ImprovementPaceChartProps> = ({
   if (chartData.length === 0) {
     return (
       <div role="status" className="py-16 text-center text-lmu-muted">
-        No session data found for this track matching current filters.
+        No lap times to show with these filters.
       </div>
     );
   }
