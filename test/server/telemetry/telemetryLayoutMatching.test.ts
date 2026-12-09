@@ -28,6 +28,15 @@ describe('telemetry layout evidence', () => {
     expect(findDuckDbForReplay([file], { ...replay, trackCourse: undefined }, start + 555000)?.file).toBe(file);
   });
 
+  it('treats the game venue name as venue-only for a non-default layout', () => {
+    const glen = { ...file, trackName: 'Watkins Glen' };
+    const short = { ...session, trackVenue: 'Watkins Glen', trackCourse: 'Watkins Glen Short' };
+    const shortReplay = { ...replay, trackName: 'Watkins Glen (Short)', trackVenue: 'Watkins Glen', trackCourse: 'Watkins Glen Short', sceneDesc: 'WATKINSGLEN_SHORT' } as ReplayMetadata;
+    expect(findDuckDbForSession([glen], short)?.file).toBe(glen);
+    expect(findDuckDbForReplay([glen], shortReplay, start + 555000)?.file).toBe(glen);
+    expect(findDuckDbForSession([glen], session)).toBeNull();
+  });
+
   it.each(['Bahrain Outer Circuit', 'bahrain_wec', 'BAHRAINWEC', 'Monza'])('rejects conflicting explicit telemetry track %s', trackName => {
     const explicit = { ...file, trackName };
     expect(findDuckDbForSession([explicit], session)).toBeNull();
