@@ -20,6 +20,12 @@ const LINE_QUIET_SECONDS = 4;
 const P3_PER_LAP = 2;
 /** A call the page has not started this long after it was sent is dropped there (`late`), unless the call says. */
 const LIFE_SECONDS = { 1: 30, 2: 15, 3: 15 } as const;
+/**
+ * A waiting call whose key is not proposed on a reading stays this long (scheduler clock) before it expires: a car
+ * dithering around a threshold proposed "Turn 6. Car off right." one reading in three and it never reached a slot
+ * (Daytona 2026-12-09). It is not delivered while missing.
+ */
+const MISSING_GRACE_S = 1;
 /** A page that never says what became of a call (closed while speaking) holds the slotted calls no longer than this. */
 const TALKING_SECONDS = 20;
 
@@ -49,7 +55,8 @@ export interface RadioSink {
   recordingId(): string | null;
 }
 
-interface Waiting { id: number; call: LiveCall; since: number }
+/** `seen` is when the call was last proposed; `missing` is set when the latest reading did not propose it. */
+interface Waiting { id: number; call: LiveCall; since: number; seen: number; missing: boolean }
 
 /**
  * Decides when each proposed call is said (`docs/plans/proposed/LIVE_VOICE_CALLS.md`, Timing): P1 at once; P2 and P3
@@ -191,10 +198,15 @@ export class RadioScheduler {
       this.deliver(id, call, now);
     }
     const call = candidates.find(candidate => candidate.priority !== 1 && !candidate.immediate) ?? null;
-    if (!call) { this.drop('expired'); return; }
-    if (call.key === this.waiting?.call.key) return;
+    const waiting = this.waiting;
+    if (!call) {
+      if (waiting && now - waiting.seen <= MISSING_GRACE_S) { waiting.missing = true; return; }
+      this.drop('expired');
+      return;
+    }
+    if (waiting && call.key === waiting.call.key) { waiting.seen = now; waiting.missing = false; return; }
     this.drop('replaced');
-    this.waiting = { id: this.log(call, now), call, since: now };
+    this.waiting = { id: this.log(call, now), call, since: now, seen: now, missing: false };
     this.tryDeliver(now);
   }
 
@@ -234,6 +246,7 @@ export class RadioScheduler {
     if (waiting.call.priority === 3 && this.p3ThisLap >= P3_PER_LAP) { this.spend(waiting, 'dropped-budget', now); return; }
     this.waiting = null;
     this.usedSlot = slot;
+    if (waiting.missing) return;
     if (waiting.call.priority === 3) this.p3ThisLap += 1;
     this.deliver(waiting.id, waiting.call, now);
     this.select();

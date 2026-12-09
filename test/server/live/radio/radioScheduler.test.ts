@@ -98,6 +98,34 @@ describe('radio scheduler', () => {
   });
 
   it('keeps two P3 calls a lap and drops the third', () => {
+  it('keeps a waiting call through one missing reading and says it once', () => {
+    const radio = setup();
+    radio.propose(call('off', 2));
+    radio.drive(0.2, false);
+    radio.propose(null);
+    // Missing: not said from the stale proposal, even on a straight.
+    radio.drive(1.2, true);
+    expect(radio.said()).toEqual([]);
+    radio.propose(call('off', 2));
+    radio.drive(0.2, true);
+    expect(radio.said()).toEqual(['off.']);
+    expect(radio.log.map(entry => entry.key)).toEqual(['off']);
+    expect(radio.outcomes.get(1)).toBe('sent');
+  });
+
+  it('expires a waiting call missing for more than a second', () => {
+    const radio = setup();
+    radio.propose(call('off', 2));
+    radio.drive(0.5, false);
+    radio.propose(null);
+    expect(radio.outcomes.get(1)).toBe('queued');
+    radio.drive(0.6, false);
+    radio.propose(null);
+    expect(radio.outcomes.get(1)).toBe('expired');
+    radio.propose(call('off', 2));
+    expect(radio.log.map(entry => entry.key)).toEqual(['off', 'off']);
+  });
+
     const radio = setup();
     for (const key of ['p3-a', 'p3-b', 'p3-c']) {
       radio.propose(call(key, 3));
@@ -114,6 +142,7 @@ describe('radio scheduler', () => {
     radio.propose(call('new', 2));
     expect(radio.outcomes.get(1)).toBe('replaced');
     radio.propose(null);
+    radio.drive(1.2, false);
     expect(radio.outcomes.get(2)).toBe('expired');
     radio.propose(call('slow', 2));
     radio.drive(121, false);
