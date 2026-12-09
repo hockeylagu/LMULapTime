@@ -84,12 +84,12 @@ const answers = (replay: boolean) => (path: string): Promise<RestAnswer> => {
 
 const carOnLine = (id: number, lapDist: number, sector: number) => ({
   id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed: 50,
-  pathLateral: 0, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
+  pathLateral: 0, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5,
 });
 
 const fieldCar = (id: number, lapDist: number, sector: number, speed = 50) => ({
   id, isPlayer: id === 1, place: id, vehicleClass: 'GT3', vehicleName: 'Car', vehFilename: '', totalLaps: 3, sector, lapDist, speed,
-  pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0,
+  pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5,
 });
 
 describe('LiveService', () => {

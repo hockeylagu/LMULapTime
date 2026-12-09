@@ -14,13 +14,19 @@ describe("the engineer's clip library", () => {
 
   it('starts with the calls that matter most and gives each sentence its own file', () => {
     expect(library[0]).toBe('Box this lap.');
+    expect(known.has('Last lap, push.')).toBe(false);
+    expect(library.filter(sentence => /^Blue flag|^Pit menu (?!good)/.test(sentence))).toEqual([]);
     expect(new Set(library.map(clipFile)).size).toBe(library.length);
     for (const sentence of ['Front left puncture.', 'Yellow, Turn 10A.', 'Tertre Rouge clear.', 'Energy 0 percent.', 'New wet.', 'Save to pit on lap 200.',
       'Six GT3s behind.', 'Hyper Aston ahead.', '1 second.', '3 seconds.', 'P2 behind.', 'Three cars off both sides.', 'Car rejoining, careful.', 'Set 1.50.',
       'Set deployment 200.', 'Rejoin P60.', 'Behind the Genesis.', 'Ahead of the Hyper Porsche.', 'Behind the car.', 'Ahead of two GT3s.', 'Ahead of six cars.',
-      'Repair 125 seconds.', 'Costs 300 seconds to the flag.', 'Repair over 5 minutes.', 'No tyre change.', 'Fuel 46 litres.', 'Set 120.',
+      'Repair 125 seconds.', 'Costs 300 seconds to the flag.', 'Repair over 5 minutes.', 'No tyre change.', 'Fuel 46 litres.', 'Set energy 0.',
       'Rain expected around lap 200.', 'Rain stopping around lap 1.', 'Track now slightly wet.', 'Track drying, now damp.', 'Track now dry.',
-      'Box this lap for slicks.', 'Pit menu has no wets.', 'Set new wets.', 'Set new hard.', 'Set new slicks.']) {
+      'Box this lap for slicks.', 'Set new wets.', 'Set new hard.', 'Set new slicks.',
+      'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.', 'Ferrari behind.', 'Car behind.',
+      'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.', 'Set energy 54.', 'Set fuel 120.', 'Pit menu good.', 'Set new tyres.',
+      'Hyper, green flag.', 'P2, green flag.', 'P3, green flag.', 'GT3, green flag.', 'GTE, green flag.', 'IC, green flag.',
+      'Thirty minutes to go.', 'Five minutes to go.', 'One hour to go.', 'Twenty-three hours to go.', 'Last lap.']) {
       expect(known.has(sentence), sentence).toBe(true);
     }
   });

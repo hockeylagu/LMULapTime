@@ -20,7 +20,7 @@ interface Driven { car: LiveFieldCar; speed: (car: LiveFieldCar) => number }
 
 const car = (id: number, lapDist: number, patch: Partial<LiveFieldCar> = {}): LiveFieldCar => ({
   id, isPlayer: false, place: id, ...LEXUS, totalLaps: 3, sector: 1, lapDist, speed: 50, pathLateral: -1, trackEdge: -6,
-  inPits: false, inGarage: false, control: 2, finishStatus: 0, ...patch,
+  inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5, ...patch,
 });
 
 /** A race on a 3 km lap: the cars move at their speed, the watch reads them five times a second. */
@@ -30,6 +30,7 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
   let t = 0;
   let flags: [number, number, number] = [11, 11, 11];
   let pitLane: PitLaneEnds | null = null;
+  let playerFlag = 0;
   const heard: LiveCall[] = [];
   const step = (seconds: number) => {
     for (let index = 0; index < Math.round(seconds * HZ); index += 1) {
@@ -43,14 +44,14 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
         driven.car = { ...driven.car, lapDist, totalLaps, speed, sector };
       }
       const calls = watch.observe(t, LENGTH, 5, { sectorFlags: flags, cars: cars.map(driven => driven.car) }, {
-        snapshot, pitLaneSeconds: 30, privateSessions, pitLane, turnAt: lapDist => (lapDist > 1400 && lapDist < 1600 ? 'Turn 6' : null),
+        snapshot, pitLaneSeconds: 30, privateSessions, pitLane, playerFlag, turnAt: lapDist => (lapDist > 1400 && lapDist < 1600 ? 'Turn 6' : null),
       });
       for (const call of calls) if (!heard.some(entry => entry.key === call.key)) heard.push(call);
     }
   };
   return { step, heard, texts: () => heard.map(call => call.text), misses: () => watch.takeTrafficMisses(),
     setFlags: (next: [number, number, number]) => { flags = next; },
-    setPitLane: (next: PitLaneEnds) => { pitLane = next; } };
+    setPitLane: (next: PitLaneEnds) => { pitLane = next; }, setFlag: (next: number) => { playerFlag = next; } };
 }
 
 const steady = (speed: number) => () => speed;
@@ -97,6 +98,15 @@ const heardAfterMovingOff = (secondsAway: number) => {
   stopped = false;
   radio.step(2);
   return radio.texts();
+};
+
+/** The calls of a session whose game phase steps through `phases` with the player as `patch` puts it. */
+const pitOpen = (kind: 'practice' | 'qualifying' | 'race', patch: Partial<LiveFieldCar>, phases = [0, 5]) => {
+  const watch = new FieldWatch();
+  const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
+  const context = { snapshot: { ...base, session: { ...base.session!, kind } }, pitLaneSeconds: null, turnAt: () => null };
+  const field = { sectorFlags: [11, 11, 11] as [number, number, number], cars: [car(1, 0, { isPlayer: true, ...patch })] };
+  return phases.flatMap((phase, index) => watch.observe(index, LENGTH, phase, field, context));
 };
 
 describe('field calls', () => {
@@ -388,6 +398,58 @@ describe('field calls', () => {
     expect(said.texts).toEqual(['P2 behind.']);
     expect(said.at).toBeLessThan(2300);
     expect(said.secondsBefore).toBeGreaterThanOrEqual(2);
+  });
+
+  it('says the car lapping the player when the game raises the blue flag, never "Blue flag." (driver, 2026-12-08)', () => {
+    const player: Driven = { car: car(1, 1000, { isPlayer: true }), speed: steady(50) };
+    // The same-class leader a lap up, 100 m behind on the track: no traffic call covers it.
+    const leader: Driven = { car: car(2, 900, { totalLaps: 4 }), speed: steady(52) };
+    // A car behind on the same lap is not lapping the player.
+    const radio = race([player, leader, { car: car(3, 950), speed: steady(50) }]);
+    radio.step(5);
+    expect(radio.heard).toEqual([]);
+    radio.setFlag(6);
+    radio.step(1);
+    expect(radio.heard).toMatchObject([{ text: 'Lexus behind.', priority: 2, family: 'traffic', immediate: true }]);
+    expect(radio.heard[0].key).toMatch(/\|traffic-behind-2-lap3$/);
+    // A flickering flag for the same car: nothing new.
+    radio.setFlag(0);
+    radio.step(5);
+    radio.setFlag(6);
+    radio.step(1);
+    expect(radio.texts()).toEqual(['Lexus behind.']);
+    // With no car lapping the player in reach: nothing.
+    radio.setFlag(0);
+    radio.step(1);
+    leader.car = { ...leader.car, totalLaps: 3 };
+    radio.setFlag(6);
+    radio.step(1);
+    expect(radio.texts()).toEqual(['Lexus behind.']);
+  });
+
+  it('says nothing on the blue flag for a car a call behind already named', () => {
+    const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: pace };
+    const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: pace }))];
+    const radio = race(cars);
+    radio.step(130);
+    while (!(player.car.lapDist >= 1260 && player.car.lapDist < 1280)) radio.step(0.2);
+    // A lap up, and the nearest car behind that is.
+    for (const driven of cars) if (!driven.car.isPlayer) driven.car = { ...driven.car, totalLaps: player.car.totalLaps };
+    cars.push({ car: car(40, player.car.lapDist - 150, { ...PORSCHE, totalLaps: player.car.totalLaps + 1 }), speed: steady(75) });
+    radio.step(3);
+    expect(radio.texts()).toEqual(['Hyper Porsche behind.']);
+    radio.setFlag(6);
+    radio.step(1);
+    expect(radio.texts()).toEqual(['Hyper Porsche behind.']);
+  });
+
+  it('says the pit lane open in practice and qualifying when the green begins with the player in the pits', () => {
+    expect(pitOpen('practice', { inGarage: true, inPits: true })).toMatchObject([{ text: 'Pit lane open.', priority: 1 }]);
+    expect(pitOpen('qualifying', { inPits: true }).map(call => call.text)).toEqual(['Pit lane open.']);
+    // The race's green says it; on track, or a green already running when first seen: nothing.
+    expect(pitOpen('race', { inPits: true })).toEqual([]);
+    expect(pitOpen('practice', {})).toEqual([]);
+    expect(pitOpen('practice', { inPits: true }, [5, 5])).toEqual([]);
   });
 
   it('says "Another" for a second car of the same make just after the first (Spa race 2026-11-30)', () => {

@@ -24,6 +24,8 @@ export interface LiveCall {
   immediate?: boolean;
 }
 
+const capital = (part: string): string => `${part.charAt(0).toUpperCase()}${part.slice(1)}`;
+
 const SPOKEN_CORNERS: Record<LiveCorner, string> = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 'Rear right' };
 
 /**
@@ -56,20 +58,24 @@ export function deploymentText(deployment: LiveDeployment | null | undefined): s
 /**
  * Every call that applies to a snapshot, most important first: radio adds a decision or consequence, routine dashboard
  * values stay silent. The scheduler says the first one not yet said, so a call heard once lets the next one through.
- * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused;
+ * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused,
+ * the start calls also before the green;
  * on the race's first lap only P1 calls. Keys carry the run and session, so a new run never inherits an old call;
  * calls that hold for a whole stop carry the stop, so a moving value does not repeat them.
  */
 export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   const session = snapshot?.session;
-  if (!snapshot || snapshot.lifecycle !== 'driving' || !session || !session.inRealtime || session.gamePhase === 9
-    || !snapshot.strategy) return [];
+  if (!snapshot || (snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session || !session.inRealtime
+    || session.gamePhase === 9 || !snapshot.strategy) return [];
   const strategy = snapshot.strategy;
   const calls: LiveCall[] = [];
   const call = (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily = 'strategy', waitSeconds?: number) => calls.push({
     key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, event].join('|'), text, priority, family,
     ...(waitSeconds !== undefined ? { waitSeconds } : {}),
   });
+  startCalls(session, call);
+  // Before the green (grid, formation, countdown) only the start calls.
+  if (snapshot.lifecycle === 'starting') return calls;
   const mode = racePlanMode(strategy);
   const inPit = mode === 'in-pit';
   const deployment = deploymentText(strategy.deployment);
@@ -101,52 +107,60 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
     return firstLap(session, calls);
   }
   const boxNow = mode === 'pit' && race?.pitInLaps === 0;
+  // The menu's load against the stop's need: a short one says only the setting (driver, 2026-12-08: "if we remove the
+  // pit menu or MFD call we know how to set it").
+  const needed = race?.neededAfterStop;
+  const set = pit?.mfd?.resourceValue;
+  const setLoad = resource && needed != null && set != null && set < needed ? `Set ${name} ${spokenSetting(needed, resource.unit)}.` : null;
+  const crossover = strategy.crossover;
+  // The menu the change stops with, per stop like the other menu checks; "no tyre change" keeps the wets too.
+  const menu = pit?.mfd?.tyres ?? null;
+  let crossoverFix: string | null = null;
+  if (crossover && !lastLap && pit?.state !== 'exiting' && menu !== null) {
+    if (crossover.action === 'wets' && !/wet/i.test(menu)) crossoverFix = 'Set new wets.';
+    if (crossover.action === 'slicks' && /wet|no change/i.test(menu)) crossoverFix = `Set new ${crossover.compound?.toLowerCase() ?? 'slicks'}.`;
+  }
+  const ratioFix = mode === 'pit' && fuelRatio?.recommended != null && fuelRatio.mfdSetting != null && fuelRatio.mfdSetting < fuelRatio.recommended
+    ? `Fuel ratio too low. Set ${fuelRatio.recommended.toFixed(2)}.` : null;
+  const coverage = tyres?.coverage;
+  const unchangedFix = mode === 'pit' && coverage && coverage.projectedTread < LIVE_TYRE_CHANGE_TREAD && /no change/i.test(menu ?? '')
+    ? 'Set new tyres.' : null;
+  // Every menu fix on the box lap goes in the box call, so "Pit menu good." is never followed by one (driver, 2026-12-09).
+  const fixes = [setLoad, crossoverFix, ratioFix, unchangedFix].filter(text => text !== null);
   if (boxNow) {
-    // The whole stop, as the MFD should read: what to load and the tyres.
-    const amount = resource && race.neededAfterStop != null
-      ? `${name} ${spokenSetting(race.neededAfterStop, resource.unit)}${resource.unit === '%' ? ' percent' : ' litres'}` : null;
-    // Each value its own sentence, so prepared clips join at full stops: "Energy 38 percent." and "No tyre change."
-    // instead of one clip per load and tyre pair.
-    const load = [amount, spokenTyres(pit?.mfd?.tyres)].filter(part => part !== null)
-      .map(part => ` ${part.charAt(0).toUpperCase()}${part.slice(1)}.`).join('');
+    // With the menu read, the box call confirms it or says the load to set (Watkins Glen race 2026-12-08: the menu
+    // right at 54 percent, the call said "Energy 54 percent." and the driver: "we said the number of the VE needed but
+    // not if the MFD was ok so i needed to check"; a value read back is no confirmation: "a pit menu ok style of
+    // confirmation the repeating the value is introducing questionning"). The tyres keep their own checks. Without the
+    // menu, the whole stop as the MFD should read, each value its own sentence so prepared clips join at full stops:
+    // "Energy 38 percent." and "No tyre change.".
+    const amount = resource && needed != null
+      ? `${name} ${spokenSetting(needed, resource.unit)}${resource.unit === '%' ? ' percent' : ' litres'}` : null;
+    const load = resource && needed != null && set != null ? ` ${fixes.join(' ') || 'Pit menu good.'}`
+      : [amount, spokenTyres(pit?.mfd?.tyres)].filter(part => part !== null).map(part => ` ${capital(part)}.`).join('');
     call(`box-now-${stop}`, `Box this lap.${load}`, 1);
   }
   if (mode === 'pit' && (race?.pitInLaps === 1 || race?.pitInLaps === 2)) {
     call(`box-in-${race.pitInLaps}-${stop}`, race.pitInLaps === 2 ? 'Box in 2 laps.' : 'Box next lap.', 2);
   }
-  const crossover = strategy.crossover;
   if (crossover && !lastLap && pit?.state !== 'exiting') {
     // The planned stop's own box call already carries the stop: never two P1 box calls.
     if (crossover.when === 'now' && !boxNow) call(`crossover-${crossover.action}`, `Box this lap for ${crossover.action}.`, 1);
-    // The menu the change stops with, per stop like the other menu checks; "no tyre change" keeps the wets too.
-    const menu = pit?.mfd?.tyres ?? null;
-    if (menu !== null && crossover.action === 'wets' && !/wet/i.test(menu)) {
-      call(`pit-tyres-wets-${stop}`, 'Pit menu has no wets. Set new wets.', 2);
-    }
-    if (menu !== null && crossover.action === 'slicks' && /wet|no change/i.test(menu)) {
-      call(`pit-tyres-slicks-${stop}`, `${/wet/i.test(menu) ? 'Pit menu has wets.' : 'Pit menu has no tyre change.'} Set new ${
-        crossover.compound?.toLowerCase() ?? 'slicks'}.`, 2);
-    }
+    // On the box lap the box call carries the fixes.
+    if (crossoverFix && !boxNow) call(`pit-tyres-${crossover.action}-${stop}`, crossoverFix, 2);
   }
   if (mode === 'pit') {
-    const needed = race?.neededAfterStop;
-    const set = pit?.mfd?.resourceValue;
-    if (needed != null && set != null && set < needed && resource) {
-      call(`pit-resource-short-${stop}`, `Pit menu ${name} too low. Set ${spokenSetting(needed, resource.unit)}.`, 2);
-    }
-    if (fuelRatio?.recommended != null && fuelRatio.mfdSetting != null && fuelRatio.mfdSetting < fuelRatio.recommended) {
-      call(`pit-ratio-short-${stop}`, `Fuel ratio too low. Set ${fuelRatio.recommended.toFixed(2)}.`, 2);
-    }
+    if (setLoad && !boxNow) call(`pit-resource-short-${stop}`, setLoad, 2);
+    if (ratioFix && !boxNow) call(`pit-ratio-short-${stop}`, ratioFix, 2);
     // The ratio changes only at a stop, so it is said with the stop's menu, never on a lap with none coming (driver,
     // 2026-11-24, after hearing it on lap 2 at Le Mans).
     if (fuelRatio?.fuelBiasLaps != null && fuelRatio.fuelBiasLaps < 0) {
       call(`fuel-limits-energy-${stop}`, 'Fuel runs out before energy. Check your fuel ratio.', 2);
     }
   }
-  const coverage = tyres?.coverage;
   if (coverage && coverage.projectedTread < LIVE_TYRE_CHANGE_TREAD) {
-    if (mode === 'pit' && /no change/i.test(pit?.mfd?.tyres ?? '')) {
-      call(`pit-tyres-unchanged-${stop}`, 'Pit menu has no tyre change. Set new tyres.', 2);
+    if (unchangedFix) {
+      if (!boxNow) call(`pit-tyres-unchanged-${stop}`, unchangedFix, 2);
     } else {
       call(`tyre-coverage-${coverage.target}-${stop}`, `Tyres won't reach the ${coverage.target === 'finish' ? 'flag' : 'stop'}. Plan a change.`, 3);
     }
@@ -179,20 +193,64 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   return firstLap(session, calls);
 }
 
-/** Ten minutes left in a race. */
-const TEN_MINUTES = 600;
+type CallSink = (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void;
+
+/** rF2 game phases (`LiveSessionInfo.gamePhase`): before the session (the grid) and the formation lap. */
+const BEFORE_PHASE = 0;
+const FORMATION_PHASE = 3;
+/** Seconds to the formation lap said on the grid; each only within 3 s after its mark, so a late join says no stale one. */
+export const START_MARKS = [30, 10] as const;
+const START_MARK_WINDOW_S = 3;
 
 /**
- * The session clock: "Ten minutes to go." and "Last lap." in a race (P3); in qualifying, once a lap, whether the lap
- * started leaves time for one more (P2), from the player's session best: "Last lap, push." when it is the last (driver,
- * 2026-11-25: "No time for another lap." was too flat). A pit request does not silence it, only the pit lane: a
- * request can be a misclick (Portimão qualifying 2026-11-25, pressed 1.6 s after the line, and the call was lost).
+ * The race start, as LMU 1.5's race director says it, so the driver can switch theirs off (2026-12-08): on the grid
+ * "Formation lap in 30 seconds." and "in 10 seconds.", then "Formation lap. Pit lane closed." in the formation phase
+ * (P1). On the grid (phase 0) the session clock runs out at the formation lap: `endSeconds` read 64 and the formation
+ * began at 67 s in both online Road Atlanta races of 2026-12-01. The green flag, by class, is the field's
+ * (`GreenFlagWatch`), which reads every car's phase.
  */
-function clockCalls(snapshot: LiveSnapshot, call: (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void): void {
+function startCalls(session: NonNullable<LiveSnapshot['session']>, call: CallSink): void {
+  if (session.kind !== 'race') return;
+  if (session.gamePhase === BEFORE_PHASE && session.endSeconds !== null) {
+    const left = session.endSeconds - session.elapsedSeconds;
+    for (const mark of START_MARKS) {
+      if (left <= mark && left > mark - START_MARK_WINDOW_S) call(`start-${mark}`, `Formation lap in ${mark} seconds.`, 1, 'clock');
+    }
+  }
+  if (session.gamePhase === FORMATION_PHASE) call('formation', 'Formation lap. Pit lane closed.', 1, 'clock');
+}
+
+const HOURS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen',
+  'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two', 'Twenty-three'];
+
+/** The time left in a timed race worth a call, in seconds, with its words (`radioSentences` lists them all). */
+export const CLOCK_MARKS: ReadonlyArray<readonly [number, string]> = [
+  ...HOURS.map((hours, index) => [(index + 1) * 3600, `${hours} ${index === 0 ? 'hour' : 'hours'} to go.`] as const).toReversed(),
+  [1800, 'Thirty minutes to go.'], [1200, 'Twenty minutes to go.'], [600, 'Ten minutes to go.'], [300, 'Five minutes to go.'],
+];
+/** A mark is said only in a race longer than it by this much: a 20-minute race does not open with "Twenty minutes to go.". */
+const MARK_MARGIN = 300;
+/** Hour marks only in races this long or longer. */
+const HOUR_RACE = 7200;
+
+/**
+ * The session clock: the time left at each mark ("Thirty minutes to go.", "One hour to go." in races of 2 hours or
+ * more; 2026-12-08, the driver asked for "more minutes to go") and "Last lap." in a race (P3); in qualifying, once a
+ * lap, whether the lap started leaves time for one more (P2), from the player's session best: "Last lap." when it is
+ * the last (driver, 2026-11-25: "No time for another lap." was too flat; 2026-12-08: "Remove the push it's
+ * awkward"). A pit request does not silence it, only the pit lane: a request can be a misclick (Portimão qualifying
+ * 2026-11-25, pressed 1.6 s after the line, and the call was lost).
+ */
+function clockCalls(snapshot: LiveSnapshot, call: CallSink): void {
   const session = snapshot.session!;
   const left = session.endSeconds === null ? null : session.endSeconds - session.elapsedSeconds;
   if (session.kind === 'race') {
-    if (left !== null && left <= TEN_MINUTES && left > TEN_MINUTES - 60) call('ten-minutes', 'Ten minutes to go.', 3, 'clock');
+    const length = session.endSeconds ?? 0;
+    for (const [mark, text] of CLOCK_MARKS) {
+      if (left === null || left > mark || left <= mark - 60 || length <= mark + MARK_MARGIN) continue;
+      if (mark >= 3600 && length < HOUR_RACE) continue;
+      call(`to-go-${mark}`, text, 3, 'clock');
+    }
     if (snapshot.lapsLeft?.laps === 1) call('last-lap', 'Last lap.', 3, 'clock');
     return;
   }
@@ -206,7 +264,7 @@ function clockCalls(snapshot: LiveSnapshot, call: (event: string, text: string, 
   // a lap early (Sebring qualifying 2026-11-22).
   const start = session.playerLapStartSeconds ?? session.elapsedSeconds;
   const atLine = left + Math.max(0, session.elapsedSeconds - start);
-  if (atLine < pace) call(`quali-lap-${lap}`, 'Last lap, push.', 2, 'clock');
+  if (atLine < pace) call(`quali-lap-${lap}`, 'Last lap.', 2, 'clock');
   else if (atLine < 2 * pace) call(`quali-lap-${lap}`, 'One more lap after this.', 2, 'clock');
 }
 
@@ -229,7 +287,7 @@ export function wetnessStep(wetness: number): string {
  * around lap 7, drying from lap 11). The forecast is keyed by its node, so a lap estimate moving by one (5 → 4) is not
  * said again; the lap, never minutes. The track is keyed by its step and direction; a steady trend says nothing.
  */
-function weatherCalls(snapshot: LiveSnapshot, call: (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void): void {
+function weatherCalls(snapshot: LiveSnapshot, call: CallSink): void {
   const kind = snapshot.session!.kind;
   const pitState = snapshot.strategy?.pit?.state;
   if ((kind !== 'race' && kind !== 'qualifying') || (pitState && pitState !== 'none' && pitState !== 'request')) return;

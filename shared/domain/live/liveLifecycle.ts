@@ -12,6 +12,9 @@ export interface LiveScoringReading {
   numVehicles: number;
   inRealtime: boolean;
   gamePhase: number;
+  /** rF2 `mStartLight` and `mNumRedLights`, raw: recorded for the start timing check, read by no call. */
+  startLight?: number;
+  numRedLights?: number;
   /** Circuit length in meters (`mLapDist` of the scoring info); 0 when unknown. */
   trackLength: number;
   /** Track surface temperature, degrees Celsius. */
@@ -85,6 +88,13 @@ export interface LiveVehicleReading {
   pitState?: LivePitState;
   /** rF2 `mNumPenalties`: outstanding penalties. */
   penalties?: number;
+  /**
+   * LMU `mIndividualPhase`: the car's own game phase (`gamePhase` values, plus 9 after formation, 10 under yellow), recorded
+   * for the class start check (the green flag call reads it per car, `LiveFieldCar`).
+   */
+  individualPhase?: number;
+  /** LMU `mFlag`: the flag shown to this car, 0 green or 6 blue (blue read online, 2026-10-28/29). */
+  flag?: number;
 }
 
 export interface LiveState {

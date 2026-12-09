@@ -2,7 +2,7 @@ import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
 import { classPlural, classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
-import { WETNESS_STEPS } from './liveCalls.js';
+import { CLOCK_MARKS, START_MARKS, WETNESS_STEPS } from './liveCalls.js';
 import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
 
 /** A turn as said on the radio: "Turn 6", "Turn 10A", or its name where the source gives no number. */
@@ -36,12 +36,17 @@ function fixed(): string[] {
     'Box this lap.', 'Box in 2 laps.', 'Box next lap.',
     ...WHEELS.flatMap(wheel => [`${wheel} puncture.`, `${wheel} wheel lost.`]),
     'Penalty pending.', 'Penalty.', 'No service on this stop.',
-    'Pit menu energy too low.', 'Pit menu fuel too low.', 'Fuel ratio too low.', 'Pit menu has no tyre change.', 'Set new tyres.',
+    'Pit menu good.', 'Fuel ratio too low.', 'Set new tyres.',
     "Tyres won't reach the flag.", "Tyres won't reach the stop.", 'Plan a change.',
     'Fuel runs out before energy.', 'Check your fuel ratio.', 'Suspension damage.', 'Damage.', 'Stay out.',
     'Energy use too high.', 'Fuel use too high.', 'Save to keep our pit lap.',
-    'Ten minutes to go.', 'Last lap.', 'One more lap after this.', 'Last lap, push.',
-    'Box this lap for wets.', 'Box this lap for slicks.', 'Pit menu has no wets.', 'Pit menu has wets.', 'Set new wets.', 'Set new slicks.',
+    ...CLOCK_MARKS.map(([, text]) => text), 'Last lap.', 'One more lap after this.',
+    // The start and the pit lane, as LMU 1.5's race director says them (2026-12-08), the green flag by class too.
+    ...START_MARKS.map(mark => `Formation lap in ${mark} seconds.`),
+    'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.',
+    ...[...new Set(VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS).map(model => classWord(model.carClass)))]
+      .map(word => `${word}, green flag.`),
+    'Box this lap for wets.', 'Box this lap for slicks.', 'Set new wets.', 'Set new slicks.',
     // The dry compounds the pit menu names (TYRES), for the change back to slicks.
     ...TYRES.filter(tyres => tyres.startsWith('new ') && tyres !== 'new wet').map(tyres => `Set ${tyres}.`),
     ...WETNESS_STEPS.map(([, step]) => `Track now ${step}.`),
@@ -91,13 +96,18 @@ function traffic(): string[] {
     ...named.map(car => `Another ${car} behind.`),
     ...GROUPS.flatMap(count => words.map(word => `${capital(count)} ${word} behind.`)),
     ...named.map(car => `${car} ahead.`),
+    // The blue flag trigger names a car of the player's own class lapping the player by its make alone, "Car" when unknown.
+    ...[...makes(), 'Car'].map(make => `${make} behind.`),
   ];
 }
 
+/** The makes of the classes with more than one, as a car of the player's own class is named. */
+const makes = (): string[] => VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS && !oneMakeClass(model.carClass))
+  .map(model => spokenBrand(model.model)).filter(make => make !== null);
+
 /** Where the stop puts the player: the class place, and the cars around the pit exit (the player's class by its make alone). */
 function rejoin(): string[] {
-  const makes = VEHICLE_MODELS.filter(model => model.carClass !== SAFETY_CAR_CLASS && !oneMakeClass(model.carClass)).map(model => spokenBrand(model.model)).filter(make => make !== null);
-  const named = [...new Set([...makes, 'car', ...cars()])];
+  const named = [...new Set([...makes(), 'car', ...cars()])];
   return [
     ...PLACES.map(place => `Rejoin P${place}.`),
     ...named.flatMap(car => [`Behind the ${car}.`, `Ahead of the ${car}.`]),
@@ -118,7 +128,9 @@ export function radioSentences(): string[] {
     ...fixed(),
     ...incidents(),
     ...turns(),
-    ...LITRES.map(setting => `Set ${setting}.`),
+    // The load a short pit menu needs, as `spokenSetting` says it: whole percent of energy, whole litres of fuel.
+    ...range(0, 100).map(percent => `Set energy ${percent}.`),
+    ...LITRES.map(litres => `Set fuel ${litres}.`),
     ...range(1, 200).flatMap(lap => [`Save to pit on lap ${lap}.`, `Rain expected around lap ${lap}.`, `Rain stopping around lap ${lap}.`]),
     // Saving is advised only up to `SAVE_TO_FINISH_MAX_PERCENT` (`racePlanMode`).
     ...range(1, SAVE_TO_FINISH_MAX_PERCENT).map(percent => `Save ${percent} percent to finish.`),

@@ -24,6 +24,11 @@ export interface LiveFieldCar {
   control: number;
   /** rF2 `mFinishStatus`: 0 running, 1 finished, 2 retired, 3 disqualified. */
   finishStatus: number;
+  /**
+   * LMU `mIndividualPhase`: the car's own game phase (`gamePhase` values, plus 9 after formation, 10 under yellow); the
+   * class starts (`greenFlagCall.ts`). Whether LMU sets it per class online is unchecked.
+   */
+  individualPhase: number;
 }
 
 /**

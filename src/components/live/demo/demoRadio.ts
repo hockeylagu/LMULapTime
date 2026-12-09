@@ -14,9 +14,9 @@ export const DEMO_RADIO_CALLS: readonly DemoRadioGroup[] = [
     call(2, 'Box in 2 laps.'),
     call(2, 'Box next lap.'),
     call(1, 'Box this lap. Energy 38 percent. No tyre change.'),
-    call(2, 'Pit menu energy too low. Set 62.'),
+    call(2, 'Set energy 62.'),
     call(2, 'Fuel ratio too low. Set 0.90.'),
-    call(2, 'Pit menu has no tyre change. Set new tyres.'),
+    call(2, 'Set new tyres.'),
     call(2, 'Rejoin P4. Behind the Genesis. Ahead of two GT3s.'),
     call(3, 'Energy use too high. Save to pit on lap 19.'),
     call(3, 'Save 4 percent to finish.'),
@@ -53,6 +53,5 @@ export const DEMO_RADIO_CALLS: readonly DemoRadioGroup[] = [
     call(3, 'Ten minutes to go.'),
     call(3, 'Last lap.'),
     call(2, 'One more lap after this.'),
-    call(2, 'Last lap, push.'),
   ] },
 ];

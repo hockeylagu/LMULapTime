@@ -14,6 +14,12 @@ const deployment = (patch: Partial<LiveDeployment> = {}): LiveDeployment => ({
 const track = (avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'steady', kind: 'race' | 'qualifying' | 'practice' = 'race') =>
   liveCalls({ ...snapshot(), session: liveSession({ kind }), weather: { trackTempC: 20, trackTempTrend: 'steady', raining: 0, avgPathWetness, wetnessTrend } });
 
+const start = (lifecycle: 'starting' | 'driving', patch: Parameters<typeof liveSession>[0]) =>
+  liveCalls({ ...snapshot(), lifecycle, session: liveSession({ playerLapsCompleted: 0, ...patch }) });
+const grid = (left: number, patch: Parameters<typeof liveSession>[0] = {}) =>
+  start('starting', { gamePhase: 0, endSeconds: 64, elapsedSeconds: 64 - left, ...patch });
+const atMark = (endSeconds: number, seconds: number) => texts({ ...snapshot(), session: liveSession({ elapsedSeconds: endSeconds - seconds, endSeconds }) });
+
 describe('radio calls', () => {
   it('withholds advice while paused, in the garage, practicing, or calculating', () => {
     expect(liveCalls({ ...snapshot(), session: liveSession({ gamePhase: 9 }) })).toEqual([]);
@@ -54,8 +60,7 @@ describe('radio calls', () => {
     value.strategy!.pit!.mfd!.tyres = 'No Change';
     value.strategy!.fuelRatio = { recommended: 0.9, source: 'measured', pairedLaps: 4,
       garageSetting: 0.8, mfdSetting: 0.8, excessLitres: null, fuelBiasLaps: null };
-    expect(texts(value)).toEqual(['Box next lap.', 'Pit menu energy too low. Set 62.', 'Fuel ratio too low. Set 0.90.',
-      'Pit menu has no tyre change. Set new tyres.']);
+    expect(texts(value)).toEqual(['Box next lap.', 'Set energy 62.', 'Fuel ratio too low. Set 0.90.', 'Set new tyres.']);
   });
 
   it('explains damage costs, saying stay out only when the repair alone costs more', () => {
@@ -146,11 +151,55 @@ describe('radio calls', () => {
     expect(texts(value)).toEqual(['Box next lap.', 'Fuel runs out before energy. Check your fuel ratio.']);
   });
 
-  it('says the whole stop on the box call, no tyre change included, before anything else', () => {
+  it('confirms the pit menu on the box call, or says the load to set (Watkins Glen race 2026-12-08)', () => {
+    const value = snapshot();
+    value.strategy!.resource!.race!.pitInLaps = 0;
+    value.strategy!.resource!.race!.neededAfterStop = 54;
+    value.strategy!.pit!.mfd!.resourceValue = 54;
+    expect(liveCalls(value)).toMatchObject([{ text: 'Box this lap. Pit menu good.', priority: 1 }]);
+    expect(liveCalls(value)[0].key).toContain('box-now-0');
+    // Short: the box call carries the load, and the separate menu call waits for laps before the box lap.
+    value.strategy!.pit!.mfd!.resourceValue = 50;
+    expect(texts(value)).toEqual(['Box this lap. Set energy 54.']);
+    expect(liveCalls(value)[0].key).toContain('box-now-0');
+    // A fuel car: whole litres, rounded up.
+    value.strategy!.resource!.kind = 'fuel';
+    value.strategy!.resource!.unit = 'L';
+    value.strategy!.resource!.race!.neededAfterStop = 45.3;
+    value.strategy!.pit!.mfd!.resourceValue = 40;
+    expect(texts(value)).toEqual(['Box this lap. Set fuel 46.']);
+    // Set above the need: good.
+    value.strategy!.pit!.mfd!.resourceValue = 47.2;
+    expect(texts(value)).toEqual(['Box this lap. Pit menu good.']);
+    // The load right but the tyres worn out with no change set: the box call says the fix, never "good" then a fix.
+    value.strategy!.pit!.mfd!.resourceValue = 46;
+    value.strategy!.pit!.mfd!.tyres = 'No Change';
+    value.strategy!.tyres!.coverage = { target: 'finish', projectedTread: 0.3, setsNeeded: 1, availableSetsCover: true };
+    expect(texts(value)).toEqual(['Box this lap. Set new tyres.']);
+    // The load short as well: both instructions.
+    value.strategy!.pit!.mfd!.resourceValue = 40;
+    expect(texts(value)).toEqual(['Box this lap. Set fuel 46. Set new tyres.']);
+    // Nothing to fix: good.
+    value.strategy!.tyres!.coverage = { target: 'finish', projectedTread: 0.9, setsNeeded: 0, availableSetsCover: true };
+    value.strategy!.pit!.mfd!.resourceValue = 47.2;
+    expect(texts(value)).toEqual(['Box this lap. Pit menu good.']);
+  });
+
+  it('puts the fuel ratio fix on the box call instead of a separate call', () => {
+    const value = snapshot();
+    value.strategy!.resource!.race!.pitInLaps = 0;
+    value.strategy!.resource!.race!.neededAfterStop = 54;
+    value.strategy!.pit!.mfd!.resourceValue = 54;
+    value.strategy!.fuelRatio = { ...value.strategy!.fuelRatio!, recommended: 0.9, mfdSetting: 0.85 };
+    expect(texts(value)).toEqual(['Box this lap. Fuel ratio too low. Set 0.90.']);
+  });
+
+  it('says the whole stop on the box call when the pit menu is not read, no tyre change included, before anything else', () => {
     const value = snapshot();
     value.strategy!.resource!.race!.pitInLaps = 0;
     value.strategy!.resource!.race!.sparePerLap = -0.3;
     value.strategy!.pit!.mfd!.tyres = 'No Change';
+    value.strategy!.pit!.mfd!.resourceValue = null;
     expect(liveCalls(value)[0]).toMatchObject({ text: 'Box this lap. Energy 38 percent. No tyre change.', priority: 1 });
     // The over-budget call holds the pit lap: on the box lap it has nothing to say.
     expect(texts(value)).toEqual(['Box this lap. Energy 38 percent. No tyre change.']);
@@ -161,7 +210,7 @@ describe('radio calls', () => {
     expect(texts(value)).toEqual(['Box this lap. Fuel 46 litres. No tyre change.']);
     value.strategy!.resource!.race!.pitInLaps = 1;
     value.strategy!.pit!.mfd!.resourceValue = 40;
-    expect(texts(value)).toContain('Pit menu fuel too low. Set 46.');
+    expect(texts(value)).toContain('Set fuel 46.');
   });
 
   it('says a new deployment target in kW or map position, in races and practice, once per target', () => {
@@ -194,7 +243,7 @@ describe('radio calls', () => {
       sessionBest: { lapSeconds: 100, lapSectors: [null, null, null], bestSectors: [null, null, null], bestPossibleSeconds: null },
     });
     expect(quali(150)).toEqual(['One more lap after this.']);
-    expect(quali(80)).toEqual(['Last lap, push.']);
+    expect(quali(80)).toEqual(['Last lap.']);
     expect(quali(300)).toEqual([]);
     // What was left at the line decides: 150 s left 70 s into the lap was 220 s at the line, two laps and more.
     const midLap = (left: number, sinceLine: number) => clock({
@@ -203,7 +252,7 @@ describe('radio calls', () => {
     });
     expect(midLap(150, 70)).toEqual([]);
     expect(midLap(80, 70)).toEqual(['One more lap after this.']);
-    expect(midLap(20, 70)).toEqual(['Last lap, push.']);
+    expect(midLap(20, 70)).toEqual(['Last lap.']);
     // A pit request (a misclick, Portimão 2026-11-25) keeps the call; the pit lane ends it.
     const pitting = (state: 'request' | 'entering') => {
       const pitSnapshot = snapshot();
@@ -212,7 +261,7 @@ describe('radio calls', () => {
       pitSnapshot.strategy!.pit!.state = state;
       return texts(pitSnapshot);
     };
-    expect(pitting('request')).toEqual(['Last lap, push.']);
+    expect(pitting('request')).toEqual(['Last lap.']);
     expect(pitting('entering')).toEqual([]);
   });
 
@@ -253,30 +302,73 @@ describe('radio calls', () => {
   it('boxes for wets or slicks unless the planned stop is due, and checks the pit menu the change stops with', () => {
     const value = snapshot();
     value.strategy!.crossover = { action: 'wets', compound: 'Wet', when: 'now', reason: 'slightly-wet', wetness: 0.15 };
-    expect(liveCalls(value)).toMatchObject([{ text: 'Box this lap for wets.', priority: 1 }, { text: 'Pit menu has no wets. Set new wets.', priority: 2 }]);
+    expect(liveCalls(value)).toMatchObject([{ text: 'Box this lap for wets.', priority: 1 }, { text: 'Set new wets.', priority: 2 }]);
     value.strategy!.pit!.mfd!.tyres = 'New Wet';
     expect(texts(value)).toEqual(['Box this lap for wets.']);
     expect(texts({ ...value, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
     // The planned stop's box call carries the stop: no second P1 box call.
     value.strategy!.resource!.race!.pitInLaps = 0;
-    expect(texts(value)).toEqual(['Box this lap. Energy 38 percent. New wet.']);
+    expect(texts(value)).toEqual(['Box this lap. Pit menu good.']);
+    // The menu wrong for the change: the box call says the fix, no separate tyre call.
+    value.strategy!.pit!.mfd!.tyres = 'No Change';
+    expect(texts(value)).toEqual(['Box this lap. Set new wets.']);
     const planned = snapshot();
     planned.strategy!.resource!.race!.pitInLaps = 2;
     planned.strategy!.crossover = { action: 'slicks', compound: 'Medium', when: 'planned-stop', reason: 'dry', wetness: 0 };
     planned.strategy!.pit!.mfd!.tyres = 'New Wet';
-    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Pit menu has wets. Set new medium.']);
+    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Set new medium.']);
     planned.strategy!.crossover.compound = null;
     planned.strategy!.pit!.mfd!.tyres = 'No Change';
-    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Pit menu has no tyre change. Set new slicks.']);
+    expect(texts(planned)).toEqual(['Box in 2 laps.', 'Set new slicks.']);
     planned.strategy!.pit!.mfd!.tyres = 'New Medium';
     expect(texts(planned)).toEqual(['Box in 2 laps.']);
+  });
+
+  it('calls the race start: the seconds to the formation lap on the grid, then formation with the pit lane closed', () => {
+    const formation = start('starting', { gamePhase: 3 });
+    expect(formation).toMatchObject([{ text: 'Formation lap. Pit lane closed.', priority: 1 }]);
+    expect(formation[0].key).toContain('formation');
+    // The green flag is the field's (GreenFlagWatch).
+    expect(start('driving', { gamePhase: 5 })).toEqual([]);
+    expect(start('starting', { gamePhase: 3, kind: 'practice' })).toEqual([]);
+  });
+
+  it('counts down to the formation lap on the grid, each mark only at its crossing (Road Atlanta races 2026-12-01)', () => {
+    expect(grid(31)).toEqual([]);
+    expect(grid(30)).toMatchObject([{ text: 'Formation lap in 30 seconds.', priority: 1, family: 'clock' }]);
+    expect(grid(30)[0].key).toContain('start-30');
+    expect(grid(28).map(call => call.text)).toEqual(['Formation lap in 30 seconds.']);
+    expect(grid(10).map(call => call.key.split('|').at(-1))).toEqual(['start-10']);
+    // Joined late: no stale mark.
+    expect(grid(20)).toEqual([]);
+    expect(grid(5)).toEqual([]);
+    // Not in practice, nor without the session clock.
+    expect(grid(10, { kind: 'practice' })).toEqual([]);
+    expect(grid(10, { endSeconds: null })).toEqual([]);
+  });
+
+  it('says the time left at each mark the race is long enough for', () => {
+    expect(atMark(3600, 1790)).toEqual(['Thirty minutes to go.']);
+    expect(atMark(3600, 1190)).toEqual(['Twenty minutes to go.']);
+    expect(atMark(3600, 590)).toEqual(['Ten minutes to go.']);
+    expect(atMark(3600, 290)).toEqual(['Five minutes to go.']);
+    expect(atMark(3600, 1730)).toEqual([]);
+    // A 20-minute race does not open with "Twenty minutes to go.", a 26-minute race does.
+    expect(atMark(1200, 1195)).toEqual([]);
+    expect(atMark(1560, 1195)).toEqual(['Twenty minutes to go.']);
+    expect(atMark(960, 590)).toEqual(['Ten minutes to go.']);
+    // Hours only in races of 2 hours or more, each whole hour below the length.
+    expect(atMark(5400, 3590)).toEqual([]);
+    expect(atMark(7200, 3590)).toEqual(['One hour to go.']);
+    expect(atMark(86400, 82790)).toEqual(['Twenty-three hours to go.']);
+    expect(atMark(86400, 7190)).toEqual(['Two hours to go.']);
   });
 
   it('keeps only P1 calls on the race\'s first lap', () => {
     const value = liveSnapshot({ strategy: liveStrategy(), session: liveSession({ playerLapsCompleted: 0 }) });
     value.strategy!.resource!.race!.sparePerLap = -0.3;
     value.strategy!.deployment = deployment();
-    expect(liveCalls(value)).toEqual([]);
+    expect(texts(value)).toEqual([]);
     value.strategy!.damage = { ...value.strategy!.damage!, wheel: { problem: 'detached', corner: 'RL' } };
     expect(texts(value)).toEqual(['Rear left wheel lost. Box this lap.']);
   });

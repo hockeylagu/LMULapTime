@@ -77,6 +77,8 @@ function decodeVehicle(buffer: Buffer, base: number): LiveVehicleReading {
     pitStops: buffer.readInt16LE(base + at.numPitstops),
     pitState: pitState(buffer.readUInt8(base + at.pitState), buffer.readUInt8(base + at.inPits) !== 0),
     penalties: buffer.readInt16LE(base + at.numPenalties),
+    individualPhase: buffer.readUInt8(base + at.individualPhase),
+    flag: buffer.readUInt8(base + at.flag),
   };
 }
 
@@ -105,6 +107,7 @@ function decodeField(buffer: Buffer, count: number): LiveFieldReading {
       inGarage: buffer.readUInt8(base + at.inGarageStall) !== 0,
       control: buffer.readInt8(base + at.control),
       finishStatus: buffer.readInt8(base + at.finishStatus),
+      individualPhase: buffer.readUInt8(base + at.individualPhase),
     });
   }
   return { sectorFlags: [buffer.readInt8(flags), buffer.readInt8(flags + 1), buffer.readInt8(flags + 2)], cars };
@@ -168,6 +171,8 @@ export function decodeScoring(buffer: Buffer): LiveScoringReading {
     allDriversFinished,
     inRealtime: buffer.readUInt8(info + infoAt.inRealtime) !== 0,
     gamePhase: buffer.readUInt8(info + infoAt.gamePhase),
+    startLight: buffer.readUInt8(info + infoAt.startLight),
+    numRedLights: buffer.readUInt8(info + infoAt.numRedLights),
     trackLength: buffer.readDoubleLE(info + infoAt.lapDist),
     trackTempC: buffer.readDoubleLE(info + infoAt.trackTemp),
     raining: clamp01(buffer.readDoubleLE(info + infoAt.raining)),

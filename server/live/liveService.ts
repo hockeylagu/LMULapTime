@@ -410,6 +410,7 @@ export class LiveService {
     const turns = this.turns.name;
     this.radio.observeField(this.field.observe(reading.currentEt, reading.trackLength, reading.gamePhase, reading.field, {
       snapshot: this.snapshot, pitLaneSeconds: this.pitLaneSeconds, privateSessions: this.privateSessions, pitLane: this.turns.pitLane,
+      playerFlag: reading.player?.flag ?? null,
       turnAt: lapDist => turns?.(lapDist, reading.trackLength) ?? null,
     }));
     for (const miss of this.field.takeTrafficMisses()) this.radio.observeMissed(miss);

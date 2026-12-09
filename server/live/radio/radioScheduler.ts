@@ -100,10 +100,15 @@ export class RadioScheduler {
     this.previous = new Set([...this.fieldCalls, ...this.strategyCalls].map(call => call.key));
   }
 
-  /** The field's calls (incidents, traffic, the rejoin), proposed with every scoring change. */
+  /**
+   * The field's calls (incidents, traffic, the rejoin), proposed with every scoring reading. The snapshot's calls are
+   * proposed again with them: the session clock moves in the held snapshot without publishing one, and the clock calls
+   * (formation lap marks, minutes to go) have windows of seconds.
+   */
   public observeField(calls: LiveCall[]): void {
     this.remember();
     this.fieldCalls = this.enabled ? calls : [];
+    this.strategyCalls = this.enabled && this.snapshot ? this.propose(this.snapshot) : [];
     this.select();
   }
 

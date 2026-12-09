@@ -47,7 +47,7 @@ describe('rF2 scoring decode', () => {
       trackName: 'Circuit de la Sarthe', sessionCode: 10, currentEt: 321.5, endEt: 3600, numVehicles: 2,
       playerClassPlace: 1,
       allDriversFinished: false,
-      inRealtime: true, gamePhase: 5, trackLength: 13_626, trackTempC: 31.5, raining: 0, avgPathWetness: 0, maxPathWetness: 0,
+      inRealtime: true, gamePhase: 5, startLight: 0, numRedLights: 0, trackLength: 13_626, trackTempC: 31.5, raining: 0, avgPathWetness: 0, maxPathWetness: 0,
       minPathWetness: 0, trackGripLevel: 0,
       player: expect.objectContaining({ id: 12, place: 4, totalLaps: 8, vehicleName: 'Ferrari 296 GT3', vehicleClass: 'GT3' }) as unknown,
       leader: expect.objectContaining({ id: 7, place: 1, totalLaps: 9 }) as unknown,
@@ -68,12 +68,13 @@ describe('rF2 scoring decode', () => {
     buffer.write('397_25_963', base + v.vehFilename, 'utf8');
     buffer.writeInt8(3, base + v.control);
     buffer.writeUInt8(1, base + v.inGarageStall);
+    buffer.writeUInt8(9, base + v.individualPhase);
     [11, 1, 11].forEach((flag, index) => buffer.writeInt8(flag, SCORING.info + SCORING_INFO.offsets.sectorFlag + index));
     const { field } = decodeScoring(buffer);
     expect(field?.sectorFlags).toEqual([11, 1, 11]);
     expect(field?.cars[0]).toEqual({
       id: 7, isPlayer: false, place: 1, vehicleClass: 'Hyper', vehicleName: 'Other', vehFilename: '397_25_963', totalLaps: 9, sector: 2,
-      lapDist: 1520.5, speed: 5, pathLateral: -4.5, trackEdge: -6, inPits: true, inGarage: true, control: 3, finishStatus: 0,
+      lapDist: 1520.5, speed: 5, pathLateral: -4.5, trackEdge: -6, inPits: true, inGarage: true, control: 3, finishStatus: 0, individualPhase: 9,
     });
     expect(field?.cars[1]).toMatchObject({ id: 12, isPlayer: true });
   });
@@ -94,12 +95,24 @@ describe('rF2 scoring decode', () => {
     expect(decoded.player).toEqual({
       upgradePackHex: '00000000000000000000000000000000',
       id: 12, place: 4, totalLaps: 8, vehicleName: 'Ferrari 296 GT3', vehicleClass: 'GT3',
-      pitStops: 0, pitState: 'exiting', penalties: 0,
+      pitStops: 0, pitState: 'exiting', penalties: 0, individualPhase: 0, flag: 0,
       lapDist: 4321.5, sector: 2, lastLapTime: 228.9, bestLapTime: 227.5, lastSector1: 35.9, lastSector2: 126.2,
       bestSector1: 35.5, bestSector2: 125.9, curSector1: 36.1, curSector2: 126.7, bestLapSector1: 35.5, bestLapSector2: 125.5,
       lapStartEt: 301.25, timeIntoLap: 20.5, estimatedLapTime: 229.5, inPits: true, countLapFlag: 1, lapsBehindLeader: 2, finishStatus: 1,
     });
     expect(decoded.leader).toMatchObject({ id: 7, place: 1, inPits: false, countLapFlag: 2 });
+  });
+
+  it("reads the player's own phase and flag, and the start lights, for the start and blue flag calls", () => {
+    const buffer = scoringBuffer(2, FIELD, { phase: 3 });
+    const base = SCORING.vehicles + VEHICLE_SCORING.size;
+    buffer.writeUInt8(9, base + VEHICLE_SCORING.offsets.individualPhase);
+    buffer.writeUInt8(6, base + VEHICLE_SCORING.offsets.flag);
+    buffer.writeUInt8(2, SCORING.info + SCORING_INFO.offsets.startLight);
+    buffer.writeUInt8(5, SCORING.info + SCORING_INFO.offsets.numRedLights);
+    const decoded = decodeScoring(buffer);
+    expect(decoded).toMatchObject({ gamePhase: 3, startLight: 2, numRedLights: 5, player: { id: 12, individualPhase: 9, flag: 6 } });
+    expect(decoded.leader).toMatchObject({ id: 7, individualPhase: 0, flag: 0 });
   });
 
   it('reads the pit state as LMU REST names it (4 in the box, 0 down the pit lane) and the outstanding penalties', () => {

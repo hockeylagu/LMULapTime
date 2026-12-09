@@ -12,6 +12,7 @@ import type {
   LiveCaptureCatalogEntry,
 } from '../../../shared/types/liveCapture.js';
 import { LiveAuditTracker } from '../../../shared/domain/live/liveAudit.js';
+import { classPhases } from '../../../shared/domain/live/radio/field/greenFlagCall.js';
 import type { LiveUsageObservation } from '../../../shared/types/liveAudit.js';
 import { findWorkerBootstrap, isWorkerMessage } from '../../core/workerThreads.js';
 import type { LiveDiagnostics } from './diagnostics.js';
@@ -129,6 +130,11 @@ export class LiveCaptureController {
       inPits: player.inPits, countLapFlag: player.countLapFlag, gamePhase: reading.gamePhase,
       inRealtime: reading.inRealtime, avgPathWetness: reading.avgPathWetness,
       maxPathWetness: reading.maxPathWetness ?? null,
+      // When the game raised the blue flag and started the race, against the radio's calls (2026-12-08).
+      startLight: reading.startLight ?? null, numRedLights: reading.numRedLights ?? null,
+      individualPhase: player.individualPhase ?? null, flag: player.flag ?? null,
+      // Each class's first car's own phase, as the green flag call reads it: when the game started each class (2026-12-08).
+      classPhases: reading.field ? classPhases(reading.field.cars) : null,
     } });
     // Grip and wetness come in steps; rain and track temperature are rounded so a row is stored only on a real change.
     this.observe({ source: 'shared-memory', kind: 'track-surface', elapsedSeconds: reading.currentEt, receivedAt: this.now(), data: {

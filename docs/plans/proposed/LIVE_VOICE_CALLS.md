@@ -59,8 +59,8 @@ Field and incidents
 - LMU has local yellows only (no full-course yellow or safety car, 2026-10-26); if a patch adds one, add its call.
 
 Traffic and naming
-- Knowing a Hypercar will pass soon is worth a call; the voice adds to the blue flag and the mirrors, so no
-  "Blue flag" call (2026-10-28).
+- Knowing a Hypercar will pass soon is worth a call; the voice adds to the blue flag and the mirrors (2026-10-28).
+  The game's blue flag is one more trigger for the call behind since 2026-12-08 (Race director calls below).
 - Quiet traffic rule: a faster car behind only when its pass lands in a braking zone or corner, and every group of
   faster cars as one call ("Two Hypers behind."); lone passes on a straight stay silent. Calling every pass measured
   1.8 a lap across 22 race replays, far too chatty; the braking zone/corner rule about 0.9 (2026-10-28).
@@ -100,12 +100,12 @@ Wording
   (driver, 2026-12-01).
 - Each number or name is a sentence of its own, never paired, so one clip per value covers it: "Energy 38 percent.
   No tyre change.", "GT3 Lexus ahead. 3 seconds." (2026-11-23).
-- Fuel in whole litres rounded up ("Fuel 46 litres. New medium.", "Set 46."); the rejoin as "Rejoin P4. Behind the
+- Fuel in whole litres rounded up ("Fuel 46 litres. New medium.", "Set fuel 46."); the rejoin as "Rejoin P4. Behind the
   Genesis. Ahead of two GT3s."; damage as "Repair 30 seconds. Costs 45 seconds to the flag.", to the nearest 5 s up
   to 5 minutes, "over 5 minutes" past that (2026-11-23).
-- Qualifying clock: "One more lap after this." or "Last lap, push." ("No time for another lap." was too flat),
-  judged on what was left at the line and kept through a pit request (2026-11-25).
-- The race's "Last lap." never says push.
+- Qualifying clock: "One more lap after this." or "Last lap." ("No time for another lap." was too flat, 2026-11-25;
+  "Last lap, push." became "Last lap." on 2026-12-08, the driver: "Remove the push it's awkward"), judged on what was
+  left at the line and kept through a pit request (2026-11-25).
 - Deployment (2026-10-27): the dashboard's advice, never its own logic, once per new target, in kW from the plugin
   ("Set deployment 40.") or the game's map position ("Set deployment map 5."); no reminder, no hold confirmation;
   silent in the pit lane, the lap after it and qualifying; races and practice.
@@ -120,9 +120,70 @@ Wording
     now dry." while drying; once per step and direction, silent while the trend is steady (so nothing at the start).
   - Wet/dry crossover, races only (`strategy.crossover`), not in the pit lane nor on the last lap: "Box this lap for
     wets." / "Box this lap for slicks." (P1) when the change is now, unless the planned stop's own "Box this lap. ..."
-    is due (never two P1 box calls); with the pit menu wrong, once per stop (P2): "Pit menu has no wets. Set new
-    wets.", "Pit menu has wets. Set new medium." (the last dry compound, else "Set new slicks."), or "Pit menu has no
-    tyre change." for slicks.
+    is due (never two P1 box calls); with the pit menu wrong, once per stop (P2): "Set new wets." or "Set new
+    medium." (the last dry compound, else "Set new slicks.").
+
+Pit menu calls (2026-12-08)
+- The driver after the Watkins Glen race of 2026-12-08: "when calling the pit now, last race we said the number of the
+  VE needed but not if the MFD was ok so i needed to check". At 2502 s the box call said "Box this lap. Energy 54
+  percent. No tyre change." with the MFD already at 54 (`pit.mfd.resourceValue` 54, `race.neededAfterStop` 54); at
+  2348 s "Pit menu energy too low. Set 54." had come with the MFD at 50, and the driver set 54 at 2393 s.
+- Then: "if we remove the pit menu or MFD call we know how to set it", and of a value read back: "no don't repeat, a
+  pit menu ok style of confirmation the repeating the value is introducing questionning". So the box call
+  (`box-now-<stop>`, P1) with the MFD read is "Box this lap. Pit menu good." when the load set covers the need, and
+  "Box this lap. Set energy 54." (fuel: "Set fuel 46.") when short; without an MFD reading it keeps the whole stop,
+  "Box this lap. Energy 54 percent. No tyre change.". Any tyre or fuel-ratio check that fires on the box lap is said in the box call after the load (
+  "Box this lap. Set new tyres.", "Box this lap. Set energy 54. Set new tyres.") and not as its own P2 call: "good" only when
+  nothing is to be fixed.
+- The menu checks say only the setting: "Set energy 54." / "Set fuel 46." (P2, `pit-resource-short-<stop>`, not on the
+  box lap, where the box call carries it), "Set new tyres.", "Set new wets.", "Set new medium."; "Fuel ratio too low.
+  Set 0.90." stays.
+
+Race director calls (2026-12-08)
+- LMU 1.5 added a voiced race director. The driver wants our radio to cover what it says, so theirs can be switched
+  off: "our own is better and I don't want them to compete"; and asked for "Race start, penalty detail, pit lane, more
+  minutes to go, when blue flag and the call has not been made then we should call it, make sure we know when to call
+  it". The game's own event list is the template: grid and countdown to the start, formation lap, green flag by class
+  (1.5 starts classes apart online), pit lane open and closed, penalties, the blue flag ("stay predictable", at most
+  every 120 s), and a text-only time remaining. Built in `liveCalls.ts` and `radio/field/`:
+  - "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys `start-30`, `start-10`): race, on the
+    grid (game phase 0, lifecycle `starting`), from the session clock: in phase 0 `endSeconds - elapsedSeconds` is
+    the seconds to the formation lap (both online Road Atlanta races of 2026-12-01, recordings f6cec8a4 and 668d7e63:
+    `endSeconds` 64 on the grid, the formation from 67 s; Watkins Glen offline read 63). Each only within 3 s after its
+    mark, so a late join says no stale one; the driver often gets in with 5-20 s left, so the 10 s call matters most.
+    Nothing without `endSeconds`.
+  - "Formation lap. Pit lane closed." (P1, key `formation`): race, game phase 3. The start calls are said before the
+    green (lifecycle `starting`), unlike every other call.
+  - The green flag by class, as the game says it (driver, 2026-12-08: "can we have the same green flag call of the
+    multiclass like the game does?"; LMU 1.5's `GreenFlag` event says the class, then "green flag", as each class
+    starts). `GreenFlagWatch` (`radio/field/greenFlagCall.ts`), race, first lap: a class is green when its first car's
+    own phase (`mIndividualPhase`, decoded for every car) turns green with the session's phase 5; when no car's
+    phase ever moves from 0, every class at the session's green. Every class green within 1 s (offline, a single
+    start): "Green flag." once (P1, key `green`). Otherwise "Hyper, green flag." as each class goes green (keys
+    `green-<class>`): the player's own class P1, the classes before it P2 at once (their start says the player's is
+    next), nothing for the classes after. Class words as the traffic calls say them (Hyper, P2, P3, GT3, GTE, IC),
+    one clip per class: "GT3, green flag.". Unverified until an online 1.5 race: whether LMU sets
+    `mIndividualPhase` per class online (no 1.5 online race recorded yet). The race's pit lane opens at the green,
+    so no second call.
+  - "Pit lane open." (P1, key `pit-lane-open`, `FieldWatch`): practice and qualifying, once, when the game phase turns
+    green with the player in the garage or the pits; a green seen from the monitor is said on getting in the car, and
+    nothing once the player is out on track.
+  - Time left (P3, keys `to-go-<seconds>`, the rule of "Ten minutes to go."): "Thirty minutes to go.", "Twenty minutes
+    to go.", "Ten minutes to go.", "Five minutes to go.", each only in a race longer than the mark plus 5 minutes (a
+    20-minute race does not open with "Twenty minutes to go."); in races of 2 hours or more also "One hour to go." and
+    each whole hour below the length ("Two hours to go." ... "Twenty-three hours to go."), with the same margin.
+  - The blue flag is a trigger, not a call (driver, 2026-12-08: "no need to call blue flag only that there's a car
+    behind the trigger can be the blue flag with our other detection for a car behind"): when the player's `mFlag`
+    turns to 6 (the blue flag online, 2026-10-28/29), "Hyper Porsche behind." for the nearest car behind on the track
+    that is further on in the race (a lap up: a faster class or the class leader), the player's own class by its make
+    ("Ferrari behind."); nothing when none is seen. P2 at once, `TrafficWatch.blue`, on the call behind's own key and
+    `told`, so a car the corner rule named, or names next, is never said twice; a same-class lapper (no traffic call
+    covers it) is keyed by the player's lap, so a flickering flag does not repeat it. "Blue flag." is never said.
+  - The recording keeps the raw `gamePhase`, `startLight`, `numRedLights`, the player's `individualPhase` and `flag`,
+    and each class's first car's phase (`classPhases`), on change (`scoring` observation, LIVE_CAPTURE_FORMAT), so the
+    next race shows when the game raised the blue flag and started each class, against our calls.
+  - `mStartLight` / `mNumRedLights` are frame counts, not seconds; no phase 4 was seen at Watkins Glen 2026-12-08.
+  - Penalty detail is not built: the driver, 2026-12-08, "Ok the penalty call can be removed for now" (see Open).
 
 Voice (settled 2026-11-22/23)
 - Kokoro George at 1.2x, pauses cut to 80 ms. Calls play from prepared sentence clips, joined at full stops only with a
@@ -141,19 +202,21 @@ would ask it? Silence is an answer too: no call means "on plan".
 | Question while driving | Answer | When |
 |---|---|---|
 | Will my energy/fuel last to the stop or the flag? | Silence = yes; "Energy use too high. Save to pit on lap 18." | After the line, when the plan breaks |
-| When do I pit, and what do I set? | "Box in 2 laps." "Box this lap. Energy 62 percent. New medium." / "Fuel 46 litres." | After the line; last straight before pit entry |
+| When do I pit, and what do I set? | "Box in 2 laps." "Box this lap. Pit menu good." / "Box this lap. Set energy 62."; without an MFD reading "Box this lap. Energy 62 percent. New medium." | After the line; last straight before pit entry (2026-12-08) |
 | Hypercar: should I change the deployment? | Silence = keep it; "Set deployment 40." | Next straight, when the advice changes |
-| Is my pit menu right? | "Pit menu energy too low. Set 62." | When a stop is planned and the MFD is wrong |
+| Is my pit menu right? | Silence = yes; "Set energy 62." "Set new tyres." | When a stop is planned and the MFD is wrong (2026-12-08) |
 | Puncture, wheel gone? | "Front right puncture. Box this lap." | At once; never in the pit lane, leaving it included, nor on the last lap (Road Atlanta 2026-12-01) |
 | Where do I rejoin after the stop? | "Rejoin P6. Behind the BMW. Ahead of two Hypers." | With "Box in 2 laps" and on the box lap |
 | Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read; never on the last lap, where no stop is possible (Road Atlanta 2026-12-01) |
 | Will my tyres last? | "Tyres won't reach the flag. Plan a change." | After the line, once |
-| Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." "Pit menu has no wets. Set new wets." | Races: when the track reaches Slightly wet / Dry, unless the planned stop's box call is due; the menu check per stop; not in the pit lane nor on the last lap (Road Atlanta 2026-12-01) |
+| Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." "Set new wets." | Races: when the track reaches Slightly wet / Dry, unless the planned stop's box call is due; the menu check per stop; not in the pit lane nor on the last lap (Road Atlanta 2026-12-01) |
 | Is rain coming, is the track changing? | "Rain expected around lap 14." "Rain stopping around lap 20." "Track now damp." "Track drying, now damp." | Races and qualifying, on track: once per forecast node, once per step as the track gets wetter or dries (Road Atlanta 2026-12-01) |
 | What is that yellow, is my line blocked? | "Yellow, Turn 6. Car stopped, left. In your path." | Within ~15 s of reaching it |
 | Who is coming, when do they pass? | "Hyper Ferrari behind." | Within 3 s of the pass |
 | Am I catching / being caught? | "Gap to P4 1.2, closing." | After the line |
-| How long is left? Time for another quali lap? | "Ten minutes to go." "Last lap." "One more lap after this." | At those moments |
+| How long is left? Time for another quali lap? | "Thirty minutes to go." "One hour to go." "Last lap." "One more lap after this." | At those moments; each mark only in a race longer than it by 5 minutes (2026-12-08) |
+| Are we starting? Is the pit lane open? | "Formation lap in 10 seconds." "Formation lap. Pit lane closed." "Hyper, green flag." "GT3, green flag." / "Green flag." "Pit lane open." | Race grid, formation and each class's green up to the player's; practice and qualifying green with the player in the pits (2026-12-08) |
+| Who is the blue flag for? | "Hyper Porsche behind." | When the game raises it and no call behind named the car (2026-12-08) |
 | Penalty? | "Penalty pending." ("Drive-through" / "Stop and go" if type is verified) | At once |
 | Am I on pace? | Not spoken: the dashboard delta | — |
 
@@ -172,7 +235,8 @@ The scheduler and the call modules own the details in their comments; these are 
   taken). Reset on a new run or session.
 - Silence on the race's first lap except P1 and incident calls; no strategy, deployment or battle calls on the
   out-lap or in qualifying flying laps except the clock. Only while driving in realtime, not in formation,
-  countdown or pause.
+  countdown or pause, except the start calls ("Formation lap in 10 seconds.", "Formation lap. Pit lane closed.",
+  2026-12-08).
 - Chrome plays audio only after a click in the page; after a reload with the voice on, the dashboard shows one
   "Click to enable radio" notice. Calls no page could say (`no-client`, `locked`) are proposed again while they
   still apply once a page can speak.
@@ -189,7 +253,8 @@ Not possible with the data we have:
 Not proposed for now:
 - Left/right proximity spotter: a late call is worse than none; optional step 6 once call latency is measured.
 - Lap times, sector times, PB announcements, tyre temperatures: the dashboard and LMU's radio cover them.
-- Race start "Green, green": LMU's radio says it. Track limits: the HUD marker covers it (2026-10-26).
+- Track limits: the HUD marker covers it (2026-10-26), and the warnings exist only in the results XML after the
+  session: no live source (2026-12-08). The race start is called since 2026-12-08 (Race director calls).
 - "Car ahead pitting": not for now.
 - Coaching calls: rejected 2026-10-18.
 - "Energy to spare, push" (2026-10-28), a stop check such as "Tyres not changed" (the stop always does what the MFD
@@ -219,9 +284,23 @@ Live yellow test with the voice on (step 3)
   busiest call, 15-27 a race); drop it, or keep it for the game's own sector yellow only.
 - Whether any REST read adds something shared memory lacks for yellows or incidents.
 
+Next race checks (race director calls, 2026-12-08), from the recording's `scoring` observation
+- Blue flag: when `flag` turned 6 against the calls behind (`live_radio_calls`), and whether the nearest car lapping
+  the player was the one the game showed it for.
+- Start: whether `classPhases` turns green class by class in an online 1.5 start (the green flag call's source,
+  unverified), and whether each class's call came at its start; whether the countdown's seconds held online.
+- Pit lane open: whether practice and qualifying online go from a waiting phase to green at all (the call needs the
+  change, seen in the session).
+
+Penalty detail (not built; driver, 2026-12-08: "Ok the penalty call can be removed for now")
+- "Penalty pending." and "Penalty. No service on this stop." stay as they are.
+- The type is only partly known live: the REST pit estimate's `penalties` (`strategy.pit.penaltySeconds`) read 10
+  while the driver's "Stop/Go, 10s, Speeding In Pitlane" was pending (Watkins Glen 2026-12-08); a drive-through is
+  expected to read 0 there, unverified. The estimate is read every 60 s on track, so it may predate the penalty.
+- The reason ("Speeding In Pitlane") and time penalties added to the result have no live source (results XML only);
+  disqualification would read `mFinishStatus` 3.
+
 Checks
-- Penalty type: whether `strategy.pit.penaltySeconds` (`0` vs `> 0`) reliably separates drive-through from
-  stop-and-go; wording stays type-neutral until then.
 - Track condition labels: grip 0 and 1 (likely Green and Low) when a session shows them; 2-4 and every wetness step
   are mapped.
 - Damage: the pace cost of each damage level and parts falling off, unchecked with LMU open (deferred 2026-10-16),

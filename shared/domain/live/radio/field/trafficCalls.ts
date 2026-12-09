@@ -1,3 +1,4 @@
+import type { LiveFieldCar } from '../../../../types/liveField.js';
 import type { LiveCall } from '../liveCalls.js';
 import { aheadOf, type CarMotion, type FieldTrack } from './fieldTrack.js';
 import { classRank } from '../../../vehicleMapping.js';
@@ -27,7 +28,6 @@ const CRAWL_SHARE = 0.5;
 
 interface Approach { motion: CarMotion; seconds: number; passAt: number }
 
-/** A faster car this close behind that is next seen this close ahead went by. */
 /** The pass prediction's time step and how far ahead it looks: a pass further out is not said anyway. */
 const STEP_S = 0.1;
 const HORIZON_S = 10;
@@ -61,6 +61,9 @@ function predictPass(from: number, metres: number, chaser: SpeedAt, leader: Spee
   return null;
 }
 
+/** LMU `mFlag` for a blue flag (online, 2026-10-28/29; the game shows only 0 green or 6 blue). */
+const BLUE_FLAG = 6;
+/** A faster car this close behind that is next seen this close ahead went by. */
 const PASSED_M = 50;
 /** The readings a missed pass keeps: one each half second over the last four. */
 const READING_S = 0.5;
@@ -123,8 +126,42 @@ export class TrafficWatch {
   /** Each faster car's last readings while it is in reach behind. */
   private readonly readings = new Map<number, TrafficReading[]>();
   private misses: TrafficMiss[] = [];
+  /** The player's last flag and the blue flag trigger's call while the flag stays up. */
+  private flag = 0;
+  private blueCall: LiveCall | null = null;
 
-  public reset(): void { this.since.clear(); this.told.clear(); this.last = null; this.readings.clear(); this.misses = []; }
+  public reset(): void {
+    this.since.clear(); this.told.clear(); this.last = null; this.readings.clear(); this.misses = [];
+    this.flag = 0; this.blueCall = null;
+  }
+
+  /**
+   * The game's blue flag (`mFlag` 6) as one more trigger for the call behind (driver, 2026-12-08: "no need to call blue
+   * flag only that there's a car behind the trigger can be the blue flag with our other detection for a car behind"):
+   * when it rises, the nearest car behind that is lapping the player, "Ferrari behind." or "Hyper Porsche behind." (P2,
+   * at once), unless a call behind already named it; nothing when none is seen. It shares the call behind's key and
+   * `told`, so a car is never said twice: the corner rule's next call for it keeps this key. It is the only call for a
+   * same-class car lapping the player, keyed by the player's lap so a flickering flag does not repeat it. Run after
+   * `calls`. Proposed while the flag stays up.
+   */
+  public blue(track: FieldTrack, flag: number | null, key: (event: string) => string): LiveCall | null {
+    const raised = flag === BLUE_FLAG && this.flag !== BLUE_FLAG;
+    this.flag = flag ?? 0;
+    if (flag !== BLUE_FLAG) { this.blueCall = null; return null; }
+    const player = track.player;
+    const lapper = raised && player ? lapperBehind(track, player.car) : null;
+    if (lapper && player && !this.told.has(lapper.id)) {
+      const since = this.since.get(lapper.id);
+      const event = `traffic-behind-${lapper.id}-${since ?? `lap${player.car.totalLaps}`}`;
+      this.told.set(lapper.id, event);
+      const car = spokenCar(lapper, carClassOf(player.car));
+      this.blueCall = {
+        key: key(event), priority: 2, family: 'traffic', immediate: true, waitSeconds: 5,
+        text: `${car.charAt(0).toUpperCase()}${car.slice(1)} behind.`,
+      };
+    }
+    return this.blueCall;
+  }
 
   /** The faster cars that went by unsaid since the last take. */
   public takeMisses(): TrafficMiss[] {
@@ -240,4 +277,19 @@ export class TrafficWatch {
     }
     return calls;
   }
+}
+
+/** The nearest car behind on the track, within half a lap, that is further on in the race: it is lapping the player. */
+function lapperBehind(track: FieldTrack, player: LiveFieldCar): LiveFieldCar | null {
+  let nearest: LiveFieldCar | null = null;
+  let nearestMetres = track.length / 2;
+  const playerDistance = player.totalLaps * track.length + player.lapDist;
+  for (const { car } of track.cars.values()) {
+    if (car.isPlayer || car.inPits || car.inGarage || car.finishStatus !== 0) continue;
+    const metres = aheadOf(car.lapDist, player.lapDist, track.length);
+    if (metres > nearestMetres || car.totalLaps * track.length + car.lapDist <= playerDistance) continue;
+    nearest = car;
+    nearestMetres = metres;
+  }
+  return nearest;
 }

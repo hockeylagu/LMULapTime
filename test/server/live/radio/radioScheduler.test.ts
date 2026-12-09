@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { LiveCall } from '../../../../shared/domain/live/radio/liveCalls.js';
 import type { LiveRadioCallEvent, LiveRadioOutcome, LiveSnapshot } from '../../../../shared/types/live.js';
 import { RadioScheduler, type RadioLogEntry } from '../../../../server/live/radio/radioScheduler.js';
-import { liveSession, liveSnapshot } from '../../../helpers/liveSnapshot.js';
+import { liveCalls } from '../../../../shared/domain/live/radio/liveCalls.js';
+import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
 
 /** `hears`: the page says every call at once, reported by the next pedal sample; false, the test reports the outcomes. */
 function setup({ clients = true, enabled = true, hears = true } = {}) {
@@ -264,5 +265,25 @@ describe('radio scheduler', () => {
     off.scheduler.setEnabled(true);
     off.propose(call('box', 1));
     expect(off.said()).toEqual(['box.']);
+  });
+});
+
+describe('radio scheduler clock calls', () => {
+  it('says the formation lap mark from field readings while the held snapshot only has its clock moved', () => {
+    const sent: string[] = [];
+    const scheduler = new RadioScheduler({
+      log: () => 1, settle: () => undefined, send: event => { sent.push(event.text); return true; }, recordingId: () => 'rec-1',
+    }, true, liveCalls);
+    const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
+      session: liveSession({ kind: 'race', gamePhase: 0, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 24 }) };
+    scheduler.observePedal({ t: 24, throttle: 0, brake: 1 });
+    scheduler.observeSnapshot(snapshot);
+    expect(sent).toEqual([]);
+    // As the live service does: the clock is replaced on the held snapshot, none is published.
+    for (let elapsed = 25; elapsed <= 54; elapsed += 0.25) {
+      snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
+      scheduler.observeField([]);
+    }
+    expect(sent).toEqual(['Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
   });
 });
