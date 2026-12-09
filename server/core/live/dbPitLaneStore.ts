@@ -18,9 +18,15 @@ export function recordPitLaneLoss(db: Database, row: PitLaneLossRow): void {
     .run(row.stopKey, row.layoutKey, row.carClass, row.lossSeconds, row.measuredAt);
 }
 
-/** The median pit lane loss of the newest stops on one layout in one class; null before a stop is stored. */
+const newest = (rows: unknown): number | null => median((rows as Array<{ loss_seconds: number }>).map(row => row.loss_seconds));
+
+/**
+ * The median pit lane loss of the newest stops on one layout in one class, else on the layout in any class (the same
+ * lane); null before a stop is stored on the layout.
+ */
 export function readPitLaneLoss(db: Database, layoutKey: string, carClass: string): number | null {
-  const rows = db.prepare(`SELECT loss_seconds FROM live_pit_lane_losses WHERE layout_key=? AND car_class=?
-    ORDER BY measured_at DESC LIMIT ?`).all(layoutKey, carClass, PIT_LANE_LOSS_SAMPLES) as Array<{ loss_seconds: number }>;
-  return median(rows.map(row => row.loss_seconds));
+  return newest(db.prepare(`SELECT loss_seconds FROM live_pit_lane_losses WHERE layout_key=? AND car_class=?
+    ORDER BY measured_at DESC LIMIT ?`).all(layoutKey, carClass, PIT_LANE_LOSS_SAMPLES))
+    ?? newest(db.prepare(`SELECT loss_seconds FROM live_pit_lane_losses WHERE layout_key=?
+    ORDER BY measured_at DESC LIMIT ?`).all(layoutKey, PIT_LANE_LOSS_SAMPLES));
 }

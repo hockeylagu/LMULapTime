@@ -6,6 +6,12 @@ import { median } from '../pitStops.js';
 export const PIT_LANE_STOPPED_GAP_SECONDS = 1;
 /** Stored measurements the median of a layout and class is taken over: the newest ones. */
 export const PIT_LANE_LOSS_SAMPLES = 20;
+/**
+ * A layout's first stop race, with no stop stored on it in any class: below most stored stops (20-63 s, median 35 s),
+ * since a larger loss plans less load. Without it the stops cost nothing and the plan ran past the leader's flag
+ * (Fuji 2026-12-04 and Watkins Glen 12-08: 40 and 39 leader laps planned, 39 and 38 run).
+ */
+export const DEFAULT_PIT_LANE_LOSS_SECONDS = 30;
 /** The player's pace: the median of its newest valid laps, stop laps left out. */
 export const PIT_LANE_PACE_LAPS = 5;
 

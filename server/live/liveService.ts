@@ -7,6 +7,7 @@ import type { LiveRaceStrategies } from '../../shared/types/liveStrategy.js';
 import type { SessionStrategy } from '../../shared/types/session.js';
 import type { LivePrivateSessions } from '../../shared/types/liveField.js';
 import { LiveStrategyTracker } from '../../shared/domain/live/liveStrategyTracker.js';
+import { DEFAULT_PIT_LANE_LOSS_SECONDS } from '../../shared/domain/live/livePitLane.js';
 import { LiveResultTracker } from '../../shared/domain/live/liveResults.js';
 import type { LiveRestUpdate } from '../../shared/domain/live/liveStrategyTracker.js';
 import type { PersonalBestLookup } from '../../shared/domain/live/liveIdentity.js';
@@ -433,7 +434,7 @@ export class LiveService {
       if (key !== this.pitLaneKey || measured) {
         if (key !== this.pitLaneKey) this.pitLaneSession = Date.now();
         this.pitLaneKey = key;
-        const loss = layoutKey && carClass ? store.read(layoutKey, carClass) : null;
+        const loss = layoutKey && carClass ? store.read(layoutKey, carClass) ?? DEFAULT_PIT_LANE_LOSS_SECONDS : null;
         this.tracker.setStoredLaneLoss(loss);
         this.pitLaneSeconds = loss;
         this.strategy.setPitLaneLoss(loss);
