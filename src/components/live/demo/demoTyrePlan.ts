@@ -20,8 +20,8 @@ export interface DemoTyrePlan {
   /** The garage TYRES row, as the plan would set it. */
   check?: Pick<GarageCheck, 'compound' | 'target' | 'current' | 'action' | 'note'>;
   /**
-   * In the race, by cell label: the tyre cell carries the call for the next stop (and a change of plan), the MFD
-   * tyre cell is checked against it. Merged into the cell the race plan already shows.
+   * In the race, by cell label: the MFD cells carry the next stop's VE and tyre call (and a change of plan). Merged
+   * into the cell the race plan already shows.
    */
   cells?: Record<string, Partial<PlanReadout>>;
   /** In practice, where the checklist is the practice run: the set qualifying takes, beside the race plan. */
@@ -40,13 +40,13 @@ export const DEMO_TYRE_PLANS: Record<string, DemoTyrePlan> = {
   'strategy-changed': {
     reason: 'TYRES WEARING FAST',
     next: { lap: 19, ve: 72, tyres: 'NEW MED', changed: 'tyres' },
-    cells: { 'PIT IN': { note: 'MFD · VE 72%' }, TYRES: { note: 'MFD · NEW MEDIUM', compoundNote: true, detail: 'PLAN CHANGED', detailTone: 'warn' } },
+    cells: { 'VE · MFD': { value: '72' }, 'TYRES · MFD': { value: 'NEW MEDIUM', tone: 'medium', detail: 'PLAN CHANGED', detailTone: 'warn' } },
   },
   // Using less VE per lap than planned: the stop moves two laps and needs less, the tyres stand.
   'strategy-changed-ve': {
     reason: 'USING LESS VE',
     next: { lap: 21, ve: 58, tyres: 'NO CHANGE', changed: 've' },
-    cells: { 'PIT IN': { note: 'MFD · VE 58%', detail: 'PLAN CHANGED', detailTone: 'warn' }, TYRES: { note: 'MFD · NO CHANGE' } },
+    cells: { 'VE · MFD': { value: '58', detail: 'PLAN CHANGED', detailTone: 'warn' }, 'TYRES · MFD': { value: 'NO CHANGE', tone: null } },
   },
   'tyre-strategy-quali': QUALI_CHECK,
 };

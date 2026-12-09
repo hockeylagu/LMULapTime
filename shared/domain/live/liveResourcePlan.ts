@@ -50,6 +50,8 @@ export interface RacePlanInput {
  *   after the stop covers the laps after it plus the reserve, capped at a full tank; a cap means more stops.
  * - Either way, the amount needed after a stop at the end of this lap covers the laps after this one plus the
  *   reserve: what an unplanned stop (damage, an early stop) must load, more than the planned stop when it is later.
+ * - What is left on arrival (`atPit`, `atStopNow`) is the amount less the use to the line before the stop: what the
+ *   driver brings in, the reserve plus what the floor to whole laps leaves over.
  * - In the pit lane the stop is this one: it loads for the laps still to drive. Counting from the line lost a lap where
  *   the line comes before the box (Le Mans 2026-11-05 and 11-10: 52 then 45 L, 26 then 20 L between entry and box).
  */
@@ -63,6 +65,8 @@ export function planRace(input: RacePlanInput): LiveRacePlan {
     return settable(capacity !== null ? Math.min(need, capacity) : need);
   };
   const neededStopNow = neededFor(inPitLane ? toFinish : Math.max(lapsLeft - 1, 0));
+  const leftAfter = (laps: number): number => round(Math.max(amount - laps * perLap, 0), 1);
+  const atStopNow = leftAfter(inPitLane ? 0 : 1 - fraction);
   if (amount >= toFinish * perLap) {
     return {
       finishReachable: true,
@@ -72,6 +76,8 @@ export function planRace(input: RacePlanInput): LiveRacePlan {
       sparePerLap: toFinish > 0 ? round(amount / toFinish - perLap, 2) : null,
       neededAfterStop: null,
       neededStopNow,
+      atPit: null,
+      atStopNow,
       stopsAfterNext: 0,
     };
   }
@@ -88,6 +94,8 @@ export function planRace(input: RacePlanInput): LiveRacePlan {
     sparePerLap: toPit > 0 ? round(usable / toPit - perLap, 2) : null,
     neededAfterStop: inPitLane ? neededStopNow : neededFor(lapsAfter),
     neededStopNow,
+    atPit: inPitLane ? atStopNow : leftAfter(toPit),
+    atStopNow,
     stopsAfterNext: fullTankLaps !== null && fullTankLaps > 0 ? Math.max(0, Math.ceil(lapsAfter / fullTankLaps) - 1) : 0,
   };
 }
@@ -122,6 +130,8 @@ export interface GaragePlanInput {
   reserveLaps: number;
   capacity: number | null;
   setInGarage: number | null;
+  /** The racing lap the plan starts on: 1 before the race, the next lap when back in the garage with the clock running. */
+  firstLap?: number;
 }
 
 /**
@@ -155,7 +165,7 @@ export function planGarage(input: GaragePlanInput): Omit<LiveGaragePlan, 'tyres'
   const firstPit = laps !== null && laps > formation && perLap !== null && Number.isFinite(perLap) && perLap > 0
     && selected !== null && Number.isFinite(selected) && selected > perLap * (formationUse + reserveLaps)
     ? planRace({ amount: Math.max(0, (capacity !== null ? Math.min(selected, capacity) : selected) - perLap * formationUse),
-      perLap, reserveLaps, capacity, lapsLeft: laps - formation, lapFraction: 0, lapNumber: 1 }) : null;
+      perLap, reserveLaps, capacity, lapsLeft: laps - formation, lapFraction: 0, lapNumber: input.firstLap ?? 1 }) : null;
   return {
     kind,
     unit: resourceUnit(kind),

@@ -34,6 +34,9 @@ export const DEMO_SCENARIOS: readonly Scenario[] = [
   scenario('first-lap', 'Practice · 60 min', 'Practice · no reference yet', (s, t) => { s.session!.kind = 'practice'; s.recentLaps = []; s.sessionBest = null; t.deltaSeconds = null; t.sectors = [null, null, null]; t.sectorDeltas = [null, null, null]; }),
   scenario('practice', 'Practice · 60 min', 'Practice · on track', s => { s.session!.kind = 'practice'; }),
   scenario('invalid-lap', 'Practice · 60 min', 'Practice · invalid last lap', s => { s.session!.kind = 'practice'; s.recentLaps[2].valid = false; }),
+  scenario('result-practice', 'Practice · 60 min', 'Practice result · real fuel ratio', s => {
+    s.lifecycle = 'finished'; s.result = demoResult(); s.session!.kind = 'practice'; s.result.kind = 'practice';
+  }),
   scenario('garage-practice-qualifying', 'Qualifying · 10 min', 'Practice garage · qualifying load', s => {
     s.lifecycle = 'garage'; s.session!.kind = 'practice'; s.session!.inRealtime = false;
   }),
@@ -62,13 +65,21 @@ export const DEMO_SCENARIOS: readonly Scenario[] = [
   scenario('garage-race', 'Race preparation and start', 'Race preparation', s => {
     s.lifecycle = 'garage'; s.session!.kind = 'race'; s.session!.inRealtime = false;
   }),
+  // Still in the garage at the green flag (Bahrain 2026-10-21): the checklist is for the time left, no race strategy.
+  scenario('pit-lane-start', 'Race preparation and start', 'Pit-lane start · green flag in the garage', s => {
+    s.lifecycle = 'garage'; s.session!.inRealtime = false; s.session!.gamePhase = 5; s.session!.elapsedSeconds = 140; s.session!.playerLapsCompleted = 0;
+  }),
   scenario('start-0', 'Race preparation and start', 'On grid', s => { s.lifecycle = 'starting'; s.session!.gamePhase = 0; }),
   scenario('start-3', 'Race preparation and start', 'Formation lap', s => { s.lifecycle = 'starting'; s.session!.gamePhase = 3; }),
   scenario('start-4', 'Race preparation and start', 'Countdown', s => { s.lifecycle = 'starting'; s.session!.gamePhase = 4; }),
   scenario('calculating', 'Race · opening and stint', 'Race strategy unavailable', s => { s.strategy = null; }),
   scenario('game-estimate', 'Race · opening and stint', 'Game consumption estimate', s => { Object.assign(s.strategy!.resource!, { perLapSource: 'game', lapsMeasured: 0 }); }),
   scenario('race', 'Race · opening and stint', 'Mid-stint · VE', () => {}),
-  scenario('overuse', 'Race · opening and stint', 'Consumption over target', s => { s.strategy!.resource!.race!.sparePerLap = -0.3; }),
+  // Over-use only shows when the next line is the last one reachable and the reserve is already gone (`planRace`):
+  // the stop is this lap and the car arrives under its reserve.
+  scenario('overuse', 'Race · opening and stint', 'Consumption over target', s => {
+    Object.assign(s.strategy!.resource!.race!, { sparePerLap: -0.3, pitInLaps: 0, pitLap: 13, atPit: 1 });
+  }),
   scenario('fuel-ratio', 'Race · opening and stint', 'Fuel runs out before VE', s => { s.strategy!.fuelRatio = { recommended: 0.95, source: 'measured', pairedLaps: 5, garageSetting: 0.9, mfdSetting: 0.9, excessLitres: null, fuelBiasLaps: -2 }; }),
   scenario('saving', 'Race · opening and stint', 'Save to finish', s => { s.strategy!.resource!.saving = { targetPerLap: 3.9, savePerLap: 0.1, savePercent: 2.5, shortfall: 2, source: 'measured' }; }),
   scenario('multi-stop', 'Race · opening and stint', 'Multiple stops remaining', s => { s.strategy!.resource!.race!.stopsAfterNext = 2; }),
@@ -76,12 +87,19 @@ export const DEMO_SCENARIOS: readonly Scenario[] = [
   scenario('pit-three', 'Race · pit stop', 'Pit in three laps · next MFD setup', s => { Object.assign(s.strategy!.resource!.race!, { pitInLaps: 3, pitLap: 16 }); }),
   scenario('pit-soon', 'Race · pit stop', 'Pit in two laps', s => { s.strategy!.resource!.race!.pitInLaps = 2; }),
   scenario('pit-one', 'Race · pit stop', 'Pit in one lap · MFD setup', s => { Object.assign(s.strategy!.resource!.race!, { pitInLaps: 1, pitLap: 14 }); }),
-  scenario('pit-this-lap', 'Race · pit stop', 'Pit this lap · MFD short', s => { s.strategy!.resource!.race!.pitInLaps = 0; }),
+  scenario('pit-this-lap', 'Race · pit stop', 'Pit this lap · MFD short', s => { s.strategy!.resource!.race!.pitInLaps = 0; s.strategy!.pit!.mfd!.resourceValue = 50; }),
   scenario('pit-entering', 'Race · pit stop', 'Pit entering', s => { s.strategy!.pit!.state = 'entering'; }),
   scenario('pit-stopped', 'Race · pit stop', 'Pit stopped', s => { s.strategy!.pit!.state = 'stopped'; }),
   scenario('pit-exiting', 'Race · pit stop', 'Pit exiting', s => { s.strategy!.pit!.state = 'exiting'; }),
   scenario('no-stop', 'Race · opening and stint', '20 min · no stop, early', () => {}),
   scenario('sprint', 'Race · finish', '20 min sprint · finish reachable, invalid last lap', s => { s.recentLaps[2].valid = false; }),
+  // The leader has the flag: the lap in progress is the last, exactly.
+  scenario('last-lap', 'Race · finish', 'Last lap · leader has the flag', (s, t) => {
+    s.session!.gamePhase = 8; s.session!.playerLapsCompleted = 32; s.lapsLeft = { laps: 1, estimated: false };
+    t.lapNumber = 33; s.recentLaps.forEach((lap, i) => { lap.lapNumber = 30 + i; });
+    s.strategy!.resource!.amount = 9;
+    Object.assign(s.strategy!.resource!.race!, { finishReachable: true, atFinish: 5, pitInLaps: null, pitLap: null, sparePerLap: 4, neededAfterStop: null, atPit: null });
+  }),
   scenario('finished', 'Race · finish', 'Race finished', s => {
     s.lifecycle = 'finished';
   }),
@@ -105,6 +123,10 @@ export const DEMO_SCENARIOS: readonly Scenario[] = [
   scenario('tyres-mfd', 'Alternative conditions and incidents', 'Worn tyres · MFD no change', s => {
     s.strategy!.resource!.race!.pitInLaps = 1; s.strategy!.tyres!.coverage = { target: 'pit', projectedTread: 0.32, setsNeeded: 2, availableSetsCover: false };
     s.strategy!.pit!.mfd!.tyres = 'No Change';
+  }),
+  // Back in the garage twelve minutes in (Spa 2026-11-27): the checklist is for the time left.
+  scenario('garage-mid-race', 'Alternative conditions and incidents', 'Back in the garage mid-race', s => {
+    s.lifecycle = 'garage'; s.session!.inRealtime = false; s.session!.gamePhase = 5; s.session!.elapsedSeconds = 709; s.session!.playerLapsCompleted = 5;
   }),
   scenario('damage-body', 'Alternative conditions and incidents', 'Damage · body', s => {
     s.strategy!.damage = { wheel: null, body: 0.4, suspension: 0.1,
@@ -151,7 +173,8 @@ export function createDemoState(id: string, carClass: string | null = 'GT3', res
   const sprint: DemoSprint = selected.id === 'no-stop' ? 'early' : selected.id === 'sprint' || selected.id === 'garage-sprint' ? 'late' : null;
   // A light load for qualifying runs: practice says how many laps it holds instead of asking for more.
   configureDemoSession(snapshot, timing, sprint, reserveSeconds, sprint || selected.id === 'garage-qualifying-sprint' ? 20 : 60,
-    selected.id === 'garage-practice-light' ? 30 : null, selected.id === 'garage-practice-qualifying');
+    selected.id === 'garage-practice-light' ? 30 : null, selected.id === 'garage-practice-qualifying',
+    selected.id === 'pit-lane-start' || selected.id === 'garage-mid-race');
   const reference = snapshot.sessionBest?.lapSeconds;
   timing.lapEstimate = !timing.isOutLap && reference != null && timing.deltaSeconds != null ? {
     seconds: Math.round((reference + timing.deltaSeconds) * 1000) / 1000,

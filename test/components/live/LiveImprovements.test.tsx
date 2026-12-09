@@ -4,6 +4,7 @@ import { LivePage } from '../../../src/components/live/LivePage.js';
 import { LiveStateScreen } from '../../../src/components/live/LiveStateScreen.js';
 import { racePlanView } from '../../../src/components/live/race/raceAction.js';
 import { liveScreen } from '../../../src/components/live/liveScreens.js';
+import { LiveSessionReview } from '../../../src/components/live/summary/LiveSessionReview.js';
 import { FakeEventSource } from '../../helpers/fakeEventSource.js';
 import { liveSession, liveSnapshot, liveStrategy } from '../../helpers/liveSnapshot.js';
 import type { LiveSessionResult } from '../../../shared/types/liveInsights.js';
@@ -12,6 +13,8 @@ import { planGarage } from '../../../shared/domain/live/liveResourcePlan.js';
 const result: LiveSessionResult = { kind: 'qualifying', settled: true, trackName: 'Bahrain', vehicleName: 'Ferrari', classPlace: 4, overallPlace: 12, finishStatus: 1,
   bestLap: 121.406, cleanAverage: 122, cleanLaps: 3, completeHistory: true, pitStops: 0, resourceKind: 've', resourceRemaining: 20,
   actualPerLap: 2.5, plannedPerLap: 2.6, tyreTread: 0.93 };
+
+const review = (patch: Partial<LiveSessionResult>) => render(<LiveSessionReview snapshot={liveSnapshot()} result={{ ...result, ...patch }} />);
 
 const send = (kind: 'qualifying' | 'race', settled = true) => act(() => FakeEventSource.byUrl('/api/live/stream').emit('snapshot', liveSnapshot({
   lifecycle: 'garage', session: liveSession({ kind, inRealtime: false, gamePhase: 8 }), result: { ...result, kind, completeHistory: false, settled },
@@ -45,8 +48,10 @@ describe('live dashboard improvements', () => {
     strategy.forecast = { change: 'rain', chance: 80, atSeconds: 2000, lap: 18 };
     const matching = racePlanView(liveSnapshot({ strategy }));
     expect(matching.cells[0].note).toBeUndefined();
-    expect(matching.cells[0].detail).toBe('RATIO 0.84');
+    expect(matching.cells[0].detail).toBe('AT PIT ~5%');
     expect(matching.cells[1].note).toBeUndefined();
+    // The ratio holds the car column with a stop to set it at; the forecast is in the session bar.
+    expect(matching.cells[2]).toMatchObject({ label: 'FUEL RATIO', value: '0.84' });
     expect(matching.cells[2]?.note).toBeUndefined();
     strategy.pit!.mfd!.resourceValue = 40;
     expect(racePlanView(liveSnapshot({ strategy })).cells[0].note).toBe('SET 40% · RAISE');
@@ -61,7 +66,7 @@ describe('live dashboard improvements', () => {
     const view = racePlanView(liveSnapshot({ strategy }));
     expect(view.mode).toBe('sprint');
     expect(view.action.note).toBeUndefined();
-    expect(view.cells).toHaveLength(2);
+    expect(view.cells[2]).toBeNull();
     expect(view.cells[0].note).toBeUndefined();
     expect(view.cells[1]).toMatchObject({ label: 'TREAD AT FINISH', value: '~87' });
     expect(view.cells[1].note).toBeUndefined();
@@ -86,7 +91,10 @@ describe('live dashboard improvements', () => {
     const strategy = liveStrategy();
     const resource = { ...strategy.resource!, saving: { targetPerLap: 2.4, savePerLap: 0.1, savePercent: 4, shortfall: 1, source: 'measured' as const } };
     const snapshot = liveSnapshot({ strategy: { ...strategy, resource } });
-    expect(racePlanView(snapshot)).toMatchObject({ mode: 'saving', action: { label: 'SAVE TO FINISH', value: '4', unit: '%', note: 'TARGET 2.40 %/LAP' } });
+    expect(racePlanView(snapshot)).toMatchObject({ mode: 'saving', action: { label: 'SAVE TO FINISH', value: '4', unit: '%', note: 'OR PIT IN 6 LAPS' } });
+    // The target is the energy column's; nothing repeats it in the car column.
+    expect(racePlanView(snapshot).cells[0]).toMatchObject({ label: 'VE / LAP TARGET', value: '2.4', note: 'NOW 2.5%', detail: 'SHORT 1%' });
+    expect(racePlanView(snapshot).cells[2]).toBeNull();
     resource.saving.savePercent = 30;
     expect(racePlanView(snapshot).mode).toBe('stint');
     resource.saving.savePercent = 4; resource.lapsMeasured = 1;
@@ -101,9 +109,10 @@ describe('live dashboard improvements', () => {
       tyres: { ...strategy.tyres!, coverage: { target: 'pit', projectedTread: 0.35, setsNeeded: 1, availableSetsCover: true } },
       fuelRatio: { recommended: 0.84, source: 'measured', pairedLaps: 5, mfdSetting: 0.8, garageSetting: 0.86, excessLitres: 0, fuelBiasLaps: -0.5 },
     } }));
-    expect(view.cells[0]).toMatchObject({ note: 'SET 20% · RAISE', detail: 'RATIO 0.84 · SET 0.80' });
+    expect(view.cells[0]).toMatchObject({ note: 'SET 20% · RAISE', detail: 'AT PIT ~5%' });
     expect(view.cells[1]).toMatchObject({ value: 'NEW MEDIUM', note: 'SET NO CHANGE', noteTone: 'loss' });
-    expect(view.cells[2]?.note).toBe('REPAIR: ALL');
+    expect(view.cells[2]).toMatchObject({ label: 'FUEL RATIO', value: '0.84', note: 'SET 0.80', detail: 'FUEL RUNS OUT FIRST', tone: 'loss' });
+    expect(view.action.detail).toBe('REPAIR: ALL');
   });
 
   it('includes qualifying context and the actual fuel ratio in race preparation', () => {
@@ -133,6 +142,19 @@ describe('live dashboard improvements', () => {
     expect(screen.getByText('20 MIN · NO STOP PLANNED')).toBeInTheDocument();
     rerender(<LiveStateScreen screen={{ ...preparation, preparation: { ...preparation.preparation, laps: null } }} />);
     expect(screen.getByTestId('live-preparation-laps')).toHaveTextContent('—LAPS');
+  });
+
+  it('ends practice and qualifying on the fuel ratio the car really ran, against its setting', () => {
+    const { unmount } = review({ kind: 'practice', fuelRatio: { ratio: 0.926, laps: 5, setting: 0.95 } });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PRACTICE COMPLETE');
+    expect(screen.queryByText('PROVISIONAL RESULT')).not.toBeInTheDocument();
+    expect(screen.getByText('REAL FUEL RATIO').parentElement).toHaveTextContent('REAL FUEL RATIO0.93SET 0.95 · 5 LAPS');
+    expect(screen.getByText('MEASURED USE / LAP').parentElement).toHaveTextContent('2.5 %');
+    unmount();
+    // Without a measured ratio (a fuel car, or no paired lap) the remaining resource keeps its place.
+    review({ fuelRatio: undefined });
+    expect(screen.queryByText('REAL FUEL RATIO')).not.toBeInTheDocument();
+    expect(screen.getByText('VE REMAINING')).toBeInTheDocument();
   });
 
   it('shows passive post-qualifying and post-race summaries with partial-history labels and silent automatic saving', () => {

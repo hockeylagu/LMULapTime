@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { LiveGarageChecklist } from './LiveGarageChecklist.js';
+import { LiveGarageChecklist, LiveSetupConfirm } from './LiveGarageChecklist.js';
 import { LiveRaceStrategy } from './LiveRaceStrategy.js';
 import { syncOnReturnToDashboard, type LiveScreen } from './liveScreens.js';
 
@@ -30,6 +30,7 @@ export function LiveStateScreen({ screen, quali }: { screen: LiveScreen; quali?:
         </div>}
       </div>
       {screen.note && <p className={`${checklist ? 'text-[48px]' : 'text-[64px]'} font-semibold text-lmu-text-soft`}>{screen.note}</p>}
+      {screen.confirm && <LiveSetupConfirm checks={screen.confirm} />}
       {/* On the grid the pedal trace shares the screen: the checklist sits closer under the title. */}
       {checklist && <LiveGarageChecklist checks={screen.checks} compact={screen.showTrace || screen.raceStrategy !== undefined} />}
       {screen.raceStrategy && <LiveRaceStrategy strategies={screen.raceStrategy} quali={quali} />}

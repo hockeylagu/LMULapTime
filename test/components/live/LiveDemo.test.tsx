@@ -17,8 +17,6 @@ function pick(name: RegExp | string, value: string): void {
 
 const strategyPanel = () => screen.getByTestId('live-race-strategy');
 
-const cells = () => screen.getByTestId('live-race-plan');
-
 describe('offline live dashboard demo', () => {
   beforeEach(() => {
     FakeEventSource.install();
@@ -62,6 +60,18 @@ describe('offline live dashboard demo', () => {
     expect(picker(/Scenario/)).toHaveAttribute('data-value', 'corners');
   });
 
+  it('steps through the scenarios with the left and right arrows, but not while a list has the keys', () => {
+    window.history.replaceState(null, '', '/live?demo=1&scenario=corners');
+    render(<LiveDemoPage />);
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(picker(/Scenario/)).toHaveAttribute('data-value', 'connecting');
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(picker(/Scenario/)).toHaveAttribute('data-value', 'corners');
+    fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true });
+    fireEvent.keyDown(picker(/Scenario/), { key: 'ArrowRight' });
+    expect(picker(/Scenario/)).toHaveAttribute('data-value', 'corners');
+  });
+
   it('tours scenarios until stopped and cleans timers on exit', () => {
     vi.useFakeTimers();
     const view = render(<LiveDemoPage />);
@@ -100,14 +110,14 @@ describe('offline live dashboard demo', () => {
     expect(screen.getByRole('link', { name: 'Exit demo' })).toHaveAttribute('href', '/live');
   });
 
-  it('steps through session preparation, out laps, qualifying results and race start in weekend order', () => {
+  it('steps through session preparation, out laps, practice and qualifying results and race start in weekend order', () => {
     render(<LiveDemoPage />);
     for (const [from, next] of [
-      ['garage-practice', 'garage-practice-light'], ['garage-practice-light', 'practice-out-lap'], ['invalid-lap', 'garage-practice-qualifying'], ['garage-practice-qualifying', 'garage-qualifying'],
+      ['garage-practice', 'garage-practice-light'], ['garage-practice-light', 'practice-out-lap'], ['invalid-lap', 'result-practice'], ['result-practice', 'garage-practice-qualifying'], ['garage-practice-qualifying', 'garage-qualifying'],
       ['garage-qualifying', 'garage-qualifying-sprint'], ['garage-qualifying-sprint', 'qualifying-out-lap'], ['positive-delta', 'result-qualifying'],
-      ['result-qualifying', 'result-qualifying-settled'], ['start-0', 'start-3'],
+      ['result-qualifying', 'result-qualifying-settled'], ['garage-race', 'pit-lane-start'], ['pit-lane-start', 'start-0'], ['start-0', 'start-3'],
       ['start-3', 'start-4'], ['pit-entering', 'pit-stopped'], ['pit-stopped', 'pit-exiting'],
-      ['finished', 'result-race'],
+      ['last-lap', 'finished'], ['finished', 'result-race'],
     ]) {
       pick(/Scenario/, from);
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -164,37 +174,36 @@ describe('offline live dashboard demo', () => {
     expect(screen.queryByTestId('live-preparation-laps')).toBeNull();
   });
 
-  it('carries the call for the next stop on the tyre cell, and says when the plan changed and why', () => {
+  it('carries the call for the next stop on the MFD tyre cell, and says when the plan changed and why', () => {
     window.history.replaceState(null, '', '/live?demo=1&scenario=strategy-changed&carClass=Hyper');
     render(<LiveDemoPage />);
-    expect(cells()).toHaveTextContent('MFD · NEW MEDIUMPLAN CHANGED');
+    expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('TYRES · MFDNEW MEDIUMPLAN CHANGED');
     // The demo stops on the straight after the line: the strip has the pedal trace's place.
     expect(screen.getByTestId('demo-tyre-plan')).toHaveTextContent('PLAN CHANGEDTYRES WEARING FASTLAP 19 · VE 72% · NEW MED');
     expect(screen.queryByTestId('pedal-trace')).toBeNull();
   });
 
-  it('previews the next MFD setup mid-stint and expands it below three laps', () => {
+  it('shows the next MFD setup in full from the start of the stint, in the same place to the stop, quiet once set', () => {
     render(<LiveDemoPage />);
-    for (const id of ['race', 'pit-three', 'pit-exiting', 'overuse', 'multi-stop', 'rain']) {
+    for (const [id, mode] of [['race', 'stint'], ['pit-three', 'stint'], ['pit-exiting', 'stint'], ['overuse', 'pit'], ['multi-stop', 'stint'],
+      ['rain', 'stint'], ['pit-soon', 'pit'], ['pit-one', 'pit'], ['pit-this-lap', 'pit']] as const) {
       pick(/Scenario/, id);
       const resource = createDemoState(id).snapshot!.strategy!.resource!;
-      expect(screen.getByTestId('live-race-plan')).toHaveAttribute('data-mode', 'stint');
-      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent(`MFD · VE ${resource.race!.neededAfterStop}%`);
-      const tyreCell = screen.getByTestId('live-race-cell-2');
-      expect(tyreCell).toHaveTextContent('MFD · NEW MEDIUM');
-      for (const compound of within(tyreCell).getAllByText('MEDIUM', { exact: true })) expect(compound).toHaveClass('text-lmu-warn');
+      expect(screen.getByTestId('live-race-plan')).toHaveAttribute('data-mode', mode);
+      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent(`VE · MFD${resource.race!.neededAfterStop}%`);
+      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('AT PIT ~');
+      expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('TYRES · MFDNO CHANGE');
     }
-    for (const id of ['pit-soon', 'pit-one', 'pit-this-lap']) {
-      pick(/Scenario/, id);
-      expect(screen.getByTestId('live-race-plan')).toHaveAttribute('data-mode', 'pit');
-      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD');
-      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('SET 50%');
-      expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('RATIO 0.95');
-      expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('TYRES · MFDNEW MEDIUM');
-    }
+    // The usual stint: the MFD already holds the stop's VE and no tyre change, so nothing asks to be changed.
+    pick(/Scenario/, 'race');
+    expect(screen.getByTestId('live-race-cell-1')).not.toHaveTextContent('SET');
+    expect(screen.getByTestId('live-race-cell-2')).not.toHaveTextContent('SET');
+    // Short on the MFD, it asks for the raise.
+    pick(/Scenario/, 'pit-this-lap');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('SET 50% · RAISE');
     pick('Car class', 'LMP2');
     pick(/Scenario/, 'race');
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('MFD · FUEL');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('FUEL · MFD');
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('L');
     expect(screen.queryByText('FUEL RATIO')).not.toBeInTheDocument();
   });
@@ -202,8 +211,10 @@ describe('offline live dashboard demo', () => {
   it('calls the whole stop when the VE plan changes, the tyres standing', () => {
     window.history.replaceState(null, '', '/live?demo=1&scenario=strategy-changed-ve&carClass=Hyper');
     render(<LiveDemoPage />);
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('PIT IN8LAPSMFD · VE 58%PLAN CHANGED');
-    expect(screen.getByTestId('live-race-plan')).toHaveTextContent('MFD · NO CHANGE');
+    expect(screen.getByTestId('live-race-action')).toHaveTextContent('PIT IN8LAPS');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD58%');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('PLAN CHANGED');
+    expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('TYRES · MFDNO CHANGE');
     expect(screen.getByTestId('demo-tyre-plan')).toHaveTextContent('PLAN CHANGEDUSING LESS VELAP 21 · VE 58% · NO CHANGE');
   });
 

@@ -3,7 +3,10 @@ import type { LiveStrategy } from '../../../types/liveStrategy.js';
 /** Which advice leads the race plan; the dashboard's readouts and the radio calls both follow it. */
 export type RaceMode = 'calculating' | 'pit-now' | 'in-pit' | 'pit' | 'stint' | 'sprint' | 'saving';
 
-/** The pit countdown leads from this many laps out; before that the per-lap use leads (mid-stint). */
+/**
+ * The pit mode from this many laps out, when the radio checks the MFD and calls the box; before that the stint. The
+ * dashboard shows both the same way (`racePlanView`): only the countdown moves.
+ */
 export const PIT_LEAD_LAPS = 2;
 
 /**

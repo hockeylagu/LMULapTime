@@ -50,6 +50,9 @@ export class LiveResultTracker {
         if (lap.valid && lap.lapSeconds !== null) { this.total += lap.lapSeconds; this.count++; }
       }
       if (this.complete && player.totalLaps === 0) this.planned ??= strategy?.resource?.perLap ?? strategy?.garage?.perLap ?? null;
+      // Kept from the last update once the strategy stops carrying it (back in the garage).
+      const ratio = strategy?.fuelRatio;
+      const fuelRatio = ratio?.session ? { ...ratio.session, setting: ratio.mfdSetting ?? ratio.garageSetting } : this.result?.fuelRatio;
       this.result = {
         kind: state.session.kind, trackName: reading.trackName, vehicleName: player.vehicleName,
         classPlace: reading.playerClassPlace ?? null, overallPlace: player.place > 0 ? player.place : null,
@@ -60,6 +63,7 @@ export class LiveResultTracker {
         resourceRemaining: strategy?.resource?.amount ?? this.result?.resourceRemaining ?? null,
         actualPerLap: strategy?.resource?.perLapSource === 'measured' ? strategy.resource.perLap : this.result?.actualPerLap ?? null,
         plannedPerLap: this.planned, tyreTread: strategy?.tyres?.worst ?? this.result?.tyreTread ?? null,
+        ...(fuelRatio ? { fuelRatio } : {}),
       };
     }
     if (done && (state.session.kind !== 'qualifying' || player.finishStatus > 0 || this.qualifyingSettled)) this.frozen = true;

@@ -36,6 +36,8 @@ export interface LiveScreen {
   muted: boolean;
   /** In the garage and on the grid before the formation lap: the VE or fuel and the tyres to set before leaving. */
   checks: GarageCheck[];
+  /** From the formation lap to the green flag: the same checks on one line, what the car went out with. */
+  confirm?: GarageCheck[];
   /** The pedal trace stays for an input check (starting) and while driving. */
   showTrace: boolean;
   preparation?: { laps: number | null; length: string; stopPlan: string | null };
@@ -68,14 +70,20 @@ function startingNote(gamePhase: number): string {
   return 'ON THE GRID';
 }
 
+/** A race load this many laps of use over the plan is weight carried for nothing (a qualifying load left in, say). */
+const RACE_OVERLOAD_LAPS = 3;
+
 /**
  * The VE or fuel to load against the garage setting: raise it when short, fine when it covers the session. Practice
- * may run light on purpose (qualifying runs), so a short load there only says how many laps it holds.
+ * may run light on purpose (qualifying runs), so a short load there only says how many laps it holds. A race load
+ * `RACE_OVERLOAD_LAPS` over the plan is lowered.
  */
-function resourceCheck(plan: LiveGaragePlan, practice: boolean): GarageCheck {
+function resourceCheck(plan: LiveGaragePlan, practice: boolean, race: boolean): GarageCheck {
   const name = resourceName(plan.kind);
   const { needed, setInGarage: set, unit, perLap } = plan;
+  const over = needed !== null && set !== null && race && perLap ? set - needed : 0;
   const action: GarageCheck['action'] = needed === null || set === null ? null
+    : perLap && over > RACE_OVERLOAD_LAPS * perLap ? { text: `LOWER −${formatAmount(over, unit)}${unit === '%' ? '%' : ' L'}`, tone: 'change' }
     : set >= needed ? { text: 'OK', tone: 'ok' }
       : practice ? perLap ? { text: `~${Math.floor(set / perLap)} LAPS`, tone: 'warn' } : null
         : { text: `RAISE +${formatAmount(needed - set, unit)}${unit === '%' ? '%' : ' L'}`, tone: 'change' };
@@ -106,7 +114,7 @@ function tyreCheck(tyres: LiveGarageTyres | null, wantNew: boolean): GarageCheck
 /** The garage checklist: the VE or fuel load, the fuel ratio (VE classes) and the tyres the car goes out on. */
 function garageChecks(snapshot: LiveSnapshot, plan: LiveGaragePlan): GarageCheck[] {
   const kind = snapshot.session?.kind;
-  const checks = [resourceCheck(plan, kind === 'practice' && !plan.forQualifying), tyreCheck(plan.tyres, kind === 'race' || kind === 'qualifying')];
+  const checks = [resourceCheck(plan, kind === 'practice' && !plan.forQualifying, kind === 'race'), tyreCheck(plan.tyres, kind === 'race' || kind === 'qualifying')];
   const ratio = snapshot.strategy?.fuelRatio;
   if (plan.kind === 've' && ratio) checks.splice(1, 0, {
     label: 'FUEL RATIO', target: ratio.recommended?.toFixed(2) ?? UNKNOWN, current: ratio.garageSetting?.toFixed(2) ?? UNKNOWN,
@@ -193,11 +201,13 @@ export function liveScreen(snapshot: LiveSnapshot): LiveScreen {
       const plan = gamePhase < 3 ? garage : null;
       const phase = startingNote(gamePhase);
       const stopPlan = !plan && garage ? garagePreparation(session?.kind, garage).stopPlan : null;
+      const confirm = !plan && garage ? garageChecks(snapshot, garage) : undefined;
       return {
         title: plan ? phase : session?.kind === 'race' ? 'RACE STARTING' : `${kind} STARTING`,
         note: plan ? '' : stopPlan ? `${phase} · ${stopPlan}` : phase, muted: false,
         preparation: plan ? garagePreparation(session?.kind, plan) : undefined,
         checks: plan ? garageChecks(snapshot, plan) : [],
+        ...(confirm ? { confirm } : {}),
         showTrace: true,
       };
     }

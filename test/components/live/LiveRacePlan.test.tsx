@@ -19,13 +19,18 @@ const withRace = (race: Partial<LiveRacePlan>, patch: Partial<LiveStrategy> = {}
 };
 const texts = (snapshot: LiveSnapshot) => {
   const view = racePlanView(snapshot);
-  return { mode: view.mode, action: `${view.action.label}|${view.action.value}|${view.action.unit ?? ''}|${view.action.note ?? ''}`, cells: view.cells.map(cell => `${cell.label}${cell.labelAccent ? ` · ${cell.labelAccent}` : ''}|${cell.value}|${cell.note ?? ''}`) };
+  return {
+    mode: view.mode,
+    action: `${view.action.label}|${view.action.value}|${view.action.unit ?? ''}|${view.action.note ?? ''}`,
+    cells: view.cells.map(cell => cell && `${cell.label}${cell.labelAccent ? ` · ${cell.labelAccent}` : ''}|${cell.value}|${cell.note ?? ''}|${cell.detail ?? ''}`),
+  };
 };
 
 describe('racePlanView', () => {
   it('shows crossover at a nearby planned stop, with the wetness reason', () => {
     const crossover = { action: 'wets', compound: 'Wet', when: 'planned-stop', reason: 'slightly-wet', wetness: 0.125 } as const;
-    expect(racePlanView(withRace({ pitInLaps: 3 }, { crossover })).cells[1]).toMatchObject({ value: 'BOX FOR WETS', tone: 'loss', detail: 'TRACK SLIGHTLY WET · AT THE STOP' });
+    expect(racePlanView(withRace({ pitInLaps: 3 }, { crossover })).cells[1]).toMatchObject({
+      value: 'NEW MEDIUM', tone: 'loss', note: 'SET NEW WET', detail: 'TRACK SLIGHTLY WET · AT THE STOP' });
   });
   it('boxes this lap even with fuel to finish, and flags the MFD ahead of tread advice', () => {
     const crossover = { action: 'wets', compound: 'Wet', when: 'now', reason: 'slightly-wet', wetness: 0.125 } as const;
@@ -52,61 +57,68 @@ describe('racePlanView', () => {
     snapshot.strategy!.pit!.mfd!.tyres = 'New Soft';
     expect(racePlanView(snapshot).cells[1].note).toBeUndefined();
   });
-  it('leads with the per-lap use mid-stint, with the spare per lap, the pit countdown, tyres and VE now', () => {
+  it('counts down to the stop from the start of the stint, the MFD values big from the first lap, VE at the stop and tread below', () => {
     expect(texts(withRace({}))).toEqual({
       mode: 'stint',
-      action: 'VE / LAP · LAST 5|2.5|%|+0.2 % SPARE / LAP',
-      cells: ['PIT IN|6|MFD · VE 38%', 'TYRES · MEDIUM|91|MFD · NEW MEDIUM', 'VE NOW|62|'],
+      action: 'PIT IN|6|LAPS|STOP 34–41 s',
+      cells: ['VE · MFD|38|SET 50%|AT PIT ~5%', 'TYRES · MFD|NEW MEDIUM||TREAD 91%', 'VE NOW|62||'],
     });
-    expect(racePlanView(withRace({ sparePerLap: -0.3 })).action).toMatchObject({ tone: 'loss', note: '−0.3 % OVER / LAP' });
-    // The compound word carries the sidewall colour; the tread figure stays plain.
-    expect(racePlanView(withRace({})).cells[1]).toMatchObject({ labelAccentTone: 'medium' });
-    expect(racePlanView(withRace({})).cells[1].tone).toBeUndefined();
-  });
-
-  it('leads with the pit countdown two laps out: the MFD VE needed against the setting, the tyre call and the stop time', () => {
-    expect(texts(withRace({ pitInLaps: 2 }))).toEqual({
-      mode: 'pit',
-      action: 'PIT IN|2|LAPS|',
-      cells: ['VE · MFD|38|SET 50%', 'TYRES · MFD|NEW MEDIUM|', 'PIT TIME · EST.|34–41|'],
-    });
+    // Two laps out only the mode changes: every readout keeps its place.
+    const soon = texts(withRace({ pitInLaps: 2 }));
+    expect(soon).toEqual({ ...texts(withRace({})), mode: 'pit', action: 'PIT IN|2|LAPS|STOP 34–41 s' });
     expect(racePlanView(withRace({ pitInLaps: 0 })).action).toMatchObject({ label: 'PIT', value: 'THIS LAP' });
-    const short = racePlanView(withRace({ pitInLaps: 1, neededAfterStop: 62 }));
-    expect(short.cells[0]).toMatchObject({ value: '62', note: 'SET 50% · RAISE', noteTone: 'loss' });
+    expect(racePlanView(withRace({ pitInLaps: 1, neededAfterStop: 62 })).cells[0]).toMatchObject({ value: '62', note: 'SET 50% · RAISE', noteTone: 'loss' });
+    // A stop this lap (damage, a crossover) has what is left at this lap's line; under the reserve it is red.
+    const flat = { wheel: { problem: 'flat' as const, corner: 'RL' as const }, body: 0, suspension: 0, partsDetached: false, impactLap: 9, lapsSinceImpact: 0, paceLossPerLap: null, lossToFinish: null, repairSeconds: null, significant: true };
+    expect(racePlanView(withRace({}, { damage: flat })).cells[0]).toMatchObject({ detail: 'AT PIT ~60%', detailTone: 'data' });
+    expect(racePlanView(withRace({ atPit: 0.5 })).cells[0]).toMatchObject({ detail: 'AT PIT ~1%', detailTone: 'loss' });
+    // Before the car's own use is measured, the line says where the figures come from.
+    const game = structuredClone(withRace({}));
+    Object.assign(game.strategy!.resource!, { perLapSource: 'game', lapsMeasured: 0 });
+    expect(racePlanView(game).cells[0].detail).toBe('AT PIT ~5% · GAME EST.');
+    // The tyre call takes its sidewall colour.
+    expect(racePlanView(withRace({})).cells[1]).toMatchObject({ tone: 'medium' });
   });
 
-  it('keeps the next target and MFD tyre setting through pit exit, and retains extra-stop counts', () => {
+  it('keeps the next target and MFD tyre setting through pit exit, and counts the stops after it', () => {
     const snapshot = structuredClone(withRace({ stopsAfterNext: 1 }));
     snapshot.strategy!.pit!.state = 'exiting';
-    expect(racePlanView(snapshot).cells[0]).toMatchObject({ note: 'MFD · VE 38%', detail: '+1 MORE STOP' });
+    expect(racePlanView(snapshot).cells[0]).toMatchObject({ value: '38' });
+    expect(racePlanView(snapshot).action.detail).toBe('+1 MORE STOP');
     snapshot.strategy!.resource!.race!.stopsAfterNext = 2;
-    expect(racePlanView(snapshot).cells[0].detail).toBe('+2 MORE STOPS');
-    expect(racePlanView(snapshot).cells[1]).toMatchObject({ note: 'MFD · NEW MEDIUM', compoundNote: true });
+    expect(racePlanView(snapshot).action.detail).toBe('+2 MORE STOPS');
+    expect(racePlanView(snapshot).cells[1]).toMatchObject({ value: 'NEW MEDIUM' });
   });
 
-  it('uses litres for fuel targets and marks absent MFD tyre reads without inventing settings', () => {
+  it('uses litres for fuel targets and marks absent MFD reads without inventing settings', () => {
     const snapshot = structuredClone(withRace({ neededAfterStop: 42.5 }));
     Object.assign(snapshot.strategy!.resource!, { kind: 'fuel', unit: 'L' });
     snapshot.strategy!.pit!.mfd = null;
-    expect(racePlanView(snapshot).cells[0].note).toBe('MFD · FUEL 42.5L');
+    expect(racePlanView(snapshot).cells[0]).toMatchObject({ label: 'FUEL · MFD', value: '42.5', unit: 'L', note: 'MFD NOT READ', detail: 'AT PIT ~5.0L' });
     expect(racePlanView(snapshot).cells[1]).toMatchObject({ note: 'MFD NOT READ', noteTone: 'muted' });
     snapshot.strategy!.pit!.mfd = { resourceValue: null, resourceText: null, tyres: null, repair: null };
     expect(racePlanView(snapshot).cells[1].note).toBe('MFD NOT READ');
   });
 
-  it('keeps tread and set warnings visible alongside the mid-stint MFD call', () => {
+  it('keeps tread and set warnings visible beside the MFD tyre call', () => {
     const snapshot = structuredClone(withRace({}));
     snapshot.strategy!.tyres!.coverage = { target: 'pit', projectedTread: .35, setsNeeded: 2, availableSetsCover: false };
-    expect(racePlanView(snapshot).cells[1]).toMatchObject({ note: 'MFD · NEW MEDIUM', detail: 'LOW TREAD · SETS SHORT', tone: 'loss', detailTone: 'loss' });
+    expect(racePlanView(snapshot).cells[1]).toMatchObject({ value: 'NEW MEDIUM', note: 'NOT ENOUGH SETS', noteTone: 'loss', detail: 'TREAD AT PIT ~35%', detailTone: 'loss' });
     snapshot.strategy!.tyres!.coverage = null;
     snapshot.strategy!.tyres!.newSets = 0;
-    expect(racePlanView(snapshot).cells[1]).toMatchObject({ note: 'MFD · NEW MEDIUM', detail: 'NO NEW SETS' });
+    expect(racePlanView(snapshot).cells[1]).toMatchObject({ value: 'NEW MEDIUM', note: 'NO NEW SETS', detail: 'TREAD 91%' });
   });
 
   it('shows a pending penalty as a stop-and-go with the repair kept for the stop after', () => {
     const pit = { ...base.pit!, penalties: 1, serviceSeconds: null, serviceMaxSeconds: null, penaltySeconds: 10 };
     const damage = { wheel: null, body: 0.4, suspension: 0.1, partsDetached: false, impactLap: 9, lapsSinceImpact: 2, paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
-    expect(texts(withRace({ pitInLaps: 1 }, { pit, damage })).cells[2]).toBe('STOP & GO|10|THEN REPAIR 30 s');
+    expect(racePlanView(withRace({ pitInLaps: 1 }, { pit, damage })).action).toMatchObject({ note: 'STOP & GO 10 s · THEN REPAIR 30 s', noteTone: 'warn' });
+  });
+
+  it('shows the fuel ratio only with a stop to set it at, and gives a hybrid deployment the column', () => {
+    const fuelRatio = { recommended: 1.02, mfdSetting: 1.0, fuelBiasLaps: 1, source: 'measured' as const, pairedLaps: 4, garageSetting: 1.0, excessLitres: null };
+    expect(racePlanView(withRace({}, { fuelRatio })).cells[2]).toMatchObject({ label: 'FUEL RATIO', value: '1.02', note: 'SET 1.00' });
+    expect(racePlanView(withRace({ finishReachable: true, atFinish: 7, pitInLaps: null }, { fuelRatio })).cells[2]).toBeNull();
   });
 
   it('leads with pace when the reserve is covered, and keeps projected finish VE secondary', () => {
@@ -136,7 +148,7 @@ describe('racePlanView', () => {
   it('calculates until the per-lap use and the laps left are known, naming the forecast when there is one', () => {
     expect(texts(liveSnapshot({ strategy: null })).mode).toBe('calculating');
     const forecast = { change: 'rain' as const, chance: 60, atSeconds: 900, lap: 20 };
-    expect(texts(withRace({}, { forecast })).cells[2]).toBe('RAIN · 60%|~LAP 20|');
+    expect(texts(withRace({}, { forecast })).cells[2]).toBe('RAIN · 60%|~LAP 20||');
   });
 });
 
@@ -169,18 +181,28 @@ describe('race page with a plan', () => {
     expect(screen.queryByTestId('live-estimated-lap')).not.toBeInTheDocument();
   });
 
+  it('keeps the line under the lead in one place whether the lead is a figure or words', () => {
+    render(<LivePage />);
+    send(withRace({ pitInLaps: 1 }));
+    const figure = screen.getByText('STOP 34–41 s').className;
+    send({ ...withRace({ pitInLaps: 0 }), sequence: 2 });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('THIS LAP');
+    expect(screen.getByText('STOP 34–41 s').className).toBe(figure);
+  });
+
   it('keeps the plan readouts in place across modes, and swaps the session bar for the damage row only when damage matters', () => {
     render(<LivePage />);
     send(withRace({}));
     const plan = screen.getByTestId('live-race-plan');
     expect(plan).toHaveAttribute('data-mode', 'stint');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('2.5%');
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('MFD · VE 38%');
-    expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('MFD · NEW MEDIUM');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('6LAPS');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD38%SET 50%AT PIT ~5%');
+    expect(screen.getByTestId('live-race-cell-2')).toHaveTextContent('TYRES · MFDNEW MEDIUM');
     send({ ...withRace({ pitInLaps: 2 }), sequence: 2 });
     expect(screen.getByTestId('live-race-plan')).toBe(plan);
     expect(plan).toHaveAttribute('data-mode', 'pit');
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD38%SET 50%');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('2LAPS');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD38%SET 50%AT PIT ~5%');
     expect(completed()).toBe(2);
     expect(screen.queryByTestId('live-damage-row')).not.toBeInTheDocument();
 
@@ -234,6 +256,10 @@ describe('race page with a plan', () => {
 
     send(inGarage('race', { setInGarage: 40, tyres: { ...garage.tyres, used: false, wear: 1 } }, 2));
     expect(rows()[0]).toHaveAttribute('data-action', 'ok');
+    // A few laps of margin are fine; a load far over the plan is weight carried for nothing.
+    send(inGarage('race', { setInGarage: 50, tyres: { ...garage.tyres, used: false, wear: 1 } }, 2.5));
+    expect(rows()[0]).toHaveTextContent('VE34%50%LOWER −16%');
+    expect(rows()[0]).toHaveAttribute('data-action', 'change');
     expect(rows()[1]).toHaveTextContent('TYRESNEWNEW MEDOK');
     send(inGarage('race', { tyres: { ...garage.tyres, newSets: 0 } }, 3));
     expect(rows()[1]).toHaveAttribute('data-action', 'warn');
@@ -256,10 +282,12 @@ describe('race page with a plan', () => {
     expect(rows()[0]).toHaveTextContent('VE34%30%RAISE +4%');
     expect(rows()[1]).toHaveTextContent('TYRESNEWNEW MEDOK');
     expect(screen.getByTestId('pedal-trace')).toBeInTheDocument();
-    // From the formation lap it is too late to go back in.
+    // From the formation lap it is too late to go back in: one line confirms what the car went out with.
     send(onGrid(3, 4.6));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('RACE STARTING');
     expect(screen.queryByTestId('live-garage-check')).not.toBeInTheDocument();
+    expect(screen.getByTestId('live-setup-confirm')).toHaveTextContent('VE 30% RAISE +4%TYRES NEW MED OK');
+    expect(screen.getAllByTestId('live-setup-item').map(item => item.dataset.action)).toEqual(['change', 'ok']);
 
     send(liveSnapshot({ sequence: 5, lifecycle: 'loading', session: null, loadingProgress: 0.42 }));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('LOADING');

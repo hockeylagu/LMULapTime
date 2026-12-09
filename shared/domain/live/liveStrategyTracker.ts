@@ -102,6 +102,8 @@ export class LiveStrategyTracker {
   private qualifyingBest: number | null = null;
   private ratios: number[] = [];
   private lastPair: string | null = null;
+  /** Fuel and VE of the session's paired laps, summed: their quotient is the ratio the car really ran. */
+  private sessionUse = { fuel: 0, ve: 0, laps: 0 };
   /** Wet or dry, with hysteresis (null before the first reading). */
   private wet: boolean | null = null;
   /** Conditions of the last reading by the training rule (`liveTrackWet`), not the planner's hysteresis; null before one. */
@@ -181,7 +183,7 @@ export class LiveStrategyTracker {
   }
 
   private resetSession(): void {
-    this.meters.fuel.restart(); this.meters.ve.restart(); this.lastPair = null;
+    this.meters.fuel.restart(); this.meters.ve.restart(); this.lastPair = null; this.sessionUse = { fuel: 0, ve: 0, laps: 0 };
     this.damage.reset();
     this.tyres.reset();
     this.deployment.reset();
@@ -292,7 +294,10 @@ export class LiveStrategyTracker {
     const veUse = this.meters.ve.latestUse;
     if (fuelUse && veUse && fuelUse.lap === veUse.lap && fuelUse.et === veUse.et) {
       const pair = `${veUse.lap}|${veUse.et}`;
-      if (pair !== this.lastPair) { this.ratios = [...this.ratios, fuelUse.amount / veUse.amount].slice(-30); this.lastPair = pair; }
+      if (pair !== this.lastPair) {
+        this.ratios = [...this.ratios, fuelUse.amount / veUse.amount].slice(-30); this.lastPair = pair;
+        this.sessionUse = { fuel: this.sessionUse.fuel + fuelUse.amount, ve: this.sessionUse.ve + veUse.amount, laps: this.sessionUse.laps + 1 };
+      }
     }
     const kind = liveResourceKind(context.carClass);
     this.kind = kind;
@@ -313,7 +318,9 @@ export class LiveStrategyTracker {
         race?.finishReachable ? 'finish' : 'pit', tyres.newSets);
     }
     // The grid keeps the plan: before the start the driver can still go back to the garage and change the load.
-    const garage = state.lifecycle === 'garage' || state.lifecycle === 'starting' ? this.garagePlan(kind, reading, resource, reserveLaps) : null;
+    // Out of the garage before the start, the car's own load is the truth: the last garage answer can be seconds old.
+    const onGrid = state.lifecycle === 'starting' && reading.player?.inPits === false;
+    const garage = state.lifecycle === 'garage' || state.lifecycle === 'starting' ? this.garagePlan(kind, reading, resource, reserveLaps, onGrid) : null;
     if (garage?.tyres && garage.laps !== null) {
       const wear = this.planTyreWear(kind);
       const tread = garage.tyres.tread ?? [0, 1, 2, 3].map(() => garage.tyres!.wear);
@@ -322,10 +329,13 @@ export class LiveStrategyTracker {
     const fuelRatio = kind === 've' ? planFuelRatio({ ratios: this.ratios,
       fuelPerLap: this.ratios.length >= 3 ? this.perLap('fuel').perLap : this.gameEstimate('fuel'),
       vePerLap: this.ratios.length >= 3 ? this.perLap('ve').perLap : this.gameEstimate('ve'),
-      garageSetting: this.garage?.fuelRatio ?? null, mfdSetting: state.lifecycle === 'garage' ? null : this.menu?.fuelRatio ?? null,
+      garageSetting: (onGrid ? this.carFuelRatio() : null) ?? this.garage?.fuelRatio ?? null, mfdSetting: state.lifecycle === 'garage' ? null : this.menu?.fuelRatio ?? null,
       options: this.ratioOptions, veTarget: garage?.needed ?? resource.race?.neededAfterStop ?? null,
       fuelNow: state.lifecycle === 'garage' ? null : this.car?.fuelLiters ?? null, veNow: state.lifecycle === 'garage' ? null : this.ve,
     }) : null;
+    if (fuelRatio && this.sessionUse.laps > 0 && this.sessionUse.ve > 0) {
+      fuelRatio.session = { ratio: Math.round(this.sessionUse.fuel / this.sessionUse.ve * 1000) / 1000, laps: this.sessionUse.laps };
+    }
     // Hybrid cars only, in race, practice and qualifying, never in the garage (null for the rest).
     const deployment = this.deployment.deployment(state.lifecycle !== 'garage'
       && (sessionKind === 'race' || sessionKind === 'practice' || sessionKind === 'qualifying'));
@@ -595,7 +605,16 @@ export class LiveStrategyTracker {
       sessions: !this.wet ? this.tyreProfile?.sessions : undefined, races } };
   }
 
-  private garagePlan(kind: LiveResourceKind, reading: LiveScoringReading, resource: LiveResourcePlan, reserveLaps: number): LiveGaragePlan {
+  /**
+   * The fuel ratio the car carries: its fuel over its VE. On the grid it is the garage setting exactly (Spa 2026-11-27,
+   * -29, -30 and Watkins Glen 2026-12-08: 0.90, 0.84, 0.84 and 0.75); once driving the two drain apart.
+   */
+  private carFuelRatio(): number | null {
+    const fuel = this.car && this.car.fuelCapacityLiters > 0 ? this.car.fuelLiters : null;
+    return fuel !== null && fuel > 0 && this.ve !== null && this.ve > 0 ? round(fuel / this.ve, 2) : null;
+  }
+
+  private garagePlan(kind: LiveResourceKind, reading: LiveScoringReading, resource: LiveResourcePlan, reserveLaps: number, onGrid: boolean): LiveGaragePlan {
     const race = liveSessionKind(reading.sessionCode) === 'race';
     // `endEt` is a session time, not a length: what is left is the time to it. Before a race's clock runs it is not the
     // race end (`raceClockRunning`), so the race length comes from the event's schedule, unknown until it is read.
@@ -635,7 +654,9 @@ export class LiveStrategyTracker {
       lapsMeasured: resource.lapsMeasured,
       reserveLaps,
       capacity: resource.capacity,
-      setInGarage: kind === 've' ? this.garage?.veStart ?? null : this.garage?.fuelStart ?? null,
+      setInGarage: (onGrid ? this.amount(kind) : null) ?? (kind === 've' ? this.garage?.veStart ?? null : this.garage?.fuelStart ?? null),
+      // Back in the garage mid-race the pit lap counts on from the laps done, not from lap 1.
+      firstLap: race && clockRunning ? (reading.player?.totalLaps ?? 0) + 1 : 1,
     });
     const sessionKind = liveSessionKind(reading.sessionCode);
     // Planned from any garage before the race; once the race clock runs it is the race plan's job.

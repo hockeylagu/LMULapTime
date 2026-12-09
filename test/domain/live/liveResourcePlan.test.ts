@@ -21,8 +21,16 @@ describe('planRace', () => {
     // 50% at 4%/lap with half a lap kept: 12 crossings from the line, so lap 11 + 11 = 22 is the pit lap.
     expect(race()).toEqual({
       finishReachable: false, atFinish: null, pitInLaps: 11, pitLap: 22,
-      sparePerLap: 0, neededAfterStop: 34, neededStopNow: 78, stopsAfterNext: 0,
+      sparePerLap: 0, neededAfterStop: 34, neededStopNow: 78, atPit: 2, atStopNow: 46, stopsAfterNext: 0,
     });
+  });
+
+  it('says what is left on arrival at the stop: the reserve and the floor to whole laps, or the tank in the pit lane', () => {
+    // 50% at 4%/lap: 12 lines to the stop leave 2%, half a lap of reserve; stopping this lap leaves 46%.
+    expect(race()).toMatchObject({ atPit: 2, atStopNow: 46 });
+    // Halfway round with 53%: 12.5 laps to the stop's line leave 3%, and this lap's line is half a lap off.
+    expect(race({ amount: 53, lapFraction: 0.5 })).toMatchObject({ pitInLaps: 12, atPit: 3, atStopNow: 51 });
+    expect(race({ amount: 30, inPitLane: true })).toMatchObject({ atPit: 30, atStopNow: 30 });
   });
 
   it('counts the part of the lap already driven and says pit this lap when only this line is reachable', () => {
@@ -44,7 +52,7 @@ describe('planRace', () => {
   it('reports spare per lap and the amount at the finish when the finish is reachable (no pit stop)', () => {
     expect(race({ amount: 30, lapsLeft: 6, lapFraction: 0.5 })).toEqual({
       finishReachable: true, atFinish: 8, pitInLaps: null, pitLap: null,
-      sparePerLap: 1.45, neededAfterStop: null, neededStopNow: 22, stopsAfterNext: 0,
+      sparePerLap: 1.45, neededAfterStop: null, neededStopNow: 22, atPit: null, atStopNow: 28, stopsAfterNext: 0,
     });
   });
 
@@ -111,6 +119,8 @@ describe('planGarage', () => {
     // VE: the formation lap costs none (Le Mans 2026-10-23), so 100 % lasts (100 - 2.25) / 4.5 = 21.7 racing laps.
     expect(planGarage(input)).toMatchObject({ laps: 24, stops: 1, needed: 100, firstPitLap: 21 });
     expect(planGarage({ ...input, setInGarage: 80 })).toMatchObject({ firstPitLap: 17 });
+    // Back in the garage on lap 6 with the clock running, the pit lap counts on from there.
+    expect(planGarage({ ...input, formationLap: false, race: true, firstLap: 6 })).toMatchObject({ firstPitLap: 26 });
     expect(planGarage({ ...input, sessionSeconds: 1200 })).toMatchObject({ laps: 11, needed: 48 });
     // Fuel spends a quarter lap on it: (100 - 1.125 - 2.25) / 4.5 = 21.5 racing laps.
     expect(planGarage({ ...input, kind: 'fuel' })).toMatchObject({ firstPitLap: 21 });

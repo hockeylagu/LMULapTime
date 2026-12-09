@@ -114,7 +114,8 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
             )}
           </span>
         )}
-        {showSession && session.kind === 'race' && snapshot.lifecycle !== 'garage' && (
+        {/* Qualifying counts the player's own laps to its flag; laps left keeps the race's place. */}
+        {showSession && (session.kind === 'race' || session.kind === 'qualifying') && snapshot.lifecycle !== 'garage' && (
           <span data-testid="live-laps-left">
             <span className="text-lmu-muted">LAPS LEFT</span>{' '}
             <b className="inline-block min-w-[3ch] text-right font-mono font-semibold">{lapsLeft ? `${lapsLeft.estimated ? '~' : ''}${lapsLeft.laps}` : UNKNOWN}</b>

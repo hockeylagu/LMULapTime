@@ -31,9 +31,10 @@ export function demoStrategy(): LiveStrategy {
     resource: { kind: 've', unit: '%', amount: 62, capacity: 100, perLap: 4, perLapSource: 'measured',
       lapsMeasured: 5, reserveLaps: 0.5, lapsInTank: 15,
       race: { finishReachable: false, atFinish: null, pitInLaps: 6, pitLap: 19, sparePerLap: 0.2,
-        neededAfterStop: 70, neededStopNow: 90, stopsAfterNext: 0 } },
+        neededAfterStop: 70, neededStopNow: 90, atPit: 6, atStopNow: 60, stopsAfterNext: 0 } },
     pit: { state: 'none', penalties: 0, serviceSeconds: 34, serviceMaxSeconds: 41, plannedServiceSeconds: 34, penaltySeconds: null,
-      mfd: { resourceValue: 50, resourceText: '50%', tyres: 'New Medium', repair: 'N/A' } },
+      // The usual stint: the MFD already holds the stop's VE and no tyre change; scenarios that need a change set it.
+      mfd: { resourceValue: 70, resourceText: '70%', tyres: 'No Change', repair: 'N/A' } },
     tyres: { compound: 'Medium', worst: 0.82, worstCorner: 'FR', wearPerLap: 0.008, newSets: 3 },
     fuelRatio: { recommended: 0.95, source: 'measured', pairedLaps: 5, garageSetting: 0.9,
       mfdSetting: 0.95, excessLitres: null, fuelBiasLaps: 0 },
@@ -49,7 +50,8 @@ export function demoTiming(): LiveTiming {
 export function demoResult(): LiveSessionResult {
   return { kind: 'race', trackName: 'Monza', vehicleName: 'Ferrari 499P', classPlace: 2, overallPlace: 3,
     finishStatus: 1, bestLap: 96.6, cleanAverage: 97.2, cleanLaps: 33, completeHistory: true,
-    pitStops: 1, resourceKind: 've', resourceRemaining: 8, actualPerLap: 4, plannedPerLap: 4.1, tyreTread: 0.62 };
+    pitStops: 1, resourceKind: 've', resourceRemaining: 8, actualPerLap: 4, plannedPerLap: 4.1, tyreTread: 0.62,
+    fuelRatio: { ratio: 0.926, laps: 5, setting: 0.95 } };
 }
 
 /** A 20-minute race the tank covers: late (eight laps done, little to spare) or early (three done, ~6 % at the finish). */
@@ -57,7 +59,7 @@ export type DemoSprint = 'late' | 'early' | null;
 
 /** Keep illustrative clocks, history and resource plans consistent with the selected session. */
 export function configureDemoSession(snapshot: LiveSnapshot, timing: LiveTiming, sprint: DemoSprint, reserveSeconds = 45, raceMinutes = sprint ? 20 : 60,
-  setInGarage: number | null = null, beforeQualifying = false): void {
+  setInGarage: number | null = null, beforeQualifying = false, raceClockRunning = false): void {
   const session = snapshot.session;
   if (!session) return;
   const qualifying = session.kind === 'qualifying';
@@ -93,7 +95,11 @@ export function configureDemoSession(snapshot: LiveSnapshot, timing: LiveTiming,
     if (resource.race && reserveLaps !== 0.5) {
       const extra = (reserveLaps - 0.5) * (resource.perLap ?? 0);
       resource.race.neededStopNow = Math.min(resource.capacity ?? Infinity, Math.ceil(resource.race.neededStopNow + extra));
-      if (resource.race.neededAfterStop !== null) resource.race.neededAfterStop = Math.min(resource.capacity ?? Infinity, Math.ceil(resource.race.neededAfterStop + extra));
+      const planned = resource.race.neededAfterStop;
+      if (planned !== null) resource.race.neededAfterStop = Math.min(resource.capacity ?? Infinity, Math.ceil(planned + extra));
+      // An MFD set for the stop follows the reserve setting, so the usual stint stays set.
+      const mfd = strategy.pit?.mfd;
+      if (mfd && planned !== null && mfd.resourceValue === planned) mfd.resourceValue = resource.race.neededAfterStop;
     }
   }
   if (strategy && resource?.kind === 'fuel') strategy.fuelRatio = null;
@@ -119,20 +125,24 @@ export function configureDemoSession(snapshot: LiveSnapshot, timing: LiveTiming,
       lapsLeft: snapshot.lapsLeft.laps, lapFraction, lapNumber: timing.lapNumber });
   }
   // The grid keeps the garage plan: the driver can still go back in before the formation lap.
+  // In the garage with the race clock running (a pit-lane start, back in mid-race) the plan is for the time left.
+  const raceClock = raceClockRunning && snapshot.lifecycle === 'garage' && session.kind === 'race' ? session.elapsedSeconds : null;
   if (strategy && (snapshot.lifecycle === 'garage' || snapshot.lifecycle === 'starting')) {
-    session.elapsedSeconds = 0;
-    session.playerLapsCompleted = 0;
-    if (snapshot.lifecycle === 'garage') session.gamePhase = 0;
+    if (raceClock === null) {
+      session.elapsedSeconds = 0;
+      session.playerLapsCompleted = 0;
+      if (snapshot.lifecycle === 'garage') session.gamePhase = 0;
+    }
     snapshot.recentLaps = [];
     snapshot.sessionBest = null;
     snapshot.lapsLeft = null;
     // The garage plan and the race strategy from the real live tracker, fed sample LMU answers (`demoGarage.ts`).
     const planned = demoGarageStrategy(snapshot, { lapSeconds: pace, raceMinutes, reserveSeconds,
-      setInGarage: setInGarage ?? (qualifying || beforeQualifying ? 20 : 75), qualifyingMinutes: beforeQualifying ? 10 : null });
+      setInGarage: setInGarage ?? (qualifying || beforeQualifying ? 20 : 75), qualifyingMinutes: beforeQualifying ? 10 : null, raceClockSeconds: raceClock });
     strategy.garage = planned?.garage ?? null;
     if (planned?.fuelRatio) strategy.fuelRatio = planned.fuelRatio;
   }
-  if (snapshot.result && qualifying) {
+  if (snapshot.result && (qualifying || session.kind === 'practice')) {
     session.elapsedSeconds = 680;
     session.playerLapsCompleted = 6;
     session.gamePhase = 8;

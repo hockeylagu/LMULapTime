@@ -19,6 +19,13 @@ export interface LiveFuelRatio {
   excessLitres: number | null;
   /** Fuel range minus VE range in laps; negative means fuel runs out first. */
   fuelBiasLaps: number | null;
+  /** The ratio the car ran this session: its paired laps' fuel over their VE; absent before a paired lap. */
+  session?: LiveSessionFuelRatio;
+}
+/** What the car really burned: litres per 1% VE over the session's paired laps, not a setting. */
+export interface LiveSessionFuelRatio {
+  ratio: number;
+  laps: number;
 }
 export interface LiveTyreCoverage {
   /** Linear estimate to the pit/finish; inventory planning preserves the driver's 40% tread floor. */
@@ -48,4 +55,6 @@ export interface LiveSessionResult {
   actualPerLap: number | null;
   plannedPerLap: number | null;
   tyreTread: number | null;
+  /** VE cars: the ratio measured over the session, with the setting it ran (MFD, else garage). */
+  fuelRatio?: LiveSessionFuelRatio & { setting: number | null };
 }

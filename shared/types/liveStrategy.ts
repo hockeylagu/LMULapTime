@@ -58,6 +58,10 @@ export interface LiveRacePlan {
    * the finish is reachable; capped at a full tank.
    */
   neededStopNow: number;
+  /** Left in the tank at the line before the planned stop (in the pit lane: now); null when the finish is reachable. */
+  atPit: number | null;
+  /** The same for a stop at the end of the lap in progress (in the pit lane: now). */
+  atStopNow: number;
   /** Further stops after the next one when a full tank does not reach the finish. */
   stopsAfterNext: number;
 }

@@ -27,7 +27,8 @@ export function configureDemoClass(snapshot: LiveSnapshot, timing: LiveTiming, r
   snapshot.session.vehicleName = car.name;
   snapshot.session.vehicleClass = carClass;
   snapshot.session.elapsedSeconds = (snapshot.session.playerLapsCompleted ?? 0) * car.lapSeconds + (seconds(timing.lapElapsedSeconds) ?? 0);
-  if (snapshot.lapsLeft && snapshot.session.endSeconds !== null) {
+  // An exact count (the leader has the flag) stays as it is.
+  if (snapshot.lapsLeft?.estimated && snapshot.session.endSeconds !== null) {
     snapshot.lapsLeft = { laps: Math.max(1, sessionLaps(snapshot.session.endSeconds - (snapshot.session.playerLapsCompleted ?? 0) * car.lapSeconds, car.lapSeconds, false)), estimated: true };
   }
   if (snapshot.identity) {
@@ -53,6 +54,7 @@ export function configureDemoClass(snapshot: LiveSnapshot, timing: LiveTiming, r
   if (snapshot.result) {
     snapshot.result.vehicleName = car.name;
     snapshot.result.resourceKind = kind;
+    if (kind === 'fuel') delete snapshot.result.fuelRatio;
     snapshot.result.bestLap = seconds(snapshot.result.bestLap);
     snapshot.result.cleanAverage = seconds(snapshot.result.cleanAverage);
   }

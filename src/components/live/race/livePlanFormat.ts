@@ -15,13 +15,6 @@ export function formatPerLap(value: number | null | undefined, unit: '%' | 'L'):
   return value.toFixed(unit === '%' ? 1 : 2);
 }
 
-/** A signed per-lap margin with a real minus sign: `+0.2`, `−0.3`. */
-export function formatSignedPerLap(value: number | null | undefined, unit: '%' | 'L'): string {
-  if (value == null || !Number.isFinite(value)) return UNKNOWN;
-  const text = formatPerLap(Math.abs(value), unit);
-  return Number(text) === 0 ? text : `${value < 0 ? '−' : '+'}${text}`;
-}
-
 /** Whole seconds, or a range `33–38` when the top differs. */
 export function formatSecondsRange(low: number | null, high: number | null): string {
   if (low === null) return UNKNOWN;

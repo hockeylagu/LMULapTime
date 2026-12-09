@@ -16,7 +16,7 @@ const LOST: LiveScreen = { title: 'DATA LOST', note: 'RECONNECTING TO THE SERVER
 export function LiveDashboardView({ snapshot, connection, timing, buffer, peripherals }: LiveStreamState & { buffer: PedalBuffer; peripherals?: ReactNode }) {
   const screen = connection === 'disconnected' ? LOST : snapshot ? liveScreen(snapshot) : WAITING;
   const driving = connection !== 'disconnected' && snapshot?.lifecycle === 'driving' && snapshot.session !== null ? snapshot : null;
-  const review = connection !== 'disconnected' && snapshot?.result && (snapshot.result.kind === 'race' || snapshot.result.kind === 'qualifying') && (snapshot.lifecycle === 'finished' || snapshot.lifecycle === 'garage') ? snapshot.result : null;
+  const review = connection !== 'disconnected' && snapshot?.result && (snapshot.result.kind === 'race' || snapshot.result.kind === 'qualifying' || snapshot.result.kind === 'practice') && (snapshot.lifecycle === 'finished' || snapshot.lifecycle === 'garage') ? snapshot.result : null;
   // Damage that matters in a race takes the bar's place, keeping its data status.
   const damage = driving?.session?.kind === 'race' && driving.strategy?.damage?.significant ? driving.strategy.damage : null;
   return <>

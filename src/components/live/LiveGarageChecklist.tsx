@@ -62,3 +62,23 @@ export function LiveGarageChecklist({ checks, compact = false }: { checks: Garag
     </section>
   );
 }
+
+/**
+ * From the formation lap, when the checklist has gone, one line confirms what the car went out with against the plan
+ * (the load, the fuel ratio, the tyres), so a qualifying load or a used set left on is caught before the green flag.
+ */
+export function LiveSetupConfirm({ checks }: { checks: GarageCheck[] }) {
+  return (
+    <p aria-label="Setup for the race" data-testid="live-setup-confirm" className="flex flex-wrap gap-x-12 gap-y-2 text-[56px] font-semibold">
+      {checks.map(check => {
+        // No action on a known value is the checklist's "nothing to do" (a used set that lasts the race): here it confirms.
+        const action = check.action ?? (check.current !== UNKNOWN ? { text: 'OK', tone: 'ok' as const } : null);
+        return <span key={check.label} data-testid="live-setup-item" data-action={action?.tone} className="whitespace-nowrap">
+          <span className="text-lmu-text-soft">{check.label}</span>{' '}
+          <span className="font-mono"><CompoundText text={check.compound && check.current !== UNKNOWN ? `${check.current} ${check.compound.replace('MEDIUM', 'MED')}` : `${check.current}${check.unit === '%' ? '%' : check.unit ? ` ${check.unit}` : ''}`} /></span>{' '}
+          <span className={action ? ACTION_TONE[action.tone] : 'text-lmu-muted'}>{action?.text ?? UNKNOWN}</span>
+        </span>;
+      })}
+    </p>
+  );
+}

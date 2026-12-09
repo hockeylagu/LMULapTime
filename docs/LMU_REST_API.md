@@ -286,6 +286,9 @@ so one lap reads 2.35 % or 2.75 % VE when the true use is about 2.5 %.
 per-lap use should be sampled from `veFraction` at each line crossing. A garage VE change shows
 only in `getPlayerGarageData` until the car leaves; then `standings`, `usage`, `RepairAndRefuel`
 and the MFD all switch to it. Fuel follows VE through the fuel ratio (VE 50 % with ratio 0.86 gave 43.0 L).
+On the grid the car's shared-memory fuel over its VE is the garage ratio exactly (Spa 2026-11-27, -29, -30 and
+Watkins Glen 2026-12-08: 0.90, 0.84, 0.84, 0.75), so the grid check reads the load and ratio from the car, not
+from the last `getPlayerGarageData` answer (read every 2 s in the garage, tyres every 5 s).
 
 **Pit stop.** `standings.pitState` runs `NONE` → `REQUEST` (stop requested; 10 s before pit
 entry here) → `ENTERING` → `STOPPED` → `EXITING` → `NONE`. `EXITING` with `inGarageStall` true

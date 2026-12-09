@@ -18,7 +18,7 @@ function demoRaceHistory(kind: 've' | 'fuel'): SessionStrategy[] {
 
 function player(snapshot: LiveSnapshot, lapSeconds: number): LiveVehicleReading {
   return {
-    id: 3, place: 4, totalLaps: 0, vehicleName: snapshot.session?.vehicleName ?? '', vehicleClass: snapshot.session?.vehicleClass ?? '',
+    id: 3, place: 4, totalLaps: snapshot.session?.playerLapsCompleted ?? 0, vehicleName: snapshot.session?.vehicleName ?? '', vehicleClass: snapshot.session?.vehicleClass ?? '',
     lapDist: 0, sector: 1, lastLapTime: -1, bestLapTime: -1, lastSector1: -1, lastSector2: -1, bestSector1: -1, bestSector2: -1,
     curSector1: -1, curSector2: -1, bestLapSector1: -1, bestLapSector2: -1, lapStartEt: 0, timeIntoLap: 0,
     estimatedLapTime: lapSeconds, inPits: snapshot.lifecycle === 'garage', countLapFlag: 2, lapsBehindLeader: 0, finishStatus: 0,
@@ -31,7 +31,11 @@ function player(snapshot: LiveSnapshot, lapSeconds: number): LiveVehicleReading 
  * garage, the race length (event schedule), the fuel ratio settings, the 12 s four-tyre change, and three earlier
  * races here. So the demo shows the real choice of source and the real plans, not figures set by hand.
  */
-export function demoGarageStrategy(snapshot: LiveSnapshot, input: { lapSeconds: number; raceMinutes: number; reserveSeconds: number; setInGarage: number; qualifyingMinutes?: number | null }): LiveStrategy | null {
+/** The race's green flag in the sample session clock: about 2 minutes in, as in the recorded races (125-190 s). */
+const DEMO_GREEN_SECONDS = 128;
+
+export function demoGarageStrategy(snapshot: LiveSnapshot, input: { lapSeconds: number; raceMinutes: number; reserveSeconds: number; setInGarage: number;
+  qualifyingMinutes?: number | null; raceClockSeconds?: number | null }): LiveStrategy | null {
   const session = snapshot.session;
   if (!session) return null;
   const carClass = snapshot.identity?.carClass ?? session.vehicleClass;
@@ -47,9 +51,10 @@ export function demoGarageStrategy(snapshot: LiveSnapshot, input: { lapSeconds: 
     fuelInsert: 0, veInsert: 0, fourTyreChange: 12 });
   tracker.setRaceHistory(demoRaceHistory(kind));
   const reading: LiveScoringReading = {
-    trackName: session.trackName, sessionCode: session.sessionCode, currentEt: 0,
-    // Before a race the clock end is the grid countdown: the race length comes from the schedule.
-    endEt: session.kind === 'race' ? 64 : session.endSeconds ?? 0,
+    trackName: session.trackName, sessionCode: session.sessionCode, currentEt: input.raceClockSeconds ?? 0,
+    // Before a race the clock end is the grid countdown: the race length comes from the schedule. With the race clock
+    // running (a pit-lane start, back in the garage mid-race) it is the race end.
+    endEt: session.kind !== 'race' ? session.endSeconds ?? 0 : input.raceClockSeconds != null ? DEMO_GREEN_SECONDS + input.raceMinutes * 60 : 64,
     numVehicles: 20, inRealtime: snapshot.lifecycle !== 'garage', gamePhase: session.gamePhase, trackLength: 5800, trackTempC: 32,
     raining: 0, avgPathWetness: 0, player: player(snapshot, input.lapSeconds), leader: null,
   };

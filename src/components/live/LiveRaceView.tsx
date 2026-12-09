@@ -5,7 +5,7 @@ import { LiveRacePlan } from './race/LiveRacePlan.js';
 import { racePlanView } from './race/raceAction.js';
 
 /**
- * The race driving view: the plan (pit countdown, per-lap use, MFD values, pit time, the estimated lap when the tank
+ * The race driving view: the plan (pit countdown and stop time, MFD values with the use per lap, the estimated lap when the tank
  * reaches the finish) over the practice history. While damage matters its row takes the session bar's place
  * (`LiveDashboardView`), and the history keeps one completed lap to make room.
  */

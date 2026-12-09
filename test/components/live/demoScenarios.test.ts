@@ -54,6 +54,17 @@ describe('offline live demo scenarios', () => {
     expect(strategy?.fuelRatio).toMatchObject({ recommended: 0.95, source: 'game', garageSetting: 0.9 });
   });
 
+  it('covers the race moments the recordings show: a pit-lane start, back in the garage mid-race, the last lap', () => {
+    // The garage with the race clock running plans the time left, and counts the pit lap on from the laps done.
+    const midRace = createDemoState('garage-mid-race').snapshot!;
+    expect(midRace).toMatchObject({ lifecycle: 'garage', session: { gamePhase: 5, inRealtime: false } });
+    expect(midRace.strategy?.garage).toMatchObject({ sessionMinutes: 52, firstPitLap: 23 });
+    expect(createDemoState('pit-lane-start').snapshot!.strategy?.garage).toMatchObject({ sessionMinutes: 61 });
+    // The leader's flag makes the lap in progress the last, exactly, in every class.
+    for (const carClass of ['GT3', 'Hyper', 'LMP2']) {
+      expect(createDemoState('last-lap', carClass).snapshot!.lapsLeft).toEqual({ laps: 1, estimated: false });
+    }
+  });
   it('applies every class to every scenario without mixing resource types or identity', () => {
     for (const option of DEMO_CLASS_OPTIONS) {
       const kind = liveResourceKind(option.id);

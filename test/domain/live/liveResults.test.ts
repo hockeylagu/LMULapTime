@@ -83,6 +83,16 @@ describe('live result summaries', () => {
     const other = reading(0,0,10);
     expect(tracker.update(other, deriveLiveState(other,'garage'), null, null, null, 'bahrain_outer').qualifyingResult).toBeNull();
   });
+  it('carries the fuel ratio the session really ran, with its setting, past the strategy dropping it', () => {
+    const tracker = new LiveResultTracker();
+    const strategy = liveStrategy({ fuelRatio: { recommended: 0.95, source: 'measured', pairedLaps: 5, garageSetting: 0.9, mfdSetting: null,
+      excessLitres: null, fuelBiasLaps: null, session: { ratio: 0.926, laps: 5 } } });
+    const frame = scoringReading({ sessionCode: 1, gamePhase: 5, player: vehicleReading({ totalLaps: 5 }) });
+    tracker.update(frame, deriveLiveState(frame, 'driving'), null, null, strategy, null);
+    const over = scoringReading({ sessionCode: 1, gamePhase: 8, inRealtime: false, player: vehicleReading({ totalLaps: 5, finishStatus: 1 }) });
+    expect(tracker.update(over, deriveLiveState(over, 'driving'), null, null, null, null).result)
+      .toMatchObject({ kind: 'practice', fuelRatio: { ratio: 0.926, laps: 5, setting: 0.9 } });
+  });
   it('marks a mid-session capture partial and clears results on game close', () => {
     const tracker = new LiveResultTracker();
     const frame = scoringReading({ gamePhase: 8, player: vehicleReading({ totalLaps: 7, finishStatus: 1 }) });

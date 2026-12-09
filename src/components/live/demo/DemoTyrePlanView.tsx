@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { LiveTimingStore } from '../../../api/liveStream.js';
 import type { LiveSnapshot } from '../../../../shared/types/live.js';
 import { LivePedalTrace } from '../LivePedalTrace.js';
@@ -46,7 +47,7 @@ function DemoStrategyDriving({ snapshot, store, buffer, plan, volume }: { snapsh
   const strip = useSyncExternalStore(listener => buffer.subscribe(listener),
     () => showsStrategy(buffer.visible, demoLapStart(buffer.latest ?? 0)));
   const view = racePlanView(snapshot);
-  const cells = view.cells.map(cell => ({ ...cell, ...plan.cells?.[cell.label] })) as typeof view.cells;
+  const cells = view.cells.map(cell => cell && { ...cell, ...plan.cells?.[cell.label] }) as typeof view.cells;
   const damage = snapshot.strategy?.damage?.significant ? snapshot.strategy.damage : null;
   return <>
     {damage ? <LiveDamageRow damage={damage} lapsLeft={snapshot.lapsLeft?.laps ?? null} status={liveStatus(snapshot, 'live', true)} />
@@ -56,7 +57,10 @@ function DemoStrategyDriving({ snapshot, store, buffer, plan, volume }: { snapsh
     <div className="h-[294px] shrink-0 overflow-hidden border-t border-lmu-border pt-3">
       {strip && plan.next ? <PlanChangeStrip reason={plan.reason} next={plan.next} /> : <LivePedalTrace buffer={buffer} />}
     </div>
-    <LiveStrategySpeech snapshot={snapshot} connection="live" buffer={buffer} plan={plan.next ? planChangeCall(plan.reason, plan.next) : null} volume={volume} />
+    {/* Outside the dashboard frame, by the demo controls: in the frame it took a row and moved the page from the real one. */}
+    {createPortal(<div className="fixed bottom-3 right-3 z-50 rounded-xl border border-lmu-border bg-lmu-card px-3 font-sans">
+      <LiveStrategySpeech snapshot={snapshot} connection="live" buffer={buffer} plan={plan.next ? planChangeCall(plan.reason, plan.next) : null} volume={volume} />
+    </div>, document.body)}
   </>;
 }
 

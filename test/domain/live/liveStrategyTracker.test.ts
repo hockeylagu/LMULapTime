@@ -163,9 +163,15 @@ describe('LiveStrategyTracker', () => {
       context(tracker, at(et));
     }
     // Asynchronous VE samples can raise the thirstiest crossing slightly; round conservatively up.
-    expect(context(tracker, at(450))?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
+    const measured = context(tracker, at(450))?.fuelRatio;
+    expect(measured).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3, session: { laps: 3 } });
+    // The ratio the car really ran: the session's fuel over its VE, not rounded to a setting.
+    expect(measured?.session?.ratio).toBeGreaterThan(0.79);
+    expect(measured?.session?.ratio).toBeLessThan(0.81);
     const garage = at(0, { sessionCode: 1, inRealtime: false, player: vehicleReading({ totalLaps: 0 }) });
     expect(context(tracker, garage)?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
+    // The next session measures its own.
+    expect(context(tracker, garage)?.fuelRatio?.session).toBeUndefined();
     // Another compound keeps the measured use (only the tyre wear starts again), and so does a wet or damp track.
     tracker.applyCar({ ...steadyCar(450), compound: 'Soft' });
     expect(context(tracker, garage)?.fuelRatio).toMatchObject({ recommended: 0.81, source: 'measured', pairedLaps: 3 });
@@ -407,6 +413,24 @@ describe('LiveStrategyTracker', () => {
     // The raw tread jitters below 1 on the grid (Le Mans 2026-11-05): still a new set, and the same plan.
     tracker.applyCar({ ...veCar(0.42), tread: [0.9999997019767761, 0.999999463558197, 1, 1] });
     expect(context(tracker, grid, { lapsLeft: null })?.garage?.tyres).toEqual(plan?.tyres);
+  });
+
+  it('checks the load and fuel ratio the car went out with on the grid, not the last garage answer', () => {
+    const tracker = new LiveStrategyTracker();
+    tracker.applyRest({ type: 'tireManagement', vePerLap: 3.36, fuelPerLap: 2.78, newSets: 2, selected: { compound: 'Medium', used: false, wear: 1 } });
+    tracker.applyRest({ type: 'schedule', raceMinutes: 20, hasQualifying: true });
+    // The garage was last read before the driver changed the load: 30 % at 0.80.
+    tracker.applyRest({ type: 'garage', veStart: 30, fuelStart: null, fuelRatio: 0.8 });
+    // The car left with 85 % and 76.5 L: 0.90 L per percent (Spa 2026-11-27).
+    tracker.applyCar({ ...veCar(0.85), fuelLiters: 76.5, fuelCapacityLiters: 90 });
+    const garage = at(0, { inRealtime: false, gamePhase: 0, endEt: 64, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 106, inPits: true }) });
+    const inGarage = context(tracker, garage, { lapsLeft: null });
+    expect(inGarage?.garage?.setInGarage).toBe(30);
+    expect(inGarage?.fuelRatio?.garageSetting).toBe(0.8);
+    const grid = at(0, { gamePhase: 0, endEt: 64, player: vehicleReading({ totalLaps: 0, estimatedLapTime: 106, inPits: false }) });
+    const onGrid = context(tracker, grid, { lapsLeft: null });
+    expect(onGrid?.garage?.setInGarage).toBe(85);
+    expect(onGrid?.fuelRatio?.garageSetting).toBe(0.9);
   });
 
   it('uses the actual weekend in practice: no race plan on practice servers, no qualifying set without qualifying', () => {

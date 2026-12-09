@@ -18,7 +18,7 @@ describe('demo deployment advice', () => {
     expect(cell).toHaveTextContent('60 kW IN 4:00');
     expect(cell).toHaveTextContent('BATT 62% · 80% IN 6:00');
     expect(screen.queryByText('FUEL RATIO')).not.toBeInTheDocument();
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('MFD · RATIO 0.95');
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('AT PIT ~6% · RATIO 0.95');
     // Without a battery (any other class) the plan is unchanged.
     expect(racePlanView(createDemoState('race', 'GT3').snapshot!).cells[2]?.label).toBe('FUEL RATIO');
   });
@@ -36,10 +36,10 @@ describe('demo deployment advice', () => {
     expect(deployment('deployment-change', 'GT3')).toBeNull();
   });
 
-  it('keeps the ratio with the refuel setup as the next pit approaches', () => {
+  it('keeps the deployment in its column and the ratio with the refuel setup as the next pit approaches', () => {
     window.history.replaceState(null, '', '/live?demo=1&scenario=pit-one&carClass=Hyper');
     render(<LiveDemoPage />);
-    expect(screen.queryByText('DEPLOYMENT')).not.toBeInTheDocument();
+    expect(screen.getByTestId('live-race-cell-3')).toHaveTextContent('DEPLOYMENT');
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD');
     expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('RATIO 0.95');
   });

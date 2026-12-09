@@ -191,7 +191,7 @@ describe('live driving views', () => {
 
   describe('qualifying', () => {
 
-    it('takes the practice layout with laps left in place of the session best, and no place', () => {
+    it('takes the practice layout, laps left in the session bar as in a race, and no place', () => {
       render(<LivePage />);
       send({ ...quali(), lapsLeft: { laps: 3, estimated: true } });
       expect(screen.getByRole('heading', { level: 2, name: 'ESTIMATED LAP' })).toBeInTheDocument();
@@ -199,8 +199,9 @@ describe('live driving views', () => {
       timing(liveTiming({ deltaSeconds: -0.184 }));
       expect(screen.getByTestId('live-estimated-lap')).toHaveTextContent('2:01.222');
       expect(screen.getByTestId('live-practice-delta')).toHaveTextContent('−0.184');
-      expect(screen.getByTestId('live-quali-laps-left')).toHaveTextContent('~3');
-      expect(screen.queryByText('SESSION BEST')).not.toBeInTheDocument();
+      // The default session has 12 laps done.
+      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~3/15');
+      expect(screen.getByTestId('live-practice-best-cell')).toHaveTextContent('SESSION BEST');
       expect(screen.getByTestId('live-history-best')).toHaveTextContent('BEST2:01.406');
       expect(screen.queryByText('P3')).not.toBeInTheDocument();
       expect(screen.queryByTestId('live-tyre-avg')).not.toBeInTheDocument();

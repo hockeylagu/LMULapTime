@@ -37,13 +37,14 @@ describe('deployment in the driving views', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  it('replaces the mid-stint fuel ratio column in a race and moves the ratio to the next stop', () => {
+  it('takes the car column in a race, the ratio riding with the MFD energy', () => {
     render(<LivePage />);
     send(liveSnapshot({ recentLaps: LAPS, strategy: { ...withRatio(), deployment: DEPLOYMENT } }));
     expect(screen.getByTestId('live-race-cell-3')).toHaveTextContent('DEPLOYMENT');
     expect(screen.getByTestId('live-race-cell-3')).toHaveTextContent('60 → 40 kW');
     expect(screen.queryByText('FUEL RATIO')).not.toBeInTheDocument();
-    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('MFD · RATIO 0.95');
+    // Set differently on the MFD, the ratio's setting takes the energy's bottom line.
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('RATIO 0.95 · SET 0.90');
   });
 
   it('leaves the race plan unchanged without a deployment', () => {
@@ -65,10 +66,10 @@ describe('deployment in the driving views', () => {
     expect(screen.queryByTestId('live-practice-deployment')).not.toBeInTheDocument();
   });
 
-  it('is the third block in qualifying, beside the delta and the laps left', () => {
+  it('takes the race car column in qualifying, beside the delta and the session best', () => {
     render(<LivePage />);
     send(liveSnapshot({ session: liveSession({ kind: 'qualifying' }), recentLaps: LAPS, strategy: liveStrategy({ deployment: DEPLOYMENT }) }));
-    expect(screen.getByTestId('live-quali-laps-left')).toBeInTheDocument();
+    expect(screen.getByTestId('live-practice-best-cell')).toBeInTheDocument();
     expect(screen.getByTestId('live-practice-deployment')).toHaveTextContent('60 → 40 kW');
   });
 });
