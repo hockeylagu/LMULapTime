@@ -16,11 +16,11 @@ const replays = db.getDb().prepare(`SELECT filename, file_path FROM replay_metad
   WHERE filename NOT IN (SELECT DISTINCT filename FROM replay_road_water) ORDER BY filename`).all() as Array<{ filename: string; file_path: string }>;
 const counts = { stored: 0, skipped: 0 };
 const started = Date.now();
+// Process replays sequentially because each build reads a whole .Vcr on a worker.
 for (const { filename, file_path: filePath } of replays.filter(replay => !values.filter || replay.filename.includes(values.filter))) {
   const metadata = db.getStoredReplayMetadata(filename);
   const outcome = !metadata ? { status: 'skipped', reason: 'no stored metadata' } as const
     : !fs.existsSync(filePath) ? { status: 'skipped', reason: 'replay file deleted' } as const
-    // oxlint-disable-next-line eslint/no-await-in-loop -- One replay at a time: each build reads a whole .Vcr on a worker.
     : await refreshReplayRoadWater(db.getDb(), filename, filePath, metadata);
   counts[outcome.status]++;
   console.log(`${filename}: ${outcome.status === 'stored' ? `${outcome.snapshots} snapshots` : outcome.reason}`);
