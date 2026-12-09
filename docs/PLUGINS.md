@@ -176,9 +176,10 @@ same way), `adaptation`
 0.15 s, capped at `speedLimit` stops a second and smoothed twice; a darkening scene takes `darkAdaptation`'s non-negative values;
 `autoExposure.ts` `ADAPT_SHADER`; on the wall clock, so it runs on while the replay is paused; it starts at the target when the
 scene loads and carries over camera cuts, seeks and type changes; the delay is 0 everywhere and not applied), `tv` a `lodMultiplier` (below), a positive `weatherBlendRate` (per second, the rate of the clear to overcast profile blend), `ambientOcclusion` and
-`profiles` ascending by `sunElevationDeg`, each with a positive `targetExposure` (T), a positive `lightDarkBorder` (B), `minExposure` and `maxExposure`
+`profiles` ascending by `sunTarget`, each with a positive `targetExposure` (T), a positive `lightDarkBorder` (B), `minExposure` and `maxExposure`
 (0 ≤ min ≤ max, max > 0), `whiteBalanceK` and a `toneCurve` {`a` > 0, `b`} (the clear values), a positive `weatherLerpPower` and
-an `overcast` look with the same six values, validated the same way (the package's overcast profile; the viewer does not blend to it yet). The viewer interpolates a profile by sun elevation and holds it past the ends;
+an `overcast` look with the same six values, validated the same way. Sky colour and camera exposure use the same position.
+The viewer interpolates by sun elevation in degrees and clamps outside the profile range. The rule is in `shared/packageContract/timeOfDay.ts`.
 the cockpit view uses `onboard`, trackside `tv`, every other view `external`. `sky` holds five `perezScale` values,
 `perezMultipliers` rows ascending by `sunElevationDeg` (four values each), `pollution`, `turbidity` and `fog.density` (each range
 with `min` ≤ `max`), `airMass`, the haze's `fog.colour`, `fog.sunInfluence` and `fog.height`, and `sun` {`unit`, ascending

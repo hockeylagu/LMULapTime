@@ -62,7 +62,7 @@ export interface SceneryBloomChain {
 
 /** One time-of-day profile of a camera type: the clear look, and the overcast look it blends to with the weather. */
 export interface SceneryCameraProfile extends SceneryCameraLook {
-  /** The profile's knot of direct-sun strength (atmosphere/timeOfDay.ts), not a sun elevation. */
+  /** Time-of-day knot at a sun elevation in degrees (timeOfDay.ts). */
   sunTarget: number;
   /** Exponent of the clear to overcast blend factor. */
   weatherLerpPower: number;

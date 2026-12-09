@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Color, Scene, Vector3, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three';
+import { Scene, Vector3, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three';
 import { createAutoExposure, EXPOSURE_PASS, exposureUniforms, inverseToneCurve, lawExposure, meterGrey, meterUnit, profileAt, RESET_METERINGS, toneCurve, whiteBalance } from '../../../../src/components/replay/view3d/autoExposure.js';
 import { BLOOM_PASS } from '../../../../src/components/replay/view3d/bloom.js';
 import { testCamera } from '../../../helpers/scenes/sceneryProfiles.js';
 
-/** A synthetic camera type (profiles at sun strengths 0 and 60). */
+/** A synthetic camera type (profiles at 0° and 60°). */
 const TYPE = testCamera().types.external;
-
-/** A direct sun whose strongest channel is `strength`, at an elevation. */
-const sun = (strength: number, elevationDeg: number) => ({rgb: new Color(strength, strength / 2, strength / 4), elevationDeg});
 
 const grey = (kelvin: number) => new Vector3(0.5, 0.5, 0.5).applyMatrix3(whiteBalance(kelvin));
 
@@ -24,31 +21,37 @@ describe('autoExposure', () => {
     for (const y of [0, 0.05, 0.3, 0.7, 0.95]) expect(toneCurve(curve, inverseToneCurve(curve, y))).toBeCloseTo(y, 6);
   });
 
-  it("takes each profile value at its knot of direct-sun strength, interpolates between and holds past the ends", () => {
-    // Knots 0 and 60: a sun whose strongest channel is 30, above 1°, sits half way; at or below the horizon it is profile 0.
-    expect(profileAt(TYPE, sun(30, 0))).toEqual({targetExposure: 0.4, lightDarkBorder: 1.5, minExposure: 0, maxExposure: 4, whiteBalanceK: 7000, toneCurve: {a: 2.5, b: 0.6}, sunGlareScalar: 1, bloom: {threshold: 1.5, remapFactor: 0.5, luminance: 1.5}});
-    const mid = profileAt(TYPE, sun(30, 30));
+  it("interpolates camera looks by sun elevation and clamps outside the profile table", () => {
+    expect(profileAt(TYPE, 0)).toEqual({targetExposure: 0.4, lightDarkBorder: 1.5, minExposure: 0, maxExposure: 4, whiteBalanceK: 7000, toneCurve: {a: 2.5, b: 0.6}, sunGlareScalar: 1, bloom: {threshold: 1.5, remapFactor: 0.5, luminance: 1.5}});
+    const mid = profileAt(TYPE, 30);
     expect(mid.targetExposure).toBeCloseTo(0.3); expect(mid.whiteBalanceK).toBeCloseTo(6750);
     expect(mid.lightDarkBorder).toBeCloseTo(1.375); expect(mid.maxExposure).toBeCloseTo(2.5);
     expect(mid.toneCurve.a).toBeCloseTo(2.75); expect(mid.toneCurve.b).toBeCloseTo(0.65);
-    expect(profileAt(TYPE, sun(30, -20)).targetExposure).toBe(0.4);
-    expect(profileAt(TYPE, sun(70, 30)).targetExposure).toBe(0.2);
+    expect(profileAt(TYPE, -20).targetExposure).toBe(0.4);
+    expect(profileAt(TYPE, 70).targetExposure).toBe(0.2);
+  });
+
+  it('interpolates 1.5 exposure targets by elevation at the two Watkins Glen sun positions', () => {
+    const knots = [-5, 0, 2, 6.5, 22, 45, 65], targets = [0.5, 0.5, 0.45, 0.325, 0.24, 0.2, 0.15];
+    const camera = {...TYPE, profiles: knots.map((sunTarget, i) => ({...TYPE.profiles[0], sunTarget, targetExposure: targets[i]}))};
+    expect(profileAt(camera, 58.246459).targetExposure).toBeCloseTo(0.166884, 6);
+    expect(profileAt(camera, 60.051135).targetExposure).toBeCloseTo(0.162372, 6);
   });
 
   it('blends each profile toward its overcast look by the cloud cover squared, raised to the profile power', () => {
     // Full cover: the overcast look (target 1.5x, 7500 K, curve 2 / 0.5).
-    const covered = profileAt(TYPE, sun(30, 0), {cloudCover: 1});
+    const covered = profileAt(TYPE, 0, {cloudCover: 1});
     expect(covered.targetExposure).toBeCloseTo(0.6, 12); expect(covered.whiteBalanceK).toBe(7500); expect(covered.toneCurve).toEqual({a: 2, b: 0.5});
     expect([covered.lightDarkBorder, covered.minExposure, covered.maxExposure]).toEqual([2, 0.1, 5]);
     // Half cover with power 1: a quarter of the way (the sun is taken as half hidden by half the sky covered).
-    const half = profileAt(TYPE, sun(30, 0), {cloudCover: 0.5});
+    const half = profileAt(TYPE, 0, {cloudCover: 0.5});
     expect(half.targetExposure).toBeCloseTo(0.4 + 0.2 * 0.25, 12); expect(half.whiteBalanceK).toBeCloseTo(7125, 9);
     // Between profiles, each end blends first, then the position interpolates.
-    expect(profileAt(TYPE, sun(30, 30), {cloudCover: 1}).targetExposure).toBeCloseTo(0.45, 12);
+    expect(profileAt(TYPE, 30, {cloudCover: 1}).targetExposure).toBeCloseTo(0.45, 12);
   });
 
   it('exposes by the law U · (B · T)^(1 - s) · (G / (U · L))^s inside the look limits: brighter scenes get less exposure, by the adaptation scale', () => {
-    const unit = meterUnit(2.2), look = {...profileAt(TYPE, sun(30, 0)), targetExposure: 0.3, lightDarkBorder: 1.5, minExposure: 0.05, maxExposure: 2};
+    const unit = meterUnit(2.2), look = {...profileAt(TYPE, 0), targetExposure: 0.3, lightDarkBorder: 1.5, minExposure: 0.05, maxExposure: 2};
     // G is the target on the meter's scale: −ln(1 − 0.3).
     const meteredGrey = -Math.log(0.7), at = (light: number) => unit * (1.5 * 0.3) ** 0.6 * (meteredGrey / light) ** 0.4;
     expect(meterGrey(0.3)).toBeCloseTo(meteredGrey, 12);
@@ -75,7 +78,7 @@ describe('autoExposure', () => {
       getRenderTarget: () => current, setRenderTarget: (target: WebGLRenderTarget | null) => { current = target; },
       compileAsync: vi.fn(async (pass: Object3D) => { compiled.push({pass, target: current}); }),
     } as unknown as WebGLRenderer;
-    const exposure = createAutoExposure(renderer, testCamera(), sun(30, 40), () => {});
+    const exposure = createAutoExposure(renderer, testCamera(), 30, () => {});
     expect(exposure.target).toMatchObject({samples: 4, depthBuffer: true, resolveDepthBuffer: false});
     await exposure.link();
     expect(current).toBe(before);
@@ -87,16 +90,16 @@ describe('autoExposure', () => {
   });
 
   it("chooses the active type's profile by a new sun and weather, keeping the type", () => {
-    const invalidate = vi.fn(), exposure = createAutoExposure({} as WebGLRenderer, testCamera(), sun(30, 0), invalidate);
+    const invalidate = vi.fn(), exposure = createAutoExposure({} as WebGLRenderer, testCamera(), 0, invalidate);
     exposure.setType('onboard'); invalidate.mockClear();
     const before = exposure.display();
-    exposure.setSun(sun(70, 30), 1);
+    exposure.setSun(70, 1);
     expect(exposure.display()).not.toBe(before);
     // The new sun at once; the clear-to-overcast share still the clear sky's, until frames move it (or a reset lands it).
-    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, sun(70, 30), {cloudCover: 1, overcast: 0}).toneCurve);
+    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, 70, {cloudCover: 1, overcast: 0}).toneCurve);
     expect(invalidate).toHaveBeenCalled();
     exposure.reset();
-    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, sun(70, 30), {cloudCover: 1}).toneCurve);
+    expect(exposure.display().toneCurve).toEqual(profileAt(testCamera().types.onboard, 70, {cloudCover: 1}).toneCurve);
     exposure.dispose();
   });
 
@@ -105,13 +108,13 @@ describe('autoExposure', () => {
       getContext: () => ({}), getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, render() {},
       getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
     } as unknown as WebGLRenderer;
-    const camera = testCamera(), invalidate = vi.fn(), exposure = createAutoExposure(renderer, camera, sun(30, 0), invalidate);
+    const camera = testCamera(), invalidate = vi.fn(), exposure = createAutoExposure(renderer, camera, 0, invalidate);
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const curveAt = (overcast: number) => profileAt(camera.types.external, sun(30, 0), {cloudCover: 1, overcast}).toneCurve;
+    const curveAt = (overcast: number) => profileAt(camera.types.external, 0, {cloudCover: 1, overcast}).toneCurve;
     try {
       exposure.render(new Scene(), {} as never);
-      exposure.setSun(sun(30, 0), 1);
+      exposure.setSun(0, 1);
       // 0.25 a second: after 2 s, half way; after 4 s, overcast, and no more frames asked for it.
       for (let i = 0; i < 8; i++) { now += 250; exposure.render(new Scene(), {} as never, true); }
       expect(exposure.display().toneCurve.a).toBeCloseTo(curveAt(0.5).a, 9);
@@ -133,7 +136,7 @@ describe('autoExposure', () => {
       },
       getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
     } as unknown as WebGLRenderer;
-    const exposure = createAutoExposure(renderer, testCamera(), sun(30, 40), () => {});
+    const exposure = createAutoExposure(renderer, testCamera(), 30, () => {});
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     try {
@@ -162,10 +165,10 @@ describe('autoExposure', () => {
         if (mesh?.material.uniforms.logUnit) material = mesh.material;
       },
     } as unknown as WebGLRenderer;
-    const camera = testCamera(), exposure = createAutoExposure(renderer, camera, sun(30, 40), () => {}, 'onboard');
+    const camera = testCamera(), exposure = createAutoExposure(renderer, camera, 30, () => {}, 'onboard');
     exposure.render(new Scene(), {} as never);
     const u = material!.uniforms, value = (name: string) => u[name].value as number;
-    const look = profileAt(camera.types.onboard, sun(30, 40)), unit = meterUnit(camera.sceneLuminanceScale), scale = camera.types.onboard.adaptationScale;
+    const look = profileAt(camera.types.onboard, 30), unit = meterUnit(camera.sceneLuminanceScale), scale = camera.types.onboard.adaptationScale;
     // The shader's target for a metered luminance L (natural log), from its uniforms, is the law's exposure in stops.
     for (const metering of [-6, -1, 0, 2, 9]) {
       const free = (1 - value('scale')) * value('logBorder') + value('scale') * (value('logGrey') - value('logUnit') - metering / Math.LN2);
@@ -190,7 +193,7 @@ describe('autoExposure', () => {
         if (mesh?.material.uniforms.logUnit) material = mesh.material;
       },
     } as unknown as WebGLRenderer;
-    const invalidate = vi.fn(), exposure = createAutoExposure(renderer, testCamera(), sun(30, 40), invalidate);
+    const invalidate = vi.fn(), exposure = createAutoExposure(renderer, testCamera(), 30, invalidate);
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     try {
@@ -222,7 +225,7 @@ describe('autoExposure', () => {
       getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, render() {},
       getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
     } as unknown as WebGLRenderer;
-    const camera = testCamera(), exposure = createAutoExposure(renderer, camera, sun(30, 40), invalidated);
+    const camera = testCamera(), exposure = createAutoExposure(renderer, camera, 30, invalidated);
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     const frame = (quiet: boolean) => { now += 17; invalidated.mockClear(); exposure.render(new Scene(), {} as never, quiet); };
@@ -236,7 +239,7 @@ describe('autoExposure', () => {
       expect(calls).toEqual(['createBuffer', 'readPixels']);
       exposure.collect(); expect(calls).not.toContain('getBufferSubData');
       // Not yet settled: 1 stop off the law's target for its metering. The reading asks for more frames.
-      const look = profileAt(camera.types.external, sun(30, 40)), unit = meterUnit(camera.sceneLuminanceScale);
+      const look = profileAt(camera.types.external, 30), unit = meterUnit(camera.sceneLuminanceScale);
       const target = Math.log2(lawExposure(look, camera.types.external.adaptationScale, -1, unit));
       state = [target - 1, 0, -1, 1]; invalidated.mockClear();
       flush();

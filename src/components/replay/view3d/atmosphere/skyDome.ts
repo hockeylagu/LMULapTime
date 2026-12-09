@@ -1,8 +1,9 @@
 import { BackSide, Color, MathUtils, Matrix3, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type { SceneryDaylight, ScenerySky, ScenerySkyColourProfiles } from '../../../../../shared/types/scenes/scenery.js';
 import { HOSEK_GLSL, hosekSkyState, hosekXyz, type HosekSkyState } from './hosekSky.js';
-import { GAME_LIGHT_UNIT, sunRadiance } from './sunSamples.js';
-import { profilesAt, timeOfDayPosition, weatherWeight } from './timeOfDay.js';
+import { GAME_LIGHT_UNIT } from './sunSamples.js';
+import { profilesAt, weatherWeight } from './timeOfDay.js';
+import { timeOfDayPosition } from '../../../../../shared/packageContract/timeOfDay.js';
 import { NIGHT_DOME_GLSL, nightDome, nightUniforms, nightXyY, type NightDome } from '../night/nightDome.js';
 
 /**
@@ -11,8 +12,8 @@ import { NIGHT_DOME_GLSL, nightDome, nightUniforms, nightXyY, type NightDome } f
  *
  * The dome is the Hosek-Wilkie clear sky (hosekSky.ts) cooked from the package's datasets at its ground albedo and the weather's
  * turbidity, dimmed by the layout's altitude, in the same light unit as the package's sun (GAME_LIGHT_UNIT): the dome, the sun and the
- * ambient they feed keep the ratios they have in the source. The time-of-day colour look, chosen by the direct sun's strength like
- * the camera's profiles, scales cos γ from the sun and tints the saturated sky; the package's matrix takes XYZ to the scene's RGB.
+ * ambient they feed keep the ratios they have in the source. The colour look uses the same time-of-day selection as the camera.
+ * It scales cos γ from the sun and tints the saturated sky. The package's matrix takes XYZ to the scene's RGB.
  * The dome then hazes toward its own haze colour over the package's sky haze depth, divided by the view's height above the horizon.
  * The turbidity, the haze and the haze colours follow the weather: cloud cover C, precipitation S and the effective pollution p.
  */
@@ -79,13 +80,13 @@ export interface SkyColourLook { gain: [number, number, number]; sunProximity: n
  * The sky's colour look for the direct sun (its RGB in the package's light unit) under the weather: the two profiles around the
  * sun's position along their knots (timeOfDay.ts), each blended from its clear look toward its overcast one, then mixed.
  */
-export function skyColourLook(sky: ScenerySky, sun: Color, sunElevationDeg: number, weather: SkyConditions): SkyColourLook {
+export function skyColourLook(sky: ScenerySky, sunElevationDeg: number, weather: SkyConditions): SkyColourLook {
   const {profiles} = sky.colourProfiles;
   const look = (profile: ScenerySkyColourProfiles['profiles'][number]): SkyColourLook => {
     const w = weatherWeight(weather, profile.weatherLerpPower), {clear, overcast} = profile;
     return {gain: [0, 1, 2].map(i => MathUtils.lerp(clear.gain[i], overcast.gain[i], w)) as [number, number, number], sunProximity: MathUtils.lerp(clear.sunProximity, overcast.sunProximity, w)};
   };
-  const [low, high, t] = profilesAt(profiles, timeOfDayPosition(profiles.map(profile => profile.sunTarget), sun, sunElevationDeg));
+  const [low, high, t] = profilesAt(profiles, timeOfDayPosition(profiles.map(profile => profile.sunTarget), sunElevationDeg));
   const a = look(low), b = look(high);
   return {gain: [0, 1, 2].map(i => MathUtils.lerp(a.gain[i], b.gain[i], t)) as [number, number, number], sunProximity: MathUtils.lerp(a.sunProximity, b.sunProximity, t)};
 }
@@ -119,8 +120,7 @@ interface SkyModel {
 function skyModel(sky: ScenerySky, sunDirection: Vector3, weather: SkyConditions, night?: NightSky): SkyModel {
   const sun = sunDirection.clone().normalize(), elevation = Math.asin(MathUtils.clamp(sun.y, -1, 1)), sunElevationDeg = MathUtils.radToDeg(elevation);
   const {hosek} = sky, turbidity = skyTurbidity(sky, weather), state = hosekSkyState(hosek, turbidity, hosek.albedo, elevation);
-  // At night there is no direct sun: the sun's elevation alone places the colour look between its profiles.
-  const look = skyColourLook(sky, night && night.weight >= 1 ? new Color(0, 0, 0) : sunRadiance(sky.sun, sunElevationDeg, weather.cloudCover), sunElevationDeg, weather);
+  const look = skyColourLook(sky, sunElevationDeg, weather);
   const isothermal = Math.exp(-hosek.altitudeM / hosek.scaleHeightM);
   const dome = night && night.weight > 0 ? nightDome(sky, turbidity, sunElevationDeg, night.chromaticity, night.zenithLuminance) : null;
   return {state, night: dome, nightWeight: dome ? night!.weight : 0, sun, isothermal, xyzToRgb: hosek.xyzToRgb, look, sunElevationDeg};

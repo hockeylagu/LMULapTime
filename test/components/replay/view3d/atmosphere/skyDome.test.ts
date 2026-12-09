@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { Color, MathUtils, type Matrix3, Vector3 } from 'three';
 import { createSkyDomeMaterial, hazeColour, hazeDensity, heightHaze, setSkyDome, skyColourLook, skyConditions, skyHazeDepth, skyTurbidity, sunwardHaze, type SkyConditions } from '../../../../../src/components/replay/view3d/atmosphere/skyDome.js';
 import { hosekSkyState, hosekXyz } from '../../../../../src/components/replay/view3d/atmosphere/hosekSky.js';
-import { GAME_LIGHT_UNIT, sunRadiance } from '../../../../../src/components/replay/view3d/atmosphere/sunSamples.js';
+import { GAME_LIGHT_UNIT } from '../../../../../src/components/replay/view3d/atmosphere/sunSamples.js';
 import { TEST_HAZE_WEIGHTS, testSky } from '../../../../helpers/scenes/sceneryProfiles.js';
 import type { ScenerySky } from '../../../../../shared/types/scenes/scenery.js';
 
@@ -18,7 +18,7 @@ const atAltitude = (altitudeM: number) => { const sky = testSky(); sky.hosek.alt
  * tinted by the look's gain in proportion to its saturation, in the light unit.
  */
 function expectedRadiance(sky: ScenerySky, weather: SkyConditions, direction: Vector3): number[] {
-  const state = hosekSkyState(sky.hosek, skyTurbidity(sky, weather), sky.hosek.albedo, Math.PI / 4), look = skyColourLook(sky, sunRadiance(sky.sun, 45, weather.cloudCover), 45, weather);
+  const state = hosekSkyState(sky.hosek, skyTurbidity(sky, weather), sky.hosek.albedo, Math.PI / 4), look = skyColourLook(sky, 45, weather);
   const isothermal = Math.exp(-sky.hosek.altitudeM / sky.hosek.scaleHeightM);
   const [X, Y, Z] = hosekXyz(state, Math.max(direction.y, 0) + 0.001, MathUtils.clamp(direction.dot(sun) * look.sunProximity, -1, 1)).map(v => v * isothermal);
   const rgb = sky.hosek.xyzToRgb.map(row => row[0] * X + row[1] * Y + row[2] * Z);
@@ -53,15 +53,14 @@ it('moves the sky in its own uniforms, keeping its program and its haze colour',
   expect(material.uniforms.hazeColour.value).toBe(haze);
 });
 
-it("picks the colour look by the direct sun's strength and blends each look toward its overcast one", () => {
-  const sky = testSky(), strength = (cover: number) => { const c = sunRadiance(sky.sun, 45, cover); return Math.max(c.r, c.g, c.b); };
-  // Knots 0 and 200: the strength's share of 200 is the way from the neutral look to the cool one.
-  const t = strength(0) / 200, look = skyColourLook(sky, sunRadiance(sky.sun, 45, 0), 45, clear);
+it("picks the colour look by sun elevation and blends each look toward its overcast one", () => {
+  const sky = testSky();
+  const t = 45 / 200, look = skyColourLook(sky, 45, clear);
   look.gain.forEach((gain, i) => expect(gain).toBeCloseTo([1, 1 - 0.2 * t, 1 - 0.4 * t][i], 12));
   expect(look.sunProximity).toBeCloseTo(0.8 + 0.2 * t, 12);
   // Full cover: both ends are their overcast looks.
-  const covered = skyColourLook(sky, sunRadiance(sky.sun, 45, 1), 45, skyConditions(clean, 1)), u = strength(1) / 200;
-  covered.gain.forEach(gain => expect(gain).toBeCloseTo(1 - 0.1 * u, 12));
+  const covered = skyColourLook(sky, 45, skyConditions(clean, 1));
+  covered.gain.forEach(gain => expect(gain).toBeCloseTo(1 - 0.1 * t, 12));
   expect(covered.sunProximity).toBe(1);
 });
 

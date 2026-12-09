@@ -228,7 +228,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   let skyOvercast = overcastOf(sun), skyMovedAt = 0;
   sun = withOvercast(sun, skyOvercast);
   // The exposure asks for frames of its own (`schedule`), which leave a frame quiet: it reads its state back only on quiet frames.
-  const exposure = createAutoExposure(renderer, layout.camera, {rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, () => schedule(), exposureType('follow'),
+  const exposure = createAutoExposure(renderer, layout.camera, sun.sunElevationDeg, () => schedule(), exposureType('follow'),
     sun.weather.cloudCover, sun.weather.sunVisibility);
   // Wheel and line contact heights read the package's road height grid; off it, and for the camera checks, one ray tree per resident chunk.
   const ground = createSceneryGround(layout.roadHeightAt);
@@ -281,7 +281,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   const seeSun = (visibility: number) => {
     if (Math.abs(visibility - (sun.clouds.sunVisibility ?? 1)) < WEATHER_STEP) return;
     sun = sunSeenFrom(sun, visibility);
-    exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
+    exposure.setSun(sun.sunElevationDeg, sun.weather.cloudCover, sun.weather.sunVisibility);
     environment.setSunVisibility(sun);
   };
   /** Moves the sky's shown share toward the weather's by the time since the last frame that moved it, asking for frames until there. */
@@ -524,7 +524,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     sun = sceneSun(layout, origin.y, clock, eye); meter = sunMeter(sun, eye); switchNight(nightSwitch, nightState(sun));
     if (force) skyOvercast = overcastOf(sun);
     sun = withOvercast(sun, skyOvercast);
-    exposure.setSun({rgb: sun.radiance.clone(), elevationDeg: sun.sunElevationDeg}, sun.weather.cloudCover, sun.weather.sunVisibility);
+    exposure.setSun(sun.sunElevationDeg, sun.weather.cloudCover, sun.weather.sunVisibility);
     // Before the environment exists, it is made from this sun. The car's probe saw the old light: a paused car kept a day probe at night.
     if (environment) { environment.setSun(sun); reflection.stale(); invalidate(); }
   };
