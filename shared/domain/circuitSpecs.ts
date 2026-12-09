@@ -190,3 +190,16 @@ export function getCircuitSpecification(
 
   return createUnknownCircuitSpec(venueOrKey, course);
 }
+
+/**
+ * Whether a track name only names the venue, leaving the layout open. LMU's native telemetry records
+ * the venue (the results XML's `TrackVenue`, e.g. "Watkins Glen" for every Watkins Glen layout), which
+ * resolves to the facility's default layout without naming it. A name that resolves to a non-default
+ * layout, or is the default layout's key or scene, names that layout.
+ */
+export function isVenueOnlyTrackName(trackName: string): boolean {
+  const spec = getCircuitSpecification(trackName, undefined, trackName);
+  if (CIRCUIT_SPECIFICATIONS[spec.layoutKey] !== spec || !spec.isDefaultLayout) return false;
+  const name = trackName.toLowerCase().replace(/\.scn$/i, '').trim();
+  return name !== spec.layoutKey && !spec.sceneDescs.includes(name);
+}

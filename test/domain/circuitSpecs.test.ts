@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CIRCUIT_SPECIFICATIONS, LMU_SCENE_DESC_MAP } from '../../shared/domain/circuitDefinitions.js';
-import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
+import { getCircuitSpecification, isVenueOnlyTrackName } from '../../shared/domain/circuitSpecs.js';
 
 const resolveKey = (
   venue?: string | null,
@@ -277,4 +277,19 @@ describe('circuit short names', () => {
     expect(getCircuitSpecification('Custom Ring', 'North Loop').shortName).toBe('Custom Ring (North Loop)');
     expect(getCircuitSpecification('Custom Ring', '').shortName).toBe('Custom Ring');
   });
+});
+
+describe('venue-only track names', () => {
+  // The venues LMU writes in results XMLs and native telemetry file names.
+  it.each([
+    'Watkins Glen', 'Circuit de la Sarthe', 'Circuit of the Americas', 'Bahrain International Circuit',
+    'Autodromo Nazionale Monza', 'Fuji Speedway', 'Sebring International Raceway', 'Silverstone Circuit',
+  ])('%s leaves the layout open', name => {
+    expect(isVenueOnlyTrackName(name)).toBe(true);
+  });
+
+  it.each(['Watkins Glen Short', 'Bahrain Outer Circuit', 'Lusail Short Circuit', 'bahrain_wec', 'BAHRAINWEC', 'Mystery Raceway'])(
+    '%s names a layout or no known circuit', name => {
+      expect(isVenueOnlyTrackName(name)).toBe(false);
+    });
 });

@@ -3,7 +3,7 @@ import type { DetailedSession, ReplayMetadata } from '../../shared/types/index.j
 import type { TelemetryLink, TelemetryMetadataRecord } from '../core/dbTelemetryStore.js';
 import type { ReplayFileEntry } from '../sessions/sessionXmlTypes.js';
 import { CIRCUIT_SPECIFICATIONS } from '../../shared/domain/circuitDefinitions.js';
-import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
+import { getCircuitSpecification, isVenueOnlyTrackName } from '../../shared/domain/circuitSpecs.js';
 import {
   DuckDbFileInfo,
   findDuckDbForReplay,
@@ -157,11 +157,9 @@ export function decideTelemetryLinks(input: TelemetryLinkInput): TelemetryLink[]
 
   for (const file of input.files) {
     if (claimed.has(file.filename)) continue;
-    const fileCircuit = getCircuitSpecification(file.trackName, undefined, file.trackName);
-    const venueOnly = file.trackName.trim().toLowerCase() === fileCircuit.officialName.toLowerCase();
     let sessionCandidates = sessionSpans;
     let replayCandidates = replaySpans;
-    if (venueOnly) {
+    if (isVenueOnlyTrackName(file.trackName)) {
       const eligibleSessions = sessionSpans.filter(span => spanEligible(file, span)
         && findDuckDbForSession([file], span.owner, ANY_DELTA_SEC) !== null);
       const eligibleReplays = replaySpans.filter(span => {

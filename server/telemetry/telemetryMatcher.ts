@@ -2,8 +2,7 @@ import fs from 'fs';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from '../core/yieldSlice.js';
 import path from 'path';
-import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
-import type { CircuitSpecification } from '../../shared/domain/circuitDefinitions.js';
+import { getCircuitSpecification, isVenueOnlyTrackName } from '../../shared/domain/circuitSpecs.js';
 import { DuckDbReader } from './duckdbReader.js';
 import { ReplayMetadata } from '../../shared/types/index.js';
 import { decodeCarSetup, type DecodedCarSetup } from './carSetup.js';
@@ -160,16 +159,6 @@ function shouldReplaceMatch(
   return candidateDeltaSec < currentDeltaSec;
 }
 
-/**
- * Native telemetry records the venue without a layout, either as the official venue name or as the
- * game's venue name (the XML `TrackVenue`, e.g. "Watkins Glen" for every Watkins Glen layout). Any
- * other name is an explicit layout name/key, which must still agree with the owner's layout.
- */
-function isVenueOnlyTrackName(duckTrackName: string, duckCircuit: CircuitSpecification, ownerVenue?: string): boolean {
-  const name = duckTrackName.trim().toLowerCase();
-  return name === duckCircuit.officialName.toLowerCase() || name === ownerVenue?.trim().toLowerCase();
-}
-
 /** A matched DuckDB file and its distance in time from the session or replay (Infinity when untimed). */
 export interface DuckDbMatch {
   file: DuckDbFileInfo;
@@ -205,7 +194,8 @@ export function findDuckDbForSession(
   for (const duck of duckdbFiles) {
     // 1. Check track match
     const duckCircuit = getCircuitSpecification(duck.trackName, undefined, duck.trackName);
-    const venueOnly = isVenueOnlyTrackName(duck.trackName, duckCircuit, session.trackVenue);
+    // A venue-only name leaves the layout to the session; an explicit layout must agree with it.
+    const venueOnly = isVenueOnlyTrackName(duck.trackName);
     if (duckCircuit.officialLengthMeters > 0 && sessionCircuit.officialLengthMeters > 0) {
       if (venueOnly ? duckCircuit.circuitId !== sessionCircuit.circuitId : duckCircuit.layoutKey !== sessionCircuit.layoutKey) continue;
     } else if (duck.trackName !== session.trackVenue || (duck.trackCourse ?? '') !== session.trackCourse) continue;
@@ -273,7 +263,8 @@ export function findDuckDbForReplay(
   for (const duck of duckdbFiles) {
     // 1. Check track match
     const duckCircuit = getCircuitSpecification(duck.trackName, undefined, duck.trackName);
-    const venueOnly = isVenueOnlyTrackName(duck.trackName, duckCircuit, replay.trackVenue);
+    // A venue-only name leaves the layout to the replay; an explicit layout must agree with it.
+    const venueOnly = isVenueOnlyTrackName(duck.trackName);
     if (duckCircuit.officialLengthMeters > 0 && replayCircuit.officialLengthMeters > 0) {
       if (venueOnly ? duckCircuit.circuitId !== replayCircuit.circuitId : duckCircuit.layoutKey !== replayCircuit.layoutKey) continue;
     } else if (duck.trackName !== (replay.trackVenue || replay.trackName) || (duck.trackCourse ?? '') !== (replay.trackCourse ?? '')) continue;
