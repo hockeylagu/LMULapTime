@@ -62,6 +62,18 @@ export default function LiveDemoPage() {
     }, 5000);
     return () => clearInterval(timer);
   }, [tour, index, params, setParams]);
+  // Left and right arrows step through the scenarios like Previous and Next, unless a field or open list takes the keys.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], [role="listbox"], [role="combobox"]')) return;
+      event.preventDefault();
+      const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + DEMO_SCENARIOS.length) % DEMO_SCENARIOS.length;
+      updateSearchParams(params, setParams, { scenario: DEMO_SCENARIOS[next].id });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [index, params, setParams]);
   useEffect(() => {
     if (!animate || state.connection !== 'live' || (state.snapshot?.lifecycle !== 'driving' && state.snapshot?.lifecycle !== 'starting')) return;
     let t = buffer.latest ?? 0;
@@ -87,8 +99,8 @@ export default function LiveDemoPage() {
         <label htmlFor="demo-class">Car class</label>
         <Select id="demo-class" value={carClass} onChange={value => updateSearchParams(params, setParams, { carClass: value === 'GT3' ? null : value })}
           options={DEMO_CLASS_OPTIONS.map(option => ({ value: option.id, label: option.label }))} size="compact" className="w-40" />
-        <button type="button" className={SECONDARY_BUTTON} onClick={() => choose(DEMO_SCENARIOS[(index - 1 + DEMO_SCENARIOS.length) % DEMO_SCENARIOS.length].id)}>Previous</button>
-        <button type="button" className={SECONDARY_BUTTON} onClick={() => choose(DEMO_SCENARIOS[(index + 1) % DEMO_SCENARIOS.length].id)}>Next</button>
+        <button type="button" className={SECONDARY_BUTTON} title="Previous scenario (←)" aria-keyshortcuts="ArrowLeft" onClick={() => choose(DEMO_SCENARIOS[(index - 1 + DEMO_SCENARIOS.length) % DEMO_SCENARIOS.length].id)}>Previous</button>
+        <button type="button" className={SECONDARY_BUTTON} title="Next scenario (→)" aria-keyshortcuts="ArrowRight" onClick={() => choose(DEMO_SCENARIOS[(index + 1) % DEMO_SCENARIOS.length].id)}>Next</button>
         <button type="button" className={SECONDARY_BUTTON} aria-pressed={tour} onClick={() => { if (!tour) choose(DEMO_SCENARIOS[0].id); setTour(!tour); }}>{tour ? 'Stop tour' : 'Tour all · 5 s each'}</button>
         <label className="flex items-center gap-2"><input type="checkbox" checked={animate} onChange={e => setAnimate(e.target.checked)} className={FOCUS_RING} />Animate pedals</label>
         <DemoRadioSampler volume={voiceVolume} output={voiceOutput} />
