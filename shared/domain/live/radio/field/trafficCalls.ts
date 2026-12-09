@@ -6,7 +6,8 @@ import { carClassOf, classPlural, countWord, spokenCar } from './spokenCar.js';
 /**
  * Seconds to the pass said only up to this: further out the guess misses by seconds (Daytona 2026-11-05), at 6 s the
  * call came too soon (Sebring race 2026-11-25, driver), and at 4 s the car was still far back (driver, same day): at 3 s
- * the call (1.1-1.7 s) still ends before the pass.
+ * the call (1.1-1.7 s) still ends before the pass. The seconds are `predictPass`'s; at the constant speeds of the moment
+ * most calls came 6-20 s before the pass (Watkins Glen race 2026-12-08), though the threshold was right.
  */
 const PASS_S = 3;
 /** A car this many seconds behind or more is not traffic yet. */
@@ -27,6 +28,39 @@ const CRAWL_SHARE = 0.5;
 interface Approach { motion: CarMotion; seconds: number; passAt: number }
 
 /** A faster car this close behind that is next seen this close ahead went by. */
+/** The pass prediction's time step and how far ahead it looks: a pass further out is not said anyway. */
+const STEP_S = 0.1;
+const HORIZON_S = 10;
+/**
+ * The other car's class profile scaled to its pace now, within this share: one car runs faster than its class. The
+ * player's own profile is theirs already; scaling it too, or neither, put more calls under 2 s from the pass (Watkins
+ * Glen race 2026-12-08 replayed).
+ */
+const SCALE_MIN = 0.8;
+const SCALE_MAX = 1.2;
+
+/** A car's speed by lap distance (m/s) as the prediction moves it. */
+type SpeedAt = (lapDist: number) => number;
+
+/**
+ * When the chaser, at `from`, reaches the car `metres` ahead of it, and where: both stepped along the lap at their
+ * usual speed there, for 10 s at most; null when it does not get there in time. The constant speeds of the moment
+ * called the pass too soon: a P2 caught the GT3 on the straight before a braking zone at 60-80 km/h more, both braked,
+ * the P2 followed through the corner and went by on the next straight. Watkins Glen race 2026-12-08, its 44 calls
+ * behind replayed against the real pass: 5 came under 3 s before it, 32 over 6 s and 13 over 10 s (median 7.1 s); on
+ * the profiles 17 under 3 s, 17 at 3-6 s, 9 over 6 s and 2 over 10 s (median 3.4 s), still 44 calls.
+ */
+function predictPass(from: number, metres: number, chaser: SpeedAt, leader: SpeedAt): { seconds: number; passAt: number } | null {
+  let behind = 0;
+  let ahead = metres;
+  for (let seconds = STEP_S; seconds <= HORIZON_S + 1e-9; seconds += STEP_S) {
+    behind += chaser(from + behind) * STEP_S;
+    ahead += leader(from + ahead) * STEP_S;
+    if (behind >= ahead) return { seconds, passAt: from + behind };
+  }
+  return null;
+}
+
 const PASSED_M = 50;
 /** The readings a missed pass keeps: one each half second over the last four. */
 const READING_S = 0.5;
@@ -156,8 +190,19 @@ export class TrafficWatch {
       if (gap > GAP_S * 2.5) continue;
       reach.add(car.id);
       if (!this.since.has(car.id)) this.since.set(car.id, Math.round(track.now));
-      const seconds = closing >= CLOSING_MS ? metres / closing : null;
-      const passAt = seconds === null ? null : player.car.lapDist + player.speed * seconds;
+      // The player on their own profile, the other car on its class's scaled to its pace now; each at its speed now
+      // where no profile is known yet.
+      const own: SpeedAt = lapDist => track.playerSpeedAt(lapDist) ?? player.speed;
+      const classHere = track.classSpeedAt(car.vehicleClass, car.lapDist);
+      const scale = classHere === null ? 1 : Math.min(SCALE_MAX, Math.max(SCALE_MIN, motion.speed / classHere));
+      const other: SpeedAt = lapDist => {
+        const there = track.classSpeedAt(car.vehicleClass, lapDist);
+        return there === null ? motion.speed : there * scale;
+      };
+      const pass = closing < CLOSING_MS ? null
+        : faster ? predictPass(car.lapDist, metres, other, own) : predictPass(player.car.lapDist, metres, own, other);
+      const seconds = pass?.seconds ?? null;
+      const passAt = pass?.passAt ?? null;
       const passAtMs = passAt === null ? null : track.playerSpeedAt(passAt);
       if (faster) this.read(motion, { t: track.now, gapM: metres, closingMs: closing, playerMs: player.speed, passAtMs, lagging: motion.lagging });
       if (seconds === null || passAt === null || gap > (faster ? GROUP_S : GAP_S) || seconds > PASS_S) continue;

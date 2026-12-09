@@ -67,6 +67,8 @@ export class FieldTrack {
   public player: CarMotion | null = null;
   private fieldSpeed = new Float64Array(0);
   private fieldCount = new Uint32Array(0);
+  /** Each class's speed profile, by the game's class name: how its cars go where the traffic rule looks ahead. */
+  private readonly classSpeed = new Map<string, { speed: Float64Array; count: Uint32Array }>();
   private playerSpeed = new Float64Array(0);
   private playerLine = new Float64Array(0);
   private playerLineSet = new Uint8Array(0);
@@ -99,6 +101,7 @@ export class FieldTrack {
     const bins = Math.max(1, Math.ceil(length / BIN_M) + 1);
     this.fieldSpeed = new Float64Array(bins);
     this.fieldCount = new Uint32Array(bins);
+    this.classSpeed.clear();
     this.playerSpeed = new Float64Array(bins);
     this.playerLine = new Float64Array(bins);
     this.playerLineSet = new Uint8Array(bins);
@@ -159,6 +162,13 @@ export class FieldTrack {
       const bin = this.bin(car.lapDist);
       this.fieldSpeed[bin] = this.fieldCount[bin] === 0 ? motion.speed : this.fieldSpeed[bin] + PROFILE_RATE * (motion.speed - this.fieldSpeed[bin]);
       this.fieldCount[bin] += 1;
+      let profile = this.classSpeed.get(car.vehicleClass);
+      if (!profile) {
+        profile = { speed: new Float64Array(this.fieldSpeed.length), count: new Uint32Array(this.fieldSpeed.length) };
+        this.classSpeed.set(car.vehicleClass, profile);
+      }
+      profile.speed[bin] = profile.count[bin] === 0 ? motion.speed : profile.speed[bin] + PROFILE_RATE * (motion.speed - profile.speed[bin]);
+      profile.count[bin] += 1;
     }
     return motion;
   }
@@ -185,6 +195,13 @@ export class FieldTrack {
     if (this.length <= 0) return null;
     const bin = this.bin(lapDist);
     return this.fieldCount[bin] >= PROFILE_MIN_COUNT ? this.fieldSpeed[bin] : null;
+  }
+
+  /** A class's usual speed at a spot (the game's class name); null until enough of its cars passed it. */
+  public classSpeedAt(vehicleClass: string, lapDist: number): number | null {
+    const profile = this.length > 0 ? this.classSpeed.get(vehicleClass) : undefined;
+    const bin = profile ? this.bin(lapDist) : -1;
+    return profile && profile.count[bin] >= PROFILE_MIN_COUNT ? profile.speed[bin] : null;
   }
 
   /** The player's usual speed at a spot; null before they drove it. */

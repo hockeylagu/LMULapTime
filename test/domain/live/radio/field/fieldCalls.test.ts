@@ -69,6 +69,14 @@ const heardAt = (others: (entryM: number) => Driven[]) => {
   return radio.texts();
 };
 
+// A pace through the lap: speeds at lap distances, straight lines between.
+const shape = (points: Array<[number, number]>) => (target: LiveFieldCar) => {
+  const next = points.findIndex(([at]) => at > target.lapDist);
+  const [fromM, fromMs] = points[next - 1];
+  const [toM, toMs] = points[next];
+  return fromMs + ((toMs - fromMs) * (target.lapDist - fromM)) / (toM - fromM);
+};
+
 // A GT3 driver: flat out on the first half of the lap, 25 m/s through the second.
 const pace = (target: LiveFieldCar) => (target.lapDist < 1500 ? 50 : 25);
 
@@ -333,6 +341,55 @@ describe('field calls', () => {
     expect(spokenCar(car(40, 0, PORSCHE), 'GT3')).toBe('Hyper Porsche');
   });
 
+  it('says a faster car about 3 s before its pass, not where it catches the player before a braking zone (Watkins Glen race 2026-12-08)', () => {
+    // A straight, corner A from 1500 m, a short straight, the long corner B from 1900 m, a straight; braking and
+    // accelerating over a few tens of metres. The P2s go as fast as the GT3s through A and quicker through B.
+    const gt3 = shape([[0, 50], [1450, 50], [1500, 25], [1700, 25], [1740, 50], [1860, 50], [1900, 25], [2300, 25], [2340, 50], [LENGTH + 1, 50]]);
+    const p2 = shape([[0, 70], [1430, 70], [1500, 25], [1700, 25], [1740, 52], [1860, 52], [1900, 35], [2300, 35], [2350, 70], [LENGTH + 1, 70]]);
+    const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: gt3 };
+    const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: gt3 })),
+      ...Array.from({ length: 8 }, (_, index): Driven => ({ car: car(30 + index, index * 375 + 150, ORECA), speed: p2 }))];
+    const radio = race(cars);
+    // The P2s' laps make their class's profile; then they leave.
+    radio.step(130);
+    cars.splice(-8);
+    radio.step(10);
+    const until = (from: number) => { while (!(player.car.lapDist >= from && player.car.lapDist < from + 20)) radio.step(0.2); };
+    const passed = (chaser: Driven, from: number) => {
+      const heard = radio.heard.length;
+      let t = 0;
+      let calledAt: number | null = null;
+      while (chaser.car.lapDist < player.car.lapDist && t < 30) {
+        radio.step(0.2);
+        t += 0.2;
+        if (calledAt === null && radio.heard.length > heard) calledAt = t;
+        if (t < from) expect(radio.heard).toHaveLength(heard);
+      }
+      return { texts: radio.texts().slice(heard), secondsBefore: calledAt === null ? null : t - calledAt, at: player.car.lapDist };
+    };
+    // 100 m back and 20 m/s faster 100 m before corner A: at constant speeds it passes in 3 s once 60 m back, in corner A. It follows
+    // through A instead and goes by early in corner B, 18 s later: said about 3 s before that, nothing for 8 s.
+    until(1400);
+    const caught: Driven = { car: car(50, player.car.lapDist - 100, ORECA), speed: p2 };
+    cars.push(caught);
+    const late = passed(caught, 8);
+    expect(late.texts).toEqual(['P2 behind.']);
+    expect(late.at).toBeGreaterThan(1900);
+    expect(late.at).toBeLessThan(2300);
+    expect(late.secondsBefore).toBeGreaterThanOrEqual(2);
+    expect(late.secondsBefore).toBeLessThanOrEqual(4);
+    cars.pop();
+    // Next lap, a P2 catching inside corner B passes there: still said, before the pass.
+    radio.step(20);
+    until(1960);
+    const inCorner: Driven = { car: car(51, player.car.lapDist - 40, ORECA), speed: p2 };
+    cars.push(inCorner);
+    const said = passed(inCorner, 0);
+    expect(said.texts).toEqual(['P2 behind.']);
+    expect(said.at).toBeLessThan(2300);
+    expect(said.secondsBefore).toBeGreaterThanOrEqual(2);
+  });
+
   it('says "Another" for a second car of the same make just after the first (Spa race 2026-11-30)', () => {
     // Two Genesis lapped the player 0.8 s apart, too far apart for one call: "Hyper Genesis behind." twice sounded like a repeat.
     const player: Driven = { car: car(1, 0, { isPlayer: true }), speed: pace };
@@ -342,8 +399,8 @@ describe('field calls', () => {
     while (!(player.car.lapDist >= 1260 && player.car.lapDist < 1280)) radio.step(0.2);
     cars.push({ car: car(40, player.car.lapDist - 150, GENESIS), speed: steady(75) });
     radio.step(3);
-    // The second comes within three seconds of its pass after the first has gone by, within six seconds of its call.
-    radio.step(1.5);
+    // The second comes within three seconds of its pass as the first goes by, within six seconds of its call.
+    radio.step(3);
     cars.push({ car: car(41, player.car.lapDist - 150, GENESIS), speed: steady(75) });
     radio.step(5);
     expect(radio.texts().filter(text => text.includes('behind'))).toEqual(['Hyper Genesis behind.', 'Another Hyper Genesis behind.']);

@@ -66,6 +66,16 @@ Traffic and naming
   1.8 a lap across 22 race replays, far too chatty; the braking zone/corner rule about 0.9 (2026-10-28).
 - Said within 3 s of the pass, and the call names no time: the call is the timing. 6 s with "Passes in 6 seconds"
   came too soon and ran 3.5 s; 4 s was still too far (2026-11-25).
+- The pass is predicted by stepping both cars along the lap for up to 10 s: the player on their own speed profile,
+  the other car on its class's (kept like the field's, by lap distance), scaled to its pace now; at its speed now
+  until a profile is known. Its pass point feeds the corner test. The constant speeds of the moment called too soon
+  (Watkins Glen race 2026-12-08, GT3 among P2s: "P2 behind." 6-20 s early): a P2 caught the GT3 on the straight
+  before a braking zone at 60-80 km/h more, both braked, and it followed through the corner to pass on the next
+  straight. That race replayed through the rule, 44 calls behind against the real pass: before, 5 under 3 s, 6 at
+  3-6 s, 32 over 6 s (13 over 10 s), median 7.1 s; on the profiles 17, 17 and 9 (2 over 10 s), median 3.4 s, still
+  44 calls. Spa 2026-11-30: 24 calls, median 12.6 s, became 28 calls, median 4.1 s. Of the 15 old calls made under
+  6 s before their pass, 14 are still made; the 15th (Watkins Glen, 1666 s) passed at 77 % of the player's top speed,
+  a straight to the corner test once the pass point is right.
 - One call per train: the cars it named keep its key until they pass (2026-11-25).
 - A different car said the same way within 6 s of the last call behind, too late to join its train, still gets its
   call, as "Another Hyper Genesis behind.": twice the same words sounded like a repeat (2026-11-30).
