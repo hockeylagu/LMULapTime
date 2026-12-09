@@ -50,6 +50,10 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
   const garage = snapshot?.strategy?.garage ?? null;
   const plannedLaps = snapshot?.lifecycle === 'starting' && garage ? garagePreparation(session?.kind, garage).laps : null;
   const lapsLeft = showSession ? snapshot.lapsLeft ?? (plannedLaps !== null ? { laps: plannedLaps, estimated: true } : null) : null;
+  // The race distance, to set against the game's lap counter: the laps done plus those left (which count the lap in
+  // progress). Before the green flag no lap is done yet.
+  const lapsDone = snapshot?.lifecycle === 'starting' ? 0 : session?.playerLapsCompleted ?? null;
+  const totalLaps = lapsLeft && lapsDone !== null ? lapsDone + lapsLeft.laps : null;
   const personalBest = showSession ? (identity?.personalBestSeconds ?? null) : null;
   const weather = showSession ? snapshot.weather : null;
   const wet = wetWeather(weather);
@@ -114,6 +118,8 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
           <span data-testid="live-laps-left">
             <span className="text-lmu-muted">LAPS LEFT</span>{' '}
             <b className="inline-block min-w-[3ch] text-right font-mono font-semibold">{lapsLeft ? `${lapsLeft.estimated ? '~' : ''}${lapsLeft.laps}` : UNKNOWN}</b>
+            <span className="text-lmu-muted">/</span>
+            <b data-testid="live-total-laps" className="inline-block min-w-[3ch] text-left font-mono font-normal text-lmu-text-soft">{totalLaps ?? UNKNOWN}</b>
           </span>
         )}
         {showSession && (

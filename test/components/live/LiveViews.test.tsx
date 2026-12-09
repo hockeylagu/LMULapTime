@@ -56,21 +56,21 @@ describe('live driving views', () => {
         lapsLeft: { laps: 12, estimated: true },
         weather: { trackTempC: 34, trackTempTrend: 'falling', raining: 0, avgPathWetness: 0, wetnessTrend: 'steady' },
       }));
-      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~12');
+      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~12/24');
       expect(screen.getByTestId('live-personal-best')).toHaveTextContent('PR 2:00.964');
       expect(screen.getByTestId('live-track-temp')).toHaveTextContent('TRACK 34° ↓');
       // The resolved layout's short name, the game's own name on hover.
       expect(screen.getByText('Le Mans')).toHaveAttribute('title', 'Circuit de la Sarthe');
       expect(screen.getByTestId('car-class-badge')).toHaveTextContent('GT3');
       send(liveSnapshot({ sequence: 2, identity: IDENTITY, lapsLeft: { laps: 1, estimated: false } }));
-      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT 1');
+      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT 1/13');
       expect(screen.getByTestId('live-laps-left')).not.toHaveTextContent('~');
     });
 
     it('holds every slot with the unknown mark until known, and falls back to the game track name and class', () => {
       render(<LivePage />);
       send(liveSnapshot({ identity: { ...IDENTITY, layoutKey: null, personalBestSeconds: null, layoutName: '' } }));
-      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT —');
+      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT —/—');
       expect(screen.getByTestId('live-personal-best')).toHaveTextContent('PR —');
       expect(screen.getByTestId('live-track-temp')).toHaveTextContent('TRACK —');
       expect(screen.getByText('Circuit de la Sarthe')).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('live driving views', () => {
         garage: { kind: 've', unit: '%', sessionMinutes: 20, laps: 10, lapSeconds: 120, perLap: 2.5, perLapSource: 'measured', lapsMeasured: 3,
           reserveLaps: 0.5, needed: 27, stops: 0, setInGarage: 30, tyres: null } } }));
       // The plan's laps include the formation lap.
-      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~9');
+      expect(screen.getByTestId('live-laps-left')).toHaveTextContent('LAPS LEFT ~9/9');
     });
 
     it('lets a long track name give way so the status is never cut off', () => {
