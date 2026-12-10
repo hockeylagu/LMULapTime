@@ -75,7 +75,8 @@ export function LiveSetupConfirm({ checks }: { checks: GarageCheck[] }) {
         const action = check.action ?? (check.current !== UNKNOWN ? { text: 'OK', tone: 'ok' as const } : null);
         return <span key={check.label} data-testid="live-setup-item" data-action={action?.tone} className="whitespace-nowrap">
           <span className="text-lmu-text-soft">{check.label}</span>{' '}
-          <span className="font-mono"><CompoundText text={check.compound && check.current !== UNKNOWN ? `${check.current} ${check.compound.replace('MEDIUM', 'MED')}` : `${check.current}${check.unit === '%' ? '%' : check.unit ? ` ${check.unit}` : ''}`} /></span>{' '}
+          {/* The words' font, set apart by weight: a monospace figure sat lower and smaller than the words beside it. */}
+          <span className="font-bold"><CompoundText text={check.compound && check.current !== UNKNOWN ? `${check.current} ${check.compound.replace('MEDIUM', 'MED')}` : `${check.current}${check.unit === '%' ? '%' : check.unit ? ` ${check.unit}` : ''}`} /></span>{' '}
           <span className={action ? ACTION_TONE[action.tone] : 'text-lmu-muted'}>{action?.text ?? UNKNOWN}</span>
         </span>;
       })}
