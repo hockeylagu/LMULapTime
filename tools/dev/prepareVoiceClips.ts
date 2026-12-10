@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline';
 import { KokoroTTS } from 'kokoro-js';
 import { radioSentences } from '../../shared/domain/live/radio/radioSentences.js';
 import { DEMO_RADIO_CALLS } from '../../src/components/live/demo/demoRadio.js';
-import { callSentences, clipFile } from '../../src/components/live/voice/callPieces.js';
+import { callSentences, clipFile, radioSpeechText } from '../../src/components/live/voice/callPieces.js';
 import { tightenPauses } from '../../src/components/live/voice/tightenPauses.js';
 
 const VOICE = 'bm_george';
@@ -56,7 +56,7 @@ if (mode === '--shard') {
   const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'cpu' });
   for (const text of missing) {
     const started = performance.now();
-    const audio = await tts.generate(text, { voice: VOICE, speed: SPEED });
+    const audio = await tts.generate(radioSpeechText(text), { voice: VOICE, speed: SPEED });
     const samples = tightenPauses(new Float32Array(audio.audio), audio.sampling_rate, PAUSE_MS);
     const file = path.join(OUT, clipFile(text));
     // Written aside then renamed: a stopped run never leaves half a clip that the next run would keep.

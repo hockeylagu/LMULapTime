@@ -15,8 +15,7 @@ describe("the engineer's clip library", () => {
   it('starts with the calls that matter most and gives each sentence its own file', () => {
     expect(library[0]).toBe('Box this lap.');
     expect(known.has('Last lap, push.')).toBe(false);
-    // Dropped (driver, 2026-12-09): the comma read "IC" as "ick", and "drop the 20 min remaining".
-    for (const sentence of ['IC, green flag.', 'Twenty minutes to go.', 'Formation lap in 1 minutes.', 'Formation lap in 11 minutes.']) {
+    for (const sentence of ['IC, green flag.', 'IC green flag.', 'Twenty minutes to go.', 'Formation lap in 1 minutes.', 'Formation lap in 11 minutes.']) {
       expect(known.has(sentence), sentence).toBe(false);
     }
     expect(library.filter(sentence => /^Blue flag|^Pit menu (?!good)/.test(sentence))).toEqual([]);
@@ -29,7 +28,7 @@ describe("the engineer's clip library", () => {
       'Box this lap for slicks.', 'Set new wets.', 'Set new hard.', 'Set new slicks.',
       'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.', 'Ferrari behind.', 'Car behind.',
       'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.', 'Set energy 54.', 'Set fuel 120.', 'Pit menu good.', 'Set new tyres.',
-      'Hyper green flag.', 'P2 green flag.', 'P3 green flag.', 'GT3 green flag.', 'GTE green flag.', 'IC green flag.',
+      'Hyper green flag.', 'P2 green flag.', 'P3 green flag.', 'GT3 green flag.', 'GTE green flag.', 'I-C green flag.',
       'Thirty minutes to go.', 'Five minutes to go.', 'One hour to go.', 'Twenty-three hours to go.', 'Last lap.', 'Leader on the last lap.',
       'Formation lap in 60 seconds.', 'Formation lap in 5 seconds.', 'Formation lap in 55 seconds.', 'Formation lap in 1 minute.',
       'Formation lap in 10 minutes.']) {

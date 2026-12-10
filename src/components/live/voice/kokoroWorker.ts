@@ -4,6 +4,7 @@
 import { env, KokoroTTS } from 'kokoro-js';
 import wasm from '../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url';
 import mjs from '../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs?url';
+import { radioSpeechText } from './callPieces.js';
 import type { KokoroRequest, KokoroResponse } from './kokoroMessages.js';
 import { tightenPauses } from './tightenPauses.js';
 
@@ -36,7 +37,7 @@ self.addEventListener('message', (event: MessageEvent<KokoroRequest>) => {
       const key = [request.voice, request.speed, request.pauseMs, request.text].join('|');
       let clip = said.get(key);
       if (!clip) {
-        const audio = await tts.generate(request.text, { voice: request.voice, speed: request.speed });
+        const audio = await tts.generate(radioSpeechText(request.text), { voice: request.voice, speed: request.speed });
         const raw = new Float32Array(audio.audio);
         clip = { samples: request.pauseMs === null ? raw : tightenPauses(raw, audio.sampling_rate, request.pauseMs), sampleRate: audio.sampling_rate };
         if (said.size >= SAID_MAX) said.delete(said.keys().next().value!);

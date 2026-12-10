@@ -12,3 +12,8 @@ export function clipFile(text: string): string {
   const base = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return `${base || 'blank'}${text.endsWith(',') ? '-comma' : text.endsWith('.') ? '-stop' : ''}.wav`;
 }
+
+/** Give speech engines the two letter sounds for I-C, which can otherwise be read as a word. */
+export function radioSpeechText(text: string): string {
+  return text.replace(/\bI-C(?= green flag\.)/g, 'Eye see');
+}

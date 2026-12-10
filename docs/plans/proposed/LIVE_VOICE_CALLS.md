@@ -186,9 +186,8 @@ Race director calls (2026-12-08)
     start): "Green flag." once (P1, key `green`). Otherwise "Hyper green flag." as each class goes green (keys
     `green-<class>`): the player's own class P1, the classes before it P2 at once (their start says the player's is
     next), nothing for the classes after. Class words as the traffic calls say them (Hyper, P2, P3, GT3, GTE, IC),
-    one clip per class: "GT3 green flag.". No comma since 2026-12-09 (the driver: "IC was named ick to I-C"): the
-    voice's phonemizer (en-gb) reads "IC, green flag." as one word, `ˈaɪk`, and "IC green flag." as `ˌaɪsˈiː`; "IC
-    behind." and the other library sentences were already right. Unverified until an online 1.5 race: whether LMU sets
+    one clip per class. The Innovative class uses "I-C green flag.", with "Eye see" as the speech input for the two
+    letter sounds. Unverified until an online 1.5 race: whether LMU sets
     `mIndividualPhase` per class online (no 1.5 online race recorded yet). The race's pit lane opens at the green,
     so no second call.
   - "Pit lane open." (P1, key `pit-lane-open`, `FieldWatch`): practice and qualifying, once, when the game phase turns

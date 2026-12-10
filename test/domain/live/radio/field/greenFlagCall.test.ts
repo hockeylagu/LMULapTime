@@ -8,6 +8,7 @@ const CLASSES: Record<string, Pick<LiveFieldCar, 'vehicleClass' | 'vehicleName' 
   Hyper: { vehicleClass: 'Hyper', vehicleName: 'Porsche 963 Custom Team 2025 #397', vehFilename: '397_25_963' },
   LMP2: { vehicleClass: 'LMP2', vehicleName: 'Oreca Custom Team 2026 #397', vehFilename: '397_26_ORECA' },
   GT3: { vehicleClass: 'GT3', vehicleName: 'Lexus Custom Team 2026 #397', vehFilename: '397_26_LEXUS' },
+  Innovative: { vehicleClass: 'Innovative', vehicleName: 'Chevrolet Camaro ZL1', vehFilename: 'Chevrolet_Camaro_ZL1' },
 };
 
 const car = (id: number, carClass: string, individualPhase: number, isPlayer = false): LiveFieldCar => ({
@@ -49,6 +50,13 @@ describe('green flag call', () => {
     const greens: Record<string, number> = { GT3: 10, LMP2: 20, Hyper: 30 };
     const heard = run(new GreenFlagWatch(), 0, 60, (t, carClass) => (t >= greens[carClass] ? 5 : 9));
     expect(heard.map(call => call.text)).toEqual(['GT3 green flag.']);
+  });
+
+  it('announces the Innovative class as I-C at its staggered start', () => {
+    const watch = new GreenFlagWatch();
+    const cars = [car(1, 'Innovative', 5), car(2, 'GT3', 9, true)];
+    expect(watch.calls(0, 5, cars, snapshot())).toEqual([]);
+    expect(watch.calls(2, 5, cars, snapshot())).toMatchObject([{ text: 'I-C green flag.', priority: 2 }]);
   });
 
   it('says "Green flag." once for a single start, every class green within a second', () => {

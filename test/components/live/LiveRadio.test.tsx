@@ -55,6 +55,16 @@ describe('dashboard radio', () => {
     expect(spoken()).toEqual(['call 1', 'call 2']);
   });
 
+  it('gives the browser fallback the two letter sounds for the I-C green flag', async () => {
+    const clips = { say: vi.fn().mockResolvedValue(false), stop: vi.fn(), setOutput: vi.fn(), dispose: vi.fn() };
+    const player = new RadioPlayer(report, () => 0, clips);
+    player.play(call(1, 1, 'I-C green flag.'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(clips.say).toHaveBeenCalledWith('I-C green flag.', false, 50, 80);
+    expect(spoken()).toEqual(['Eye see green flag.']);
+    finish(0);
+  });
+
   it('lets a P1 cut a P2 and speak after a short gap, reporting the cut and waiting calls as interrupted', () => {
     const player = new RadioPlayer(report, () => 0);
     player.play(call(1, 2));

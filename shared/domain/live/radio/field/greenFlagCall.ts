@@ -13,6 +13,12 @@ const SINGLE_START_S = 1;
 /** A car's own phase at or past its green: green, full course yellow, stopped, over, or 10 under yellow. */
 const pastGreen = (phase: number): boolean => phase >= GREEN_PHASE && phase !== AFTER_FORMATION;
 
+export function classGreenFlagText(carClass: string): string | null {
+  const word = classWord(carClass);
+  if (word === 'car') return null;
+  return `${word === 'IC' ? 'I-C' : word} green flag.`;
+}
+
 /**
  * Each class's first car (the best placed) and its own phase (`mIndividualPhase`), keys sorted: what the green flag
  * call reads, and what the recording keeps. The class is the canonical one, the game's name when unknown; cars in the
@@ -35,8 +41,7 @@ export function classPhases(cars: readonly LiveFieldCar[]): Record<string, numbe
  * session's; when no car's phase ever moves from 0, every class at the session's green. Every class green within 1 s
  * is one start: "Green flag." (P1, key `green`). Classes started apart are said each: "Hyper green flag.", the
  * player's own class P1, the classes before it P2 at once (the player's start is next), nothing after it. Only on
- * the race's first lap with the player in the car. No comma after the class: the voice read "IC, green flag." as
- * "ick" (driver, 2026-12-09: "IC was named ick to I-C"), "IC green flag." as I-C.
+ * the race's first lap with the player in the car.
  */
 export class GreenFlagWatch {
   private session: string | null = null;
@@ -80,11 +85,11 @@ export class GreenFlagWatch {
     const ownGreen = playerClass !== null && this.greenAt.has(playerClass);
     const calls: LiveCall[] = [];
     for (const [carClass] of [...this.greenAt].toSorted((a, b) => a[1] - b[1])) {
-      const word = classWord(carClass);
+      const text = classGreenFlagText(carClass);
       if (carClass === playerClass) {
-        calls.push({ key: key(`green-${carClass}`), text: word === 'car' ? 'Green flag.' : `${word} green flag.`, priority: 1, family: 'clock' });
-      } else if (!ownGreen && word !== 'car') {
-        calls.push({ key: key(`green-${carClass}`), text: `${word} green flag.`, priority: 2, family: 'clock', immediate: true, waitSeconds: 10 });
+        calls.push({ key: key(`green-${carClass}`), text: text ?? 'Green flag.', priority: 1, family: 'clock' });
+      } else if (!ownGreen && text !== null) {
+        calls.push({ key: key(`green-${carClass}`), text, priority: 2, family: 'clock', immediate: true, waitSeconds: 10 });
       }
     }
     return calls;
