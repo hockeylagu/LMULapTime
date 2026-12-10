@@ -212,3 +212,25 @@ it("draws each instance within its node's distance range from a car's eye, and e
   expect([shown(lateBatch, 1), lateBatch.parent]).toEqual([[false], null]);
   batches.dispose(); lateBatches.dispose();
 });
+
+it("leaves out of the car's reflection faces the reflected instances beyond their reach, and puts them back", () => {
+  const scenery = new Group(), asphalt = material('a'), crowd = material('c');
+  scenery.position.set(5, 0, 0); scenery.updateMatrixWorld(); // The eye is in world space, the boxes in the scenery's.
+  const batches = createSceneryBatches(scenery, [totals('a', 4, 4), totals('c', 1, 1)], 16);
+  const root = chunk([new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt], [new BoxGeometry(), crowd]);
+  const [near, corner, beyond, culled, crowdMesh] = root.children;
+  for (const mesh of [near, corner, beyond, culled]) mesh.userData.lmuReflect = true;
+  // A face's far plane is 150 m: its corners reach 150·√3 ≈ 259.8 m.
+  corner.position.x = 250; beyond.position.x = 300;
+  culled.position.x = 1000; culled.userData.lmuLod = {inM: 0, outM: 500};
+  crowdMesh.position.x = 1000;
+  const [batch, crowds] = batches.add(root);
+  scenery.add(root); batches.sync(); batches.cull(new Vector3(5, 0, 0));
+  expect([shown(batch, 4), shown(crowds, 1)]).toEqual([[true, true, true, false], [true]]);
+  batches.reflectAround(new Vector3(5, 0, 0), 150);
+  // 249.5 m to the corner box is within reach, 299.5 m to the next is not; a batch the reflection hides anyway is left alone.
+  expect([shown(batch, 4), shown(crowds, 1)]).toEqual([[true, true, false, false], [true]]);
+  batches.reflectAround(null, 150);
+  expect(shown(batch, 4)).toEqual([true, true, true, false]);
+  batches.dispose();
+});

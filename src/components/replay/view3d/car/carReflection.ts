@@ -32,9 +32,10 @@ const EYE_ABOVE_CENTRE_M = 0.72;
 
 /**
  * The scenery the faces leave out: the parts the game does not reflect (their batches and own draws), hidden while the faces render;
- * and how far a face sees, the package's `reflection.observedClipM` (beyond it the sky shows).
+ * how far a face sees, the package's `reflection.observedClipM` (beyond it the sky shows); and `around`, which leaves out the
+ * batched scenery wholly beyond that clip of an eye while the faces draw from it, and puts it back (null).
  */
-export interface ReflectionFaces { notReflected(): Iterable<Object3D>; clipM: number }
+export interface ReflectionFaces { notReflected(): Iterable<Object3D>; clipM: number; around(eye: Vector3 | null): void }
 
 export interface CarReflection {
   /** The car that takes the reflection: its materials sample the probe, which is empty until the first one is complete (the scene
@@ -253,6 +254,7 @@ export function createCarReflection(renderer: WebGLRenderer, scene: Scene, shadi
       try {
         if (hidden) hidden.visible = false;
         for (const object of left) object.visible = false;
+        faces.around(camera.position);
         withoutCarSpots(() => {
           for (; face < last && (face === first || performance.now() < until); face++) {
             camera.position.toArray(drawnEyes, face * 3);
@@ -262,6 +264,7 @@ export function createCarReflection(renderer: WebGLRenderer, scene: Scene, shadi
           }
         });
       } finally {
+        faces.around(null);
         if (hidden) hidden.visible = shown;
         for (const object of left) object.visible = true;
         renderer.setRenderTarget(previous);

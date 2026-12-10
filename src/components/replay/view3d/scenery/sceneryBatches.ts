@@ -26,6 +26,12 @@ export interface SceneryBatches {
   cull(eye: Vector3 | null, lodMultiplier?: number): void;
   /** The batches of parts the car's reflection does not draw (`reflects`): it hides them while its faces render. */
   notReflected(): readonly BatchedMesh[];
+  /**
+   * Leaves out, while the car's reflection faces draw from `eye` (world space), every drawn instance whose box lies wholly beyond
+   * the faces' reach (their far plane `clipM`, √3 times that at a face's corners): no face sees it, yet a batch draws all its shown instances in every face (2.1 M triangles a face in a
+   * Daytona race, 2026-12-10). A null eye puts them back, before the next pass draws.
+   */
+  reflectAround(eye: Vector3 | null, clipM: number): void;
   dispose(): void;
 }
 
@@ -129,7 +135,9 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
   const show = (placed: readonly Placed[], shown: boolean) => {
     for (const {batch: mesh, instances} of placed) for (const ranged of instances) draw(mesh, ranged, shown && ranged.inRange);
   };
-  const local = new Vector3();
+  const local = new Vector3(), reflectEye = new Vector3();
+  /** The instances `reflectAround` left out, to put back. */
+  const leftOut: {mesh: BatchedMesh; instance: number}[] = [];
   /** Where the ranges were last checked (batch space); null while every instance draws. */
   let culledAt: Vector3 | null = null, lodSq = 1;
   /** Sets an instance's range flag against the eye (batch space), or in range with none; a new chunk's instances are set before it is shown. */
@@ -230,9 +238,27 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
       placeAll(culledAt);
     },
     notReflected: () => hiddenInReflection,
+    reflectAround(eye, clipM) {
+      for (const {mesh, instance} of leftOut) mesh.setVisibleAt(instance, true);
+      leftOut.length = 0;
+      if (!eye) return;
+      parent.updateWorldMatrix(true, false);
+      parent.worldToLocal(reflectEye.copy(eye));
+      // A face's clip is its far plane: its corners see √3 times as far.
+      const reach = clipM * Math.sqrt(3);
+      for (const chunk of chunks.values()) {
+        if (!chunk.shown) continue;
+        for (const {batch: mesh, instances} of chunk.placed) {
+          if (hiddenInReflection.includes(mesh)) continue;
+          for (const ranged of instances) {
+            if (ranged.drawn && ranged.box.distanceToPoint(reflectEye) >= reach) { mesh.setVisibleAt(ranged.instance, false); leftOut.push({mesh, instance: ranged.instance}); }
+          }
+        }
+      }
+    },
     dispose() {
       for (const {mesh} of batches.values()) { mesh.removeFromParent(); mesh.dispose(); }
-      batches.clear(); reaches.clear(); hiddenInReflection.length = 0; byKey.clear(); counts.clear(); chunks.clear(); used.clear();
+      batches.clear(); reaches.clear(); hiddenInReflection.length = 0; leftOut.length = 0; byKey.clear(); counts.clear(); chunks.clear(); used.clear();
     },
   };
 }
