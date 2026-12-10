@@ -66,6 +66,10 @@ it("builds regional layered car paint on three's physical model", () => {
   expect(setPaintReflection(material, cubes)).toBe(true);
   expect(uniforms.paint_sharp.value).toBe(cubes.sharp); expect(uniforms.paint_convolved.value).toBe(cubes.convolved);
   expect(uniforms.paint_levels.value).toBe(8); expect(uniforms.paint_probe.value).toBe(1);
+  // A car sharing the probe reads it by direction; only the reflected car's paint reads it within the box.
+  expect(uniforms.paint_boxed.value).toBe(0);
+  expect(shader.fragmentShader).toContain('if (paint_boxed < 0.5 || paint_boxLow.w < 0.5) return r;');
+  setPaintReflection(material, cubes, null, true); expect(uniforms.paint_boxed.value).toBe(1);
   expect(setPaintReflection(material, null)).toBe(true); expect(uniforms.paint_probe.value).toBe(0); expect(uniforms.paint_sharp.value).toBeNull();
   expect(setPaintReflection(new MeshPhysicalMaterial(), cubes)).toBe(false);
   // The sun glint joins both coats' direct specular right after the sun's, from the package's shading values.

@@ -193,6 +193,8 @@ it('gives a near car the probe: its glass and trim the prefiltered cube, its pai
   expect(probe()).toBe(0);
   for (let i = 0; i < CAR_REFLECTION_STEPS; i++) reflection.update(new Vector3());
   expect(probe()).toBe(1);
+  // It reads the probe by direction: the reflection box is the followed car's (a car alongside was cut by its face).
+  expect(nearPaint.uniforms.paint_boxed.value).toBe(0);
   // A disposed car leaves the probe; the rest go back to the venue's environment with it.
   nearPaint.dispose(); reflection.update(new Vector3(5, 0, 0));
   reflection.dispose();

@@ -34,8 +34,8 @@ export function placePaintBox(): void {
 /**
  * The car whose probe the paint reads (car/carReflection.ts): `frame`, its native car frame in the scene (the body envelope), and
  * the corners of its reflection box in that frame; null for none. Its paint reads the cube box-projected, as the game's paint
- * reads its car cube within the box it binds for the car. Ours: one box, the reflected car's; the cars that share its probe lie
- * outside it and read the cube by direction (the game binds each car's own box). The box is placed each frame (`placePaintBox`).
+ * reads its car cube within the box it binds for the car. Ours: one box, the reflected car's; the cars that share its probe read
+ * the cube by direction (`setPaintReflection`'s `inBox`; the game binds each car's own box). The box is placed each frame (`placePaintBox`).
  */
 export function setPaintBox(frame: Object3D | null, corners: CarAppearance['reflectionBox'] = []): void {
   boxed = frame && corners.length ? {frame, corners} : null;
@@ -54,28 +54,30 @@ export const isCarPaint = (material: Material): boolean => paintUniforms.has(mat
 
 /**
  * Gives a car paint material the car's reflection cubes (null: back to three's sky environment until the next probe), and what
- * stands over the scenery around the car, to tell where the probe is stale. False for a material that is not car paint.
+ * stands over the scenery around the car, to tell where the probe is stale. `inBox`: the paint is the reflected car's, which reads
+ * the cubes within its box (`setPaintBox`); a car sharing the probe reads them by direction, even where it reaches into that box
+ * (a car alongside was cut by the box's face, 2026-12-10). False for a material that is not car paint.
  */
 export function setPaintReflection(material: Material, cubes: Pick<ReflectionCubes, 'sharp' | 'convolved' | 'levels'> | null,
-  overhead: CarOverhead | null = null): boolean {
+  overhead: CarOverhead | null = null, inBox = false): boolean {
   const uniforms = paintUniforms.get(material);
   if (!uniforms) return false;
   uniforms.paint_sharp.value = cubes?.sharp ?? null; uniforms.paint_convolved.value = cubes?.convolved ?? null;
-  uniforms.paint_levels.value = cubes?.levels ?? 1; uniforms.paint_probe.value = cubes ? 1 : 0;
+  uniforms.paint_levels.value = cubes?.levels ?? 1; uniforms.paint_probe.value = cubes ? 1 : 0; uniforms.paint_boxed.value = inBox ? 1 : 0;
   paintOverheads.get(material)!.current = cubes ? overhead : null;
   return true;
 }
 
 /** The paint's declarations: its layers, the sun's glint, the coats' reflection of the car's probe and its box. */
 const DECLARATIONS = `${PAINT_LAYERS.declarations}${WET_PAINT.declarations}
-    uniform vec3 paint_glint; uniform vec4 paint_edge; uniform float paint_coatCutoff, paint_lodScale, paint_levels, paint_probe;
+    uniform vec3 paint_glint; uniform vec4 paint_edge; uniform float paint_coatCutoff, paint_lodScale, paint_levels, paint_probe, paint_boxed;
     uniform samplerCube paint_sharp, paint_convolved;${OVERHEAD_GLSL}
     // Each coat's Fresnel angle: the half vector of the view and the direction its reflection reads (-1 until read).
     float paintBaseCos = -1.0, paintCoatCos = -1.0;
-    // The game's box projection: a point in the reflected car's box reads the cube toward where its reflected ray leaves the box,
-    // seen from the box's centre; any other point by the ray's direction.
+    // The game's box projection: a point of the reflected car's paint in its box reads the cube toward where its reflected ray
+    // leaves the box, seen from the box's centre; any other point, and every point of a car sharing the probe, by the ray's direction.
     vec3 paintBoxRead(vec3 r) {
-      if (paint_boxLow.w < 0.5) return r;
+      if (paint_boxed < 0.5 || paint_boxLow.w < 0.5) return r;
       vec3 p = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz + cameraPosition;
       if (any(lessThan(p, paint_boxLow.xyz - ${BOX_SLACK_M})) || any(greaterThan(p, paint_boxHigh + ${BOX_SLACK_M}))) return r;
       vec3 nr = normalize(r), safe = mix(vec3(-1e-6), vec3(1e-6), step(0.0, nr)) + nr;
@@ -206,7 +208,7 @@ export function carPaint(paint: CarSurface, map: Texture, texture: CarMapTexture
     paint_glint: {value: new Vector3(shading.sunGlint.cosineThreshold, shading.sunGlint.roughnessCutoff, shading.sunGlint.smoothSpecularScale)},
     paint_edge: {value: new Vector4(shading.smallEdge.detectorScale, shading.smallEdge.edgeScale, shading.smallEdge.limitMin, shading.smallEdge.limitMax)},
     paint_coatCutoff: {value: shading.carPaintReflection.roughnessCutoff}, paint_lodScale: {value: shading.carPaintReflection.lodScale},
-    paint_sharp: {value: null}, paint_convolved: {value: null}, paint_levels: {value: 1}, paint_probe: {value: 0},
+    paint_sharp: {value: null}, paint_convolved: {value: null}, paint_levels: {value: 1}, paint_probe: {value: 0}, paint_boxed: {value: 0},
     // three's clear coat inputs, which the paint sets per pixel (`fragmentMaterial`).
     clearcoat: {value: 1}, clearcoatRoughness: {value: 0},
   };

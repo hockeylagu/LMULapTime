@@ -186,7 +186,7 @@ export function createCarReflection(renderer: WebGLRenderer, scene: Scene, shadi
   const takeReflection = () => {
     for (const material of materials) {
       setSurfaceReflection(material, cubes, overhead);
-      setPaintReflection(material, cubes, overhead);
+      setPaintReflection(material, cubes, overhead, true);
       if (takesEnvironment(material) && ownEnvironment(material) === null) setOwnEnvironment(material, prefiltered.texture);
     }
     for (const paint of sharedPaint) setPaintReflection(paint, cubes, overhead);
