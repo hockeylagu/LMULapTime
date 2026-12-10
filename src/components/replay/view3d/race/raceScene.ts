@@ -90,9 +90,12 @@ interface RaceCars {
 }
 /**
  * By shell: one race's field at most, freed by the next race of another session, or with the shell (the replay page left, or the
- * circuit changed: its renderer drops the GPU context).
+ * circuit changed: its renderer drops the GPU context). Under Vite's hot reload every new copy of this module takes the same map from
+ * its hot data: a map of its own per reload kept each earlier copy's cars on the shell that outlives it (56 MiB a reload, 2026-12-10).
  */
-const keptRaceCars = new WeakMap<SceneShell, RaceCars>();
+const hotData = import.meta.hot?.data as {keptRaceCars?: WeakMap<SceneShell, RaceCars>} | undefined;
+const keptRaceCars = hotData?.keptRaceCars ?? new WeakMap<SceneShell, RaceCars>();
+if (hotData) hotData.keptRaceCars = keptRaceCars;
 
 function newRaceCars(shell: SceneShell, layout: SceneryLayoutResource, cars: readonly RaceReplayCar[]): RaceCars {
   const sets = createCarSets(shell.carTemplates, shell.carTextures, layout.shading, shell.surfaceHeight);
@@ -203,7 +206,7 @@ export async function createRaceScene(
     const own = shell.keptCar.take(body) ?? await sets.driven(body);
     return ownFollowed(slot, own);
   };
-  const pending = shell.started ? null : firstOwn(first.slot, first.body);
+  let pending = shell.started ? null : firstOwn(first.slot, first.body);
   pending?.then(() => shell.report({cars: 1}), () => {}); // A failure surfaces below.
   // The chase camera looks ahead along the followed car's own samples of the window, and the trackside spots stand along them.
   let points: ReplayTrajectoryPoint[] = [], distances: number[] = [], pointsOf: {window: RacePoseWindow; slot: number} | null = null;
@@ -223,8 +226,11 @@ export async function createRaceScene(
     refreshHeights() { followed?.motion?.refreshHeights(); field.refreshHeights(); },
     dispose() {
       followed?.dispose();
-      // Kept for the next race view: a load the leaving view cuts off leaves its cars to load again (`createRaceField`).
+      if (!shell.started) { disposeRaceCars(raceCars); return; }
+      // Kept for the next race view: a load the leaving view cuts off leaves its cars to load again (`createRaceField`). The hooks let
+      // go of the leaving view (its body loads hold its state): a body asked for meanwhile is cut off too, and loads again.
       hooks.changed = () => {};
+      hooks.bodyOf = () => Promise.reject(new DOMException('The race view left', 'AbortError'));
       root.removeFromParent(); keptRaceCars.set(shell, raceCars);
     },
   });
@@ -260,13 +266,18 @@ export async function createRaceScene(
       await shell.lit;
       await shell.underView();
       const firstCar = await pending!;
+      pending = null;
       setFollowed(firstCar);
       // Warmed as it will be drawn, by its own reflection (as the lap's car): its programs then link once.
       if (firstCar?.car) { shell.reflectCar(firstCar.car); await shell.warm(firstCar.car); }
       await shell.start(content());
       firstCar?.ready();
     }
-  } catch (error) { content().dispose(); throw error; }
+  } catch (error) {
+    void pending?.then(car => { car?.dispose(); }, () => {});
+    content().dispose();
+    throw error;
+  }
   let disposed = false, request = 0, timeSec = 0, window: RacePoseWindow | null = null;
   const pose = new Float32Array(RACE_POSE_CHANNEL_COUNT), matrix = new Matrix4(), position = new Vector3(), scale = new Vector3(1, 1, 1);
   const orientation = new Quaternion(), euler = new Euler(), target = new Vector3();

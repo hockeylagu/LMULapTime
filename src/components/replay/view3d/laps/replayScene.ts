@@ -99,6 +99,7 @@ export async function createReplayScene(
   cars: LapCars,
   colorBy: MapColorMode = 'default',
   onProgress: (progress: SceneLoadProgress) => void = () => {},
+  startupSignal?: AbortSignal,
 ): Promise<ReplaySceneHandle> {
   const route = layout.routeLengthM;
   const firstStation = lapFirstStation(trajectory, layout);
@@ -113,6 +114,7 @@ export async function createReplayScene(
   carsBuilt.then(() => shell.report({cars: 1}), () => {}); // A failure surfaces from the load below.
   // The cars compile and upload in turn with the chunks, lit as they will be drawn: the first car by its own reflection.
   const carsWarm = Promise.all([carsBuilt, shell.lit]).then(async ([built]) => {
+    startupSignal?.throwIfAborted();
     shell.reflectCar(built.primary.car);
     await Promise.all([built.primary, built.ghost].flatMap(drawn => drawn ? [shell.warm(drawn.car)] : []));
   });
@@ -155,26 +157,35 @@ export async function createReplayScene(
       dispose: () => lap.dispose(),
     };
   };
-  let layer: LapLayer;
-  if (shell.started) {
-    // The shell already shows the circuit (the race view left it): the lap's cars take its place once compiled, the camera
-    // placed on them afresh. The road under the lap streams in as the camera moves there; its lines re-drape on it.
-    layer = await loadLaps(trajectory, baseline, cars, colorBy);
-    await carsWarm;
-    shell.report({shaders: 1});
-    if (!shell.isAttached(host)) { layer.dispose(); throw new DOMException('The lap view left', 'AbortError'); }
-    rig.unplace(); rig.setLayer(layer);
-    shell.show(contentOf(layer));
-    layer.ready();
-  } else {
-    // The chunks under the first pose must be resident before cars and lines are draped on them.
-    await shell.lit;
-    await shell.underView();
-    layer = await loadLaps(trajectory, baseline, cars, colorBy);
-    rig.setLayer(layer);
-    await shell.start(contentOf(layer));
-    layer.ready();
+  let loadingLayer: LapLayer | undefined;
+  try {
+    if (shell.started) {
+      // The shell already shows the circuit (the race view left it): the lap's cars take its place once compiled, the camera
+      // placed on them afresh. The road under the lap streams in as the camera moves there; its lines re-drape on it.
+      loadingLayer = await loadLaps(trajectory, baseline, cars, colorBy);
+      await carsWarm;
+      startupSignal?.throwIfAborted();
+      shell.report({shaders: 1});
+      if (!shell.isAttached(host)) throw new DOMException('The lap view left', 'AbortError');
+      rig.unplace(); rig.setLayer(loadingLayer);
+      shell.show(contentOf(loadingLayer));
+    } else {
+      // The chunks under the first pose must be resident before cars and lines are draped on them.
+      await shell.lit;
+      await shell.underView();
+      startupSignal?.throwIfAborted();
+      loadingLayer = await loadLaps(trajectory, baseline, cars, colorBy);
+      startupSignal?.throwIfAborted();
+      rig.setLayer(loadingLayer);
+      await shell.start(contentOf(loadingLayer));
+    }
+    loadingLayer.ready();
+  } catch (error) {
+    loadingLayer?.dispose();
+    loadLaps.discardPreloaded(cars);
+    throw error;
   }
+  let layer = loadingLayer;
   let syncMode: GhostSyncMode = 'distance', anchorDistM: number | null = null, disposed = false;
   let lineMode = colorBy, primaryOpacity = 1, baselineOpacity = 1, lapRequest = 0, shownMarks: DrivingMark[] | null = null;
   let shownTrace: TraceValues | null = null;

@@ -242,6 +242,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   const batches = createSceneryBatches(sceneryRoot, layout.materials, renderer.capabilities.maxTextures);
   // The scenery the game switches between day and night keeps its own draws, drawn for the moment's night state.
   const nightSwitch = createNightSwitch(nightState(sun));
+  const lifetime = new AbortController();
   switchTrackLights(nightSwitch.state.lightsOn);
   // The cars' track lights: the nearest the camera, in the scene's coordinates (native less the origin, z mirrored).
   const nearTrackLights = createNearTrackLights(layout.night.lights.map(light =>
@@ -332,11 +333,13 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
         grounded = ground.add(chunk.id, parsed, chunk.kind === 'horizon');
         grounded.catch(() => {}); // Awaited below; a texture failure may reject the load first.
       });
+      signal.throwIfAborted();
       realRoad.prepare(root); prepareLampSizes(root);
       const batched = batches.add(root);
       // The parts left out of the batches that the car's reflection does not draw either.
       root.traverse(object => { if ((object as Partial<Mesh>).isMesh === true && object.layers.mask !== 0 && !reflects(object)) ownNotReflected.push(object); });
       await lit; // A chunk's programs depend on the scene's environment.
+      signal.throwIfAborted();
       // Every day/night state warms (prepareSceneryMesh leaves them visible), so a switch uploads and links nothing; then the switch
       // shows the current one, before the chunk is shown.
       await Promise.all([warmup.queue([root, ...batched], signal, worldBox(chunk.bounds)), grounded]);
@@ -376,6 +379,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   let environment!: ReturnType<typeof addSceneEnvironment>, reflection!: ReturnType<typeof createCarReflection>;
   const convolution = linkConvolution(renderer, layout.shading.convolution.kernels);
   lit = Promise.resolve().then(() => {
+    lifetime.signal.throwIfAborted();
     environment = addSceneEnvironment(scene, renderer, layout, origin, shadowCascadeSet(rig.mode), rig.gameCamera?.shadow ?? null, sun);
     reflection = createCarReflection(renderer, scene, layout.shading,
       {*notReflected() { yield* batches.notReflected(); yield* ownNotReflected; }, clipM: layout.reflection.observedClipM,
@@ -556,13 +560,14 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     },
     lit,
     underView: () => stream.whenUnderView(),
-    warm: object => (loading ? warmup.queue(object, new AbortController().signal) : warmup.warm(object, new AbortController().signal)),
+    warm: object => (loading ? warmup.queue(object, lifetime.signal) : warmup.warm(object, lifetime.signal)),
     reflectCar: car => reflection.setCar(car, car),
     shareReflection: car => reflection.share(car),
     report,
     exposureDisplay: () => exposure.display(),
     station: undefined,
     async start(first) {
+      lifetime.signal.throwIfAborted();
       scene.add(world);
       // Nothing under the scenery moves: a chunk's root or a batch freezes once, when it first joins (a batch that leaves and
       // returns keeps its matrices). The frame's matrix update leaves a frozen one out (`updateShownMatrices`); the root stays in it, so
@@ -578,7 +583,8 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       show(first); environment.setCamera(rig.camera);
       // The first view's chunks are warm: this compiles and uploads the content, behind the loading screen. The exposure passes,
       // the reflection convolution and the under-car bake link meanwhile: each would otherwise link at its first draw.
-      await Promise.all([warmup.warm(scene, new AbortController().signal), exposure.link(), convolution.ready, linkUnderCarBake(renderer)]);
+      await Promise.all([warmup.warm(scene, lifetime.signal), exposure.link(), convolution.ready, linkUnderCarBake(renderer)]);
+      lifetime.signal.throwIfAborted();
       report({shaders: 1}); loading = false;
       // The scenery around the first view is resident and compiled: capture the venue's light for the scene's environment.
       environment.captureVenue();
@@ -623,15 +629,18 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       return true;
     },
     setDaylight(clock) { sessionClock = clock; light(shownDaylight(clock)); },
-    setRoadWater(water) { realRoad.setWater(sceneryRoot, water); setScene('surface_roadWaterMedian', medianWater(water) / 255); invalidate(); },
+    setRoadWater(water) { if (!disposed) { realRoad.setWater(sceneryRoot, water); setScene('surface_roadWaterMedian', medianWater(water) / 255); invalidate(); } },
     beforeFrame(hook) { frameHook = hook; },
     invalidate: () => invalidate(),
     still,
     dispose() {
-      disposed = true; cancelAnimationFrame(frame); observer.disconnect(); stopTimeOfDay();
+      if (disposed) return;
+      disposed = true; started = false; lifetime.abort(); cancelAnimationFrame(frame); observer.disconnect(); stopTimeOfDay();
       renderer.domElement.removeEventListener('webglcontextlost', contextLost); document.removeEventListener('visibilitychange', invalidate);
       // The stream takes its chunks out first (the chunk loader frees them) with their batches, then the content and sky go with the scene.
-      stream.dispose(); batches.dispose(); keptCar.dispose(); disposeObjects(scene, true); environment.dispose(); reflection.dispose(); convolution.dispose();
+      stream.dispose(); batches.dispose(); nightSwitch.clear(); ownNotReflected.length = 0;
+      keptCar.dispose(); disposeObjects(scene, true); environment?.dispose(); reflection?.dispose(); convolution.dispose();
+      world.clear(); scene.clear(); host = null; listener = null; content = null; frameHook = null;
       cleanup(); renderer.domElement.remove();
     },
   };

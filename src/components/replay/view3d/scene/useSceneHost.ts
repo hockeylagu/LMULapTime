@@ -92,6 +92,7 @@ export function useSceneHost<Handle extends Disposable, Extra extends object = o
       for (const cleanup of cleanups) cleanup();
       created?.dispose();
       if (scene.current === created) scene.current = null;
+      if (ready.current?.scene === built) ready.current = null;
     };
   }, [key, host, enabled, errorMessage]);
   return {scene, ready, state: result?.key === key ? result : null, setState: setResult};

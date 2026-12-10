@@ -17,8 +17,8 @@ export interface SceneShells {
   shown(layoutKey: string): SceneShell | null;
   /** Attaches the already-shown shell for `layoutKey` to `container` if one exists. */
   attachShown(layoutKey: string | null | undefined, container: HTMLDivElement, listener: SceneShellListener): boolean;
-  /** Acquires a shell for `layout`, runs `run`, and detaches/discards an unstarted shell if `run` fails. */
-  startWith<T>(layout: SceneryLayoutResource, options: SceneShellOptions, container: HTMLDivElement, run: (shell: SceneShell) => Promise<T>): Promise<T>;
+  /** Acquires a shell for `layout` and discards it if the first view fails or leaves during startup. */
+  startWith<T>(layout: SceneryLayoutResource, options: SceneShellOptions, container: HTMLDivElement, signal: AbortSignal, run: (shell: SceneShell) => Promise<T>): Promise<T>;
   /** Disposes `shell` if it never started (its first view failed or left while it loaded): the next view starts a new one. */
   discardUnstarted(shell: SceneShell): void;
   dispose(): void;
@@ -28,7 +28,7 @@ const layoutKey = (layout: SceneryLayoutResource) => `${layout.layoutKey}:${layo
 
 export function createSceneShells(): SceneShells {
   let current: {key: string; layoutKey: string; shell: SceneShell} | null = null;
-  const drop = () => { current?.shell.dispose(); current = null; };
+  const drop = () => { const previous = current; current = null; previous?.shell.dispose(); };
   const acquire: SceneShells['acquire'] = (layout, options) => {
     const key = layoutKey(layout);
     if (current?.key === key && !current.shell.broken) return current.shell;
@@ -46,14 +46,18 @@ export function createSceneShells(): SceneShells {
       existing?.attach(container, listener);
       return existing !== null;
     },
-    async startWith(layout, options, container, run) {
+    async startWith(layout, options, container, signal, run) {
+      signal.throwIfAborted();
       const shell = acquire(layout, options);
+      const abandon = () => { shell.detach(container); discardUnstarted(shell); };
+      signal.addEventListener('abort', abandon, {once: true});
       try {
         return await run(shell);
       } catch (error) {
-        shell.detach(container);
-        discardUnstarted(shell);
+        if (!signal.aborted) abandon();
         throw error;
+      } finally {
+        signal.removeEventListener('abort', abandon);
       }
     },
     discardUnstarted,

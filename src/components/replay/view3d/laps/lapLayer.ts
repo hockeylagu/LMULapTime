@@ -28,8 +28,13 @@ export interface LapCars {
 export function createLapLayerLoader(origin: Vector3, surfaceHeight: SurfaceHeight, sets: CarSets, kept: KeptCar, display: () => DisplayTransform) {
   const buildCars = async (assets: LapCars) => {
     // The race's followed car of this entry, or the last lap's, is the lap's car as it is.
-    const [driven, ghost] = await Promise.all([kept.take(assets.primary) ?? sets.driven(assets.primary), assets.baseline ? sets.ghost(assets.baseline) : null]);
-    return {primary: driven.drawn, driven, ghost};
+    const [driven, ghost] = await Promise.allSettled([kept.take(assets.primary) ?? sets.driven(assets.primary), assets.baseline ? sets.ghost(assets.baseline) : null]);
+    if (driven.status === 'rejected') {
+      if (ghost.status === 'fulfilled' && ghost.value) disposeObjects(ghost.value.car);
+      throw driven.reason;
+    }
+    if (ghost.status === 'rejected') { kept.keep(driven.value); throw ghost.reason; }
+    return {primary: driven.value.drawn, driven: driven.value, ghost: ghost.value};
   };
   /** The cars `preload` built for the next load of the same `assets`: a load takes them, so no two layers share a car. */
   const preloaded = new WeakMap<LapCars, ReturnType<typeof buildCars>>();
@@ -134,7 +139,15 @@ export function createLapLayerLoader(origin: Vector3, surfaceHeight: SurfaceHeig
     preloaded.set(assets, built);
     return built;
   };
-  return Object.assign(load, {preload});
+  const discardPreloaded = (assets: LapCars) => {
+    const built = preloaded.get(assets);
+    preloaded.delete(assets);
+    void built?.then(({driven, ghost}) => {
+      kept.keep(driven);
+      if (ghost) disposeObjects(ghost.car);
+    }, () => {});
+  };
+  return Object.assign(load, {preload, discardPreloaded});
 }
 
 export type LapLayer = Awaited<ReturnType<ReturnType<typeof createLapLayerLoader>>>;

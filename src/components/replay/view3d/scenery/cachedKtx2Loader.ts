@@ -52,6 +52,7 @@ export class CachedKtx2Loader extends KTX2Loader {
   private readonly loads = new Map<string, Promise<CompressedTexture>>();
   private readonly details = new WeakMap<Texture, DetailLoader>();
   private readonly files = new WeakMap<Texture, LevelFile>();
+  private readonly lifetime = new AbortController();
 
   constructor(renderer: WebGLRenderer, private readonly textureDetail?: TextureDetail) {
     super();
@@ -59,16 +60,18 @@ export class CachedKtx2Loader extends KTX2Loader {
   }
 
   override load(url: string, onLoad: (texture: CompressedTexture) => void, _onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): void {
+    const {signal} = this.lifetime;
+    if (signal.aborted) { onError?.(signal.reason); return; }
     let pending = this.loads.get(url);
     if (!pending) {
       const file = this.manager.resolveURL(this.path + url), maxPx = this.textureDetail?.maxPx?.(url), start = this.textureDetail?.start?.(url);
       const parse = this.parser(url), read = this.levelFile(url);
-      pending = (start === undefined ? fetchBinary(file).then(parse) : fetchBinary(this.manager.resolveURL(this.path + start.url)).then(parse).then(texture => {
+      pending = (start === undefined ? fetchBinary(file, {signal}).then(parse) : fetchBinary(this.manager.resolveURL(this.path + start.url), {signal}).then(parse).then(texture => {
         // The levels the start file leaves out, as far as `maxPx` allows: they are the full file's largest ones.
         const top = texture.mipmaps[0], longest = Math.max(top.width, top.height);
         const missing = Array.from({length: start.skip}, (_, level) => longest << (start.skip - level)).filter(px => maxPx === undefined || px <= maxPx).length;
         let levels: Promise<MipLevel[]> | undefined;
-        if (missing) this.details.set(texture, {missing, load: () => levels ??= fetchBinaryInBackground(file).then(parse).then(full => (full.mipmaps as MipLevel[]).slice(0, missing)), ...read});
+        if (missing) this.details.set(texture, {missing, load: () => levels ??= fetchBinaryInBackground(file, signal).then(parse).then(full => (full.mipmaps as MipLevel[]).slice(0, missing)), ...read});
         return texture;
       })).then(texture => { this.files.set(texture, read); return texture; });
       this.loads.set(url, pending);
@@ -89,8 +92,14 @@ export class CachedKtx2Loader extends KTX2Loader {
 
   /** The parse of one file's bytes, cut to the size the package gives it. */
   private parser(url: string): (buffer: ArrayBuffer) => Promise<CompressedTexture> {
-    const maxPx = this.textureDetail?.maxPx?.(url);
-    return buffer => new Promise<CompressedTexture>((resolve, reject) => { this.parse(withoutLevelsAbove(buffer, maxPx), resolve, reject); });
+    const maxPx = this.textureDetail?.maxPx?.(url), {signal} = this.lifetime;
+    return buffer => new Promise<CompressedTexture>((resolve, reject) => {
+      signal.throwIfAborted();
+      this.parse(withoutLevelsAbove(buffer, maxPx), texture => {
+        if (signal.aborted) { texture.dispose(); reject(new DOMException('Texture loader disposed', 'AbortError')); }
+        else resolve(texture);
+      }, reject);
+    });
   }
 
   /** A file's `drop` removes it from the cache: the levels its textures hold then live only as long as those textures need them. */
@@ -100,7 +109,9 @@ export class CachedKtx2Loader extends KTX2Loader {
 
   /** Frees every cached original's mip data. */
   override dispose(): void {
-    for (const pending of this.loads.values()) pending.then(texture => texture.dispose(), () => undefined);
+    if (this.lifetime.signal.aborted) return;
+    this.lifetime.abort();
+    for (const pending of this.loads.values()) void pending.then(texture => texture.dispose(), () => undefined);
     this.loads.clear();
     super.dispose();
   }

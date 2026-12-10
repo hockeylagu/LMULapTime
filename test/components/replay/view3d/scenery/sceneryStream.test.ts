@@ -158,4 +158,13 @@ describe('sceneryStream', () => {
     const calls = deps.load.mock.calls.length;
     stream.update({ kind: 'lap', lapDistanceM: 3000 }); expect(deps.load.mock.calls).toHaveLength(calls);
   });
+
+  it('rejects current and future first-view waiters when disposed during loading', async () => {
+    const stream = createSceneryStream(testLayout(), parent(), deps);
+    stream.update({kind: 'lap', lapDistanceM: 1000.5});
+    const waiting = stream.whenUnderView();
+    stream.dispose();
+    await expect(waiting).rejects.toMatchObject({name: 'AbortError'});
+    await expect(stream.whenUnderView()).rejects.toMatchObject({name: 'AbortError'});
+  });
 });

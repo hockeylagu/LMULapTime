@@ -27,12 +27,23 @@ function start(): Worker[] {
  * megabytes arrive while the page is animating; here the bytes come back whole. Use it for files fetched during playback.
  * Where workers do not exist the file is read on the main thread.
  */
-export function fetchBinaryInBackground(path: string): Promise<ArrayBuffer> {
-  if (typeof Worker === 'undefined') return fetchBinary(path);
+export async function fetchBinaryInBackground(path: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  signal?.throwIfAborted();
+  if (typeof Worker === 'undefined') return fetchBinary(path, {signal});
   workers ??= start();
   const id = next++, worker = workers[id % WORKERS];
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    const abort = () => {
+      waiting.delete(id);
+      const reason: unknown = signal?.reason;
+      reject(reason instanceof Error ? reason : new DOMException('Background request aborted', 'AbortError'));
+      worker.postMessage({id});
+    };
+    waiting.set(id, {
+      resolve(bytes) { signal?.removeEventListener('abort', abort); resolve(bytes); },
+      reject(error) { signal?.removeEventListener('abort', abort); reject(error); },
+    });
+    signal?.addEventListener('abort', abort, {once: true});
     worker.postMessage({ id, url: new URL(path, location.href).href });
   });
 }

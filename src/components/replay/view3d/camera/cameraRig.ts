@@ -397,6 +397,7 @@ export function createCameraRig(element: HTMLElement, origin: Vector3, changed: 
       overhead.left = -OVERHEAD_HALF_M * aspect; overhead.right = OVERHEAD_HALF_M * aspect; overhead.updateProjectionMatrix();
     },
     dispose() {
+      layer = null;
       element.removeEventListener('pointerdown', mapDragButtons, true);
       controls.dispose();
       if (devGamePose.rig === rig) devGamePose.rig = null;

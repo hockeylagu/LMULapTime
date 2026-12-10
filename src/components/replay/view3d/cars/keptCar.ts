@@ -8,11 +8,11 @@ import type { DrivenCar } from './drawnCar.js';
  * as shown, and its batched parts would draw nothing (a see-through body, its lamps and mirrors alone).
  */
 export function createKeptCar() {
-  let kept: DrivenCar | null = null;
+  let kept: DrivenCar | null = null, disposed = false;
   return {
     keep(car: DrivenCar) {
       car.drawn.car.removeFromParent();
-      if (!car.shown) { if (kept !== car) car.dispose(); return; }
+      if (disposed || !car.shown) { if (kept !== car) car.dispose(); return; }
       if (kept !== car) kept?.dispose();
       kept = car;
     },
@@ -23,7 +23,7 @@ export function createKeptCar() {
       kept = null; car.drawn.car.visible = true;
       return car;
     },
-    dispose() { kept?.dispose(); kept = null; },
+    dispose() { disposed = true; kept?.dispose(); kept = null; },
   };
 }
 

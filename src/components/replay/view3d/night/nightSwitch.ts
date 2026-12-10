@@ -34,6 +34,7 @@ export interface NightSwitch {
   add(root: Object3D): void;
   /** Draws every switched mesh for a new state. Cheap when it did not change. */
   set(state: NightState): void;
+  clear(): void;
   readonly state: NightState;
 }
 
@@ -55,5 +56,6 @@ export function createNightSwitch(initial: NightState = DAY_STATE): NightSwitch 
       for (const {mesh, visibility} of switched) mesh.visible = drawnIn(visibility, state);
     },
     get state() { return state; },
+    clear() { switched.length = 0; },
   };
 }

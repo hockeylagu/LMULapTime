@@ -103,7 +103,7 @@ export function useRaceScene({host, sessionId, overview, clock, poses, followSlo
     revision.current = layout.packageRevision;
     if (body && body.resource.packageRevision !== layout.packageRevision) throw Error('Body package revision differs from the 3D scene');
     const daylight = raceDaylightClock(overview, clock.getState().timeSec);
-    return shells.startWith(layout, {daylightClock: daylight, firstView: {kind: 'free', x: place.x, z: place.z}}, container, shell =>
+    return shells.startWith(layout, {daylightClock: daylight, firstView: {kind: 'free', x: place.x, z: place.z}}, container, signal, shell =>
       createRaceScene(shell, container, layout, overview.cars, {slot: followSlot, body, daylight}, slot => bodyOf(slot),
         (slot, timeSec) => poses.nextPose(slot, timeSec), fail, showProgress));
   };

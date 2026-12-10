@@ -237,6 +237,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     return target !== null;
   };
   const warm = async (roots: readonly Object3D[], signal: AbortSignal, given?: Promise<unknown>, where?: Box3) => {
+    signal.throwIfAborted();
     // While the scene shows, the links and the first draws go one material a frame (at once while still); behind the loading screen,
     // the first frame pays them.
     const pacing = shown && framesIntoTarget(), compiled = given ?? (pacing ? paced(roots, signal) : compile(roots));
@@ -281,6 +282,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
     // oxlint-disable-next-line no-await-in-loop -- one root's geometry after another, in the same slices
     for (const root of roots) await geometryWarmup.upload(root, camera, signal, next);
     await compiled;
+    signal.throwIfAborted();
     if (pacing) await firstDraws.draw(roots, camera, prepare, stepOrFrame, signal);
     for (const texture of textures) {
       if (!isStreaming(texture)) continue;
@@ -292,6 +294,7 @@ export function createSceneWarmup(renderer: WebGLRenderer, scene: Scene, camera:
   return {
     warm: (roots, signal) => warm(list(roots), signal),
     queue(roots, signal, where) {
+      if (signal.aborted) return Promise.reject(new DOMException('Scene warm-up aborted', 'AbortError'));
       // Behind the loading screen, programs compile off the main thread: a chunk's start as it arrives, while the chunks before it
       // compile and upload. While the scene shows, a chunk's links go one material a frame in its turn, as a car's: linked at once,
       // a pit lane chunk's 4-5 held the frame 35-53 ms (Road Atlanta race, 2026-12-06).

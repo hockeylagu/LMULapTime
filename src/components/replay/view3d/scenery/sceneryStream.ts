@@ -103,6 +103,7 @@ export function createSceneryStream(layout: SceneryLayout, parent: Group, deps: 
       pump(); settle();
     },
     whenUnderView() {
+      if (disposed) return Promise.reject(new DOMException('Scenery stream disposed', 'AbortError'));
       if (failure) return Promise.reject(failure);
       if (underResident()) return Promise.resolve();
       return new Promise<void>((resolve, reject) => { waiters.push({ resolve, reject }); });
@@ -116,7 +117,10 @@ export function createSceneryStream(layout: SceneryLayout, parent: Group, deps: 
         abort?.abort();
         root?.removeFromParent();
       }
-      entries.clear(); waiters = [];
+      entries.clear();
+      queue = [];
+      const error = new DOMException('Scenery stream disposed', 'AbortError');
+      for (const waiter of waiters.splice(0)) waiter.reject(error);
     },
   };
 }

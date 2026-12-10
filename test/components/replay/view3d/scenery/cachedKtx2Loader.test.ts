@@ -114,3 +114,16 @@ it('lets go of a cached file on drop', async () => {
   const again = await ktx2.loadAsync('/t/road.ktx2.zst');
   expect([again === road, await ktx2.loadAsync('/t/sign.ktx2.zst') === sign, fetchMock.mock.calls.length - calls]).toEqual([false, true, 1]);
 });
+
+it('aborts an in-flight texture download when its loader is disposed', async () => {
+  const fetchMock = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Request aborted', 'AbortError')), {once: true});
+  }));
+  vi.stubGlobal('fetch', fetchMock);
+  const ktx2 = loader();
+  const pending = ktx2.loadAsync('/t/road.ktx2.zst');
+  ktx2.dispose();
+  await expect(pending).rejects.toMatchObject({name: 'AbortError'});
+  await expect(ktx2.loadAsync('/t/another.ktx2.zst')).rejects.toMatchObject({name: 'AbortError'});
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
