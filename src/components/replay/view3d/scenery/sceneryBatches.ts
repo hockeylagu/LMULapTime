@@ -1,4 +1,4 @@
-import { Box3, BufferGeometry, Mesh, Object3D, Vector3, type BatchedMesh, type Material } from 'three';
+import { Box3, BufferGeometry, Frustum, Matrix4, Mesh, Object3D, Vector3, type BatchedMesh, type Camera, type Material } from 'three';
 import type { SceneryMaterialTotals } from '../../../../../shared/packageContract/index.js';
 import { BATCH_VERTEX_TEXTURES } from './materials/shaderParts.js';
 import { sceneVisibility } from '../night/nightSwitch.js';
@@ -32,6 +32,8 @@ export interface SceneryBatches {
    * Daytona race, 2026-12-10). A null eye puts them back, before the next pass draws.
    */
   reflectAround(eye: Vector3 | null, clipM: number): void;
+  /** Clips the instances in reach of the probe against the current face. `reflectAround(null, ...)` restores them. */
+  reflectFace(camera: Camera): void;
   dispose(): void;
 }
 
@@ -39,9 +41,12 @@ export interface SceneryBatches {
 export const reflects = (object: Object3D): boolean => (object.userData.lmuReflect ?? object.parent?.userData.lmuReflect) === true;
 
 /** An instance and its node's distance range (squared, metres), against its box in the batch's space. */
-interface Ranged { instance: number; box: Box3; inSq: number; outSq: number; inRange: boolean; drawn: boolean }
+interface Ranged {
+  batch: Batch; instance: number; box: Box3; reflectionBox: Box3; inSq: number; outSq: number;
+  inRange: boolean; drawn: boolean; inFace: boolean;
+}
 interface Placed { batch: BatchedMesh; instances: Ranged[] }
-interface Batch { mesh: BatchedMesh; layout: string }
+interface Batch { mesh: BatchedMesh; layout: string; inProbe: boolean; faceDraws: number }
 interface Used { primitives: number; draws: number }
 
 /** Stands in for a batched mesh's own geometry: its data lives in the batch. */
@@ -92,9 +97,9 @@ function cardReach(geometry: BufferGeometry): number {
  * chunk. The package names each material by its content (`lmuMaterial`, kept on the mesh by the chunk loader) and gives its totals
  * over the layout, so a batch is sized once and its buffers never grow; a material split by shadow flags reserves its totals in each part.
  * A chunk's instances stay in their batches until the scene goes (chunks never unload): a hidden chunk only hides them.
- * `maxTextures` is the renderer's `capabilities.maxTextures`. Instances are neither frustum culled nor sorted one by one: that per-pass
- * work cost more than the draws it saved. They are culled by distance once per step of the eye (`cull`), within the package's per-node draw distances.
- * A material is split by whether the car's reflection draws it too (`reflects`), as by its shadow flags.
+ * `maxTextures` is the renderer's `capabilities.maxTextures`. Main and shadow passes skip per-instance frustum tests. Distance ranges
+ * are checked once per step of the eye (`cull`). The car probe clips reflected instances to each cube face and restores visibility
+ * after the last face in the update. A material is split by reflection membership (`reflects`) and shadow flags.
  */
 export function createSceneryBatches(parent: Object3D, materials: readonly SceneryMaterialTotals[], maxTextures: number): SceneryBatches {
   const totals = new Map(materials.map(row => [row.key, row]));
@@ -117,7 +122,7 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
     made.customDepthMaterial = mesh.customDepthMaterial;
     // Outside the scene until a chunk that draws from it is shown, like a chunk's root: three sets a drawn object's program even
     // with no instance to draw, so a batch in the scene before its chunk's warm-up would link its program on the main thread.
-    const batch = {mesh: made, layout};
+    const batch = {mesh: made, layout, inProbe: false, faceDraws: 0};
     batches.set(id, batch);
     if (!reflected) hiddenInReflection.push(made);
     byKey.set(key, [...byKey.get(key) ?? [], batch]);
@@ -135,9 +140,12 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
   const show = (placed: readonly Placed[], shown: boolean) => {
     for (const {batch: mesh, instances} of placed) for (const ranged of instances) draw(mesh, ranged, shown && ranged.inRange);
   };
-  const local = new Vector3(), reflectEye = new Vector3();
+  const local = new Vector3(), reflectEye = new Vector3(), faceMatrix = new Matrix4(), frustum = new Frustum();
   /** The instances `reflectAround` left out, to put back. */
-  const leftOut: {mesh: BatchedMesh; instance: number}[] = [];
+  const leftOut: Ranged[] = [];
+  /** The reflected instances that can reach at least one face at the current eye. */
+  const faceCandidates: Ranged[] = [];
+  const probeBatches: Batch[] = [];
   /** Where the ranges were last checked (batch space); null while every instance draws. */
   let culledAt: Vector3 | null = null, lodSq = 1;
   /** Sets an instance's range flag against the eye (batch space), or in range with none; a new chunk's instances are set before it is shown. */
@@ -178,7 +186,8 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
         const key: unknown = mesh.userData.lmuMaterial;
         if (typeof key !== 'string') throw Error(`Scenery material without its package key (${mesh.name})`);
         const batch = batchFor(key, mesh, layoutOf(mesh.geometry)), total = totals.get(key)!;
-        if (mesh.customDepthMaterial) reaches.set(batch.mesh, Math.max(reaches.get(batch.mesh) ?? 0, cardReach(mesh.geometry) * mesh.matrixWorld.getMaxScaleOnAxis()));
+        const reach = mesh.customDepthMaterial ? cardReach(mesh.geometry) * mesh.matrixWorld.getMaxScaleOnAxis() : 0;
+        if (reach) reaches.set(batch.mesh, Math.max(reaches.get(batch.mesh) ?? 0, reach));
         const count = used.get(key) ?? {primitives: 0, draws: 0};
         used.set(key, count); keys.add(key);
         let placed = byBatch.get(batch.mesh);
@@ -193,8 +202,9 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
         }
         if (++count.draws > total.draws) throw Error(`Scenery material ${key} draws more than the layout gives`);
         mesh.geometry.computeBoundingBox();
-        const ranged: Ranged = {instance: addHiddenInstance(batch.mesh, geometryId, mesh.matrixWorld), box: mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld),
-          ...rangeOf(mesh), inRange: true, drawn: false};
+        const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
+        const ranged: Ranged = {batch, instance: addHiddenInstance(batch.mesh, geometryId, mesh.matrixWorld), box,
+          reflectionBox: reach ? box.clone().expandByScalar(reach) : box, ...rangeOf(mesh), inRange: true, drawn: false, inFace: true};
         place(ranged, culledAt);
         placed.instances.push(ranged);
         moved.push(mesh);
@@ -239,7 +249,13 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
     },
     notReflected: () => hiddenInReflection,
     reflectAround(eye, clipM) {
-      for (const {mesh, instance} of leftOut) mesh.setVisibleAt(instance, true);
+      for (const ranged of faceCandidates) {
+        if (!ranged.inFace) { ranged.batch.mesh.setVisibleAt(ranged.instance, true); ranged.inFace = true; }
+      }
+      faceCandidates.length = 0;
+      for (const batch of probeBatches) { batch.inProbe = false; batch.mesh.visible = true; }
+      probeBatches.length = 0;
+      for (const {batch, instance} of leftOut) batch.mesh.setVisibleAt(instance, true);
       leftOut.length = 0;
       if (!eye) return;
       parent.updateWorldMatrix(true, false);
@@ -249,16 +265,34 @@ export function createSceneryBatches(parent: Object3D, materials: readonly Scene
       for (const chunk of chunks.values()) {
         if (!chunk.shown) continue;
         for (const {batch: mesh, instances} of chunk.placed) {
-          if (hiddenInReflection.includes(mesh)) continue;
+          if (!mesh.visible || hiddenInReflection.includes(mesh)) continue;
           for (const ranged of instances) {
-            if (ranged.drawn && ranged.box.distanceToPoint(reflectEye) >= reach) { mesh.setVisibleAt(ranged.instance, false); leftOut.push({mesh, instance: ranged.instance}); }
+            if (!ranged.drawn) continue;
+            const {batch} = ranged;
+            if (!batch.inProbe) { batch.inProbe = true; probeBatches.push(batch); }
+            if (ranged.reflectionBox.distanceToPoint(reflectEye) >= reach) {
+              mesh.setVisibleAt(ranged.instance, false); leftOut.push(ranged);
+            } else faceCandidates.push(ranged);
           }
         }
       }
     },
+    reflectFace(camera) {
+      faceMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(parent.matrixWorld);
+      frustum.setFromProjectionMatrix(faceMatrix, camera.coordinateSystem, camera.reversedDepth);
+      for (const batch of probeBatches) batch.faceDraws = 0;
+      for (const ranged of faceCandidates) {
+        const visible = frustum.intersectsBox(ranged.reflectionBox);
+        if (visible) ranged.batch.faceDraws++;
+        if (visible === ranged.inFace) continue;
+        ranged.inFace = visible; ranged.batch.mesh.setVisibleAt(ranged.instance, visible);
+      }
+      for (const batch of probeBatches) batch.mesh.visible = batch.faceDraws > 0;
+    },
     dispose() {
       for (const {mesh} of batches.values()) { mesh.removeFromParent(); mesh.dispose(); }
-      batches.clear(); reaches.clear(); hiddenInReflection.length = 0; leftOut.length = 0; byKey.clear(); counts.clear(); chunks.clear(); used.clear();
+      batches.clear(); reaches.clear(); hiddenInReflection.length = 0; leftOut.length = 0; faceCandidates.length = 0; probeBatches.length = 0;
+      byKey.clear(); counts.clear(); chunks.clear(); used.clear();
     },
   };
 }

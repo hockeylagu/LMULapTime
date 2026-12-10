@@ -184,8 +184,11 @@ const WEATHER_STEP = 0.01;
 /** A moment's clear-to-overcast share (atmosphere/timeOfDay.ts), and the moment showing another. */
 const overcastOf = (at: SceneSun) => overcastShare(at.weather.cloudCover, at.weather.sunVisibility);
 const withOvercast = (at: SceneSun, overcast: number): SceneSun => ({...at, weather: {...at.weather, overcast}});
-/** A frame's time budget, from its start: past it the car's reflection probe draws no further face (car/carReflection.ts). */
-const FRAME_BUDGET_MS = 8;
+/** A frame's budget for stepping the venue capture, measured from the frame's start. */
+const VENUE_CAPTURE_BUDGET_MS = 8;
+/** The car probe gets its own submission window after the main pass. Starting its clock with the frame
+ * limited a moving Daytona pack to one cube face per update. */
+const CAR_REFLECTION_BUDGET_MS = 3;
 /** How long the replay clock and the camera stay unchanged before the view counts as still (the warm-up's still pace). */
 const STILL_MS = 250;
 
@@ -383,7 +386,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     environment = addSceneEnvironment(scene, renderer, layout, origin, shadowCascadeSet(rig.mode), rig.gameCamera?.shadow ?? null, sun);
     reflection = createCarReflection(renderer, scene, layout.shading,
       {*notReflected() { yield* batches.notReflected(); yield* ownNotReflected; }, clipM: layout.reflection.observedClipM,
-        around: eye => batches.reflectAround(eye, layout.reflection.observedClipM)});
+        around: eye => batches.reflectAround(eye, layout.reflection.observedClipM), forFace: camera => batches.reflectFace(camera)});
   });
   lit.then(() => report({lighting: 1}), () => {}); // Awaited by the content.
   // Convert the native left-handed frame once, including meshes, car bodies and trails.
@@ -473,11 +476,12 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       for (const waiting of afterFrames.splice(0)) waiting.run();
       if (camera instanceof PerspectiveCamera) sight.update(rig.trackside, camera, rig.focus, frameStart);
       // A new sun's venue capture steps after the frame too, first; the car's probe sees the new light once it shows.
-      const captured = environment.stepCapture(frameStart + FRAME_BUDGET_MS, environment.shadowsRedrawn);
+      const captured = environment.stepCapture(frameStart + VENUE_CAPTURE_BUDGET_MS, environment.shadowsRedrawn);
       if (captured !== 'idle') invalidate();
       if (captured === 'captured') reflection.stale();
       // The car's reflection probe renders up to three faces after the frame (car/carReflection.ts), around the body's centre.
-      if (car?.visible && reflection.update(car.getWorldPosition(probeCentre), environment.shadowsRedrawn, frameStart + FRAME_BUDGET_MS)) invalidate();
+      if (car?.visible && reflection.update(car.getWorldPosition(probeCentre), environment.shadowsRedrawn,
+        performance.now() + CAR_REFLECTION_BUDGET_MS)) invalidate();
     } finally {
       if (corrected) {
         camera.position.copy(desiredEye);

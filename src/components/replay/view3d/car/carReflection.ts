@@ -1,5 +1,5 @@
 import type { CarAppearance } from '../../../../../shared/packageContract/index.js';
-import { CubeCamera, HalfFloatType, LinearMipmapLinearFilter, PMREMGenerator, Vector3, WebGLCubeRenderTarget, type IUniform, type Material, type Mesh, type Object3D, type Scene, type Texture, type WebGLRenderer } from 'three';
+import { CubeCamera, HalfFloatType, LinearMipmapLinearFilter, PMREMGenerator, Vector3, WebGLCubeRenderTarget, type Camera, type IUniform, type Material, type Mesh, type Object3D, type Scene, type Texture, type WebGLRenderer } from 'three';
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
 import { convolveReflection, type ReflectionCubes } from '../reflectionCube.js';
 import { reflectionPart, sceneryReflectionUniforms } from '../scenery/materials/sceneryReflection.js';
@@ -35,7 +35,13 @@ const EYE_ABOVE_CENTRE_M = 0.72;
  * how far a face sees, the package's `reflection.observedClipM` (beyond it the sky shows); and `around`, which leaves out the
  * batched scenery wholly beyond that clip of an eye while the faces draw from it, and puts it back (null).
  */
-export interface ReflectionFaces { notReflected(): Iterable<Object3D>; clipM: number; around(eye: Vector3 | null): void }
+export interface ReflectionFaces {
+  notReflected(): Iterable<Object3D>;
+  clipM: number;
+  around(eye: Vector3 | null): void;
+  /** Clips the batched scenery to the face that is about to draw. */
+  forFace(camera: Camera): void;
+}
 
 export interface CarReflection {
   /** The car that takes the reflection: its materials sample the probe, which is empty until the first one is complete (the scene
@@ -257,10 +263,12 @@ export function createCarReflection(renderer: WebGLRenderer, scene: Scene, shadi
         faces.around(camera.position);
         withoutCarSpots(() => {
           for (; face < last && (face === first || performance.now() < until); face++) {
+            const view = camera.children[face] as Camera;
+            faces.forFace(view);
             camera.position.toArray(drawnEyes, face * 3);
             target.texture.generateMipmaps = face === 5;
             renderer.setRenderTarget(target, face);
-            renderer.render(scene, camera.children[face] as Parameters<WebGLRenderer['render']>[1]);
+            renderer.render(scene, view);
           }
         });
       } finally {

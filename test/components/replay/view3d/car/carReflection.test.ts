@@ -71,7 +71,7 @@ function stubRenderer() {
 }
 
 /** What the faces leave out: nothing. */
-const setFaces = () => ({notReflected: () => [], clipM: 150, around: () => {}});
+const setFaces = () => ({notReflected: () => [], clipM: 150, around: () => {}, forFace: () => {}});
 
 it('renders the probe three faces a frame from the roof without the cars, then gives the car its reflection', () => {
   const {renderer, faces, eyes, ranges, cars, target} = stubRenderer();
@@ -149,13 +149,15 @@ it('renders the probe three faces a frame from the roof without the cars, then g
 
 it('leaves the scenery beyond its reach out of the faces from their eye, and puts it back after them', () => {
   const {renderer, faces} = stubRenderer(), arounds: Array<number[] | null> = [];
+  const clipped: number[] = [];
   const reflection = createCarReflection(renderer, new Scene(), testShading(), {...setFaces(), around: eye => {
     arounds.push(eye ? eye.toArray() : null);
     if (eye) expect(faces).toHaveLength(0);
-  }});
+  }, forFace: () => { clipped.push(faces.length); }});
   reflection.setCar(new Mesh(new BoxGeometry(), composedMaterial(litTemplate, [])), new Group());
   reflection.update(new Vector3(10, 0, 20));
   expect(faces).toHaveLength(3);
+  expect(clipped).toEqual([0, 1, 2]);
   expect(arounds).toEqual([[10, 0.72, 20], null]);
   reflection.dispose();
 });
@@ -237,7 +239,7 @@ it('leaves the scenery the game does not reflect out of its faces, three faces a
   const reflected = new Group(), left = new Group(), hiddenAnyway = Object.assign(new Group(), {visible: false}), seen: Array<[boolean, boolean, boolean]> = [];
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => { seen.push([reflected.visible, left.visible, hiddenAnyway.visible]); render(scene, camera); };
-  const reflection = createCarReflection(renderer, new Scene(), testShading(), {notReflected: () => [left, hiddenAnyway], clipM: 150, around: () => {}}), centre = new Vector3();
+  const reflection = createCarReflection(renderer, new Scene(), testShading(), {...setFaces(), notReflected: () => [left, hiddenAnyway]}), centre = new Vector3();
   reflection.setCar(new Mesh(new BoxGeometry(), composedMaterial(litTemplate, [])), new Group());
   const conversions = pmrem.conversions, convolutions = pmrem.convolutions;
   // The first cube: three faces, then three more with the prefilter, then the convolution alone (the car has not moved).

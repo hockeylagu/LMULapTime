@@ -1,4 +1,4 @@
-import { BatchedMesh, BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshDepthMaterial, MeshStandardMaterial, Vector3, type BufferAttribute, type BufferGeometry, type Material } from 'three';
+import { BatchedMesh, BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshDepthMaterial, MeshStandardMaterial, PerspectiveCamera, Vector3, type BufferAttribute, type BufferGeometry, type Material } from 'three';
 import { expect, it } from 'vitest';
 import type { SceneryMaterialTotals } from '../../../../../shared/packageContract/index.js';
 import { surfaceTextureUnits } from '../../../../../src/components/replay/view3d/scenery/materials/shaderParts.js';
@@ -232,5 +232,43 @@ it("leaves out of the car's reflection faces the reflected instances beyond thei
   expect([shown(batch, 4), shown(crowds, 1)]).toEqual([[true, true, false, false], [true]]);
   batches.reflectAround(null, 150);
   expect(shown(batch, 4)).toEqual([true, true, true, false]);
+  batches.dispose();
+});
+
+it('clips each cube face in reflected scenery coordinates and keeps boxes that straddle its edge', () => {
+  const scenery = new Group(), asphalt = material('a');
+  scenery.position.x = 5; scenery.scale.z = -1;
+  const batches = createSceneryBatches(scenery, [totals('a', 4, 4), totals('card', 1, 1)], 16);
+  const cardGeometry = new BoxGeometry().setAttribute('_lmu_corner', new Float32BufferAttribute(
+    Array.from({length: BOX.vertices}, () => [3, 0]).flat(), 2));
+  const root = chunk([new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt], [new BoxGeometry(), asphalt],
+    [cardGeometry, material('card')]);
+  const [front, right, seam, beyond, card] = root.children;
+  for (const mesh of root.children) mesh.userData.lmuReflect = true;
+  front.position.z = 20;
+  right.position.x = 20;
+  seam.position.set(10, 0, 10);
+  beyond.position.x = 160;
+  card.position.set(22, 0, 20);
+  (card as Mesh).customDepthMaterial = new MeshDepthMaterial();
+  const [batch, cards] = batches.add(root);
+  scenery.add(root); batches.sync();
+
+  const camera = new PerspectiveCamera(90, 1, 0.1, 150);
+  camera.position.x = 5;
+  batches.reflectAround(camera.position, camera.far);
+  camera.lookAt(5, 0, -1); camera.updateMatrixWorld();
+  batches.reflectFace(camera);
+  expect(shown(batch, 4)).toEqual([true, false, true, false]);
+  expect(cards.getVisibleAt(0)).toBe(true); // A card outside the face at rest can turn across its edge.
+  camera.lookAt(6, 0, 0); camera.updateMatrixWorld();
+  batches.reflectFace(camera);
+  expect(shown(batch, 4)).toEqual([false, true, true, false]);
+  camera.lookAt(5, 0, 1); camera.updateMatrixWorld();
+  batches.reflectFace(camera);
+  expect([batch.visible, cards.visible]).toEqual([false, false]);
+  batches.reflectAround(null, camera.far);
+  expect(shown(batch, 4)).toEqual([true, true, true, true]);
+  expect([batch.visible, cards.visible]).toEqual([true, true]);
   batches.dispose();
 });
