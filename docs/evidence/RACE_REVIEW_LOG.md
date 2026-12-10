@@ -3,6 +3,54 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
+## 2026-12-10 — Innovative, Daytona (Chevrolet Camaro ZL1)
+
+**Session**: qualifying `69Q1`, race `2026_12_10_14_56_43-39R1` ("One Stint Sprint", 40 min, dry, Hypercar and Innovative,
+class grid 10 → 4, overall 48 → 23, 24 laps). No stop. Capture `97a5fcb7` (verified), replay linked, native DuckDB present.
+Model version 31, the first race with the forecast records only (learning removed 12-09).
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | OK: fuel median −0.2 % (9 eligible of 19), none under −2 % |
+| 2 | Laps | Miss (lap edge): 24 planned, 24 run; the total 24 → 23 → 24 at 846–855 s and 24 → 23 at 943 s, back at 1176 s (laps 6–9), each at a Hyper leader crossing whose first reading moved 0.7–1.1 s seconds later (846.3 → 847.0, last 95.42 → 94.39) |
+| 3 | Start load | OK by choice: 1.17 laps at the flag against a 0.43 reserve; need 93, loaded 95 (0.54 lap the driver's) |
+| 4 | Formation lap | OK: 0.94 L = 0.25 lap |
+| 5 | Stops | n/a: no stop |
+| 6 | Tyre wear | OK: garage projection 0.813 tread at the flag, actual 0.829 (+1.6 points); model from 5 sessions, 30 laps |
+| 7 | Incidents | Contact lap 7 (+1.8 s), lap 8 after it +2.3 s; laps 8 and 13 invalid; 28 FL lockups (most of the race's 38) |
+| 8 | Weather | n/a: dry |
+| 9 | Data | OK: verified, forecasts measured from lap 2; garage had race length, lap time (103.85) and measured use |
+| 10 | Forecast bias | OK: Camaro at Daytona +0.9 % (12-09), −0.2 % (12-10): no same sign |
+| 11 | Result | Class 10 → 4: overall 38 → 32 on laps 1–3 (the Turn 1 pile-up), then 29 → 23 steadily on pace |
+| 12 | Traffic | OK: laps 2, 4, 9–11, 14, 16, 22, 23 flagged, about 9 s against the clean median 104.07 |
+| 13 | Driving | Best 103.695 (class PB here) against the class best 102.441 (+1.25 s), theoretical 103.619, consistency 99.7; qualifying 103.835 against the pole 102.025 (+1.8 s). Takeaway: front-left lockups (28) |
+| 14 | App output | Not opened |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change | n/a: v31 acts on a race with stops. The radio commit of 12-09 acted: grid opening on getting in ("in 30 seconds" with ~32 s left), 10 s mark, formation, Hyper and IC greens, "Leader on the last lap.", "Last lap." |
+| 17 | Radio | Miss: 101 calls, 90 spoken; 8 "car off" calls expired; Turn 12 slow car 34 raised twice and cleared twice in 2.4 s (286–289 s, a new key 0.2 s after its clear). The opening call is logged at game time 587 s (it was said at 19:11:40 on the grid): the scheduler keeps qualifying's clock into the next run |
+
+**Findings**: the race plan held (24 = 24, no pit call, flag 0.24 lap over reserve + 0.5, all the driver's extra). The lap-edge
+flips show one cause in the trace: the leader's line crossing read first 0.7–1.1 s early, then corrected. The scheduler's
+`reset` (`server/live/radio/radioScheduler.ts`) clears every key but not `clock`, so the first call of a run is logged
+with the last session's time; a non-P1 call proposed before the run's first pedal sample would also expire at once.
+
+**Changed**: the scheduler's `reset` clears `clock` and `flatSince` (`server/live/radio/radioScheduler.ts`): a new run
+says and logs nothing until its first pedal sample, as the first run of the app did. Test from this race's grid call
+(logged at 31.2 s, not 587 s). No model version bump (radio timing only).
+The clear of an on-track call waits until no slow car has been on the track at the spot for 1 s (`CLEAR_HOLD_S`,
+`shared/domain/live/radio/field/incidentCalls.ts`): car 34 sliding off the Turn 12 edge read as clear, then came back on
+0.2 s later and was called again under a new key, then cleared twice. Test: a stopped car flickering off and on the
+edge gets one call and one clear.
+
+**Watch list** (carried; changes this review):
+- Laps left near a lap edge, now nine races (Daytona 12-10: 4 changes on laps 6–9, each at a leader crossing whose first
+  reading moved 0.7–1.1 s): check whether holding a crossing until its lap time settles removes the flips in the
+  replay study.
+- v27 multiclass with a faster-class leader: held at Daytona 12-10 (24 = 24).
+- Radio: same car re-raised right after its clear (Daytona 12-10 Turn 12; 11-22, 11-24, Road Atlanta race 2): the 1 s
+  clear hold (12-10) should end it; check the clears still come in time. Off calls expiring (Daytona 12-09: 12, 12-10: 8).
+- Every other item of 12-09 unchanged (no stop, no history, no fuel ratio here).
+
 ## 2026-12-09 — Innovative, Watkins Glen Short and Daytona (Chevrolet Camaro ZL1), with Fuji 12-05 and Watkins Glen 12-08
 
 Four races since Fuji 12-04, all on model version 30. Garage laps one over the laps run in every one, for three causes
