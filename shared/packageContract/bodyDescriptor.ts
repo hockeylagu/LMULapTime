@@ -118,7 +118,7 @@ export interface CarCamera {
   [key: string]: unknown;
 }
 
-export const CAR_LAMP_ROLES = ['headlight', 'brake', 'tail', 'rain', 'pit', 'reverse', 'warning', 'idLight', 'ledStrip', 'interior', 'discGlow', 'position', 'unclassified'] as const;
+export const CAR_LAMP_ROLES = ['headlight', 'brake', 'tail', 'rain', 'pit', 'reverse', 'warning', 'idLight', 'ledStrip', 'interior', 'discGlow', 'position', 'backfire', 'unclassified'] as const;
 export type CarLampRole = typeof CAR_LAMP_ROLES[number];
 
 /** One lamp material: renders unlit `rgb = tex.rgb * scale * tex.a * (1 + gain * (N.V)^power)`; `states` are indexes into `frames`. */
