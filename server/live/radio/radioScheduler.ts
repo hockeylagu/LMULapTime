@@ -300,10 +300,16 @@ export class RadioScheduler {
     this.waiting = null;
   }
 
-  /** A new run or session: old keys never leak into it. */
+  /**
+   * A new run or session: old keys never leak into it, nor the last run's clock (until the run's first pedal sample
+   * nothing is said, as at the first run): kept, the grid's first call was logged at qualifying's 587 s and a call
+   * waiting from before that sample expired at once (Daytona 2026-12-10).
+   */
   private reset(run: string | null): void {
     this.drop('expired');
     this.run = run;
+    this.clock = null;
+    this.flatSince = null;
     this.strategyCalls = [];
     this.fieldCalls = [];
     this.previous = new Set();

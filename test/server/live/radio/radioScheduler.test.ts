@@ -33,6 +33,8 @@ function setup({ clients = true, enabled = true, hears = true } = {}) {
     }
   };
   const line = () => { laps += 1; scheduler.observeSnapshot(snap()); };
+  // As live: the run's snapshot, then its pedal samples (a new run starts with no clock).
+  scheduler.observeSnapshot(snap());
   scheduler.observePedal({ t, throttle: 0.3, brake: 0.5 });
   const field = (calls: LiveCall[]) => { scheduler.observeField(calls); };
   return { scheduler, page, log, outcomes, sent, propose, field, drive, line, said: () => sent.map(event => event.text) };
@@ -171,6 +173,17 @@ describe('radio scheduler', () => {
     radio.propose(call('ratio', 2), 'run-2');
     radio.drive(1.2, true);
     expect(radio.said()).toEqual(['ratio.', 'box.', 'box.', 'ratio.']);
+  });
+
+  it("starts a new run on its own clock: its first call waits for the run's first sample and logs that time (Daytona 2026-12-10)", () => {
+    const radio = setup();
+    radio.drive(480, false);
+    radio.propose([{ ...call('start-30', 1), family: 'clock' }, call('ratio', 2)], 'race');
+    expect(radio.said()).toEqual([]);
+    radio.scheduler.observePedal({ t: 31.2, throttle: 0, brake: 0 });
+    expect(radio.said()).toEqual(['start-30.']);
+    expect(radio.log.filter(entry => entry.runId === 'race').map(entry => [entry.key, entry.gameTime])).toEqual([['start-30', 31.2], ['ratio', 31.2]]);
+    expect(radio.outcomes.get(radio.log.at(-1)!.id)).toBe('queued');
   });
 
   it("takes the field's calls with strategy: an immediate call skips the slot, an incident is never repeated", () => {
@@ -326,8 +339,8 @@ describe('radio scheduler clock calls', () => {
     }, true, liveCalls);
     const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
       session: liveSession({ kind: 'race', gamePhase: 0, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 24 }) };
-    scheduler.observePedal({ t: 24, throttle: 0, brake: 1 });
     scheduler.observeSnapshot(snapshot);
+    scheduler.observePedal({ t: 24, throttle: 0, brake: 1 });
     expect(sent).toEqual([]);
     // As the live service does: the clock is replaced on the held snapshot, none is published.
     for (let elapsed = 25; elapsed <= 54; elapsed += 0.25) {
