@@ -19,6 +19,12 @@ const SECTOR_ALONE_S = 2;
 const GREEN_HOLD_S = 10;
 /** A spot already called stays the same incident this long after its last slow car, so a pile-up is one call. */
 const SPOT_S = 60;
+/**
+ * The spot of an on-track call is clear once no slow car has been on the track there this long: a car on the edge
+ * flickering off and back is not clear (Daytona race 2026-12-10: "Turn 12 clear." as car 34 slid off, the same car
+ * called again 0.2 s later as it came back, then two more clears).
+ */
+const CLEAR_HOLD_S = 1;
 /** A car coming back slow (as a stopped car is) is rejoining; one running wide at speed is not (Daytona: 28 calls at 0.7). */
 const REJOIN_SHARE = 0.5;
 /** A car rejoining is called within this long of coming back, and only this close: further on it has moved away. */
@@ -48,7 +54,7 @@ export type TurnNamer = (lapDist: number) => string | null;
 
 interface Incident { cars: CarMotion[]; anchor: CarMotion; lapDist: number; ahead: number }
 /** A spot said once: a car off, then back on track or rejoining there, is the same call (Le Mans 2026-11-24 said it 3 times). */
-interface Announced { key: string; lapDist: number; where: string; at: number; cleared: boolean; onTrack: boolean }
+interface Announced { key: string; lapDist: number; where: string; at: number; cleared: boolean; onTrack: boolean; freeSince: number | null }
 interface SectorYellow { since: number; greenSince: number | null; called: boolean }
 
 /** Metres between two lap distances, either way round. */
@@ -136,7 +142,7 @@ export class IncidentWatch {
       const covered = yellow === null ? null : this.yellows[yellow];
       if (covered) covered.called = true;
       calls.push({ key: key(event), text, priority: onTrack.length > 0 ? 1 : 2, family: 'incident', waitSeconds });
-      if (!spot) this.announced.push({ key: event, lapDist: incident.lapDist, where: place, at: now, cleared: false, onTrack: onTrack.length > 0 });
+      if (!spot) this.announced.push({ key: event, lapDist: incident.lapDist, where: place, at: now, cleared: false, onTrack: onTrack.length > 0, freeSince: null });
     }
     calls.push(...this.rejoining(track, where, key), ...this.cleared(track, key), ...this.sectors(track, sectorFlags, key));
     return calls;
@@ -209,7 +215,9 @@ export class IncidentWatch {
       if (track.secondsAhead(ahead) > NEAR_S) continue;
       const blocked = [...track.cars.values()].some(motion => !motion.car.isPlayer && motion.slowSince !== null && motion.offSince === null
         && apart(entry.lapDist, motion.car.lapDist, track.length) <= CLUSTER_M);
-      if (blocked) continue;
+      if (blocked) { entry.freeSince = null; continue; }
+      entry.freeSince ??= track.now;
+      if (track.now - entry.freeSince < CLEAR_HOLD_S) continue;
       // Driver 2026-12-01: "the clear is important if forward to me, in the back we can drop it": said only if it ends
       // before the player reaches the spot; otherwise unset, and the spot is dropped once the player passes it.
       const text = `${sentence(entry.where)} clear.`;

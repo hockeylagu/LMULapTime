@@ -194,6 +194,28 @@ describe('field calls', () => {
     expect(heardAfterMovingOff(8)).toEqual(['Turn 6. Car stopped, left. In your path.', 'Turn 6 clear.']);
   });
 
+  it('keeps a car on the track edge, flickering off and back, one call and one clear (Daytona race 2026-12-10)', () => {
+    // Turn 12: "Slow car, left.", "clear." as it slid off, the same car back on 0.2 s later called again, two clears.
+    let stopped = false;
+    const player: Driven = { car: car(1, 100, { isPlayer: true, pathLateral: -1.5 }), speed: steady(50) };
+    const others = Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300), speed: steady(50) }));
+    const victim: Driven = { car: car(30, 400, { pathLateral: -2 }), speed: () => (stopped ? 0 : 50) };
+    const radio = race([player, ...others, victim]);
+    radio.step(130);
+    stopped = true;
+    victim.car = { ...victim.car, lapDist: 1500, pathLateral: -5.8 };
+    player.car = { ...player.car, lapDist: 800 };
+    radio.step(3);
+    for (const lateral of [-9.5, -5.8, -9.5, -5.8]) {
+      victim.car = { ...victim.car, pathLateral: lateral };
+      radio.step(0.4);
+    }
+    stopped = false;
+    victim.car = { ...victim.car, pathLateral: -2 };
+    radio.step(2);
+    expect(radio.texts()).toEqual(['Turn 6. Car stopped, left.', 'Turn 6 clear.']);
+  });
+
   it('says cars stopped together as one call', () => {
     let stopped = false;
     const player: Driven = { car: car(1, 100, { isPlayer: true, pathLateral: -1.5 }), speed: steady(50) };
