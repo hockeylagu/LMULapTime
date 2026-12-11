@@ -10,7 +10,7 @@ const SEEK_FAR_SEC = 30;
 const SEEK_NEAR_SEC = 1;
 
 /** Space plays or pauses the race replay; Left and Right step the clock (Shift further, Ctrl less), Home and End jump to its ends, comma and period change the speed. */
-export function useRaceReplayKeys(clock: RaceClock): void {
+export function useRaceReplayKeys(clock: RaceClock, enabled: boolean): void {
   const seek = (event: KeyboardEvent) => {
     const step = (event.ctrlKey ? SEEK_NEAR_SEC : event.shiftKey ? SEEK_FAR_SEC : SEEK_SEC) * (event.key === 'ArrowLeft' ? -1 : 1);
     clock.seek(clock.getState().timeSec + step);
@@ -24,7 +24,7 @@ export function useRaceReplayKeys(clock: RaceClock): void {
     ArrowLeft: { run: seek, repeat: true, ctrl: true }, ArrowRight: { run: seek, repeat: true, ctrl: true },
     Home: { run: () => clock.seek(clock.startSec), repeat: true }, End: { run: () => clock.seek(clock.endSec), repeat: true },
     ',': { run: speed, repeat: true }, '.': { run: speed, repeat: true },
-  }, 'page');
+  }, 'page', enabled);
 }
 
 /** The race map's camera, as useGpsMapPanZoom gives it. */

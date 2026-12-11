@@ -8,11 +8,18 @@ import { useReplayKeys } from '../../../utils/replayShortcuts.js';
 export const RaceModeContext = createContext<((slot: number | null, lapNumber: number | null, lapSec?: number | null) => void) | null>(null);
 
 /**
- * Loads the race's 3D view code (lazy in `RaceReplayView`): the lap view in 3D asks ahead, so the race shows its scene at once
- * instead of a loading card while the code arrives.
+ * Shares the race's 3D code import between background loading and opening the view.
  */
-export const loadRace3DView = (): Promise<Race3DViewModule> => import('./Race3DView.js').then(module => (loadedRace3DView = module));
+export function loadRace3DView(): Promise<Race3DViewModule> {
+  load3d ??= import('./Race3DView.js').then(
+    module => (loadedRace3DView = module),
+    (error: unknown) => { load3d = null; throw error; },
+  );
+  return load3d;
+}
+
 type Race3DViewModule = typeof import('./Race3DView.js');
+let load3d: Promise<Race3DViewModule> | null = null;
 /** The race's 3D view code once loaded: drawn directly, without the lazy view's one fallback render. */
 export let loadedRace3DView: Race3DViewModule | null = null;
 

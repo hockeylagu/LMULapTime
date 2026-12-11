@@ -24,4 +24,28 @@ describe('radio call log', () => {
       ['First.', 4, 'spoken'], ['Second.', 4, 'expired'],
     ]);
   });
+
+  it('places calls on the linked replay using dispatch time or a usable proposal time', () => {
+    const db = new SessionDatabase(':memory:').getDb();
+    db.exec(`INSERT INTO live_capture_index(recording_id, filename, manifest_json, started_at, updated_at, session_id)
+      VALUES('rec', 'f', '{}', 0, 0, 'S1');
+      INSERT INTO session_recordings(session_id, recording_name) VALUES('S1', 'R1.Vcr');
+      INSERT INTO replay_laps(filename, driver_slot, lap_number, start_sec, end_sec, source_version)
+      VALUES('R1.Vcr', 1, 1, 10, 200, 'test');`);
+    const log = (gameTime: number, text: string) => logRadioCall(db, {
+      runId: 'run', recordingId: 'rec', lap: 1, priority: 2, family: 'clock', outcome: 'queued', gameTime, key: text, text,
+    });
+    log(180, 'Old grid call');
+    const sent = log(30, 'Waited for a straight');
+    expect(settleRadioCall(db, sent, 'sent', 1000, 35)).toBe(true);
+    expect(settleRadioCall(db, sent, 'spoken')).toBe(true);
+    log(40, 'Old valid timestamp');
+    const expired = log(60, 'Missed the straight');
+    expect(settleRadioCall(db, expired, 'expired')).toBe(true);
+    log(210, 'After the replay');
+    expect(readSessionRadioCalls(db, 'S1').map(call => [call.text, call.replayTimeSec])).toEqual([
+      ['Waited for a straight', 35], ['Old valid timestamp', 40], ['Missed the straight', 60],
+      ['Old grid call', null], ['After the replay', null],
+    ]);
+  });
 });

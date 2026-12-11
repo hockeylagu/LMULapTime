@@ -9,6 +9,7 @@ import { SessionSetupBlock } from './SessionSetupBlock.js';
 import { OneOffMistake, DrivingHabitsCard } from './DrivingHabitsCard.js';
 import { useDrivingHabits } from './useDrivingHabits.js';
 import { ViewSetupButton } from '../setup/SessionSetupDialog.js';
+import { sessionRaceReplayPath } from '../sessionDetailHelpers.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 
 function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: DriverData }) {
@@ -47,7 +48,13 @@ function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: 
           <aside aria-label="Race and lap details" className="min-w-0 rounded-b-2xl border-t border-lmu-border bg-lmu-bg/45 px-6 pt-4 pb-5 lg:rounded-bl-none lg:border-t-0 lg:border-l">
             {hasStrategy && <SessionStrategyCard state={strategy} setup={setupButton} />}
             {hasSetupBlock && setups.data && <SessionSetupBlock setups={setups.data} carId={carId} />}
-            {hasRadio && <div className={hasFirst ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><SessionRadioCard state={radio} /></div>}
+            {hasRadio && (
+              <div className={hasFirst ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}>
+                <SessionRadioCard state={radio} replayPath={hasReplay
+                  ? timeSec => sessionRaceReplayPath(new URLSearchParams(), session, driver, driver.bestLapNumber || 1, timeSec)
+                  : undefined} />
+              </div>
+            )}
             {mistake && <div className={hasFirst || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
           </aside>
         )}

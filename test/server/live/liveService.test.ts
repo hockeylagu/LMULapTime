@@ -293,7 +293,7 @@ describe('LiveService', () => {
     expect(sink.data(call)).toMatchObject({ id: 41, priority: 1, text: 'Front left puncture. Box this lap.' });
     expect(log.mock.lastCall?.[0]).toMatchObject({ outcome: 'queued', text: 'Front left puncture. Box this lap.' });
     expect(log.mock.lastCall?.[0].key).toContain('wheel-FL-flat');
-    expect(settleCall).toHaveBeenCalledWith(41, 'sent');
+    expect(settleCall).toHaveBeenCalledWith(41, 'sent', 30);
     // A call the page could not say is sent once more.
     expect(service.reportCall(41, 'failed')).toBe(true);
     expect(sink.events().filter(event => event === 'call')).toHaveLength(2);
@@ -304,7 +304,7 @@ describe('LiveService', () => {
     const late = setup({ radio: { enabled: true, log, settle: settleCall } });
     late.frame(reading({ currentEt: 30 }), { t: 30, throttle: 1, brake: 0 });
     late.frame(reading({ currentEt: 31 }), { t: 31, throttle: 1, brake: 0 });
-    expect(settleCall).toHaveBeenLastCalledWith(41, 'no-client');
+    expect(settleCall).toHaveBeenLastCalledWith(41, 'no-client', undefined);
     const reloaded = new FakeSink();
     late.service.addClient(reloaded);
     const calls = () => reloaded.events().filter(event => event === 'call').length;

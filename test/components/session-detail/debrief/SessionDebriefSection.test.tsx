@@ -152,6 +152,20 @@ describe('SessionDebriefSection', () => {
       'Lap 6Box this lap. Energy 38 percent. New medium.cut off by a newer call',
       'Lap 6Energy use too high. Save to hold lap 19.not said: no slot in time',
     ]);
+    expect(within(radio).queryByRole('link')).toBeNull();
+  });
+
+  it('links call text to two seconds before its replay time when it can be placed', async () => {
+    mockWatchServer();
+    const recorded = { ...session, liveCaptures: [{ recordingId: 'rec' } as SessionLiveCapture] };
+    renderSection({ session: recorded, selectedDriver: me });
+    const radio = within(await screen.findByTestId('session-radio'));
+    fireEvent.click(radio.getByRole('button', { name: 'Radio' }));
+    const links = radio.getAllByRole('link');
+    expect(links.map(link => link.textContent)).toEqual(['Box in 2 laps.', 'Energy use too high. Save to hold lap 19.']);
+    expect(links.map(link => new URL((link as HTMLAnchorElement).href).searchParams.get('t'))).toEqual(['301', '428']);
+    expect(links[0]).toHaveAttribute('href', expect.stringMatching(/^\/telemetry\?sessionId=R1.*[?&]mode=race/));
+    expect(radio.getAllByRole('button')).toHaveLength(1);
   });
 
   it('shows nothing for another driver than the player', () => {

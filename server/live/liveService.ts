@@ -83,7 +83,7 @@ export interface LiveServiceOptions {
   radio?: {
     enabled: boolean;
     log(entry: RadioLogEntry): number;
-    settle(id: number, outcome: LiveRadioOutcome): boolean;
+    settle(id: number, outcome: LiveRadioOutcome, sentGameTime?: number): boolean;
   };
 }
 
@@ -171,7 +171,7 @@ export class LiveService {
     const radio = options.radio;
     this.radio = radio ? new RadioScheduler({
       log: entry => radio.log(entry),
-      settle: (id, outcome) => { radio.settle(id, outcome); },
+      settle: (id, outcome, sentGameTime) => { radio.settle(id, outcome, sentGameTime); },
       send: event => {
         if (this.clients.size === 0) return false;
         this.broadcast(LIVE_STREAM_EVENTS.call, event);

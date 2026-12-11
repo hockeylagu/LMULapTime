@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
@@ -41,6 +41,15 @@ export const RaceStandingsTower: React.FC<Props> = ({ index, clock, followSlot, 
   const step = useSyncExternalStore(clock.subscribe, () => Math.floor(clock.getState().timeSec * STEPS_PER_SEC));
   const rows = useMemo(() => raceStandingsAt(index, step / STEPS_PER_SEC), [index, step]);
   const pitted = pittedAt(step / STEPS_PER_SEC);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const hoverAt = (event: React.PointerEvent, slot: number | null) => {
+    const { clientX: x, clientY: y } = event;
+    const previous = pointer.current;
+    // A new row can move under a stationary pointer when the running order changes.
+    if (previous?.x === x && previous.y === y) return;
+    pointer.current = { x, y };
+    onHover(slot);
+  };
 
   return (
     <section aria-label="Standings" className={`flex min-h-0 flex-col border-l border-lmu-border bg-lmu-strip ${className}`}>
@@ -54,7 +63,9 @@ export const RaceStandingsTower: React.FC<Props> = ({ index, clock, followSlot, 
           </button>
         ) : <span className="text-right">Best</span>}
       </div>
-      <ol className="min-h-0 flex-1 overflow-y-auto" data-testid="race-standings">
+      <ol className="min-h-0 flex-1 overflow-y-auto" data-testid="race-standings"
+        onPointerMove={event => { if (event.target === event.currentTarget) hoverAt(event, null); }}
+        onPointerLeave={() => { pointer.current = null; onHover(null); }}>
         {rows.map(row => {
           const tone = raceClassTone(row.car.carClass);
           const followed = row.car.slot === followSlot;
@@ -69,7 +80,7 @@ export const RaceStandingsTower: React.FC<Props> = ({ index, clock, followSlot, 
             <li key={row.car.slot}>
               <button type="button" onClick={() => onFollow(row.car.slot)} onDoubleClick={() => onTrack(row.car.slot)} aria-pressed={followed}
                 title="Click to select, double click to follow on the map"
-                onPointerEnter={() => onHover(row.car.slot)} onPointerLeave={() => onHover(null)}
+                onPointerEnter={event => hoverAt(event, row.car.slot)} onPointerMove={event => hoverAt(event, row.car.slot)}
                 onFocus={() => onHover(row.car.slot)} onBlur={() => onHover(null)}
                 className={`grid w-full grid-cols-[2.25rem_1fr_5.5rem] items-center gap-2 px-3 py-1 text-left text-xs hover:bg-lmu-card ${fill} ${text} ${FOCUS_RING}`}>
                 <span className="flex items-center gap-1.5 font-mono">

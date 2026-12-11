@@ -4,6 +4,7 @@ import { Navbar } from './components/navbar/Navbar.js';
 import { LiveGameBanner } from './components/navbar/LiveGameBanner.js';
 import { ReferenceLaptimeUpdateToast } from './components/common/ReferenceLaptimeUpdateToast.js';
 import { LoadingState } from './components/common/LoadingState.js';
+import { ReplayViewportLoading } from './components/replay/ReplayViewportLoading.js';
 import {
   Dashboard,
   TrackSummaries,
@@ -113,6 +114,7 @@ function AnalysisApp() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isTelemetryRoute = location.pathname === '/telemetry';
+  const telemetryLoadingTitle = searchParams.get('view') === '3d' ? 'Loading 3D replay' : 'Loading telemetry replay';
   // Global Filter States
   const [selectedCarClass, setSelectedCarClassState] = useState<string>('All');
 
@@ -177,14 +179,14 @@ function AnalysisApp() {
       <main className={isTelemetryRoute ? 'flex-1 min-h-0 w-full' : 'flex-1 max-w-[1500px] w-full mx-auto px-8 py-6'}>
 
         {/* Above the loading switch so a page still downloading keeps the loading screen up (see startTransition). */}
-        <Suspense fallback={<LoadingState size="compact" showQuote={false} title="Loading page" dataTestId="route-loading-state" card={!isTelemetryRoute} />}>
+        <Suspense fallback={isTelemetryRoute
+          ? <ReplayViewportLoading title={telemetryLoadingTitle} subtitle="Opening telemetry…" dataTestId="route-loading-state" backdrop />
+          : <LoadingState size="compact" showQuote={false} title="Loading page" dataTestId="route-loading-state" />}>
         {loading ? (
-          <LoadingState
-            title="Loading LMU Replay & Timing Database"
-            subtitle="Scanning UserData\LOG\Results and UserData\Replays..."
-            dataTestId="app-loading-state"
-            card={!isTelemetryRoute}
-          />
+          isTelemetryRoute
+            ? <ReplayViewportLoading title={telemetryLoadingTitle} subtitle="Preparing the replay database…" dataTestId="app-loading-state" backdrop />
+            : <LoadingState title="Loading LMU Replay & Timing Database"
+                subtitle="Scanning UserData\LOG\Results and UserData\Replays..." dataTestId="app-loading-state" />
         ) : (
           <Routes>
             <Route path="/dashboard" element={

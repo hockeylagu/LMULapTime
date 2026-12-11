@@ -64,6 +64,8 @@ interface Props {
   followMode: CameraMode;
   onRetry: () => void;
   onToggleView: () => void;
+  /** A page can display initial scene progress in its own loading overlay. */
+  showLoading?: boolean;
   /** False while the view is kept loaded behind the 2D map: it takes the focus again when shown. */
   active?: boolean;
   expanded?: boolean;
@@ -88,7 +90,7 @@ interface Props {
 
 /** The 3D view's frame, for lap and race: the host the scene draws into, the camera controls, and the loading and streaming cards; each view's own panels go in the slots. */
 export function Scene3DFrame({
-  surface, host, scene, state, mode, onModeChange, followMode, onRetry, onToggleView, active = true, expanded, className = '', ariaLabel,
+  surface, host, scene, state, mode, onModeChange, followMode, onRetry, onToggleView, showLoading = true, active = true, expanded, className = '', ariaLabel,
   hostLabel = '3D track. In Orbit, drag to orbit and right-drag to pan. Wheel or plus/minus zooms. Left/Right steps replay. WASD moves level, E/Q up/down, Shift faster.',
   top, children, overlays, controlsBefore, controlsAfter, bottom, streamingClassName = 'bottom-2',
 }: Props) {
@@ -123,7 +125,7 @@ export function Scene3DFrame({
         </MapControlsOverlay>
         {overlays}
         {state?.ready && <Replay3DStreaming progress={state.progress} className={streamingClassName} />}
-        {!state?.ready && (!state?.shown || state.error) && <Replay3DLoading progress={state?.progress} error={state?.error} onRetry={onRetry} />}
+        {active && showLoading && !state?.ready && (!state?.shown || state.error) && <Replay3DLoading progress={state?.progress} error={state?.error} onRetry={onRetry} />}
       </div>
       {bottom}
     </div>

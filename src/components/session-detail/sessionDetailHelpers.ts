@@ -35,10 +35,12 @@ export function sessionRaceReplayPath(
   session: DetailedSession,
   driver: DriverData | undefined,
   lap: LapData | number,
+  timeSec?: number,
 ): string {
   const base = sessionTelemetryPath(current, session, driver, lap);
-  if (base) return `${base}&mode=race`;
-  const params = new URLSearchParams({ sessionId: session.id, mode: 'race', view: '2d' });
+  const params = base ? new URLSearchParams(base.slice('/telemetry?'.length)) : new URLSearchParams({ sessionId: session.id, view: '2d' });
+  params.set('mode', 'race');
+  if (timeSec !== undefined) params.set('t', String(timeSec));
   return `/telemetry?${params.toString()}`;
 }
 

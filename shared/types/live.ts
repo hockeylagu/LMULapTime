@@ -229,7 +229,10 @@ export interface LiveRadioCallEvent {
 /** A radio call as the debrief shows it: what the engineer proposed and what became of it. */
 export interface SessionRadioCall {
   id: number;
+  /** Session seconds when the call was proposed. */
   gameTime: number;
+  /** Session seconds on the linked replay, using dispatch time when recorded. Null when the call cannot be placed. */
+  replayTimeSec: number | null;
   /** The lap being driven when the call was proposed. */
   lap: number | null;
   priority: 1 | 2 | 3;

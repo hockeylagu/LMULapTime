@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
-import { LoadingState } from '../../../common/LoadingState.js';
+import { ReplayViewportLoading } from '../../ReplayViewportLoading.js';
 import { describeLoad, NO_LOAD_PROGRESS, type SceneLoadProgress } from './loadProgress.js';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
   onRetry: () => void;
 }
 
-/** The 3D view's loading card, in the site's loading look with its rings tilted into 3D, plus a progress bar and the step it is on; or the failure with a retry. */
+/** The 3D view reports loading on the replay's viewport overlay and errors inside the scene. */
 export function Replay3DLoading({progress = NO_LOAD_PROGRESS, error, onRetry}: Props) {
   if (error) {
     return (
@@ -25,21 +25,28 @@ export function Replay3DLoading({progress = NO_LOAD_PROGRESS, error, onRetry}: P
       </div>
     );
   }
-  const {fraction, label} = describeLoad(progress), percent = Math.round(fraction * 100);
+  const {label} = describeLoad(progress);
   return (
-    <div className="absolute inset-0 flex items-center justify-center px-6 pointer-events-none">
-      <div role="status" aria-live="polite" className="w-full max-w-lg">
-        <LoadingState size="compact" tilted title="Loading 3D replay" subtitle={label} dataTestId="replay-3d-loading">
-          <div className="mt-4 flex w-56 items-center gap-2.5">
-            <div className="h-1 flex-1 overflow-hidden rounded-full bg-lmu-bg" role="progressbar" aria-label="3D replay loading"
-              aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-              <div className="h-full rounded-full bg-lmu-accent transition-[width] duration-500 ease-out motion-reduce:transition-none"
-                style={{width: `${Math.max(2, percent)}%`}} />
-            </div>
-            <span className="w-8 text-right font-mono text-[11px] tabular-nums text-lmu-muted">{percent}%</span>
-          </div>
-        </LoadingState>
+    <ReplayViewportLoading title="Loading 3D replay" subtitle={label} dataTestId="replay-3d-loading">
+      <Replay3DProgress progress={progress} trackClassName="bg-lmu-card" />
+    </ReplayViewportLoading>
+  );
+}
+
+/** The progress readout shared by the scene and the race page's loading overlay. */
+export function Replay3DProgress({ progress = NO_LOAD_PROGRESS, trackClassName = 'bg-lmu-bg' }: {
+  progress?: SceneLoadProgress;
+  trackClassName?: string;
+}) {
+  const percent = Math.round(describeLoad(progress).fraction * 100);
+  return (
+    <div className="mt-4 flex w-56 items-center gap-2.5">
+      <div className={`h-1 flex-1 overflow-hidden rounded-full ${trackClassName}`} role="progressbar" aria-label="3D replay loading"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="h-full rounded-full bg-lmu-accent transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{width: `${Math.max(2, percent)}%`}} />
       </div>
+      <span className="w-8 text-right font-mono text-[11px] tabular-nums text-lmu-muted">{percent}%</span>
     </div>
   );
 }

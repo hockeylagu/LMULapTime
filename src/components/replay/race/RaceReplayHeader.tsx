@@ -14,12 +14,13 @@ interface Props {
   clock?: RaceClock;
   followSlot?: number | null;
   onFollow?: (slot: number) => void;
+  active?: boolean;
   /** Opens a lap in the lap view, `lapSec` seconds into it (the clock's moment). */
   onOpenLap?: (driverOrdinal: number, lapOrdinal: number, lapSec: number) => void;
 }
 
 /** The lap view's header without its lap and comparison controls: the driver picker follows a car (playback is in the bar under the replay). */
-export const RaceReplayHeader: React.FC<Props> = ({ onClose, metadata, overview, clock, followSlot = null, onFollow, onOpenLap }) => {
+export const RaceReplayHeader: React.FC<Props> = ({ onClose, metadata, overview, clock, followSlot = null, onFollow, onOpenLap, active = true }) => {
   // The replay's own entries carry each car's model for the title; the race overview lists every car either way.
   const inRace = new Set(overview?.cars.map(car => car.slot));
   const drivers: ReplayDriverEntry[] = metadata?.drivers.filter(driver => typeof driver.slot === 'number' && (!overview || inRace.has(driver.slot)))
@@ -31,7 +32,7 @@ export const RaceReplayHeader: React.FC<Props> = ({ onClose, metadata, overview,
     const timeSec = clock.getState().timeSec, lap = lapAt(overview, followSlot, timeSec);
     if (lap) onOpenLap(lap.driverOrdinal, lap.lapOrdinal, timeSec - lap.startSec);
   };
-  useModeSwitchKey(overview && canOpenLap ? openLap : null);
+  useModeSwitchKey(active && overview && canOpenLap ? openLap : null);
   return (
     <ReplayHeaderShell
       onClose={onClose} metadata={metadata} trajectory={null}

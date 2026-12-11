@@ -140,7 +140,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
   const is3d = activeView === '3d';
   if (is3d && !kept3d) setKept3d(true);
   const view3d = (is3d || kept3d) && <div className="contents" hidden={!is3d}>
-    <Suspense fallback={<div className="relative h-full min-h-[360px] w-full bg-lmu-deep"><Replay3DLoading onRetry={() => {}} /></div>}>
+    <Suspense fallback={is3d && <div className={isExpanded ? 'fixed inset-0 z-[1000] bg-lmu-deep' : 'h-full min-h-[360px] w-full bg-lmu-deep'}><Replay3DLoading onRetry={() => {}} /></div>}>
       <Replay3DView trajectory={trajectory} baseline={isCompareMode ? baselineTrajectory ?? null : null} active={is3d}
         currentIndex={currentIndex} onSelectIndex={onSelectIndex} isPlaying={isPlaying} onTogglePlay={onTogglePlay} onReturnTo2D={() => handleToggleView('2d')}
         colorBy={colorBy} onChangeColorBy={onChangeColorBy} currentPoint={currentPoint} fadedLine={fadedLine}

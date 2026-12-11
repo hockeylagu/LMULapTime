@@ -71,13 +71,16 @@ describe('ReplayInspectorContent', () => {
     ],
   };
 
-  it('covers the page with the 3D loading card when it opens on the fullscreen 3D view, not in 2D or windowed', () => {
+  it('keeps the lap loader at the viewport anchor across view and fullscreen changes', () => {
     const view = render(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" view="3d" isExpanded />);
-    expect(screen.getByTestId('scene-3d-fullscreen-cover')).toHaveTextContent('Loading 3D replay');
+    const loading = screen.getByTestId('lap-replay-loading');
+    expect(loading).toHaveTextContent('Loading 3D replay');
+    expect(loading).toHaveClass('top-1/2', '-translate-y-6');
     view.rerender(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" view="2d" isExpanded />);
-    expect(screen.queryByTestId('scene-3d-fullscreen-cover')).toBeNull();
+    expect(screen.getByTestId('lap-replay-loading')).toBe(loading);
+    expect(loading).toHaveTextContent('Loading telemetry replay');
     view.rerender(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" view="3d" />);
-    expect(screen.queryByTestId('scene-3d-fullscreen-cover')).toBeNull();
+    expect(screen.getByTestId('lap-replay-loading')).toBe(loading);
     view.unmount();
   });
 

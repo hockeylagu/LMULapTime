@@ -1,4 +1,5 @@
 import React, { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import type { RaceReplayCar, RaceReplayOverview } from '../../../../shared/types/index.js';
 import { RACE_POSE_CHANNEL_COUNT, racePitSlots, sampleRacePose, type RacePoseWindow } from '../../../../shared/domain/raceReplay/poseWindow.js';
 import { useTrackBoundaryGeometry } from '../map/useTrackBoundaryGeometry.js';
@@ -16,6 +17,7 @@ import { GpsSectorMarkers } from '../map/scene/GpsSectorMarkers.js';
 import { GpsClassCorners, GpsOfficialTurns } from '../map/scene/GpsCornerLayer.js';
 import { GpsStartFinishLine } from '../map/scene/GpsStartFinishLine.js';
 import { FOCUS_RING, SURFACE_FOCUS_RING } from '../../common/buttonStyles.js';
+import { ReplayViewportLoading } from '../ReplayViewportLoading.js';
 import { RaceCarMarkers, type RaceCarPosition } from './RaceCarMarkers.js';
 import { RaceLapTiming } from './RaceLapTiming.js';
 import { raceLapCount } from './raceLaps.js';
@@ -88,16 +90,25 @@ interface Props {
   onHover: (slot: number | null) => void;
   /** Switches to the 3D view. */
   onToggleView?: () => void;
+  /** During the initial open, the page keeps its own loader until the map can show a result. */
+  onInitialSettled?: () => void;
   className?: string;
 }
 
 /** The race map: the circuit and every car on the session clock, following the selected car. */
-export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, clock, poses, followSlot, trackRequest = 0, hoverSlot, onFollow, onHover, onToggleView, className = '' }) => {
+export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, clock, poses, followSlot, trackRequest = 0,
+  hoverSlot, onFollow, onHover, onToggleView, onInitialSettled, className = '' }) => {
   const { timeSec } = useSyncExternalStore(clock.subscribe, clock.getState);
-  const { trackGeometry } = useTrackBoundaryGeometry({ layoutKey: overview.layoutKey, trackVenue: overview.trackVenue, trackCourse: overview.trackCourse });
+  const { trackGeometry, isLoading: geometryLoading } = useTrackBoundaryGeometry({
+    layoutKey: overview.layoutKey, trackVenue: overview.trackVenue, trackCourse: overview.trackCourse,
+  });
   const { layers, changeLayers } = useMapLayers();
   const window = poses.windowAt(timeSec);
   const poseError = window ? null : poses.errorAt(timeSec);
+  const settled = poseError !== null || (window !== null && !geometryLoading);
+  useEffect(() => {
+    if (settled) onInitialSettled?.();
+  }, [settled, onInitialSettled]);
   const trackBounds = useMemo(() => activeTrackBounds(trackGeometry), [trackGeometry]);
   const carBounds = useMemo(() => (trackBounds ? null : windowBounds(window)), [trackBounds, window]);
   const bounds = trackBounds ?? carBounds;
@@ -111,7 +122,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
 
   const [homeView, setHomeView] = useState<MapView | null>(null);
   const camera = useGpsMapPanZoom({ viewBoxSize: VIEWBOX_SIZE, currentPos: followed, initialZoom: OVERVIEW_ZOOM, initialFollowCar: false, homeView });
-  useRaceMapKeys(camera, onToggleView);
+  useRaceMapKeys(camera, onToggleView, !onInitialSettled);
   const { containerRef, viewportRef, currentViewBox, markerScale, zoomLevel, handlePointerDown, handlePointerMove, handlePointerUp, handleDoubleClick } = camera;
   const svg = useMemo(() => bounds && trackGeometry ? {
     left: trackGeometry.leftBoundary ? projectBoundaryPoints(trackGeometry.leftBoundary, bounds, VIEWBOX_SIZE, PADDING) : [],
@@ -171,7 +182,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
     <div ref={containerRef} tabIndex={0} data-replay-surface="map" aria-label="Race map"
       onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onDoubleClick={handleDoubleClick}
       className={`relative overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing bg-lmu-bg ${SURFACE_FOCUS_RING} ${className}`}>
-      <div ref={viewportRef} className="relative w-full h-full">
+      <div ref={viewportRef} className="relative w-full h-full [container-type:size]">
         {bounds ? (
           <>
             <svg viewBox={currentViewBox} className="w-full h-full" data-testid="race-map-scene">
@@ -189,16 +200,23 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
               unitsPerMeter={unitsPerMeter} markerScale={markerScale} hoverSlot={hoverSlot} onHover={onHover} onFollow={follow}
               tooltip={hoverSlot !== null ? <RaceCarTooltip index={index} clock={clock} slot={hoverSlot} /> : null} />
           </>
-        ) : (
-          <div role="status" className="absolute inset-0 flex items-center justify-center text-sm text-lmu-muted">Loading the cars…</div>
+        ) : !onInitialSettled && !poseError && (
+          window && !geometryLoading
+            ? <div role="status" className="absolute inset-0 flex items-center justify-center text-sm text-lmu-muted">No car positions at this time.</div>
+            : <ReplayViewportLoading title="Loading race map" subtitle="Preparing the circuit and car positions…" dataTestId="race-map-loading" />
         )}
         {/* As the lap map's fullscreen page: the timing under the map controls, 14 px apart. */}
         {bounds && <RaceLapTiming clock={clock} car={followSlot === null ? undefined : cars.get(followSlot)} laps={overview.laps}
           totalLaps={totalLaps} className="absolute right-3 top-16 z-10" />}
-        {bounds && !window && (
+        {!onInitialSettled && (poseError || (bounds && !window)) && (
           <div role={poseError ? 'alert' : 'status'} className="absolute bottom-3 left-3 flex items-center gap-2 rounded-md border border-lmu-border bg-lmu-card px-3 py-1.5 text-xs text-lmu-text-soft">
-            {poseError ? <>Cars unavailable here: {poseError}
-              <button type="button" onClick={poses.retry} className={`underline underline-offset-4 ${FOCUS_RING}`}>Retry</button></> : 'Loading the cars…'}
+            {poseError ? (
+              <>Cars unavailable here: {poseError}
+                <button type="button" onClick={poses.retry} className={`underline underline-offset-4 ${FOCUS_RING}`}>Retry</button>
+              </>
+            ) : (
+              <><LoaderCircle aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-lmu-accent motion-reduce:animate-none" /> Loading car positions…</>
+            )}
           </div>
         )}
         {bounds && (

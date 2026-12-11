@@ -130,6 +130,16 @@ describe('App component', () => {
     });
   });
 
+  it('uses the replay viewport loader from a cold telemetry URL', () => {
+    window.history.replaceState(null, '', '/telemetry?sessionId=sess1&mode=race&view=3d');
+    render(<App />);
+    const loading = screen.getByTestId('app-loading-state');
+    expect(loading).toHaveTextContent('Loading 3D replay');
+    expect(loading).toHaveClass('top-1/2', '-translate-y-6');
+    expect(loading.parentElement).toHaveClass('fixed', 'inset-0');
+    expect(loading.parentElement?.parentElement).toBe(document.body);
+  });
+
   it('keeps the loading screen and retries while the server does not answer yet', async () => {
     const answer = global.fetch as ReturnType<typeof vi.fn>;
     const defaultAnswer = answer.getMockImplementation() as ((url: string) => unknown) | undefined;

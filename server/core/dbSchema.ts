@@ -518,6 +518,7 @@ export function initDbSchema(db: DatabaseType): void {
       text TEXT NOT NULL,
       outcome TEXT NOT NULL,
       settled_at INTEGER,
+      sent_game_time REAL,
       -- A missed call's readings in words (shared/domain/live/radio/field/trafficCalls.ts, TrafficMiss).
       detail TEXT
     );
@@ -583,6 +584,8 @@ export function initDbSchema(db: DatabaseType): void {
   initSessionSummarySchema(db);
   const replayColumns = db.prepare('PRAGMA table_info(replay_metadata)').all() as Array<{ name: string }>;
   if (!replayColumns.some(column => column.name === 'roster_version')) db.exec('ALTER TABLE replay_metadata ADD COLUMN roster_version INTEGER NOT NULL DEFAULT 0');
+  const radioColumns = db.prepare('PRAGMA table_info(live_radio_calls)').all() as Array<{ name: string }>;
+  if (!radioColumns.some(column => column.name === 'sent_game_time')) db.exec('ALTER TABLE live_radio_calls ADD COLUMN sent_game_time REAL');
   initSessionRowsSchema(db);
   initCarSetupSchema(db);
 }

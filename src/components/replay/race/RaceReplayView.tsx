@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { RaceReplayOverview, RaceReplayProgress, ReplayMetadata, SessionReplay } from '../../../../shared/types/index.js';
 import { fetchRacePoseWindow, fetchRaceDistances, fetchSessionReplay, lastSessionReplay, raceOverview } from '../../../api/replayApi.js';
 import { loadedRace3DView, loadRace3DView } from './raceModeContext.js';
@@ -6,7 +6,7 @@ import { racePitSlots } from '../../../../shared/domain/raceReplay/poseWindow.js
 import { isNonRaceSession } from '../../../../shared/domain/raceTraffic.js';
 import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
-import { LoadingState } from '../../common/LoadingState.js';
+import { ReplayViewportLoading } from '../ReplayViewportLoading.js';
 import { createRaceClock } from './raceClock.js';
 import { createRacePoseCache, findRaceStartSec } from './racePoseCache.js';
 import { indexRaceStandings } from './raceStandings.js';
@@ -16,8 +16,10 @@ import { RacePlaybackBar } from './RacePlaybackBar.js';
 import { RaceCarHud } from './RaceCarHud.js';
 import { useRaceReplayKeys, useRaceUrlSync } from './useRaceReplayControls.js';
 import { RaceReplayHeader } from './RaceReplayHeader.js';
+import { RaceRadioCaption } from './radio/RaceRadioCaption.js';
 import { initialRaceTime } from './raceLaps.js';
-import { Replay3DLoading } from '../view3d/scene/Replay3DLoading.js';
+import { Replay3DProgress } from '../view3d/scene/Replay3DLoading.js';
+import { describeLoad, NO_LOAD_PROGRESS, type SceneLoadProgress } from '../view3d/scene/loadProgress.js';
 
 const Race3DView = lazy(loadRace3DView);
 
@@ -42,14 +44,33 @@ export interface RaceReplayViewProps {
 /** The race mode of the replay inspector: every car of the session on one clock. */
 export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
   const { sessionId, onClose, view } = props;
-  // The lap view's session replay is the race's: coming from it, the race shows at once, without the loading page.
+  // Reuse the session overview when coming from the lap view.
   const [state, setState] = useState<{ sessionId: string; replay?: SessionReplay; error?: string } | null>(() => {
     const replay = lastSessionReplay(sessionId);
     return replay ? { sessionId, replay } : null;
   });
   const [attempt, setAttempt] = useState(0);
-  // The 3D view's code loads beside the replay: coming from the lap view in 3D, no loading card waits for it.
-  useEffect(() => { if (view === '3d') loadRace3DView().catch(() => {}); /* A failed load surfaces from the lazy view. */ }, [view]);
+  const [opened, setOpened] = useState<{ sessionId: string; views: RaceReplayViewProps['view'][] } | null>(null);
+  const [loading3d, setLoading3d] = useState<{ sessionId: string; progress: SceneLoadProgress } | null>(null);
+  const markOpened = useCallback(() => setOpened(current => {
+    if (current?.sessionId !== sessionId) return { sessionId, views: [view] };
+    return current.views.includes(view) ? current : { sessionId, views: [...current.views, view] };
+  }), [sessionId, view]);
+  const reportProgress = useCallback((progress: SceneLoadProgress) => setLoading3d({ sessionId, progress }), [sessionId]);
+  const openedHere = opened?.sessionId === sessionId;
+  // Open 2D first, then load the 3D code during idle time so the switch does not have to wait for the module.
+  useEffect(() => {
+    if (loadedRace3DView) return;
+    const load = () => { loadRace3DView().catch(() => {}); /* The lazy view reports a failure when opened. */ };
+    if (view === '3d') { load(); return; }
+    if (!openedHere) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const task = window.requestIdleCallback(load, { timeout: 1500 });
+      return () => window.cancelIdleCallback(task);
+    }
+    const timer = window.setTimeout(load, 1000);
+    return () => window.clearTimeout(timer);
+  }, [openedHere, view]);
   // Asked even when the first render had it: a replay that arrives between the first render and this effect only shows from
   // here, as one the session changed to (the request is shared, so a fetched one costs nothing more).
   useEffect(() => {
@@ -62,34 +83,53 @@ export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (attempt) fetches the replay again
   }, [sessionId, attempt]);
   const current = state?.sessionId === sessionId ? state : null;
+  const starting = !current?.replay || !openedHere;
+  const opening = starting || !opened?.views.includes(view);
+  const sceneProgress = loading3d?.sessionId === sessionId ? loading3d.progress : NO_LOAD_PROGRESS;
+  const subtitle = !current?.replay ? 'Preparing the session overview…'
+    : view === '3d' ? describeLoad(sceneProgress).label : 'Preparing the circuit and car positions…';
   return (
-    <div className="flex h-screen min-w-[1480px] flex-col bg-lmu-bg text-lmu-text">
-      {current?.replay ? <RaceReplayBody key={current.replay.filename} {...props} overview={raceOverview(current.replay)} metadata={current.replay} /> : (
-        <>
-          <RaceReplayHeader onClose={onClose} metadata={null} />
-          <div className="flex flex-1 items-center justify-center text-sm text-lmu-muted">
-            {current?.error ? (
-              <div role="alert" className="flex items-center gap-3">
+    <div className="relative flex h-screen min-w-[1480px] flex-col bg-lmu-bg text-lmu-text">
+      {current?.replay && (
+        <div className={`flex min-h-0 flex-1 flex-col ${starting ? 'invisible' : ''}`} inert={starting} aria-hidden={starting || undefined}>
+          <RaceReplayBody key={current.replay.filename} {...props} overview={raceOverview(current.replay)} metadata={current.replay}
+            starting={starting} onInitialViewSettled={opening ? markOpened : undefined}
+            onInitial3DProgress={opening && view === '3d' ? reportProgress : undefined} />
+        </div>
+      )}
+      {opening && (
+        <div className={`pointer-events-none absolute inset-0 z-30 ${starting ? 'bg-lmu-bg' : ''}`}>
+          {starting && <div className="pointer-events-auto"><RaceReplayHeader onClose={onClose} metadata={null} /></div>}
+          {current?.error ? (
+            <div role="alert" className="absolute inset-0 grid place-items-center text-sm text-lmu-muted">
+              <div className="pointer-events-auto flex items-center gap-3">
                 <span>{current.error}</span>
                 <button type="button" onClick={() => setAttempt(n => n + 1)} className={`underline underline-offset-4 text-lmu-text-soft ${FOCUS_RING}`}>Retry</button>
               </div>
-            ) : (
-              <LoadingState
-                card={false}
-                title="Loading Session Replay"
-                subtitle="Preparing session overview and car standings..."
-                dataTestId="race-replay-loading"
-              />
-            )}
-          </div>
-        </>
+            </div>
+          ) : (
+            <ReplayViewportLoading title={view === '3d' ? 'Loading 3D replay' : 'Loading Session Replay'}
+              subtitle={subtitle} dataTestId="race-replay-loading">
+              {view === '3d' && <Replay3DProgress progress={sceneProgress} trackClassName="bg-lmu-card" />}
+            </ReplayViewportLoading>
+          )}
+        </div>
       )}
     </div>
   );
 };
 
-const RaceReplayBody: React.FC<RaceReplayViewProps & { overview: RaceReplayOverview; metadata: ReplayMetadata }> = ({
+interface RaceReplayBodyProps extends RaceReplayViewProps {
+  overview: RaceReplayOverview;
+  metadata: ReplayMetadata;
+  starting: boolean;
+  onInitialViewSettled?: () => void;
+  onInitial3DProgress?: (progress: SceneLoadProgress) => void;
+}
+
+const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
   sessionId, overview, metadata, initialTimeSec, initialSlot, initialLapNumber, initialLapSec, onClose, onOpenLap, onStateChange, view, onViewChange,
+  starting, onInitialViewSettled, onInitial3DProgress,
 }) => {
   const [followSlot, setFollowSlot] = useState<number | null>(
     initialSlot ?? overview.cars.find(car => car.isPlayer)?.slot ?? null);
@@ -121,20 +161,20 @@ const RaceReplayBody: React.FC<RaceReplayViewProps & { overview: RaceReplayOverv
   const raceStartSec = raceStart?.slot === followSlot ? raceStart.sec : null;
   const index = useMemo(() => indexRaceStandings(overview, progress), [overview, progress]);
   const carsBySlot = useMemo(() => new Map(overview.cars.map(car => [car.slot, car])), [overview]);
-  useRaceReplayKeys(clock);
+  useRaceReplayKeys(clock, !starting);
   // Each double click in the standings puts the map on the followed car.
   const [trackRequest, setTrackRequest] = useState(0);
   useRaceUrlSync(clock, followSlot, onStateChange);
-  // Once opened, the 3D view stays loaded while the page shows the 2D map: hidden, its keys and drawing stop.
-  const [kept3d, setKept3d] = useState(false), is3d = view === '3d';
-  if (is3d && !kept3d) setKept3d(true);
-  // Its code loaded ahead (the lap view in 3D asks for it), the view draws at once; chosen once, as a switch would remount it.
-  const [Race3D] = useState(() => loadedRace3DView?.default ?? Race3DView);
-  const view3d = (is3d || kept3d) && (
+  // Pick the component on first use, when a background import may already be ready. Keep its mounted scene on later switches.
+  const is3d = view === '3d';
+  const [Race3D, setRace3D] = useState<React.ComponentType<React.ComponentProps<typeof Race3DView>> | null>(null);
+  if (is3d && !Race3D) setRace3D(() => loadedRace3DView?.default ?? Race3DView);
+  const view3d = Race3D && (
     <div className="contents" hidden={!is3d}>
-      <Suspense fallback={<div className="relative min-w-0 flex-1 bg-lmu-deep"><Replay3DLoading onRetry={() => {}} /></div>}>
+      <Suspense fallback={null}>
         <Race3D className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses} followSlot={followSlot} progress={progress}
-          active={is3d} onToggleView={() => onViewChange('2d')} />
+          active={is3d} onToggleView={() => onViewChange('2d')} onInitialSettled={is3d ? onInitialViewSettled : undefined}
+          onInitialProgress={is3d ? onInitial3DProgress : undefined} />
       </Suspense>
     </div>
   );
@@ -142,14 +182,17 @@ const RaceReplayBody: React.FC<RaceReplayViewProps & { overview: RaceReplayOverv
   return (
     <>
       <RaceReplayHeader onClose={onClose} metadata={metadata} overview={overview} clock={clock} followSlot={followSlot}
-        onFollow={setFollowSlot} onOpenLap={onOpenLap} />
+        onFollow={setFollowSlot} onOpenLap={onOpenLap} active={!starting} />
       <div className="flex min-h-0 flex-1">
-        {view3d}
-        {view === '2d' && (
-          <RaceMapScene className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses}
-            followSlot={followSlot} hoverSlot={hoverSlot} trackRequest={trackRequest} onFollow={setFollowSlot} onHover={setHoverSlot}
-            onToggleView={() => onViewChange('3d')} />
-        )}
+        <div className="relative flex min-w-0 flex-1">
+          {view3d}
+          {view === '2d' && (
+            <RaceMapScene className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses}
+              followSlot={followSlot} hoverSlot={hoverSlot} trackRequest={trackRequest} onFollow={setFollowSlot} onHover={setHoverSlot}
+              onToggleView={() => onViewChange('3d')} onInitialSettled={onInitialViewSettled} />
+          )}
+          <RaceRadioCaption sessionId={sessionId} clock={clock} />
+        </div>
         <RaceStandingsTower className="w-[320px] shrink-0" index={index} clock={clock} followSlot={followSlot}
           onFollow={setFollowSlot} pittedAt={timeSec => racePitSlots(poses.windowAt(timeSec), timeSec)} onTrack={slot => { setFollowSlot(slot); setTrackRequest(n => n + 1); }} onHover={setHoverSlot} />
       </div>

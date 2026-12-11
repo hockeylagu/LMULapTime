@@ -48,7 +48,7 @@ export interface RadioSink {
   /** Stores a new call and returns its id. */
   log(entry: RadioLogEntry): number;
   /** Records what became of a logged call. */
-  settle(id: number, outcome: LiveRadioOutcome): void;
+  settle(id: number, outcome: LiveRadioOutcome, sentGameTime?: number): void;
   /** Sends a call to the dashboard pages; false when no page is connected. */
   send(event: LiveRadioCallEvent): boolean;
   /** The recording the calls belong to, when one runs. */
@@ -266,7 +266,7 @@ export class RadioScheduler {
 
   private deliver(id: number, call: LiveCall, now: number): void {
     this.said.set(call.key, now);
-    this.sink.settle(id, 'sent');
+    this.sink.settle(id, 'sent', now);
     // A call said at once may still wait behind one being said: `waitSeconds` is how long it stays worth saying.
     const life = (call.priority === 1 || call.immediate ? call.waitSeconds : undefined) ?? LIFE_SECONDS[call.priority];
     const sent = this.sink.send({ id, priority: call.priority, text: call.text, expiresAt: Date.now() + life * 1000 });

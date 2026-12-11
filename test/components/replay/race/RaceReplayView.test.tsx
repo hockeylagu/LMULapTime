@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RaceReplayView } from '../../../../src/components/replay/race/RaceReplayView.js';
 import { loadRace3DView } from '../../../../src/components/replay/race/raceModeContext.js';
 import { initialRaceTime, lapAt } from '../../../../src/components/replay/race/raceLaps.js';
+import { NO_LOAD_PROGRESS, type SceneLoadProgress } from '../../../../src/components/replay/view3d/scene/loadProgress.js';
 import { fetchRacePoseWindow, fetchSessionReplay, raceOverview } from '../../../../src/api/replayApi.js';
+import { fetchSessionRadio } from '../../../../src/api/sessionStrategyApi.js';
 import { RACE_POSE_CHANNEL_COUNT, type RacePoseWindow } from '../../../../shared/domain/raceReplay/poseWindow.js';
 import type { RaceReplayOverview, SessionReplay } from '../../../../shared/types/index.js';
 
@@ -12,11 +14,22 @@ vi.mock('../../../../src/api/replayApi.js', () => ({ fetchSessionReplay: vi.fn()
   fetchRacePoseWindow: vi.fn(), fetchRaceDistances: vi.fn(() => Promise.reject(Error('No centreline'))),
   fetchSessionSequencePasses: vi.fn(() => Promise.resolve({ available: false, reason: 'Corner times are not built for this replay yet.' })) }));
 // The 3D view needs WebGL: a stand-in shows which car it follows and switches back.
-vi.mock('../../../../src/components/replay/race/Race3DView.js', () => ({
-  default: ({ followSlot, onToggleView }: { followSlot: number | null; onToggleView: () => void }) => (
-    <button type="button" data-testid="race-3d" onClick={onToggleView}>3D following {followSlot}</button>),
-}));
+const waitFor3D = vi.hoisted(() => vi.fn<() => Promise<void>>());
+function MockRace3DView({ followSlot, onToggleView, onInitialSettled, onInitialProgress }: {
+  followSlot: number | null; onToggleView: () => void; onInitialSettled?: () => void; onInitialProgress?: (progress: SceneLoadProgress) => void;
+}) {
+  useEffect(() => {
+    if (!onInitialSettled) return;
+    onInitialProgress?.({ ...NO_LOAD_PROGRESS, track: 1 });
+    let mounted = true;
+    void waitFor3D().then(() => { if (mounted) onInitialSettled(); });
+    return () => { mounted = false; };
+  }, [onInitialSettled, onInitialProgress]);
+  return <button type="button" data-testid="race-3d" onClick={onToggleView}>3D following {followSlot}</button>;
+}
+vi.mock('../../../../src/components/replay/race/Race3DView.js', () => ({ default: MockRace3DView }));
 vi.mock('../../../../src/api/trackGeometryApi.js', () => ({ loadTrackBoundaryGeometry: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('../../../../src/api/sessionStrategyApi.js', () => ({ fetchSessionRadio: vi.fn() }));
 
 const overview: RaceReplayOverview = {
   replayName: 'R1.Vcr', sessionType: 'Race', daylight: { sessionStartMinute: null, cloudCover: null, cloudField: null, cloudVariants: null }, startSec: 0, endSec: 200, windowSec: 60, trackVenue: 'Nowhere',
@@ -66,10 +79,41 @@ describe('RaceReplayView', () => {
     vi.mocked(fetchSessionReplay).mockResolvedValue(replay);
     vi.mocked(raceOverview).mockReturnValue(overview);
     vi.mocked(fetchRacePoseWindow).mockImplementation((_session, index) => Promise.resolve(poseWindow(index)));
+    vi.mocked(fetchSessionRadio).mockResolvedValue([]);
+    waitFor3D.mockResolvedValue(undefined);
   });
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it('times radio captions on the shared clock across seeks and both views', async () => {
+    const call = { id: 1, gameTime: 25, replayTimeSec: 32, lap: 1, priority: 1, family: 'clock', text: 'I-C green flag.', outcome: 'spoken' } as const;
+    vi.mocked(fetchSessionRadio).mockResolvedValue([
+      call, { ...call, id: 2, replayTimeSec: 33, text: 'Missed call.', outcome: 'expired' },
+    ]);
+    view();
+    const slider = await screen.findByRole('slider', { name: 'Session time' });
+    const caption = screen.getByRole('status', { name: 'Race radio' });
+    expect(caption).toBeEmptyDOMElement();
+    fireEvent.change(slider, { target: { value: '33' } });
+    const radioText = await within(caption).findByText('I-C green flag.');
+    expect(radioText).toBeVisible();
+    expect(radioText.parentElement).toHaveClass('rounded-xl', 'border-lmu-border', 'bg-lmu-strip/95');
+    fireEvent.keyDown(window, { key: 'r' });
+    expect(await screen.findByTestId('race-3d')).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Race radio' })).toBe(caption);
+    expect(caption).toHaveTextContent('I-C green flag.');
+    fireEvent.change(slider, { target: { value: '36' } });
+    expect(caption).toBeEmptyDOMElement();
+    fireEvent.change(slider, { target: { value: '32' } });
+    expect(caption).toHaveTextContent('I-C green flag.');
+    fireEvent.change(slider, { target: { value: '31.9' } });
+    expect(caption).toBeEmptyDOMElement();
+  });
+
+  it('shares the 3D module load between preloading and opening the view', () => {
+    expect(loadRace3DView()).toBe(loadRace3DView());
   });
 
   it('skips the wait on the grid to the frame the followed car starts from', async () => {
@@ -250,6 +294,29 @@ describe('RaceReplayView', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('#7Ann (You)');
   });
 
+  it('keeps the hovered driver as the map moves and the standings change under a stationary pointer', async () => {
+    view({ initialTimeSec: 150 });
+    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    const list = screen.getByTestId('race-standings');
+    const standings = within(list);
+    const bea = standings.getByRole('button', { name: /Bea/ });
+    const ann = standings.getByRole('button', { name: /Ann/ });
+    fireEvent.pointerEnter(bea, { clientX: 1200, clientY: 180 });
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.closest('svg')).toBeNull();
+    const position = tooltip.parentElement?.style.transform;
+    fireEvent.change(screen.getByRole('slider', { name: 'Session time' }), { target: { value: '151' } });
+    expect(screen.getByRole('tooltip')).toBe(tooltip);
+    expect(tooltip.parentElement?.style.transform).not.toBe(position);
+    fireEvent.pointerLeave(bea, { relatedTarget: ann, clientX: 1200, clientY: 180 });
+    fireEvent.pointerEnter(ann, { relatedTarget: bea, clientX: 1200, clientY: 180 });
+    expect(tooltip).toHaveTextContent('Bea');
+    fireEvent.pointerMove(ann, { clientX: 1200, clientY: 181 });
+    expect(tooltip).toHaveTextContent('Ann');
+    fireEvent.pointerMove(list, { clientX: 1200, clientY: 650 });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('switches the race between the 2D map and the 3D view, keeping the followed car', async () => {
     view();
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to 3D view' }));
@@ -270,6 +337,63 @@ describe('RaceReplayView', () => {
     view();
     expect(screen.getByTestId('race-replay-loading')).toBeInTheDocument();
     expect(screen.getByText('Loading Session Replay')).toBeInTheDocument();
+  });
+
+  it('keeps the same loading indicator through the overview and the first map window', async () => {
+    let resolveReplay!: (value: SessionReplay) => void;
+    let resolveWindow!: (window: RacePoseWindow) => void;
+    vi.mocked(fetchSessionReplay).mockReturnValueOnce(new Promise(resolve => { resolveReplay = resolve; }));
+    vi.mocked(fetchRacePoseWindow).mockReturnValueOnce(new Promise(resolve => { resolveWindow = resolve; }));
+    view();
+    const loading = screen.getByTestId('race-replay-loading');
+    const quote = within(loading).getByTestId('loading-quote-badge');
+    resolveReplay(replay);
+    await within(loading).findByText('Preparing the circuit and car positions…');
+    expect(screen.getByTestId('race-replay-loading')).toBe(loading);
+    expect(within(loading).getByTestId('loading-quote-badge')).toBe(quote);
+    expect(screen.queryByTestId('race-map-loading')).toBeNull();
+    resolveWindow(poseWindow(0));
+    expect(await screen.findByTestId('race-map-scene')).toBeVisible();
+    expect(screen.queryByTestId('race-replay-loading')).toBeNull();
+  });
+
+  it('keeps the 3D loader in the same place as it goes from overview to scenery progress', async () => {
+    let resolveReplay!: (value: SessionReplay) => void;
+    let resolveScene!: () => void;
+    vi.mocked(fetchSessionReplay).mockReturnValueOnce(new Promise(resolve => { resolveReplay = resolve; }));
+    waitFor3D.mockReturnValueOnce(new Promise(resolve => { resolveScene = resolve; }));
+    view({ view: '3d' });
+    const loading = screen.getByTestId('race-replay-loading');
+    const quote = within(loading).getByTestId('loading-quote-badge');
+    expect(loading).toHaveTextContent('Preparing the session overview…');
+    resolveReplay(replay);
+    await within(loading).findByText('Loading scenery');
+    expect(screen.getByTestId('race-replay-loading')).toBe(loading);
+    expect(within(loading).getByTestId('loading-quote-badge')).toBe(quote);
+    expect(within(loading).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '10');
+    expect(screen.queryByRole('button', { name: '3D following 1' })).toBeNull();
+    resolveScene();
+    expect(await screen.findByRole('button', { name: '3D following 1' })).toBeVisible();
+    expect(screen.queryByTestId('race-replay-loading')).toBeNull();
+  });
+
+  it('anchors the first 3D switch loader to the same page position as the 2D startup loader', async () => {
+    let resolveScene!: () => void;
+    waitFor3D.mockReturnValueOnce(new Promise(resolve => { resolveScene = resolve; }));
+    view();
+    const startup = screen.getByTestId('race-replay-loading');
+    expect(startup).toHaveClass('absolute', 'top-1/2', '-translate-y-6');
+    expect(within(startup).queryByRole('progressbar')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to 3D view' }));
+    const switching = screen.getByTestId('race-replay-loading');
+    expect(switching.className).toBe(startup.className);
+    expect(switching).toHaveTextContent('Loading 3D replay');
+    expect(within(switching).getByRole('progressbar')).toBeVisible();
+    resolveScene();
+    await waitFor(() => expect(screen.queryByTestId('race-replay-loading')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: '3D following 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to 3D view' }));
+    expect(screen.queryByTestId('race-replay-loading')).toBeNull();
   });
 
   it('offers a retry when the race replay cannot load', async () => {

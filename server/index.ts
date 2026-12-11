@@ -144,7 +144,7 @@ const liveService = new LiveService({
   radio: {
     enabled: loadLiveSettings(sessionDb).voice,
     log: entry => logRadioCall(sessionDb.getDb(), entry),
-    settle: (id, outcome) => settleRadioCall(sessionDb.getDb(), id, outcome),
+    settle: (id, outcome, sentGameTime) => settleRadioCall(sessionDb.getDb(), id, outcome, undefined, sentGameTime),
   },
   personalBest: (layoutKey, carClass) =>
     queryLivePersonalBest(sessionDb.getDb(), serverContext.currentParser.configuredPlayerName, layoutKey, carClass),

@@ -241,6 +241,12 @@ anchors. A verified attachment inherits `GameVersion` from the results XML; it i
 Existing immutable XML ingestion rules are unchanged. Ambiguous or stale links cannot supply evidence.
 
 Session detail exposes `liveCaptures`.
+`GET /api/sessions/:id/radio` reads the call log from matched recordings. SQLite stores the proposal in
+`game_time` and the dispatch to the dashboard in `sent_game_time`, both in game session seconds. The page's
+playback outcome does not change those times. `replayTimeSec` uses dispatch for sent, spoken, and interrupted calls
+when available. Older or unsent calls use the proposal time when it fits the linked replay and the recording's
+call order. An unplaceable call has a null replay time. This timing is independent of the DuckDB recording schema.
+
 `GET /api/sessions/:sessionId/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` reads the player lap's evidence by its exact driver/lap ordinals through a bounded
 read-only worker off track (two at once, two more queued), and rechecks XML/link ownership and the exact
 requested lap after the read. While the recorder still has a file open it answers `busy` without reading.
