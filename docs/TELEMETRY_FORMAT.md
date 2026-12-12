@@ -157,13 +157,14 @@ windows, and checks the catalog generation on link publication. The lap writer c
 session ownership again after compression. A changed file waits for a scan.
 
 Replay, sequence maps and setup review use the selection rule in `server/telemetry/nativeLap.ts`.
-When reading source files, compare positive intervals across the session before reading channels. Candidates must be within
-0.5 seconds of the requested duration when known. Prefer the requested number or one lower,
+When reading source files, compare positive intervals across the session before reading channels.
+Candidates must be within 0.5 seconds of the requested duration when known. Prefer the requested number or one lower,
 then the smallest duration error, then the requested number. An indistinguishable repeated
 number remains unresolved. Duration alone must identify a single candidate. The reader uses
 that interval's exact start and end on the native clock. Setup review uses the same interval for
-telemetry samples and additional channel averages even when lap numbers repeat. The replay service keeps VCR when no
-interval can be selected. A hit uses the cached number and duration without re-opening the file.
+telemetry samples and additional channel averages even when lap numbers repeat. The replay service
+keeps VCR when no interval can be selected. A hit uses the cached number and duration without
+re-opening the file.
 
 The replay service shares identical in-flight loads and admits at most two distinct loads per
 service. Brotli runs in the libuv worker pool. Column conversion and point reconstruction run on

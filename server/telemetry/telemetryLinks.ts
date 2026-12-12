@@ -218,7 +218,11 @@ export interface TelemetryLinkSource {
   getTelemetryLapCacheFilenames(sessionId?: string): Set<string>;
 }
 
-const add = (map: Map<string, string[]>, key: string, filename: string) => map.set(key, [...(map.get(key) ?? []), filename]);
+function add(map: Map<string, TelemetryMetadataRecord[]>, key: string, file: TelemetryMetadataRecord) {
+  const files = map.get(key);
+  if (files) files.push(file);
+  else map.set(key, [file]);
+}
 
 /**
  * The stored matches, as every view reads them. A matched file counts only while it can serve
@@ -228,40 +232,39 @@ export class TelemetryLinks {
   private readonly availability = new Map<string, boolean>();
 
   private constructor(
-    private readonly rows: Map<string, TelemetryMetadataRecord>,
-    private readonly bySession: Map<string, string[]>,
-    private readonly byReplay: Map<string, string[]>,
+    private readonly bySession: Map<string, TelemetryMetadataRecord[]>,
+    private readonly byReplay: Map<string, TelemetryMetadataRecord[]>,
     private readonly cachedFilenames: Set<string>
   ) {}
 
   public static load(source: TelemetryLinkSource, sessionId?: string): TelemetryLinks {
-    const rows = new Map<string, TelemetryMetadataRecord>();
-    const bySession = new Map<string, string[]>();
-    const byReplay = new Map<string, string[]>();
+    const bySession = new Map<string, TelemetryMetadataRecord[]>();
+    const byReplay = new Map<string, TelemetryMetadataRecord[]>();
     for (const row of source.getTelemetryMetadata(sessionId)) {
-      rows.set(row.filename, row);
-      if (row.matchedSessionId) add(bySession, row.matchedSessionId, row.filename);
-      if (row.matchedReplayFilename) add(byReplay, row.matchedReplayFilename, row.filename);
+      if (row.matchedSessionId) add(bySession, row.matchedSessionId, row);
+      if (row.matchedReplayFilename) add(byReplay, row.matchedReplayFilename, row);
     }
-    // File names end with the recording time: sorting them puts a session's files in order.
-    for (const files of [...bySession.values(), ...byReplay.values()]) files.sort();
-    return new TelemetryLinks(rows, bySession, byReplay, source.getTelemetryLapCacheFilenames(sessionId));
+    // Keep filename order independent of locale. Earlier files own duplicate strategy laps.
+    for (const files of [...bySession.values(), ...byReplay.values()]) {
+      files.sort((a, b) => a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0);
+    }
+    return new TelemetryLinks(bySession, byReplay, source.getTelemetryLapCacheFilenames(sessionId));
   }
 
   /** The files explicitly attached to this session, in recording order. */
-  public filesForSession(session: Pick<DetailedSession, 'id'>): string[] {
-    return this.availableOf(this.bySession.get(session.id));
+  public filesForSession(sessionId: string): TelemetryMetadataRecord[] {
+    return this.availableOf(this.bySession.get(sessionId));
   }
 
   /** The files of the session the replay belongs to, else the replay's own files, in recording order. */
-  public filesForReplay(replayName: string, owner?: Pick<DetailedSession, 'id'>): string[] {
-    const own = this.availableOf(owner ? this.bySession.get(owner.id) : undefined);
+  public filesForReplay(replayName: string, owner?: Pick<DetailedSession, 'id'>): TelemetryMetadataRecord[] {
+    const own = owner ? this.filesForSession(owner.id) : [];
     return own.length > 0 ? own : this.availableOf(this.byReplay.get(replayName));
   }
 
   /** The session's main file (the one with the most laps), shown as its telemetry source. */
   public forSession(session: Pick<DetailedSession, 'id'>): string | undefined {
-    return this.main(this.filesForSession(session));
+    return this.main(this.filesForSession(session.id));
   }
 
   /** The replay's main file (the one with the most laps), shown as its telemetry source. */
@@ -269,28 +272,20 @@ export class TelemetryLinks {
     return this.main(this.filesForReplay(replayName, owner));
   }
 
-  public row(filename: string): TelemetryMetadataRecord | undefined {
-    return this.rows.get(filename);
-  }
-
-  public isOnDisk(filename: string): boolean {
-    const row = this.rows.get(filename);
-    return Boolean(row && recordingState(row) === 'current');
-  }
-
-  private main(files: string[]): string | undefined {
-    let best: string | undefined;
-    for (const filename of files) {
-      if (best === undefined || (this.rows.get(filename)?.lapsCount ?? 0) > (this.rows.get(best)?.lapsCount ?? 0)) best = filename;
+  private main(files: TelemetryMetadataRecord[]): string | undefined {
+    let best: TelemetryMetadataRecord | undefined;
+    for (const file of files) {
+      if (!best || file.lapsCount > best.lapsCount) best = file;
     }
-    return best;
+    return best?.filename;
   }
 
-  private availableOf(files: string[] | undefined): string[] {
-    return (files ?? []).filter(filename => {
+  private availableOf(files: TelemetryMetadataRecord[] | undefined): TelemetryMetadataRecord[] {
+    return (files ?? []).filter(file => {
+      const { filename } = file;
       let available = this.availability.get(filename);
       if (available === undefined) {
-        const state = recordingState(this.rows.get(filename)!);
+        const state = recordingState(file);
         available = state === 'current' || (state === 'missing' && this.cachedFilenames.has(filename));
         this.availability.set(filename, available);
       }

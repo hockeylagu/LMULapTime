@@ -102,6 +102,8 @@ what**. Keep it current (section 9).
 - Main-thread loops yield every 5 ms (`server/core/yieldSlice.ts`). Decode queue and attempts:
   `dbReplayIngestStore.ts`. Telemetry ownership: `server/telemetry/telemetryLinks.ts`, `telemetryMatcher.ts`.
   `telemetrySource.ts` checks recording generations. `dbTelemetryStore.ts` archives replaced recordings.
+  Linked files are returned as ordered recording records. Strategy and tyre wear read lap end
+  states by session ID without rebuilding the full session.
   Replay, sequence maps and setup review share interval selection in `server/telemetry/nativeLap.ts`.
 - Client: `src/api/useRequest.ts` (data/error/loading bound to one request), `src/api/useAppData.ts`
   (scan polling, `dataRevision`, quiet retry while the dev server restarts).

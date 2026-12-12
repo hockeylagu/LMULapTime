@@ -7,7 +7,7 @@ its work queue link after acceptance, retaining durable decisions in the owning 
 1. [x] **Native lap selection.** Use one selector across replay, sequence maps and setup review.
    Read the chosen interval directly. Test repeated numbers, split recordings, ties, out-lap offsets
    and duration fallback. Remove the reader's second selection path.
-2. [ ] **Session and file reads.** Avoid loading full sessions twice in strategy and tyre wear.
+2. [x] **Session and file reads.** Avoid loading full sessions twice in strategy and tyre wear.
    Return linked records directly. Preserve first-file precedence for strategy, archived availability,
    replacement checks after asynchronous reads and strict ownership. Compare endpoint measurements.
 3. [ ] **Workers and queues.** Share the corner and pose request lifecycle and the VCR message types.

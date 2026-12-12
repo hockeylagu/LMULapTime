@@ -3,32 +3,30 @@
  * through the app's reader (`DuckDbReader`), and the channels the reader's lap points leave out: each tread's left,
  * centre and right temperature. Read-only review helper for tools/analysis/reviewSetupDrive.ts.
  */
-import type { Database } from 'better-sqlite3';
-import { getTelemetryLapCacheFilenames, getTelemetryMetadata } from '../../../server/core/dbTelemetryStore.js';
+import { recordingState } from '../../../server/telemetry/telemetrySource.js';
 import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
 import type { DuckDbLapSummary } from '../../../server/telemetry/duckdbTypes.js';
 import { selectNativeLap } from '../../../server/telemetry/nativeLap.js';
-import { TelemetryLinks } from '../../../server/telemetry/telemetryLinks.js';
+import { TelemetryLinks, type TelemetryLinkSource } from '../../../server/telemetry/telemetryLinks.js';
 
 export type WheelValues = [number, number, number, number];
 
 /** Opens every on-disk native file of the session, in recording order; the caller closes them. */
-export async function openSessionFiles(db: Database, sessionId: string): Promise<Array<{ filename: string; reader: DuckDbReader }>> {
-  const source = { getTelemetryMetadata: (id?: string) => getTelemetryMetadata(db, id), getTelemetryLapCacheFilenames: (id?: string) => getTelemetryLapCacheFilenames(db, id) };
-  const links = TelemetryLinks.load(source, sessionId);
-  const files = links.filesForSession({ id: sessionId }).filter(filename => links.isOnDisk(filename));
-  const readers: Array<{ filename: string; reader: DuckDbReader }> = [];
-  for (const filename of files) {
-    const reader = new DuckDbReader(links.row(filename)!.filePath);
-    try { await reader.open(); readers.push({ filename, reader }); } catch { await reader.close().catch(() => undefined); }
+export async function openSessionFiles(source: TelemetryLinkSource, sessionId: string) {
+  const files = TelemetryLinks.load(source, sessionId).filesForSession(sessionId);
+  const readers: DuckDbReader[] = [];
+  for (const file of files) {
+    if (recordingState(file) !== 'current') continue;
+    const reader = new DuckDbReader(file.filePath);
+    try { await reader.open(); readers.push(reader); } catch { await reader.close().catch(() => undefined); }
   }
   return readers;
 }
 
 /** Keep the selected interval for additional channels that are absent from the telemetry points. */
-export async function readSetupLap(readers: ReadonlyArray<{ reader: DuckDbReader }>, lapNumber: number, lapTimeSec: number) {
+export async function readSetupLap(readers: readonly DuckDbReader[], lapNumber: number, lapTimeSec: number) {
   const candidates: Array<{ reader: DuckDbReader; lap: DuckDbLapSummary }> = [];
-  for (const { reader } of readers) {
+  for (const reader of readers) {
     for (const lap of await reader.getLapList()) candidates.push({ reader, lap });
   }
   const selected = selectNativeLap(candidates, lapNumber, lapTimeSec);

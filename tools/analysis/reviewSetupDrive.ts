@@ -5,7 +5,8 @@ import { queryCarSetupDefinition } from '../../server/core/setups/definitionQuer
 import { querySessionSetups } from '../../server/core/setups/queries.js';
 import { readCarSetup } from '../../server/core/setups/store.js';
 import { DataPlugin } from '../../server/plugins/dataPlugin.js';
-import { readSessionLapStates, type SessionStrategySource } from '../../server/sessions/sessionStrategy.js';
+import { readSessionLapStates } from '../../server/sessions/sessionStrategy.js';
+import type { TelemetryLinkSource } from '../../server/telemetry/telemetryLinks.js';
 import { getTelemetryLapCacheFilenames, getTelemetryMetadata } from '../../server/core/dbTelemetryStore.js';
 import { selectCleanLapCandidates } from '../../shared/domain/lapComparison.js';
 import { median } from '../../shared/domain/pitStops.js';
@@ -34,8 +35,7 @@ if (!filter) throw new Error('Usage: reviewSetupDrive.ts <sessionId part, e.g. 2
 const db = new Database(path.resolve(dbArg ?? path.join('server', 'lmu_cache.db')), { readonly: true, fileMustExist: true });
 const conditions = wet ? 'wet' : 'dry';
 const plugin = new DataPlugin(process.env.LMU_PLUGIN_ROOT);
-const source: SessionStrategySource = {
-  getDb: () => db, getSessionById: id => readSession(db, id),
+const source: TelemetryLinkSource = {
   getTelemetryMetadata: id => getTelemetryMetadata(db, id), getTelemetryLapCacheFilenames: id => getTelemetryLapCacheFilenames(db, id),
 };
 
@@ -75,12 +75,12 @@ async function reviewSession(sessionId: string, layoutKey: string): Promise<void
 
   printSetup(sessionId, layoutKey, player.carClass, model);
 
-  const readers = await openSessionFiles(db, sessionId);
+  const readers = await openSessionFiles(source, sessionId);
   try {
     if (!readers.length) { console.log('   native telemetry: not on disk (every measure below needs it)'); return; }
     await printNativeMeasures(readers, measured, player.carClass, model);
   } finally {
-    await Promise.all(readers.map(({ reader }) => reader.close().catch(() => undefined)));
+    await Promise.all(readers.map(reader => reader.close().catch(() => undefined)));
   }
   await printWear(sessionId, measured);
   await printSlip(sessionId, measured);

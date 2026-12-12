@@ -27,7 +27,7 @@ it('uses the selected interval for both setup measures and telemetry after lap n
       instance.closeSync();
     }
     await reader.open();
-    const readers = [{ reader }];
+    const readers = [reader];
     expect(await readSetupLap(readers, 3, 100)).toBeNull();
     const selected = await readSetupLap(readers, 3, 96);
     expect(selected?.lap.startTs).toBe(400);

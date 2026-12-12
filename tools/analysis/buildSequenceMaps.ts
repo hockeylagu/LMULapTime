@@ -67,7 +67,7 @@ for (const row of db.prepare('SELECT filename, metadata_br FROM replay_metadata'
 
 function nativeFiles(lap: Candidate) {
   const session = sessionOf.get(lap.filename) as { id: string } | undefined;
-  return links.filesForReplay(lap.filename, session).map(filename => links.row(filename)).filter(row => row !== undefined);
+  return links.filesForReplay(lap.filename, session);
 }
 const hasNativeFiles = (lap: Candidate) => nativeFiles(lap).length > 0;
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -8,9 +8,13 @@ import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.j
 import type { TelemetryMetadataRecord } from '../../../server/core/dbTelemetryStore.js';
 import type { ReplayFileEntry } from '../../../server/sessions/sessionXmlTypes.js';
 import type { DuckDbFileInfo } from '../../../server/telemetry/telemetryMatcher.js';
+import { readSessionLapStates } from '../../../server/sessions/sessionStrategy.js';
+import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
+import { recordingState } from '../../../server/telemetry/telemetrySource.js';
 import { decideTelemetryLinks, TELEMETRY_LINK_RULE, TelemetryLinks } from '../../../server/telemetry/telemetryLinks.js';
 import type { TelemetrySessionCandidate } from '../../../server/telemetry/telemetryMatcher.js';
 
+const state = (lap: number, fuel: number) => ({ lap, fuel, ve: null, tread: null });
 const at = (iso: string) => Date.parse(iso);
 
 const duck = (filename: string, iso: string, sessionType = 'P', lapsCount = 3): DuckDbFileInfo => ({
@@ -252,8 +256,8 @@ describe('TelemetryLinks', () => {
     expect(db.getTelemetryMetadata('s').map(row => row.filename)).toEqual(['session.duckdb']);
     expect([...db.getTelemetryLapCacheFilenames('s')]).toEqual(['session.duckdb']);
     const scoped = TelemetryLinks.load(db, 's');
-    expect(scoped.filesForSession({ id: 's' })).toEqual(['session.duckdb']);
-    expect(scoped.row('replay.duckdb')).toBeUndefined();
+    expect(scoped.filesForSession('s')).toEqual(db.getTelemetryMetadata('s'));
+    expect(scoped.forReplay('P1 48.Vcr')).toBeUndefined();
   });
 
   it('lists every file of a session in recording order and shows the one with the most laps', () => {
@@ -262,10 +266,30 @@ describe('TelemetryLinks', () => {
     db.upsertTelemetryMetadata(onDisk(duck('Algarve_Q_2026-09-23T19_18_49Z.duckdb', '2026-09-23T19:18:49Z', 'Q', 0)), 'q');
     const links = TelemetryLinks.load(db);
 
-    expect(links.filesForSession({ id: 'q' })).toEqual([
+    expect(links.filesForSession('q').map(file => file.filename)).toEqual([
       'Algarve_Q_2026-09-23T19_18_49Z.duckdb', 'Algarve_Q_2026-09-23T19_19_18Z.duckdb', 'Algarve_Q_2026-09-23T19_25_40Z.duckdb',
     ]);
     expect(links.forSession({ id: 'q' })).toBe('Algarve_Q_2026-09-23T19_19_18Z.duckdb');
+  });
+
+  it('keeps the earliest strategy sample and discards a recording replaced during the read', async () => {
+    const files = ['01', '02', '03'].map(index => onDisk(duck(index + '.duckdb', '2026-09-14T18:00:00Z')));
+    for (const file of files.toReversed()) db.upsertTelemetryMetadata(file, 's');
+    const open = vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
+    const read = vi.spyOn(DuckDbReader.prototype, 'getLapEndStates')
+      .mockResolvedValueOnce([state(1, 80)])
+      .mockResolvedValueOnce([state(1, 79), state(2, 75)])
+      .mockImplementationOnce(async () => {
+        fs.writeFileSync(files[2].filePath, 'replacement');
+        return [state(3, 70)];
+      });
+    try {
+      expect(await readSessionLapStates(db, 's')).toEqual([state(1, 80), state(2, 75)]);
+      expect(read).toHaveBeenCalledTimes(3);
+    } finally {
+      open.mockRestore();
+      read.mockRestore();
+    }
   });
 
   it('archives a replaced recording with its setup and laps, leaving the new generation unclaimed', async () => {
@@ -276,16 +300,17 @@ describe('TelemetryLinks', () => {
     sql.prepare('INSERT INTO telemetry_file_setups(filename,fixed_setup) VALUES (?,1)').run(old.filename);
     sql.prepare('INSERT INTO telemetry_file_free_settings VALUES (?,?)').run(old.filename, 'fuel');
     fs.writeFileSync(old.filePath, 'new');
-    expect(TelemetryLinks.load(db).isOnDisk(old.filename)).toBe(false);
+    expect(TelemetryLinks.load(db).filesForSession('old')).toEqual([]);
     const replacement = { ...old, fileSizeBytes: 3, mtimeMs: Math.floor(fs.statSync(old.filePath).mtimeMs) };
     db.upsertTelemetryMetadata(replacement);
     db.linkTelemetryFiles([{ filename: old.filename, sessionId: 'stale', replayName: null }], [old]);
     const [archive] = db.getTelemetryMetadata('old');
     expect(archive.filename).not.toBe(old.filename);
     expect(archive.matchedReplayFilename).toBe('old.Vcr');
-    expect(TelemetryLinks.load(db).isOnDisk(archive.filename)).toBe(false);
+    expect(recordingState(archive)).toBe('missing');
+    expect(TelemetryLinks.load(db).filesForSession('old')).toEqual([archive]);
     expect(db.getTelemetryFiles()).toEqual([replacement]);
-    expect(TelemetryLinks.load(db).row(old.filename)).toMatchObject({ matchedSessionId: null, matchedReplayFilename: null });
+    expect(db.getTelemetryMetadata().find(row => row.filename === old.filename)).toMatchObject({ matchedSessionId: null, matchedReplayFilename: null });
     expect(await db.getTelemetryLapCache(old.filename, 1)).toBeNull();
     db.pruneTelemetryLapCache(new Set([old.filename]), 0, 0);
     expect(await db.getTelemetryLapCache(archive.filename, 1)).toMatchObject({ lapTimeSec: lap.lapTimeSec, pointsLength: 0 });
@@ -300,7 +325,7 @@ describe('TelemetryLinks', () => {
     db.upsertTelemetryMetadata(file, 'old');
     await db.upsertTelemetryLapCache(file.filename, 1, lap);
     db.resetTelemetryLinksForRule(TELEMETRY_LINK_RULE);
-    expect(TelemetryLinks.load(db).filesForSession({ id: 'old' })).toEqual([file.filename]);
+    expect(TelemetryLinks.load(db).filesForSession('old')).toMatchObject([{ filename: file.filename }]);
   });
 
   it('rejects publication when ownership changes while Brotli runs', async () => {
@@ -321,7 +346,7 @@ describe('TelemetryLinks', () => {
     await db.upsertTelemetryLapCache('deleted.duckdb', 1, lap);
     const links = TelemetryLinks.load(db);
     expect(links.forSession({ id: 's' })).toBe('deleted.duckdb');
-    expect(links.isOnDisk('deleted.duckdb')).toBe(false);
+    expect(recordingState(links.filesForSession('s')[0])).toBe('missing');
   });
 });
 

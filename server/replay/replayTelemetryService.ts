@@ -4,7 +4,7 @@ import { SessionDatabase, TelemetryMetadataRecord } from '../core/db.js';
 import { readNativeLap, type NativeLapResult } from '../telemetry/nativeLap.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { fuseDuckDbWithVcrTrajectory } from '../telemetry/telemetryFusion.js';
-import { sameRecordingFile } from '../telemetry/telemetrySource.js';
+import { recordingState, sameRecordingFile } from '../telemetry/telemetrySource.js';
 import { DUCKDB_TELEMETRY_CACHE_VERSION } from '../core/dbCache.js';
 
 export interface TelemetryEnrichmentInput {
@@ -76,12 +76,9 @@ export class ReplayTelemetryService {
 
     try {
       // DuckDB ownership is session scoped; replay-owned/unmatched files never serve a session request.
-      const links = TelemetryLinks.load(this.sessionDb, input.matchedSession?.id);
       const session = input.matchedSession;
-      const files = session
-        ? links.filesForSession(session).map(filename => links.row(filename))
-          .filter((row): row is TelemetryMetadataRecord => Boolean(row))
-        : [];
+      const links = TelemetryLinks.load(this.sessionDb, session.id);
+      const files = links.filesForSession(session.id);
 
       if (files.length > 0) {
         trajectory.duckdbFilename = links.forSession(session);
@@ -99,7 +96,7 @@ export class ReplayTelemetryService {
           trajectory.duckdbRawPointsCount = found.lap.pointsCount;
           trajectory.duckdbRawSampleRateHz = found.lap.sampleRateHz;
           fused = true;
-        } else if (!files.some(file => links.isOnDisk(file.filename))) {
+        } else if (!files.some(file => recordingState(file) === 'current')) {
           duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
         }
       }
