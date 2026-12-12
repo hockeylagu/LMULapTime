@@ -5,6 +5,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { CHART_COLORS, TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { cursorPlacement } from '../ChannelCursor.js';
 
 export interface TelemetryUndersteerChannelProps {
   understeerPath: string;
@@ -97,10 +98,7 @@ export const TelemetryUndersteerChannel: React.FC<TelemetryUndersteerChannelProp
       ]} />
 
       {isCursorInView && hasBalance && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className={`px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn/80 font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap ${currentFormatted.colorClass}`}>
             {currentFormatted.text}
           </span>

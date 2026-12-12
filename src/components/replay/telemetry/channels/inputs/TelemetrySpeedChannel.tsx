@@ -5,6 +5,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryGridLine, TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { cursorPlacement } from '../ChannelCursor.js';
 
 const speedGridLines = (maxSpeed: number): readonly TelemetryGridLine[] => [
   { label: `${Number(maxSpeed.toFixed(1))} km/h`, borderClassName: 'border-b border-lmu-info/40', labelClassName: 'text-[10px] text-lmu-info' },
@@ -73,10 +74,7 @@ export const TelemetrySpeedChannel: React.FC<TelemetrySpeedChannelProps> = React
       />
 
       {isCursorInView && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge text-lmu-info-soft border border-lmu-info/80 font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap">
             {currentPoint?.speedKmh ?? 0} <span className="text-[10px] font-normal text-lmu-info/70">km/h</span>
           </span>

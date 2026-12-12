@@ -5,6 +5,7 @@ import type { DeltaGradientStop } from '../../telemetryChartTypes.js';
 import { CHART_COLORS, TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryGridLine, TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { cursorPlacement, DeltaValue } from '../ChannelCursor.js';
 
 export interface TelemetryDeltaChannelProps {
   deltaTimePath: string;
@@ -125,16 +126,8 @@ export const TelemetryDeltaChannel: React.FC<TelemetryDeltaChannelProps> = React
       />
 
       {isCursorInView && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
-          <span className={`px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border ${
-            (currentComparison?.deltaTimeSec ?? 0) <= 0 ? 'border-lmu-gain/80 text-lmu-gain-soft' : 'border-lmu-loss/80 text-lmu-loss-soft'
-          }`}>
-            Δt: {(currentComparison?.deltaTimeSec ?? 0) <= 0 ? '' : '+'}
-            {(currentComparison?.deltaTimeSec ?? 0).toFixed(3)}s
-          </span>
+        <div {...cursorPlacement(cursorPct)}>
+          <DeltaValue seconds={currentComparison?.deltaTimeSec ?? 0} />
         </div>
       )}
     </div>

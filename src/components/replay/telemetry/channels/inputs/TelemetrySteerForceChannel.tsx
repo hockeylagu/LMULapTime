@@ -5,6 +5,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 export interface TelemetrySteerForceChannelProps {
   steerForcePath: string;
@@ -76,17 +77,12 @@ export const TelemetrySteerForceChannel: React.FC<TelemetrySteerForceChannelProp
       ]} />
 
       {isCursorInView && hasSteerForce && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-azure/80 font-mono font-bold text-[11px] text-lmu-azure-soft shadow-marker-lift whitespace-nowrap">
             {estimated(currentPoint)}{formatSteerForce(force)}
           </span>
           {baseForce !== undefined && (
-            <span className="px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn-strong/80 font-mono font-bold text-[10px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
-              B: {estimated(currentComparison?.baseline)}{formatSteerForce(baseForce)}
-            </span>
+            <BaselineValue>{estimated(currentComparison?.baseline)}{formatSteerForce(baseForce)}</BaselineValue>
           )}
           {moment && (
             <span className={`px-1.5 py-0.5 rounded-md bg-lmu-badge border border-white/10 font-mono font-bold text-[10px] shadow-marker-lift whitespace-nowrap ${moment.className}`}>

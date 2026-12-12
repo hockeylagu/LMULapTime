@@ -5,6 +5,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryGridLine, TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 const THROTTLE_GRID_LINES: readonly TelemetryGridLine[] = [
   { label: '100%', yPercent: 2 / 89 * 100, borderClassName: 'border-b border-lmu-gain/40', labelClassName: 'text-[10px] text-lmu-gain font-mono' },
@@ -86,19 +87,14 @@ export const TelemetryThrottleChannel: React.FC<TelemetryThrottleChannelProps> =
       />
 
       {isCursorInView && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className={`px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border ${
             currentPoint?.tcActive ? 'border-lmu-warn text-lmu-warn-soft' : 'border-lmu-gain/80 text-lmu-gain-soft'
           }`}>
             {(currentPoint?.throttle ?? 0).toFixed(0)}%
           </span>
           {currentComparison && (
-            <span className="px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn-strong/80 font-mono font-bold text-[10px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
-              B: {currentComparison.baseline.throttle.toFixed(0)}%
-            </span>
+            <BaselineValue>{currentComparison.baseline.throttle.toFixed(0)}%</BaselineValue>
           )}
         </div>
       )}

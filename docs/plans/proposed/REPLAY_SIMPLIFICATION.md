@@ -17,7 +17,7 @@ its work queue link after acceptance, retaining durable decisions in the owning 
 4. [x] **VCR and wheel slip.** Centralize container header reads after checking each decoder's
    invalid-offset and empty-stream behavior. Share event membership with the correct source clock,
    wheel ordering and inclusive boundaries. Check malformed files, gaps and overlapping events.
-5. [ ] **Telemetry UI.** Share cursor positioning, wheel legends and value presentation where
+5. [x] **Telemetry UI.** Share cursor positioning, wheel legends and value presentation where
    identical. Keep channel-specific units, thresholds and accessibility. Check baseline, missing data,
    cursor edges, 2D and 3D lap and race views and rendering cost.
 6. [ ] **Acceptance.** Review remaining duplication and remove superseded paths. Run endpoint checks

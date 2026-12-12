@@ -13,6 +13,7 @@ import { TelemetryGridLine, TelemetryStaticTrace } from '../../TelemetryStaticTr
 import { TelemetrySteerOverlayToggles } from './TelemetrySteerOverlayToggles.js';
 import { fittedSteerDegrees, formatSteer, steerTraceScale, type SteerScaleMode, type SteeringWheelRanges } from './steerDegrees.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 const steerGridLines = (range: number, unit: string): readonly TelemetryGridLine[] => [
   { label: `+${range}${unit} L`, yPercent: 0, borderClassName: 'border-b border-lmu-indigo/30', labelClassName: 'text-[10px] text-lmu-indigo font-mono' },
@@ -245,17 +246,12 @@ export const TelemetrySteerChannel: React.FC<TelemetrySteerChannelProps> = React
 
       {/* Cursor Value Callout */}
       {isCursorInView && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-indigo/80 font-mono font-bold text-[11px] text-lmu-indigo-soft shadow-marker-lift whitespace-nowrap">
             {formatSteer(scaleMode, currentPoint?.steerYaw, steeringWheelRanges.lap)}
           </span>
           {currentComparison && (
-            <span className="px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn-strong/80 font-mono font-bold text-[10px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
-              B: {formatSteer(scaleMode, currentComparison.baseline.steerYaw, steeringWheelRanges.baseline)}
-            </span>
+            <BaselineValue>{formatSteer(scaleMode, currentComparison.baseline.steerYaw, steeringWheelRanges.baseline)}</BaselineValue>
           )}
         </div>
       )}

@@ -6,6 +6,7 @@ import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryGridLine, TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { gearTraceY } from '../../telemetryChartPathBuilders.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 export function gearGridLines(maxGear: number): readonly TelemetryGridLine[] {
   const minY = 13;
@@ -97,17 +98,12 @@ export const TelemetryGearChannel: React.FC<TelemetryGearChannelProps> = React.m
       />
 
       {isCursorInView && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn/80 font-mono font-bold text-[11px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
             {formatGearLabel(currentGearVal)}
           </span>
           {currentComparison && (
-            <span className="px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn-strong/80 font-mono font-bold text-[10px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
-              B: {formatGearLabel(currentComparison.baseline.gear)}
-            </span>
+            <BaselineValue>{formatGearLabel(currentComparison.baseline.gear)}</BaselineValue>
           )}
         </div>
       )}

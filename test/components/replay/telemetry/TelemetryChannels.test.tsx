@@ -9,6 +9,7 @@ import { TelemetrySteerChannel } from '../../../../src/components/replay/telemet
 import { TelemetryBrakeTempsChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryBrakeTempsChannel.js';
 import { TelemetrySuspPosChannel } from '../../../../src/components/replay/telemetry/channels/dynamics/TelemetrySuspPosChannel.js';
 import { TelemetryWheelSpeedsChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryWheelSpeedsChannel.js';
+import { TelemetryWheelSlipChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryWheelSlipChannel.js';
 import { TelemetryTirePressuresChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryTirePressuresChannel.js';
 import { TelemetryTireWearChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryTireWearChannel.js';
 import { TelemetryTireTempsChannel } from '../../../../src/components/replay/telemetry/channels/tires/TelemetryTireTempsChannel.js';
@@ -333,6 +334,29 @@ describe('Authentic VCR Telemetry Channels', () => {
 
     expect(screen.getByText(/LATERAL OFFSET/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\+1.85m/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('moves wheel values across the cursor without replacing the traces or filling missing ratios', () => {
+    const paths = { fl: 'M 0 50 L 1000 50', fr: '', rl: '', rr: '' };
+    const point: ReplayTrajectoryPoint = { ...mockPoint, wheelSlip: {
+      ratios: [0.2, null, -0.3, 0], lockup: ['rl'], wheelspin: ['fl'],
+    } };
+    const props = { wheelSlipPaths: paths, baselineWheelSlipPaths: paths, hasWheelSlip: true,
+      currentPoint: point, isCursorInView: true };
+    const { rerender } = render(<TelemetryWheelSlipChannel {...props} cursorPct={85} />);
+    const trace = screen.getByTestId('telemetry-trace-layer').querySelector('svg');
+    expect(trace?.querySelectorAll('path')).toHaveLength(2);
+    expect(screen.getByText('FL:+20').closest('.z-50')).toHaveClass('ml-2.5');
+    expect(screen.getByText('FR:—')).toBeInTheDocument();
+    expect(screen.getByText('RL:-30')).toBeInTheDocument();
+    expect(screen.getByText('RR:0')).toBeInTheDocument();
+    rerender(<TelemetryWheelSlipChannel {...props} cursorPct={100} />);
+    const badge = screen.getByText('FL:+20').closest('.z-50');
+    expect(badge).toHaveClass('-translate-x-full');
+    expect(badge).toHaveStyle({ left: '100%' });
+    expect(screen.getByTestId('telemetry-trace-layer').querySelector('svg')).toBe(trace);
+    rerender(<TelemetryWheelSlipChannel {...props} cursorPct={100} isCursorInView={false} />);
+    expect(screen.queryByText('FL:+20')).not.toBeInTheDocument();
   });
 
   it('renders TelemetryBrakeTempsChannel with 4-corner brake temperatures and orange header', () => {

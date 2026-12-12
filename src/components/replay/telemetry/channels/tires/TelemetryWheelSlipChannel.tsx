@@ -4,7 +4,7 @@ import { TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ReplayTrajectoryPoint } from '../../../../../../shared/types/index.js';
 import type { WheelPosition } from '../../../../../../shared/types/liveEvidence.js';
 import { CornerPaths } from '../../telemetryCornerChartPaths.js';
-import { TelemetryWheelTrace } from '../TelemetryWheelTrace.js';
+import { TelemetryWheelTrace, WheelCursor, wheelLegend } from '../TelemetryWheelTrace.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { ChannelTitle } from '../ChannelTitle.js';
 
@@ -16,13 +16,6 @@ export interface TelemetryWheelSlipChannelProps {
   isCursorInView: boolean;
   cursorPct: number;
 }
-
-const WHEEL_LABELS: Array<{ label: string; className: string }> = [
-  { label: 'FL', className: 'text-lmu-aqua-soft' },
-  { label: 'FR', className: 'text-lmu-azure-soft' },
-  { label: 'RL', className: 'text-lmu-warn-soft' },
-  { label: 'RR', className: 'text-lmu-loss-soft' },
-];
 
 const wheels = (positions: WheelPosition[]) => positions.map(position => position.toUpperCase()).join(' ');
 const percent = (ratio: number | null) => ratio === null ? '—' : `${ratio > 0 ? '+' : ''}${Math.round(ratio * 100)}`;
@@ -69,13 +62,11 @@ export const TelemetryWheelSlipChannel: React.FC<TelemetryWheelSlipChannelProps>
           </span>
         )}
         {!hasWheelSlip && (<span className="text-[10px] font-mono text-lmu-muted italic">
-            Only for laps recorded live by the app
+            No wheel slip data for this lap
           </span>)}
       </div>
 
-      <div className="absolute top-1 right-3 h-5 flex items-center gap-2 text-[10px] font-mono pointer-events-none">
-        {WHEEL_LABELS.map(wheel => <span key={wheel.label} className={wheel.className}>{wheel.label}</span>)}
-      </div>
+      {wheelLegend}
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
         { label: '+30% Wheelspin', borderClassName: 'border-b border-lmu-warn/30', labelClassName: 'text-[10px] text-lmu-warn-soft font-mono' },
@@ -84,17 +75,9 @@ export const TelemetryWheelSlipChannel: React.FC<TelemetryWheelSlipChannelProps>
       ]} />
 
       {isCursorInView && slip && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
-          <div className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-loss/80 font-mono font-bold text-[10px] shadow-marker-lift flex items-center gap-1.5 whitespace-nowrap">
-            {WHEEL_LABELS.map((wheel, index) => (
-              <span key={wheel.label} className={wheel.className}>{wheel.label}:{percent(slip.ratios[index])}</span>
-            ))}
-            <span className="text-lmu-loss text-[10px]">%</span>
-          </div>
-        </div>
+        <WheelCursor cursorPct={cursorPct} border="border-lmu-loss/80" value={i => percent(slip.ratios[i])}>
+          <span className="text-lmu-loss text-[10px]">%</span>
+        </WheelCursor>
       )}
     </div>
   );

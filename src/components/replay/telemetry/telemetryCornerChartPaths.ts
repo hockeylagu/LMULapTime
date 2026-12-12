@@ -2,8 +2,7 @@ import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { PointComparison } from '../../../utils/replayComparison.js';
 import { chartY, wheelChannel, type CornerExtrema, type WheelPoint } from './telemetryChannels.js';
 import type { TelemetryChannelId } from './presets/telemetryPresets.js';
-
-const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
+import { WHEEL_POSITIONS } from '../../../../shared/domain/live/wheelSlip.js';
 
 export interface CornerPaths {
   fl: string;
@@ -138,7 +137,7 @@ export function appendCornerPoint(
     const values = channel.read(p);
     if (!values) continue;
     const scale = channel.scale(extrema), paths = builders[key];
-    WHEELS.forEach((corner, index) => {
+    WHEEL_POSITIONS.forEach((corner, index) => {
       const move = movesWhenEmpty ? !paths[corner] : isFirst;
       paths[corner] += `${move ? 'M' : 'L'} ${x.toFixed(1)} ${chartY(scale, values[index] ?? 0, 0).toFixed(1)} `;
     });
@@ -146,7 +145,7 @@ export function appendCornerPoint(
 
   // Measured wheel slip: -30 % (lockup) to +30 % (wheelspin) -> 95 to 10 in SVG Y, 0 % centred at 52.5
   const ratios = WHEEL_SLIP.read(p), slipScale = WHEEL_SLIP.scale(extrema), { wsl, wslOpen } = builders;
-  WHEELS.forEach((corner, index) => {
+  WHEEL_POSITIONS.forEach((corner, index) => {
     const ratio = ratios?.[index];
     if (ratio === null || ratio === undefined) { wslOpen[index] = false; return; }
     const y = chartY(slipScale, ratio, 42.5) + 2.5;

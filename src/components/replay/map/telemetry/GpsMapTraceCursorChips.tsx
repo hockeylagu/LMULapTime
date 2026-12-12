@@ -1,5 +1,6 @@
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js';
 import type { PointComparison } from '../../../../utils/replayComparison.js';
+import { cursorPlacement, DeltaValue } from '../../telemetry/channels/ChannelCursor.js';
 
 interface Props {
   channel: 'speed' | 'pedals' | 'delta';
@@ -9,7 +10,7 @@ interface Props {
 }
 
 const CHIP = 'px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border';
-const signed = (value: number, digits = 0) => `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
+const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(0)}`;
 
 /** The value at the cursor beside the line, with the baseline and the difference, as on the telemetry page. */
 export function GpsMapTraceCursorChips({ channel, point, comparison, cursorPct }: Props) {
@@ -30,11 +31,8 @@ export function GpsMapTraceCursorChips({ channel, point, comparison, cursorPct }
     <span className={`${CHIP} border-lmu-loss/80 text-lmu-loss-soft`}>
       BRK {(point.brake ?? 0).toFixed(0)}%{comparison && <span className="text-lmu-warn font-semibold ml-1">B: {comparison.baseline.brake.toFixed(0)}%</span>}
     </span>
-  </> : comparison ? <span className={`${CHIP} ${comparison.deltaTimeSec <= 0 ? 'border-lmu-gain/80 text-lmu-gain-soft' : 'border-lmu-loss/80 text-lmu-loss-soft'}`}>
-    Δt: {signed(comparison.deltaTimeSec, 3)}s
-  </span> : null;
-  return <div data-testid="trace-cursor-chips" style={{ left: `${cursorPct}%` }}
-    className={`absolute top-9 z-30 flex items-center gap-1 pointer-events-none ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}>
+  </> : comparison ? <DeltaValue seconds={comparison.deltaTimeSec} /> : null;
+  return <div data-testid="trace-cursor-chips" {...cursorPlacement(cursorPct, 'z-30')}>
     {chips}
   </div>;
 }

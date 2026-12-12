@@ -5,6 +5,7 @@ import { ReplayTrajectoryPoint } from '../../../../../../shared/types/index.js';
 import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { cursorPlacement } from '../ChannelCursor.js';
 
 export interface TelemetryRegenRateChannelProps {
   regenRatePath: string;
@@ -82,10 +83,7 @@ export const TelemetryRegenRateChannel: React.FC<TelemetryRegenRateChannelProps>
       ]} />
 
       {isCursorInView && hasRegenData && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-badge text-lmu-purple-soft border border-lmu-purple-strong/40">
             {currentRegen !== undefined ? `${currentRegen.toFixed(1)}kW` : '--'}
           </span>

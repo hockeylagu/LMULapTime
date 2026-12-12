@@ -219,6 +219,8 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
 - `telemetry/`: strip charts, `telemetryViewport.ts`, `TelemetryScrubCursor.tsx`, `TelemetryDeltaMarker.tsx`
   (marker A), `presets/`, `telemetryChartPathBuilders.ts`; `telemetryChannels.ts` is each chart channel's value and
   scale (`CHANNEL_VALUES`, `channelShare`, `chartY`), read by the chart paths and the 3D trace curtains alike.
+  `channels/ChannelCursor.tsx` shares cursor placement and delta values with the map dock.
+  `channels/TelemetryWheelTrace.tsx` draws the wheel traces, legend and values in the same wheel order.
 - Track hover rows (speed, delta, pedal, distance): `src/utils/trackHoverRows.ts`, shared by the 2D
   `GpsTrackHoverTooltip.tsx` and the 3D `TraceHover.tsx`.
 - Track hover line: the 2D line and the 3D trace curtain set the hovered lap distance (`map/telemetry/trackHover.ts`);

@@ -5,6 +5,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { TelemetryStaticTrace } from '../../TelemetryStaticTrace.js';
 import { ChannelTitle } from '../ChannelTitle.js';
+import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 export interface TelemetrySlipAngleChannelProps {
   slipAnglePath: string;
@@ -80,17 +81,12 @@ export const TelemetrySlipAngleChannel: React.FC<TelemetrySlipAngleChannelProps>
       ]} />
 
       {isCursorInView && hasSlipAngle && (
-        <div
-          className={`absolute pointer-events-none z-50 flex items-center gap-1 top-9 ${cursorPct > 85 ? '-translate-x-full -ml-2.5' : 'ml-2.5'}`}
-          style={{ left: `${cursorPct}%` }}
-        >
+        <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-violet/80 font-mono font-bold text-[11px] text-lmu-violet-soft shadow-marker-lift whitespace-nowrap">
             {slipAngle !== undefined ? `${slipAngle > 0 ? `+${slipAngle.toFixed(2)}` : slipAngle.toFixed(2)}°` : '0.00°'}
           </span>
           {baseSlipAngle !== undefined && (
-            <span className="px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-warn-strong/80 font-mono font-bold text-[10px] text-lmu-warn-soft shadow-marker-lift whitespace-nowrap">
-              B: {baseSlipAngle.toFixed(2)}°
-            </span>
+            <BaselineValue>{baseSlipAngle.toFixed(2)}°</BaselineValue>
           )}
         </div>
       )}
