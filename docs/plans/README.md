@@ -164,6 +164,10 @@ against the understeer estimate on the 24 driven setups. Schema 34 reverted as p
 `F:/LMUTrackPipeline/pipeline-data/review/schema34-subset/`; proof scripts in `docs/local/setup-balance-proof/`; the
 full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md`).
 
+## Replay storage
+
+- [Shared lap codec proof of concept](proposed/REPLAY_STORAGE_DESIGN.md). Validate against archived laps before changing production storage. Delete the plan after delivery.
+
 ## Unstarted proposals
 
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
@@ -173,6 +177,3 @@ full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md
 - [Live wetness projection](proposed/LIVE_WETNESS_PROJECTION.md): when the track will reach the next wetness step,
   wetting from rain intensity and drying after it stops, timed from the steps; tyre crossover timing first, then
   pace and fuel. Starts by recording the rain unrounded.
-- [Further replay preparation](proposed/REPLAY_STORAGE_DESIGN.md): storage size takes priority; measure
-  before revisiting prepared views or grouped columns. One pattern for a car over time: the native lap cache in the
-  replay's codec, race positions and poses derived from the laps on demand, any stored derived result disposable.

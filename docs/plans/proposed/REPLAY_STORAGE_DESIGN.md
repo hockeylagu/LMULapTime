@@ -1,83 +1,61 @@
-# Further replay preparation
+# Shared lap codec proof of concept
 
-Status: binary lap storage and the corner passes (SQL rows, 2026-11-18) are delivered; the native lap cache in the replay codec and the measurements below are not started. Current contract:
-[replay cache format](../../REPLAY_CACHE_FORMAT.md). Review date: 2026-10-25, without new benchmarks.
+**Resume at step 2.** The isolated POC passed exactness and size checks for the native lap cache. The next decision is whether a column consumer can preserve fusion and playback behaviour without a memory regression. No production migration or endpoint change has been made. Start from the [current replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
 
-## Requirement and next decision
+Priority order is correctness and retention, then total storage, read response and ingestion cost. Keep one current reader per format after migration. Do not merge sources that have different clocks, precision or channel meaning.
 
-Priority is total retained storage, then app read response, then ingestion time. Correctness and
-retained-source safety are constraints. Keep the current representation unless a measured alternative
-wins. Do not persist several complete copies of the same samples merely to remove read transforms.
+## Delivery checklist
 
-Next: profile representative native/full/2 m, reference-pair, 400-point, traffic and fused reads.
-Then prototype one smaller grouped/prepared representation on an isolated cache copy; measure
-end-to-end time until usable and full DB/WAL/temp costs, with numeric/semantic parity. Include long,
-partial and empty laps, four-corner values, late events and retained rows whose VCR no longer exists.
+1. [x] Checkpoint existing work (`363087a00`), inventory replay rows, round-trip the native cache, compare read paths, grouping, compression, stationary runs and a typed binary body. Results below.
+2. [ ] **Build a native-only integration on an isolated database.** Generalize the point-column adapter in `server/core/replay/replayTrajectoryCodec.ts` to preserve source-specific metadata types. Remove the prototype cast. Reuse `lapColumnsCodec.ts`. Exercise `dbTelemetryStore.ts` and `replayTelemetryService.ts` with a worker and a bounded two-lap read. Keep the game's DuckDB files unchanged. Measure the cost of direct reads on cache misses. Keep SQL corner passes and existing replay blobs.
+3. [ ] **Protect identity first.** Test replaced filenames, deleted sources, repeated lap numbers and similar times across split files. Link by verified recording generation, exact layout, participant and clock interval. Preserve archived entries without guessing a new link. Test sparse settings before lap start, late channels, tyre tuples, missing values, sign and steering setup, partial and empty laps. Keep archived-only bytes out of the evictable cache budget.
+4. [ ] **Test the full consumer path.** Carry columns through native/VCR coordinate fusion and line cuts. Compare native, replay, fused, full-rate, 2 m and 400-point responses. Check A/B reference pairs, lap and race 2D/3D, cockpit switches, corners, gaps, extrema and braking onset. Keep XML timing authoritative. Validate a typed response in the real API client including wire compression, error handling and cancellation. Compare cold and warm p50/p95 to first usable chart or frame, peak RSS, browser allocations, main-thread stalls and worker queue time against the same cohort. Reject regressions or a permanent second sample copy.
+5. [ ] **Choose compression independently.** Time Brotli 6 against 9 through full worker ingestion on wet and dry sessions, long races and short runs. Measure first playable lap, total worker CPU and DB/WAL/temp peak. Keep quality 9 until those results justify a change. Revisit grouping only if the UI actually requests narrow reads. Keep compact race runs unless a replacement matches random-seek latency and tick parity. Defer direct VCR indexing and any source-availability trade-off.
+6. [ ] **Rehearse the offline migration on a copy.** Record schema and codec versions, counts, checksums and source coverage. Verify every row including sources no longer on disk. Test interrupted rerun, stale sources, insufficient disk and rollback to a verified backup. Atomically publish only a validated generation. Use one current production decoder, retire the one-time conversion path and verify actual reclaimed file space separately from reusable pages. No live database rewrite during the POC.
+7. [ ] **Acceptance and deletion.** Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, performance notes and replay contract, then run the documentation audit.
 
-## One pattern for a car over time (2026-11-18)
+## Measurements and decisions
 
-The driver's concern: one kind of information (a car's channels over time) is kept in three patterns, each with its own
-codec, key and idea of where the car is on the track:
+Local Node 24.21.0, decimal MB. Single-machine trials, no controlled OS cache. These timings measure the stated operations only. The real HTTP, fusion and browser path remains open.
 
-| Today | Holds | Pattern |
-|---|---|---|
-| `replay_trajectories` | every car, every lap, full replay rate (source of truth) | binary columns (`LMTB`, [format](../../REPLAY_CACHE_FORMAT.md)) per car and lap |
-| `telemetry_lap_cache` | the player's native laps, read from the DuckDB files | Brotli JSON per lap (`dbCache.ts`) |
-| `replay_race_positions` (removed 2026-11-18) | every car's distance along the centre line, 5 Hz | one Brotli JSON per replay |
-| race poses (memory) | every car resampled to 10 Hz | 60 s windows, rebuilt from the laps (`racePoses.ts`) |
+### Native cache
 
-Proposed direction (not measured yet):
+All 482 cached native laps (6,062,950 points) reconstructed exactly, including metadata, missing fields and wheel tuples. This checks what the app retained, not every sample in every original DuckDB. In a scratch SQLite database with equivalent keys, compressed payload went from 419.61 to 147.22 MB. Table plus primary index pages went from 420.40 to 147.78 MB, **272.62 MB less (64.8%)**. Running this experiment freed no production space. On 49 matched laps, median JSON/Brotli 6 encoding took 167.7 ms versus 122.9 ms for the column codec with Brotli 9.
 
-- **Sources keep one shape: car × lap × columns, in the `LMTB` codec.** The replay laps stay as they are. The native lap
-  cache uses the same codec and key shape, its channels named as the replay's where they mean the same; the DuckDB files
-  stay its source.
-- **Everything else is derived from those laps on demand**, in the worker that already decodes them, and held in memory:
-  the 10 Hz race poses, the centre-line distance of every sample (the shared track reference the
-  corner passes are built on) and the corner passes.
-- **A derived result is stored only when measured too slow**, keyed by a version key (rule version, geometry revision,
-  parser version), built at ingestion, rebuilt offline when the key changes and never a source of truth. The first one,
-  the [corner passes](../../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio), is SQL rows keyed like
-  `replay_laps` (driver, 2026-11-18; about 82 bytes a pass, +1.5% of the database). The race positions index is retired
-  (2026-11-18: the live gaps come from the passes); the native lap
-  cache moves to the one pattern later.
-- No further full copies of the samples (below); the distance channel is one column per lap, and only if stored.
+Fresh Node process per path, 241 consecutive lap pairs, SQLite lookup plus a speed scan included. Each mode read the same sample count and produced the same speed checksum. The pairs represent memory pressure, not matched driver comparisons. RSS is the whole process high-water mark, including garbage collection.
 
-Measured 2026-11-18 (read-only scratch scripts, one thread, idle machine; the second round ran slower under 2.8 GB of
-memory). Le Mans `R1 52`: 63 cars, 723 laps, 12.65 M samples, 150 MB of blobs:
+| Consumer | Median ms/pair | p95 ms/pair | Peak MiB |
+|---|---:|---:|---:|
+| Current JSON points | 112.8 | 196.9 | 364 |
+| Columns reconstructed as points | 67.4 | 186.1 | 679 |
+| Full columns | 19.7 | 49.5 | 385 |
+| Seven requested channels | 10.1 | 21.7 | 175 |
 
-| Work over the whole race | Time |
-|---|---|
-| Read the 723 rows | 0.14-0.27 s |
-| Brotli decompression alone (965 MB out) | 2.1 s |
-| Decode every column / only time, position, speed, pedals, steering, pit state | 14.9-18.8 s / 9.6 s |
-| Centre-line distance of every sample at full rate | 36-37 s |
-| Pass extraction once the distance is known (28,609 passes, stand-in rule) | 0.12 s |
-| Today's race positions index build (5 Hz) | 7.7-19 s |
-| Today's race poses resample, every lap (10 Hz) | 13-16 s |
+**Avoid rebuilding every point object.** A separate 40-lap trial sampled by point count rotated the three body paths. Median cache decode through body encoding and local parsing was 123.7 ms for JSON, 132.0 ms for columns converted back to JSON and 16.0 ms for columns sent as Float64 views with metadata. Raw aggregate bodies were 408.83 MB for JSON and 182.00 MB for binary. Every view was checked against decoded columns. This excludes actual transfer, live overlays, derived wheel slip and drawing. Float64 here is a transport experiment only.
 
-- Deriving a long race on demand is not viable: decoding plus the distance is about 45 s before anything shows. A derived
-  result is therefore built once on a worker and kept as the disposable cache above (the positions index already is, for
-  this reason); a version bump rebuilds it in the background.
-- The cost is the column decode into JS arrays (about 0.75 µs a sample), not Brotli (2 s of it), and the centre-line
-  projection (about 2.9 µs a sample). The pass rule itself is cheap. Decoding into typed arrays and projecting each lap
-  once, keeping its distance column in the derived cache, are the levers.
-- The native lap cache (148 laps, 1.59 M points) in `LMTB` instead of points-as-objects JSON: 94.1 MB → 35.0 MB, all
-  laps read in 14.0 s → 1.7 s (about 95 → 11 ms a lap). Moving it to the replay's codec wins on both size and read.
+### Replay archive
 
-Storage impact, measured the same day on 120 random laps each of Le Mans `R1 52` and Daytona `R1 12` (25 segments a lap,
-the card's fields), scaled to today's 5.05 GB of lap blobs (71,313 laps):
+The inventory covered 92,266 trajectories (6.779 GB), including 32,115 whose catalog path was absent. It included 1,300 compact race projections (57.77 MB). The codec comparison used 80 ordinary blobs with files, 40 without, and 20 with projections, sampled across compressed sizes. This intentionally overrepresents extremes. Do not extrapolate the percentages to a full migration.
 
-| Derived result | Measured | Whole database |
-|---|---|---|
-| Centre-line distance column, full rate (cm) | 2.2-2.6% of the lap blobs | +110-130 MB |
-| Centre-line distance column, 10 Hz | 0.8-1.0% | +40-50 MB |
-| Corner passes as SQL rows (text replay key) | 124-143 bytes a pass | +220-260 MB (~1.8 M passes) |
-| Corner passes as one `LMTB` blob per session | 3.6-5.2 bytes a pass | +7-9 MB |
-| Native lap cache JSON → `LMTB` | 94.1 → 35.0 MB | −59 MB |
-| Race positions index, replaced by the distance column | 15.2 MB today (12 replays) | −15 MB |
+- **Keep whole replay laps for now.** Three independent frames for map, extra motion and remaining channels added 0.37% across the 120 ordinary rows. Full and selective reads matched. For the 80 present-file rows median map decode improved from 1.71 to 0.92 ms. Motion improved only from 3.98 to 3.68 ms, with worse p95. This excludes SQLite range access. A separated map frame alone cannot drive the followed-car HUD.
+- **Keep the race projection.** Across 20 repetitive rows a full-rate clock plus shared change indexes reduced original payload from 1,083,611 to 1,073,503 bytes. Current projections add 995,861 bytes in this sample. Compact source expansion took 10.74 ms median before race resampling. Existing 10 Hz projection decode took 0.33 ms and matched every resampled field. No retirement or stop was discarded. A direct seek in compressed source runs remains untested.
+- **Trial Brotli 6 before adding another dependency or format.** Recompressing the same encoded bytes of 120 ordinary laps took 2.81 s at Brotli 9, 0.85 s at 6 (+0.64% bytes) and 0.17 s at Zstandard 3 (+8.7% bytes). On the 40 native laps quality 6 added 0.09% and cut median compression from 67.1 to 26.1 ms. These exclude column packing. All decompressed buffers matched.
 
-Columnar passes with a 10 Hz distance column come out about even with today's database; passes as SQL rows add about
-4% (5.4 GB today).
+## Reproduce
+
+From the repository root with Node 24, run these commands separately. Use the directory printed by the native command for the two dependent tools. The original SQLite database is opened read-only. Reports and disposable private data stay under ignored `.cache/storage/`. Allow about 600 MB for the two native tables on this corpus. Remove the generated trial database after review.
+
+```powershell
+node --import tsx tools/benchmarks/storage/native.ts
+$trial = '.cache/storage/native-REPLACE_WITH_PRINTED_SUFFIX'
+foreach ($mode in 'json','points','columns','selected') {
+  node --import tsx tools/benchmarks/storage/read.ts $trial $mode
+}
+node --import tsx tools/benchmarks/storage/transport.ts $trial
+node --import tsx tools/benchmarks/storage/replay.ts
+```
+
+The native command also accepts `--smoke` for four rows. Record run conditions and rerun before production decisions. The harness is temporary. It targets this schema and the current 10 Hz projection version.
 
 ## Prior results
 
