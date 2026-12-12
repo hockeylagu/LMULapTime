@@ -37,6 +37,14 @@ Use paired runs on the same source and compare decoded output/database parity. C
 specified in [replay cache format](../REPLAY_CACHE_FORMAT.md); speculative prepared views are
 [separate work](../plans/proposed/REPLAY_STORAGE_DESIGN.md).
 
+Run `node tools/benchmarks/replayIngestion/run.mjs once "<VCR path>" .cache/storage/run-a all "<player name>"`
+with a fresh output prefix. This measures trajectory ingestion for the field excluding the safety car.
+Timing starts after metadata discovery and schema setup. First playable includes reading the player's
+default lap after commit. CPU includes the coordinator, worker and compression threads. The database
+and WAL sizes are sampled every 10 ms and the final database size includes checkpointing. TEMP is
+allocated SQLite space after the stream flush. These sizes need not peak together. The benchmark
+excludes subsequent projections and UI rendering.
+
 ## Live overhead
 
 The isolated [live benchmark harness](../../tools/benchmarks/livePerformance/README.md) covers
