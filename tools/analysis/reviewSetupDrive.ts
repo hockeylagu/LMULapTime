@@ -6,8 +6,8 @@ import { querySessionSetups } from '../../server/core/setups/queries.js';
 import { readCarSetup } from '../../server/core/setups/store.js';
 import { DataPlugin } from '../../server/plugins/dataPlugin.js';
 import { readSessionLapStates } from '../../server/sessions/sessionStrategy.js';
-import type { TelemetryLinkSource } from '../../server/telemetry/telemetryLinks.js';
-import { getTelemetryLapCacheFilenames, getTelemetryMetadata } from '../../server/core/dbTelemetryStore.js';
+import type { SessionRecordingSource } from '../../server/telemetry/telemetryLinks.js';
+import { getTelemetryMetadata } from '../../server/core/dbTelemetryStore.js';
 import { selectCleanLapCandidates } from '../../shared/domain/lapComparison.js';
 import { median } from '../../shared/domain/pitStops.js';
 import { resolveVehicleHandling } from '../../shared/domain/vehicles/handling.js';
@@ -35,8 +35,8 @@ if (!filter) throw new Error('Usage: reviewSetupDrive.ts <sessionId part, e.g. 2
 const db = new Database(path.resolve(dbArg ?? path.join('server', 'lmu_cache.db')), { readonly: true, fileMustExist: true });
 const conditions = wet ? 'wet' : 'dry';
 const plugin = new DataPlugin(process.env.LMU_PLUGIN_ROOT);
-const source: TelemetryLinkSource = {
-  getTelemetryMetadata: id => getTelemetryMetadata(db, id), getTelemetryLapCacheFilenames: id => getTelemetryLapCacheFilenames(db, id),
+const source: SessionRecordingSource = {
+  getTelemetryMetadata: id => getTelemetryMetadata(db, id),
 };
 
 const MAX_SESSIONS = 6;

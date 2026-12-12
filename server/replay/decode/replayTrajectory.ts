@@ -114,7 +114,7 @@ export function* extractReplayDriverTrajectories(
   let samples: ReplayDriverSamples | undefined;
 
   try {
-    const container = readReplayContainer(fd, filePath, 'trajectory');
+    const container = readReplayContainer(fd, filePath);
     const { metaOffset, frameStreamEnd, stat: { size: totalFileSize } } = container;
     // Progress includes the prefix, even though slice reads start after it.
     const frameStreamBytes = Math.max(0, frameStreamEnd - STREAM_PREFIX_OFFSET);

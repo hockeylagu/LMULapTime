@@ -275,6 +275,9 @@ describe('TelemetryLinks', () => {
   it('keeps the earliest strategy sample and discards a recording replaced during the read', async () => {
     const files = ['01', '02', '03'].map(index => onDisk(duck(index + '.duckdb', '2026-09-14T18:00:00Z')));
     for (const file of files.toReversed()) db.upsertTelemetryMetadata(file, 's');
+    db.upsertTelemetryMetadata(onDisk(duck('other.duckdb', '2026-09-14T18:00:00Z')), 'other');
+    db.upsertTelemetryMetadata(duck('missing.duckdb', '2026-09-14T18:00:00Z'), 's');
+    await db.upsertTelemetryLapCache('missing.duckdb', 1, lap);
     const open = vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
     const read = vi.spyOn(DuckDbReader.prototype, 'getLapEndStates')
       .mockResolvedValueOnce([state(1, 80)])

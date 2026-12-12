@@ -108,7 +108,7 @@ export function* readReplaySurfaceEvents(filePath: string): Generator<ReplaySurf
   const fd = fs.openSync(filePath, 'r');
   let lastSliceTime = 0;
   try {
-    const { frameStreamEnd: end } = readReplayContainer(fd, filePath, 'surface');
+    const { frameStreamEnd: end } = readReplayContainer(fd, filePath);
     if (end <= FIRST_SLICE_OFFSET) return lastSliceTime;
     const CHUNK = 16 * 1024 * 1024, buf = Buffer.alloc(CHUNK);
     let filePos = FIRST_SLICE_OFFSET, carry = 0;

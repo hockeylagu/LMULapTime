@@ -218,6 +218,19 @@ export interface TelemetryLinkSource {
   getTelemetryLapCacheFilenames(sessionId?: string): Set<string>;
 }
 
+export type SessionRecordingSource = Pick<TelemetryLinkSource, 'getTelemetryMetadata'>;
+
+function byFilename(a: TelemetryMetadataRecord, b: TelemetryMetadataRecord): number {
+  return a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0;
+}
+
+/** Strategy and setup require the original files. Check each just before it opens, after any earlier reads. */
+export function* sessionRecordingsOnDisk(source: SessionRecordingSource, sessionId: string) {
+  for (const file of source.getTelemetryMetadata(sessionId).toSorted(byFilename)) {
+    if (recordingState(file) === 'current') yield file;
+  }
+}
+
 function add(map: Map<string, TelemetryMetadataRecord[]>, key: string, file: TelemetryMetadataRecord) {
   const files = map.get(key);
   if (files) files.push(file);
@@ -246,7 +259,7 @@ export class TelemetryLinks {
     }
     // Keep filename order independent of locale. Earlier files own duplicate strategy laps.
     for (const files of [...bySession.values(), ...byReplay.values()]) {
-      files.sort((a, b) => a.filename < b.filename ? -1 : a.filename > b.filename ? 1 : 0);
+      files.sort(byFilename);
     }
     return new TelemetryLinks(bySession, byReplay, source.getTelemetryLapCacheFilenames(sessionId));
   }

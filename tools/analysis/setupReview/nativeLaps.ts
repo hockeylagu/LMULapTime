@@ -3,20 +3,18 @@
  * through the app's reader (`DuckDbReader`), and the channels the reader's lap points leave out: each tread's left,
  * centre and right temperature. Read-only review helper for tools/analysis/reviewSetupDrive.ts.
  */
-import { recordingState } from '../../../server/telemetry/telemetrySource.js';
 import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
 import type { DuckDbLapSummary } from '../../../server/telemetry/duckdbTypes.js';
 import { selectNativeLap } from '../../../server/telemetry/nativeLap.js';
-import { TelemetryLinks, type TelemetryLinkSource } from '../../../server/telemetry/telemetryLinks.js';
+import { sessionRecordingsOnDisk, type SessionRecordingSource } from '../../../server/telemetry/telemetryLinks.js';
 
 export type WheelValues = [number, number, number, number];
 
 /** Opens every on-disk native file of the session, in recording order; the caller closes them. */
-export async function openSessionFiles(source: TelemetryLinkSource, sessionId: string) {
-  const files = TelemetryLinks.load(source, sessionId).filesForSession(sessionId);
+export async function openSessionFiles(source: SessionRecordingSource, sessionId: string) {
+  const files = sessionRecordingsOnDisk(source, sessionId);
   const readers: DuckDbReader[] = [];
   for (const file of files) {
-    if (recordingState(file) !== 'current') continue;
     const reader = new DuckDbReader(file.filePath);
     try { await reader.open(); readers.push(reader); } catch { await reader.close().catch(() => undefined); }
   }

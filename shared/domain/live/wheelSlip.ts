@@ -50,19 +50,17 @@ function byWheel(a: WheelPosition, b: WheelPosition): number {
   return WHEEL_POSITIONS.indexOf(a) - WHEEL_POSITIONS.indexOf(b);
 }
 
-/** Use the same source clock as detection. Replay reports onset order, live reports physical wheel order. */
+/** Use the same source clock as detection. List active wheels in physical order. */
 export function wheelSlipAtSample(
-  ratios: WheelSlipRatios, seconds: number, events: readonly WheelSlipEvent[], source: 'live' | 'replay',
+  ratios: WheelSlipRatios, seconds: number, events: readonly WheelSlipEvent[],
 ): WheelSlip {
   const slip: WheelSlip = { ratios, lockup: [], wheelspin: [] };
   for (const event of events) {
     if (event.startLapSeconds > seconds) break;
     if (event.startLapSeconds <= seconds && seconds <= event.endLapSeconds) slip[event.kind].push(event.wheel);
   }
-  if (source === 'live') {
-    if (slip.lockup.length > 1) slip.lockup.sort(byWheel);
-    if (slip.wheelspin.length > 1) slip.wheelspin.sort(byWheel);
-  }
+  if (slip.lockup.length > 1) slip.lockup.sort(byWheel);
+  if (slip.wheelspin.length > 1) slip.wheelspin.sort(byWheel);
   return slip;
 }
 

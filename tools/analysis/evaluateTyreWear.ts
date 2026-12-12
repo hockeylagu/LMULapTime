@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import { readSession } from '../../server/core/sessionRows/reader.js';
-import { getTelemetryMetadata, getTelemetryLapCacheFilenames } from '../../server/core/dbTelemetryStore.js';
+import { getTelemetryMetadata } from '../../server/core/dbTelemetryStore.js';
 import { readSessionLapStates } from '../../server/sessions/sessionStrategy.js';
 import type { SessionStrategySource } from '../../server/sessions/sessionStrategy.js';
 import { readTyreWearLaps } from '../../server/sessions/sessionTyreWear.js';
@@ -19,7 +19,6 @@ const source: SessionStrategySource = {
   getDb: () => db,
   getSessionById: id => readSession(db, id),
   getTelemetryMetadata: id => getTelemetryMetadata(db, id),
-  getTelemetryLapCacheFilenames: id => getTelemetryLapCacheFilenames(db, id),
 };
 
 const metrics = (errors: number[]) => `bias ${(errors.reduce((sum, value) => sum + value, 0) / errors.length).toFixed(5)}`

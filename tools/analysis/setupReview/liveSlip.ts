@@ -6,7 +6,7 @@
 import path from 'node:path';
 import type { Database } from 'better-sqlite3';
 import { getLiveCaptureIndexRows } from '../../../server/core/live/dbLiveCaptureStore.js';
-import { getTelemetryLapCacheFilenames, getTelemetryMetadata } from '../../../server/core/dbTelemetryStore.js';
+import { getTelemetryMetadata } from '../../../server/core/dbTelemetryStore.js';
 import { readSession } from '../../../server/core/sessionRows/reader.js';
 import { liveCaptureChannels, type LiveCaptureChannel } from '../../../server/live/capture/channels.js';
 import { openVerifiedLiveRecording } from '../../../server/live/capture/recordingValidation.js';
@@ -20,7 +20,7 @@ export interface LapSlip { lapNumber: number; lockups: number[]; wheelspin: numb
 export async function readLapSlip(db: Database, sessionId: string): Promise<Map<number, LapSlip> | null> {
   const source: SessionStrategySource = {
     getDb: () => db, getSessionById: id => readSession(db, id),
-    getTelemetryMetadata: id => getTelemetryMetadata(db, id), getTelemetryLapCacheFilenames: id => getTelemetryLapCacheFilenames(db, id),
+    getTelemetryMetadata: id => getTelemetryMetadata(db, id),
   };
   const laps = await readTyreWearLaps(source, sessionId);
   const driver = readSession(db, sessionId)?.playerDriver?.name;

@@ -54,6 +54,6 @@ export function withReplayWheelSlip(points: ReplayTrajectoryPoint[]): ReplayTraj
   return points.map((p, i) => {
     const { ratios, lapSeconds } = samples[i];
     if (ratios.every(ratio => ratio === null)) return p;
-    return { ...p, wheelSlip: wheelSlipAtSample(ratios, lapSeconds, events, 'replay') };
+    return { ...p, wheelSlip: wheelSlipAtSample(ratios, lapSeconds, events) };
   });
 }

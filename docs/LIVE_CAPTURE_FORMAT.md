@@ -262,8 +262,8 @@ are preserved; replay laps carry measured G, yaw rate and car-frame velocity (ca
 A lap without live wheel slip gets it from the replay's wheel speeds instead (`replayWheelSlip.ts`): each wheel's
 free-rolling radius in the lap, then `(ω × r − v) / v`, with the same event rule.
 Event boundaries are inclusive. Live flags use the matched capture sample's lap time, even when the
-chart point falls slightly later or earlier. Replay flags use the point's own time. Simultaneous live
-wheels are listed FL, FR, RL, RR. Replay lists wheels by event onset, breaking ties in that same order.
+chart point falls slightly later or earlier. Replay flags use the point's own time. Both sources list active
+wheels in FL, FR, RL, RR order.
 
 Wheel slip (`shared/domain/live/wheelSlip.ts`) is the longitudinal slip ratio `-patch / ground` per
 wheel, SAE sign: negative braking/lockup, positive wheelspin. It is NULL below 5 m/s ground velocity

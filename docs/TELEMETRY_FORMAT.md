@@ -156,6 +156,10 @@ Matching rule v6 retains owners for archived evidence, rejects failed enrichment
 windows, and checks the catalog generation on link publication. The lap writer checks the file and
 session ownership again after compression. A changed file waits for a scan.
 
+Strategy, tyre wear and setup review require the source recordings. They read session-owned files in
+filename order and skip missing or replaced files. Strategy checks each recording again after reading
+lap end states. The earliest file keeps any duplicate lap numbers.
+
 Replay, sequence maps and setup review use the selection rule in `server/telemetry/nativeLap.ts`.
 When reading source files, compare positive intervals across the session before reading channels.
 Candidates must be within 0.5 seconds of the requested duration when known. Prefer the requested number or one lower,

@@ -5,9 +5,9 @@ import { listedCarId, resolveVehicle } from '../../shared/domain/vehicleMapping.
 import type { SessionDatabase } from '../core/db.js';
 import { DuckDbReader } from '../telemetry/duckdbReader.js';
 import { recordingState } from '../telemetry/telemetrySource.js';
-import { TelemetryLinks, type TelemetryLinkSource } from '../telemetry/telemetryLinks.js';
+import { sessionRecordingsOnDisk, type SessionRecordingSource } from '../telemetry/telemetryLinks.js';
 
-export type SessionStrategySource = TelemetryLinkSource & Pick<SessionDatabase, 'getDb' | 'getSessionById'>;
+export type SessionStrategySource = SessionRecordingSource & Pick<SessionDatabase, 'getDb' | 'getSessionById'>;
 
 /**
  * The strategy a session measured, from the player's native telemetry files linked to it (online races write no
@@ -24,13 +24,12 @@ export async function readSessionStrategy(sessionDb: SessionStrategySource, sess
 }
 
 /** Native end states, shared by strategy history and tyre learning; earlier linked files own duplicate laps. */
-export async function readSessionLapStates(sessionDb: TelemetryLinkSource, sessionId: string, signal?: AbortSignal): Promise<StrategyLapState[]> {
+export async function readSessionLapStates(sessionDb: SessionRecordingSource, sessionId: string, signal?: AbortSignal): Promise<StrategyLapState[]> {
   signal?.throwIfAborted();
-  const files = TelemetryLinks.load(sessionDb, sessionId).filesForSession(sessionId);
+  const files = sessionRecordingsOnDisk(sessionDb, sessionId);
   const states = new Map<number, StrategyLapState>();
   for (const file of files) {
     signal?.throwIfAborted();
-    if (recordingState(file) !== 'current') continue;
     const reader = new DuckDbReader(file.filePath);
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- One file at a time: earlier files keep their laps.

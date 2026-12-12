@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { FIRST_SLICE_OFFSET, requireMetadataSize, STREAM_PREFIX_OFFSET, readReplayContainer } from './replayContainer.js';
+import { FIRST_SLICE_OFFSET, HEADER_READ_BYTES, STREAM_PREFIX_OFFSET, readReplayContainer } from './replayContainer.js';
 import {
   ReplayCloudFieldSample,
   ReplayMetadata,
@@ -234,7 +234,7 @@ export function parseReplayMetadata(
 ): ReplayMetadata {
   const fd = fs.openSync(filePath, 'r');
   try {
-    return readReplayMetadata(readReplayContainer(fd, filePath, 'metadata'), options);
+    return readReplayMetadata(readReplayContainer(fd, filePath), options);
   } finally {
     fs.closeSync(fd);
   }
@@ -246,7 +246,7 @@ export function readReplayMetadata(
   options?: ParseReplayMetadataOptions,
 ): ReplayMetadata {
   const effectivePlayerName = options?.playerName || detectPlayerName(filePath);
-  requireMetadataSize(stat.size, filePath);
+  if (stat.size < HEADER_READ_BYTES) throw new Error(`Invalid LMU replay file: file too small (${stat.size} bytes) in ${filePath}`);
   if (metaOffset < STREAM_PREFIX_OFFSET || metaOffset >= stat.size) {
     throw new Error(`Invalid metadata offset ${metaOffset} in replay ${filePath}`);
   }

@@ -78,7 +78,7 @@ export function fuseLiveTelemetry(trajectory: ReplayTrajectoryData, response: Li
     return { ...point, ...(hasYaw ? { yawRateDeg: yaw * RAD_TO_DEG } : {}),
       ...(hasSlip ? { slipAngleDeg: Math.atan2(left, forward) * RAD_TO_DEG } : {}),
       // Event membership uses the live sample's clock, the same clock the events were detected on.
-      ...(hasWheelSlip ? { wheelSlip: wheelSlipAtSample(ratios, sample.lapSeconds, wheelSlipEvents, 'live') } : {}),
+      ...(hasWheelSlip ? { wheelSlip: wheelSlipAtSample(ratios, sample.lapSeconds, wheelSlipEvents) } : {}),
       liveDynamics: { recordingId: evidence.recordingId, sampleIndex: sample.sampleIndex, offsetSeconds,
         yawRate: hasYaw, slipAngle: hasSlip, wheelSlip: hasWheelSlip } };
   });
