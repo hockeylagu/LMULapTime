@@ -1,6 +1,6 @@
 # Shared lap codec proof of concept
 
-**Resume at step 2.** The isolated POC passed exactness and size checks for the native lap cache. The next decision is whether a column consumer can preserve fusion and playback behaviour without a memory regression. No production migration or endpoint change has been made. Start from the [current replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
+**Resume at step 2.** The isolated POC passed exactness and size checks for the native lap cache. Keep VCR changes independent. The [VCR experiments](#vcr-field-experiments) compare smaller archives against the cost of serving them. No production migration or endpoint change has been made. Start from the [current replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
 
 Priority order is correctness and retention, then total storage, read response and ingestion cost. Keep one current reader per format after migration. Do not merge sources that have different clocks, precision or channel meaning.
 
@@ -12,7 +12,7 @@ Priority order is correctness and retention, then total storage, read response a
 4. [ ] **Test the full consumer path.** Carry columns through native/VCR coordinate fusion and line cuts. Compare native, replay, fused, full-rate, 2 m and 400-point responses. Check A/B reference pairs, lap and race 2D/3D, cockpit switches, corners, gaps, extrema and braking onset. Keep XML timing authoritative. Validate a typed response in the real API client including wire compression, error handling and cancellation. Compare cold and warm p50/p95 to first usable chart or frame, peak RSS, browser allocations, main-thread stalls and worker queue time against the same cohort. Reject regressions or a permanent second sample copy.
 5. [ ] **Choose compression independently.** Time Brotli 6 against 9 through full worker ingestion on wet and dry sessions, long races and short runs. Measure first playable lap, total worker CPU and DB/WAL/temp peak. Keep quality 9 until those results justify a change. Revisit grouping only if the UI actually requests narrow reads. Keep compact race runs unless a replacement matches random-seek latency and tick parity. Defer direct VCR indexing and any source-availability trade-off.
 6. [ ] **Rehearse the offline migration on a copy.** Record schema and codec versions, counts, checksums and source coverage. Verify every row including sources no longer on disk. Test interrupted rerun, stale sources, insufficient disk and rollback to a verified backup. Atomically publish only a validated generation. Use one current production decoder, retire the one-time conversion path and verify actual reclaimed file space separately from reusable pages. No live database rewrite during the POC.
-7. [ ] **Acceptance and deletion.** Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, performance notes and replay contract, then run the documentation audit.
+7. [ ] **Acceptance and deletion.** Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, storage analysis, performance notes and replay contract, then run the documentation audit.
 
 ## Measurements and decisions
 
@@ -41,6 +41,50 @@ The inventory covered 92,266 trajectories (6.779 GB), including 32,115 whose cat
 - **Keep the race projection.** Across 20 repetitive rows a full-rate clock plus shared change indexes reduced original payload from 1,083,611 to 1,073,503 bytes. Current projections add 995,861 bytes in this sample. Compact source expansion took 10.74 ms median before race resampling. Existing 10 Hz projection decode took 0.33 ms and matched every resampled field. No retirement or stop was discarded. A direct seek in compressed source runs remains untested.
 - **Trial Brotli 6 before adding another dependency or format.** Recompressing the same encoded bytes of 120 ordinary laps took 2.81 s at Brotli 9, 0.85 s at 6 (+0.64% bytes) and 0.17 s at Zstandard 3 (+8.7% bytes). On the 40 native laps quality 6 added 0.09% and cut median compression from 67.1 to 26.1 ms. These exclude column packing. All decompressed buffers matched.
 
+### VCR field experiments
+
+The [byte breakdown](../../analysis/STORAGE.md#where-replay-bytes-go) explains why the experiment targets motion channels. The baseline is the existing LMTB v2 blob at Brotli 9. All transformations act on retained data, with no assumption that the game file still exists.
+
+**Method.** Partition all 92,266 rows into ordinary source-present (59,080), ordinary path-absent (31,256), compact race projection (1,300) and pace car (630). Order each by stored bytes, filename and row ID. Sample the midpoint of each equal-count bin, taking 192, 96, 24 and 8 rows respectively. The 320 rows contain 3,774,670 samples. The two passes use the same rows. Full reconstructed metadata and values must pass strict deep equality. Also check selected map and race columns, and require the Rice round trip to reproduce the exact uncompressed bytes. The first two cohorts contain a varying longitudinal velocity channel in 190/192 and 22/96 rows respectively, so newer data offers more opportunity.
+
+**Why keep speed independent?** Predicting speed from longitudinal velocity forces map reads to decode velocity. A world-axis representation adds both velocity components, heading and corrections. Reversing the dependency lets the map read the original speed and leaves the extra work to a velocity request. Retain the exact integer difference including reversals, outliers, gaps and fallback speeds. All alternatives except Rice alone also preserve the indexes of rare negative zeros so a single signed zero need not force a Float64 column.
+
+| Candidate | Sample MB | Sample saving | Estimated archive saving |
+|---|---:|---:|---:|
+| Current | 22.748 | — | — |
+| Signed-zero positions only | 22.523 | 0.99% | 70 MB |
+| **Velocity residual, direct speed** | **21.807** | **4.14%** | **284 MB** |
+| Velocity residual and discrete codes | 21.149 | 7.03% | 480 MB |
+| Speed residual, direct velocity | 21.800 | 4.17% | 286 MB |
+| Speed residual and discrete codes | 21.119 | 7.16% | 488 MB |
+| World-axis motion and codes, direct speed | 20.577 | 9.54% | 648 MB |
+| World-axis motion, codes and speed residual | 19.836 | 12.80% | 870 MB |
+| Same with Rice coding | 19.737 | 13.24% | 918 MB |
+| Rice coding alone | 23.984 | −5.43% | −347 MB |
+
+Estimated payload savings sum each cohort's current bytes multiplied by its sampled saving fraction.
+These are planning estimates from one size-stratified sample, not guaranteed reductions. Do not add
+rows. The estimates exclude SQLite allocation, maintenance work and other tables. The only complete
+recording trial is below. Codes cover RPM, pedals, steering, yaw rate, tyre slide and brake
+temperatures when exactly reversible. World-axis motion stores coarse components and two correction
+streams per pair. The prototype retains every point and all available fields. No missing channel
+is synthesized. The 18 additional synthetic round trips included empty, one-point, 127/128/129
+sample boundaries, signed zero, nullable tuples, late flags, reverse motion and fallback values.
+
+**Measured cost.** On 192 ordinary source-present trajectories, the world-axis variant increased median full decode from 3.35 to 7.15 ms, map decode from 1.20 to 2.46 ms and race-channel decode from 2.38 to 4.88 ms. Keeping speed independent with world-axis motion restored map decode to 1.18 ms, but race-channel decode still took 3.55 ms. Rice alone increased bytes and raised median inflation from 0.75 to 3.27 ms. Rice on world codes improved size only slightly. Do not add a second entropy codec.
+
+**Full-recording check.** Daytona Road Course R1 14 was independently copied into in-memory SQLite with the trajectory table, primary key and byte index. The world-axis candidate reconstructed all 1,148 rows and 7,946,829 samples exactly. Four rows grew. Payload went from 94.43 to 80.36 MB. Allocated bytes including both indexes went from 95.78 to 81.73 MB. Cumulative SQLite lookup plus full column decode went from 8.76 to 15.95 s. This is a codec test, excluding HTTP, browser rendering, live VCR ingestion, file I/O and WAL. No production database space was reclaimed.
+
+**Preferred experiment.** The direct-speed velocity residual also passed all Daytona rows. No
+blob grew. Payload fell to 89.80 MB and allocated space to 91.16 MB. Full lookup and decode
+took 8.51 s versus 8.14 s in that run (+4.5%). On the ordinary present-file sample its median
+full/map/race-channel reads took 4.43/1.47/2.93 ms against 4.41/1.46/2.86 ms. Full-read p95
+rose from 11.50 to 12.45 ms. Adding discrete codes pushed the full median to 6.54 ms. Keep
+the simpler variant for the next integration trial. Timings are paired within each run, with
+other work on the machine. Compare sizes across runs and repeat timing in isolation before rollout.
+
+**Separate VCR decision after step 2.** On a disposable copy, test signed-zero handling and velocity residuals first. Preserve direct speed, the current race projection, roster identity and the entire lap clock. Test paired full, map, race, edge and corner reads on the same machine without competing work. Compare the result with leaving VCR untouched. Only consider a version change after testing every archived blob, cross-runtime numeric parity, actual SQLite footprint including temporary disk, and p95 end-to-end playback. The prototype reuses the existing encoding in memory with additional fields for its own reader. Never insert those experimental bytes into a production table. A future migration must explicitly version the semantics, update every selective reader and avoid ongoing compatibility branches.
+
 ## Reproduce
 
 From the repository root with Node 24, run these commands separately. Use the directory printed by the native command for the two dependent tools. The original SQLite database is opened read-only. Reports and disposable private data stay under ignored `.cache/storage/`. Allow about 600 MB for the two native tables on this corpus. Remove the generated trial database after review.
@@ -53,9 +97,13 @@ foreach ($mode in 'json','points','columns','selected') {
 }
 node --import tsx tools/benchmarks/storage/transport.ts $trial
 node --import tsx tools/benchmarks/storage/replay.ts
+node --import tsx tools/benchmarks/storage/vcr.ts --pages
+node --import tsx tools/benchmarks/storage/vcr.ts --direct
+node --import tsx tools/benchmarks/storage/vcrSession.ts
+node --import tsx tools/benchmarks/storage/vcrSession.ts --direct
 ```
 
-The native command also accepts `--smoke` for four rows. Record run conditions and rerun before production decisions. The harness is temporary. It targets this schema and the current 10 Hz projection version.
+The native command also accepts `--smoke` for four rows. The VCR sampler accepts `--smoke` for four per cohort and `--pages` for a full SQLite allocation scan. The session check accepts an exact stored replay filename, defaulting to Daytona Road Course R1 14. Record run conditions and rerun before production decisions. The harness is temporary. It targets this schema and the current 10 Hz projection version.
 
 ## Prior results
 

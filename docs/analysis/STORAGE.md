@@ -77,6 +77,63 @@ that every subsequent pose is identical. The app now skips pace-car trajectories
 repetitive laps. This trades a small additional index of playback samples for faster first seeks
 without rewriting archived evidence. Revisit time blocks only for remaining expensive intervals.
 
+## Where replay bytes go
+
+The VCR storage trial inspected 92,266 archived trajectories across 630 replay names,
+647,314,237 samples. All carried parser version v11, which does not imply that every older
+recording has every channel. The SQLite numbers below are allocated pages from `dbstat`,
+excluding secondary indexes unless specified. The compressed trajectories are payload within
+the first row, so do not add them twice.
+
+| Object | Decimal MB | Storage decision |
+|---|---:|---|
+| Lap trajectory table | 6,869.10 | Keep car-by-lap access. 6,779.26 MB are compressed sample blobs, 64.29 MB are unused page space. |
+| Turn passes | 131.96 | Keep indexed SQL access across drivers and sessions. |
+| Sequence passes | 69.55 | Keep independent build keys for layout and class changes. |
+| Compact race runs | 59.58 | Keep for fast random seeks. |
+| Running order | 16.92 | Keep separate from pose reads. |
+| Lap timing facts | 11.36 | Use for time overlap and availability without opening blobs. |
+| Replay metadata | 4.12 | Preserve identity and provenance even for missing files. |
+
+Only 1.84 MB of compressed lap payload belongs to the 630 pace-car rows. Ignoring them saves
+decode work. Purging them would invalidate lap signatures for little gain. Moving the same blobs
+to sidecars or replacing the database engine would leave the largest cost intact. Reducing filename
+repetition would affect only part of the roughly 17 MB of non-blob record payload in the lap table.
+
+Across the 288 ordinary test laps, independently compressing each channel's binary parts at
+Brotli 5 attributed roughly 19% of compressed channel bytes to wheel rotation and suspension,
+19% to x/y/z, 22% to longitudinal and lateral velocity and acceleration, 12% to body rotation
+and 6% to speed. Timestamps were 0.13%. The complete header including constants and descriptors
+compressed independently was about 1.2% of actual blob bytes. These are attribution estimates.
+The current single frame shares compression context between channels. A new shared metadata
+table or fixed-rate clock cannot save much here and a fixed clock would lose irregular times.
+
+### Proposed boundary between source decoding and storage
+
+Keep the existing SQLite owner, file collision handling and immutable lap facts. Let each source
+adapter supply its own channel names, clocks, units and presence masks to the common column codec.
+If a VCR transform wins, put its reversible mapping at that boundary. The worker should validate
+it before committing a driver. Keep lap and race consumers unaware of how values are packed.
+
+1. Keep full-rate time, position and speed directly readable for maps, timing cuts and race poses.
+   Resolve each requested channel's dependencies centrally before selective decode. Preserve constant
+   channels, nulls, signed zero and wheel ordering. Use a field's original values if the proposed
+   predictor cannot reconstruct it exactly.
+2. Recover discrete packet codes only where lookup and inverse lookup agree on every value. Wheel
+   speeds, suspension and loads already benefit from the existing exact step calculation. Do not
+   treat every stored lap as fresh packet data. Older retained laps may only have estimates.
+3. Never drop speed by assuming it equals longitudinal velocity. The game also measures lateral
+   and vertical velocity and the parser can use position differences. Encode the exact difference
+   from a prediction when that helps. Storing it on the less frequently requested channel avoids
+   extra map work.
+4. A rotation back to world axes can reduce entropy. The archived heading is rounded and the
+   original calculation used the packet heading. Keep corrections for both components. Any
+   persisted predictor needs stable rounding across supported runtimes before migration. A local
+   round trip does not establish that property for trigonometric functions.
+
+See the [temporary VCR trials and decision gates](../plans/proposed/REPLAY_STORAGE_DESIGN.md#vcr-field-experiments)
+for measured size versus latency. No application storage format changed in this investigation.
+
 ## Further experiments
 
 1. **Bound remaining long reads.** If non-repetitive laps are still expensive, trial 30 and 60 second blocks against whole laps. Include boundary samples or fetch neighbours, preserve stepped flags, angle wrap, garage, teleport and gap rules. Merely clipping resampler output still inflates the full blob. Persisting every full window could add roughly 73 MB for 46 windows at the sample ratio, nearly another Daytona archive.
