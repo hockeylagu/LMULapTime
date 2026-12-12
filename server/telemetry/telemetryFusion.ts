@@ -1,4 +1,5 @@
-import type { DuckDbLapTelemetry } from './duckdbTypes.js';
+import type { CachedNativeLap } from '../core/dbTelemetryStore.js';
+import { fromColumnarTrajectory } from '../core/replay/replayTrajectoryCodec.js';
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../shared/types/index.js';
 
 const POINT_GEOMETRY_FIELDS = [
@@ -6,11 +7,11 @@ const POINT_GEOMETRY_FIELDS = [
 ] as const satisfies readonly (keyof ReplayTrajectoryPoint)[];
 
 /** New fused samples need their own projection; source annotations describe different points. */
-function withoutPointGeometry(point: ReplayTrajectoryPoint): ReplayTrajectoryPoint {
-  // Most native samples have no annotations. The caller already creates the fused object.
-  if (!POINT_GEOMETRY_FIELDS.some(key => key in point)) return point;
-  const copy = { ...point };
-  for (const key of POINT_GEOMETRY_FIELDS) delete copy[key];
+function withoutPointGeometry<T extends object>(channels: T): T {
+  const copy = { ...channels };
+  for (const key of POINT_GEOMETRY_FIELDS) {
+    if (key in copy) Reflect.deleteProperty(copy, key);
+  }
   return copy;
 }
 
@@ -57,11 +58,19 @@ export function vcrLapBaseTime(trajectory: ReplayTrajectoryData): number {
  * (x, y, z, yaw) to provide pristine driving inputs with an intact GPS track map.
  */
 export function fuseDuckDbWithVcrTrajectory(
-  duckLap: DuckDbLapTelemetry,
+  duckLap: CachedNativeLap,
   vcrTrajectory: ReplayTrajectoryData,
   duckdbFilename?: string
 ): ReplayTrajectoryData {
   const source = { ...withoutTrajectoryGeometry(vcrTrajectory), timeReference: 'lap' as const, lapStartTimeSec: undefined };
+  // Pending requests can share the input. Only mutate this request's output points.
+  const fusedPoints = 'points' in duckLap
+    ? duckLap.points.map(withoutPointGeometry)
+    : fromColumnarTrajectory({
+      ...duckLap,
+      columns: withoutPointGeometry(duckLap.columns),
+      constants: withoutPointGeometry(duckLap.constants),
+    }).points;
   const vcrPoints = vcrTrajectory.points;
   if (!vcrPoints || vcrPoints.length === 0) {
     return {
@@ -69,8 +78,8 @@ export function fuseDuckDbWithVcrTrajectory(
       source: 'duckdb',
       duckdbFilename,
       setupSteering: duckLap.setupSteering,
-      points: duckLap.points.map(point => ({ ...withoutPointGeometry(point) })),
-      pointsCount: duckLap.points.length,
+      points: fusedPoints,
+      pointsCount: fusedPoints.length,
       leadInPoints: undefined,
       leadOutPoints: undefined,
     };
@@ -79,8 +88,6 @@ export function fuseDuckDbWithVcrTrajectory(
   const vcrBaseTime = vcrLapBaseTime(vcrTrajectory);
   const vcrMaxTime =
     ((vcrPoints[vcrPoints.length - 1].timeSec ?? duckLap.lapTimeSec) - vcrBaseTime) || duckLap.lapTimeSec;
-  const duckPoints = duckLap.points;
-  const fusedPoints: ReplayTrajectoryPoint[] = [];
 
   let vcrIdx = 0;
 
@@ -89,8 +96,8 @@ export function fuseDuckDbWithVcrTrajectory(
     const targetTime = (vcrPoint?.timeSec ?? 0) - vcrBaseTime;
     let bestIndex = 0;
     let bestDistance = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < duckPoints.length; i++) {
-      const distance = Math.abs((duckPoints[i].timeSec ?? 0) - targetTime);
+    for (let i = 0; i < fusedPoints.length; i++) {
+      const distance = Math.abs((fusedPoints[i].timeSec ?? 0) - targetTime);
       if (distance < bestDistance) {
         bestDistance = distance;
         bestIndex = i;
@@ -99,8 +106,8 @@ export function fuseDuckDbWithVcrTrajectory(
     return bestIndex;
   };
 
-  for (let i = 0; i < duckPoints.length; i++) {
-    const dp = duckPoints[i];
+  for (let i = 0; i < fusedPoints.length; i++) {
+    const dp = fusedPoints[i];
     const t = dp.timeSec ?? 0;
 
     // Advance vcrIdx so that vcrPoints[vcrIdx].timeSec <= t <= vcrPoints[vcrIdx + 1].timeSec
@@ -129,30 +136,26 @@ export function fuseDuckDbWithVcrTrajectory(
     // Native DuckDB states take precedence; false is a recorded value, not missing data.
     const statePoint = alpha >= 1 ? p1 : p0;
 
-    fusedPoints.push({
-      ...withoutPointGeometry(dp),
-      inPit: dp.inPit ?? statePoint.inPit,
-      inGarage: dp.inGarage ?? statePoint.inGarage,
-      isTeleport: dp.isTeleport ?? statePoint.isTeleport,
-      pitLimiter: dp.pitLimiter ?? statePoint.pitLimiter,
-      tcActive: dp.tcActive ?? statePoint.tcActive,
-      absActive: dp.absActive ?? statePoint.absActive,
-      rainIntensity: dp.rainIntensity ?? statePoint.rainIntensity,
-      ambientTemp: dp.ambientTemp ?? statePoint.ambientTemp,
-      trackTemp: dp.trackTemp ?? statePoint.trackTemp,
-      brakeTemps: dp.brakeTemps ?? p0.brakeTemps,
-      rideHeight: dp.rideHeight,
-      fuel: dp.fuel ?? p0.fuel,
-      virtualEnergy: dp.virtualEnergy ?? p0.virtualEnergy,
-      soc: dp.soc ?? p0.soc,
-      regenRate: dp.regenRate ?? p0.regenRate,
-      x: parseFloat(x.toFixed(3)),
-      y: parseFloat(y.toFixed(3)),
-      z: parseFloat(z.toFixed(3)),
-      rotX: rotX !== undefined ? parseFloat(rotX.toFixed(3)) : undefined,
-      rotY: rotY !== undefined ? parseFloat(rotY.toFixed(3)) : undefined,
-      rotZ: rotZ !== undefined ? parseFloat(rotZ.toFixed(3)) : undefined,
-    });
+    dp.inPit ??= statePoint.inPit;
+    dp.inGarage ??= statePoint.inGarage;
+    dp.isTeleport ??= statePoint.isTeleport;
+    dp.pitLimiter ??= statePoint.pitLimiter;
+    dp.tcActive ??= statePoint.tcActive;
+    dp.absActive ??= statePoint.absActive;
+    dp.rainIntensity ??= statePoint.rainIntensity;
+    dp.ambientTemp ??= statePoint.ambientTemp;
+    dp.trackTemp ??= statePoint.trackTemp;
+    dp.brakeTemps ??= p0.brakeTemps;
+    dp.fuel ??= p0.fuel;
+    dp.virtualEnergy ??= p0.virtualEnergy;
+    dp.soc ??= p0.soc;
+    dp.regenRate ??= p0.regenRate;
+    dp.x = parseFloat(x.toFixed(3));
+    dp.y = parseFloat(y.toFixed(3));
+    dp.z = parseFloat(z.toFixed(3));
+    dp.rotX = rotX !== undefined ? parseFloat(rotX.toFixed(3)) : undefined;
+    dp.rotY = rotY !== undefined ? parseFloat(rotY.toFixed(3)) : undefined;
+    dp.rotZ = rotZ !== undefined ? parseFloat(rotZ.toFixed(3)) : undefined;
   }
 
   const hasWheelData = fusedPoints.some(

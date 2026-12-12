@@ -1,6 +1,6 @@
 # Shared lap codec proof of concept
 
-**Resume at step 4.** New native cache writes use the shared codec. Preserve the temporary v13 read path until every archived lap is verified and migrated. No live conversion has run. Keep VCR changes independent. See the [VCR experiments](#vcr-field-experiments), [replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
+**Resume at the remaining checks in step 4.** New native cache writes use the shared codec. Preserve the temporary v13 read path until every archived lap is verified and migrated. No live conversion has run. Keep VCR changes independent. See the [VCR experiments](#vcr-field-experiments), [replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
 
 Priority order is correctness and retention, then total storage, read response and ingestion cost. Keep one current reader per format after migration. Do not merge sources that have different clocks, precision or channel meaning.
 
@@ -9,7 +9,7 @@ Priority order is correctness and retention, then total storage, read response a
 1. [x] Checkpoint existing work (`363087a00`), inventory replay rows, round-trip the native cache, compare read paths, grouping, compression, stationary runs and a typed binary body. Results below.
 2. [x] **Integrate the shared adapter and validate on isolated data.** Native v14 and VCR share typed point conversion, exact value comparison and LMTB v2. Race poses use the same channel lookup as corner passes. The replay service coalesces matching loads and bounds cache and file reads to two. Brotli uses libuv workers. Column construction and reconstruction remain on the caller thread pending the step 4 measurements. Keep SQL corner passes and existing replay blobs.
 3. [x] **Protect recording identity.** Preserve replaced and deleted sources, recheck generation and owner on publication and select one native interval across split files. Tests cover replacement during reads and compression, stale link decisions, setup and lap retention, explicit layouts, overlapping owners, repeated numbers and similar times. See [native cache](../../TELEMETRY_FORMAT.md#native-lap-cache) for the stat signature limitation. Rule v6 rehearsal on a pinned copy kept all 419 session assignments and three unmatched files. It filled 221 missing replay links, all confirmed against stored replay owners. Rolled back the rehearsal. No production rewrite.
-4. [ ] **Test the full consumer path.** Carry columns through native/VCR coordinate fusion and line cuts. Compare native, replay, fused, full-rate, 2 m and 400-point responses. Check A/B reference pairs, lap and race 2D/3D, cockpit switches, corners, gaps, extrema and braking onset. Keep XML timing authoritative. Validate a typed response in the real API client including wire compression, error handling and cancellation. Compare cold and warm p50/p95 to first usable chart or frame, peak RSS, browser allocations, main-thread stalls and worker queue time against the same cohort. Reject regressions or a permanent second sample copy.
+4. [ ] **Verify the consumer path.** The server now keeps native columns to fusion and reuses request-owned points through projection and line cuts. The [consumer checks](#consumer-checks) cover paired laps and a typed response experiment. Before enabling another transport, measure time to the first usable chart and rendered frame across cold and warm cohorts, browser allocations, worker queue time, main-thread stalls and p50/p95. Include live overlays, wet laps, long races and repeated cockpit switches. Keep the JSON contract until the new path earns its cost. Reject regressions or a permanent second sample copy.
 5. [ ] **Choose compression independently.** Time Brotli 6 against 9 through full worker ingestion on wet and dry sessions, long races and short runs. Measure first playable lap, total worker CPU and DB/WAL/temp peak. Keep quality 9 until those results justify a change. Revisit grouping only if the UI actually requests narrow reads. Keep compact race runs unless a replacement matches random-seek latency and tick parity. Defer direct VCR indexing and any source-availability trade-off.
 6. [ ] **Rehearse the offline migration on a copy.** Record schema and codec versions, counts, checksums and source coverage. Verify every row including sources no longer on disk. Test interrupted rerun, stale sources, insufficient disk and rollback to a verified backup. Atomically publish only a validated generation. Use one current production decoder, retire the one-time conversion path and verify actual reclaimed file space separately from reusable pages. No live database rewrite during the POC.
 7. [ ] **Acceptance and deletion.** Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, storage analysis, performance notes and replay contract, then run the documentation audit.
@@ -17,6 +17,27 @@ Priority order is correctness and retention, then total storage, read response a
 ## Measurements and decisions
 
 Local Node 24.21.0, decimal MB. Single-machine trials, no controlled OS cache. These timings measure the stated operations only. The real HTTP, fusion and browser path remains open.
+
+### Consumer checks
+
+On a pinned database copy, converted the endpoint cohort's 15 native laps to v14. Compared ordinals 12 and 13 before and after the fusion and projection changes. All 12 canonical payload hashes matched, including metadata and every point. Tested native plus VCR fusion and VCR alone at full resolution and 2 m over HTTP, then the 400-point feature sampler on each full response. A synthetic line crossing additionally checks sparse channels, four-wheel values, child isolation and interior point reuse.
+
+Two concurrent 2 m laps, 20 pairs after two warmups in fresh server processes. Median/p95 fell from 194/233 to 180/224 and 175/222 ms in two post-change runs. Process peak RSS went from 680 to 599 and 663 MiB and p95 event-loop delay from 85 to 74 and 77 ms (5 ms monitor). Treat memory results as variable.
+
+Production endpoint suite with v14 on the same snapshot. Median native telemetry changed from 89.64 to 84.34 ms (81.86 repeat), VCR from 42.81 to 44.53 ms (42.21 repeat) and race poses from 5.21 to 4.60 ms (5.62 repeat). The dashboard flag did not repeat. Lint, build, 5,653 active tests and the documentation audit passed.
+
+Built-app smoke test with the pinned copy in headless Edge. The 2D lap comparison fetched both laps and displayed the map. Race mode loaded pose windows, car markers, standings and timing. Both 3D modes created a canvas and switched from Chase to Cockpit using the camera menu. No browser errors were recorded. Software rendering still showed the streaming indicator at observation time. Check fully rendered frames and repeated camera changes on hardware before signing off.
+
+Headless Edge on loopback, one real post-projection lap, 12 alternating repetitions per case. The temporary server serialized a captured response afresh per request. JSON used the app's `fetchSessionTelemetry`. The Float64 trial used `fetchBinary`, a side table for nested and explicit null fields and rebuilt the chart's point objects. All four parsed responses matched. HTTP 404 messages and cancellation during body transfer passed. Median milliseconds include serialization, transfer, decompression and object creation, excluding the shared database, fusion and rendering costs.
+
+| Response | JSON | Float64 | JSON gzip 1 | Float64 gzip 1 |
+|---|---:|---:|---:|---:|
+| Native 2 m | 22.7 | 14.7 | 31.6 | 19.2 |
+| Native full | 62.2 | 46.1 | 89.4 | 60.2 |
+| VCR 2 m | 14.9 | 15.3 | 23.7 | 20.9 |
+| VCR full | 28.9 | 31.4 | 44.2 | 39.6 |
+
+Full native payload was 6.90 MB JSON, 4.15 MB binary, 0.95 MB gzipped JSON and 0.56 MB gzipped binary. Keep JSON for now. The native improvement warrants a wider trial, while VCR's nested slip data and client reconstruction offset savings. Gzip added local latency in every case.
 
 ### Native cache
 

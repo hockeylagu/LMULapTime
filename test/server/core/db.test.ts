@@ -5,6 +5,7 @@ import fs from 'fs';
 import os from 'os';
 import { SessionDatabase } from '../../../server/core/db.js';
 import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
+import { fromColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
 import { compressJson, REPLAY_CACHE_VERSION } from '../../../server/core/dbCache.js';
 import { LmuParser } from '../../../server/sessions/parser.js';
 import { parseReplayMetadata } from '../../../server/replay/decode/replayParser.js';
@@ -641,12 +642,14 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
     const bytes = store.prepare("SELECT length(telemetry_br) FROM telemetry_lap_cache WHERE cache_version='v14'").pluck().get();
     expect(bytes).toBeGreaterThan(0);
     db.pruneTelemetryLapCache(new Set(['present']), 60_000, Number(bytes));
-    expect(await db.getTelemetryLapCache('present', 1)).toStrictEqual(lap);
+    const restored = await db.getTelemetryLapCache('present', 1);
+    if (!restored || !('columns' in restored)) throw new Error('Expected columnar native cache row');
+    expect(fromColumnarTrajectory(restored)).toStrictEqual(lap);
     expect(await db.getTelemetryLapCache('gone', 1)).toStrictEqual(lap);
     expect(store.prepare("SELECT telemetry_br FROM telemetry_lap_cache WHERE filename='gone'").pluck().get()).toEqual(legacy);
     const empty = { ...lap, points: [], pointsCount: 0 };
     await db.upsertTelemetryLapCache('present', 2, empty);
-    expect(await db.getTelemetryLapCache('present', 2)).toStrictEqual(empty);
+    expect(await db.getTelemetryLapCache('present', 2)).toMatchObject({ pointsLength: 0, columns: {}, constants: {} });
   });
 
   it('persists and retrieves DuckDB metadata and lap telemetry cache', async () => {
@@ -686,8 +689,8 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
     expect(cached).not.toBeNull();
     expect(cached!.lapNumber).toBe(2);
     expect(cached!.lapTimeSec).toBe(91.45);
-    expect(cached!.points).toHaveLength(2);
-    expect(cached!.points[0].speedKmh).toBe(120);
+    expect(cached).toMatchObject({ pointsLength: 2, columns: { speedKmh: [120, 125] } });
+    expect(cached).not.toHaveProperty('points');
 
     db.recordIngestError('duckdb', fileInfo.filePath, new Error('temporary read failure'));
     expect(db.getIngestErrors()).toEqual([

@@ -288,7 +288,7 @@ describe('TelemetryLinks', () => {
     expect(TelemetryLinks.load(db).row(old.filename)).toMatchObject({ matchedSessionId: null, matchedReplayFilename: null });
     expect(await db.getTelemetryLapCache(old.filename, 1)).toBeNull();
     db.pruneTelemetryLapCache(new Set([old.filename]), 0, 0);
-    expect(await db.getTelemetryLapCache(archive.filename, 1)).toMatchObject(lap);
+    expect(await db.getTelemetryLapCache(archive.filename, 1)).toMatchObject({ lapTimeSec: lap.lapTimeSec, pointsLength: 0 });
     expect(sql.prepare('SELECT filename FROM telemetry_file_setups').pluck().get()).toBe(archive.filename);
     expect(sql.prepare('SELECT filename FROM telemetry_file_free_settings').pluck().get()).toBe(archive.filename);
     db.resetTelemetryLinksForRule('next');

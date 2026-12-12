@@ -7,6 +7,9 @@ vi.mock('../../../server/plugins/dataPlugin.js', async (importOriginal) => {
     vehicle:()=>null,vehicles:()=>[]}};
 });
 import { vi } from 'vitest';
+import { toColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
+import { fuseDuckDbWithVcrTrajectory } from '../../../server/telemetry/telemetryFusion.js';
+import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 import { describe, it, expect } from 'vitest';
 import { enrichTrajectoryWithTrackGeometry, getTrackDefinition } from '../../../server/tracks/serverTrackSync.js';
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
@@ -203,6 +206,36 @@ describe('serverTrackSync', () => {
   });
 
   describe('cutting the lap at the start/finish line', () => {
+
+    it('reuses fused points through a line cut while isolating shared channels and child laps', () => {
+      const vcr = lapAroundTheLine();
+      vcr.lapStartTimeSec = vcr.points[0].timeSec;
+      vcr.sectors = { s1Frame: 2, s2Frame: 5 };
+      vcr.allLapsData = [lapAroundTheLine()];
+      const native: DuckDbLapTelemetry = {
+        lapNumber: 1, lapTimeSec: 0.7, sampleRateHz: 10, pointsCount: vcr.points.length,
+        points: vcr.points.map((_, i) => ({
+          x: 0, y: 0, z: 0, timeSec: i / 10, stationM: 99, tireWear: [1, 2, 3, 4],
+          ...(i === 2 ? { brake: 80, leftRoadDistanceM: 999, inPit: false } : {}),
+        })),
+      };
+      const columns = toColumnarTrajectory(native);
+      const snapshot = structuredClone({ columns, vcr });
+      const fused = fuseDuckDbWithVcrTrajectory(columns, vcr);
+      const retained = fused.points[2];
+      expect(retained).not.toHaveProperty('stationM');
+      expect(retained).not.toHaveProperty('leftRoadDistanceM');
+      expect(fused.points[1]).not.toHaveProperty('brake');
+      const expected = enrichTrajectoryWithTrackGeometry(fuseDuckDbWithVcrTrajectory(native, vcr), 'monza_gp');
+      const projected = enrichTrajectoryWithTrackGeometry(fused, 'monza_gp', null, null, null, null, 'owned');
+      expect(projected).toStrictEqual(expected);
+      expect(projected.lineCut?.start).toBe('line');
+      expect(projected.points.find(point => point.brake === 80)).toBe(retained);
+      expect(projected.points[0].tireWear).toEqual([1, 2, 3, 4]);
+      retained.tireWear![0] = 90;
+      projected.allLapsData![0].points[0].x = 42;
+      expect({ columns, vcr }).toStrictEqual(snapshot);
+    });
 
     it('ends a full lap exactly at the track length it reports', () => {
       const centerline = getTrackDefinition('monza_gp')?.centerline ?? [];

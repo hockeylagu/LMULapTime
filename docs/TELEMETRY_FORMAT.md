@@ -140,7 +140,12 @@ The key of `telemetry_lap_cache` is the recording filename and requested replay 
 The native lap number inside the payload can differ by one. Version `v14` writes
 `telemetry_br` as [LMTB v2](REPLAY_CACHE_FORMAT.md). The header retains the native lap number,
 duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
-Columns retain native times, precision and missing samples. Coordinate fusion happens after the read.
+Columns retain native times, precision and missing samples. The cache returns v14 columns intact.
+Fusion materializes the selected lap once and writes VCR geometry and fallback channels onto
+request-owned points. The native reader and temporary v13 path supply point objects, which fusion
+copies before writing. Track projection isolates four-wheel tuples, edge samples, metadata and child
+laps. A line cut reuses owned interior samples and constructs the boundary samples. Shared VCR
+inputs retain the defensive copy. The HTTP response remains JSON.
 
 The catalog compares path, byte length and modification time rounded down to milliseconds.
 A different value starts a new generation. This inexpensive check cannot distinguish a replacement

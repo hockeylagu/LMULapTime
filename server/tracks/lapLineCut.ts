@@ -74,7 +74,8 @@ export function cutLapAtLine(
   lateralOffsets: number[],
   trackLengthM: number,
   lapStartIdx: number,
-  lapEndIdx: number
+  lapEndIdx: number,
+  pointOwnership: 'shared' | 'owned' = 'shared',
 ): LapLineCut {
   const L = trackLengthM;
   const n = samples.length;
@@ -116,12 +117,14 @@ export function cutLapAtLine(
       samples[lapEnd] as unknown as Record<string, unknown>,
     ) as unknown as ReplayTrajectoryPoint;
   };
-  const withProjection = (i: number): ReplayTrajectoryPoint => ({
-    ...sampleAt(i),
+  const withProjection = (i: number): ReplayTrajectoryPoint => {
+    const sample = sampleAt(i);
+    const point = pointOwnership === 'owned' ? sample : { ...sample };
     // Uncut ends keep the previous convention: wrapped before the line, pinned at L past it.
-    stationM: Number((u[i] < 0 ? u[i] + L : Math.min(u[i], L)).toFixed(2)),
-    lateralOffsetM: Number((lateralOffsets[i] ?? 0).toFixed(2)),
-  });
+    point.stationM = Number((u[i] < 0 ? u[i] + L : Math.min(u[i], L)).toFixed(2));
+    point.lateralOffsetM = Number((lateralOffsets[i] ?? 0).toFixed(2));
+    return point;
+  };
   const boundary = (k: number, target: number): ReplayTrajectoryPoint => {
     const f = (target - u[k]) / (u[k + 1] - u[k]);
     return {

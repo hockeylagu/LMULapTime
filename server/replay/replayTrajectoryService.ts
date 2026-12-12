@@ -8,10 +8,9 @@ import { composeReplayMetadata } from './replayMetadataService.js';
 import {
   applyPureOfficialLapValidation,
   downsampleTrajectoryResponse,
-  enrichTrajectoryGeometryResponse,
 } from './decode/replayTransforms.js';
 import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
-import { stripLapEdgeSamples } from '../tracks/serverTrackSync.js';
+import { enrichTrajectoryWithTrackGeometry, stripLapEdgeSamples } from '../tracks/serverTrackSync.js';
 import { pointBudgetForSpacing } from './decode/trajectoryDownsampler.js';
 
 export class ReplayTrajectoryService {
@@ -96,13 +95,14 @@ export class ReplayTrajectoryService {
     const trackLengthMeters = matchedSession?.trackLengthMeters;
 
     try {
-      trajectory = enrichTrajectoryGeometryResponse(
+      trajectory = enrichTrajectoryWithTrackGeometry(
         trajectory,
         venue,
         course,
         replayName,
         sceneDesc,
-        trackLengthMeters
+        trackLengthMeters,
+        telemetryResult.fused ? 'owned' : 'shared',
       );
     } catch (error) {
       console.warn(`[serverTrackSync] Failed to enrich trajectory for ${replayName}:`, error);

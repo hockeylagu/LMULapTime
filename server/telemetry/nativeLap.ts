@@ -1,15 +1,14 @@
 import type { DuckDbLapSummary, DuckDbLapTelemetry } from './duckdbTypes.js';
-import type { TelemetryMetadataRecord } from '../core/dbTelemetryStore.js';
+import type { CachedNativeLap, TelemetryMetadataRecord } from '../core/dbTelemetryStore.js';
 import { DuckDbReader } from './duckdbReader.js';
 import { recordingState } from './telemetrySource.js';
 
 export type NativeLapResult = FoundLap | 'incomplete' | null;
 
-interface FoundLap {
-  cached: boolean;
-  file: TelemetryMetadataRecord;
-  lap: DuckDbLapTelemetry;
-}
+type FoundLap = { file: TelemetryMetadataRecord } & (
+  | { cached: true; lap: CachedNativeLap }
+  | { cached: false; lap: DuckDbLapTelemetry }
+);
 
 // LMU can count the out-lap as zero. Prefer either valid number over a duration-only
 // match. Never break a tie between recording intervals by filename or iteration order.
@@ -29,7 +28,7 @@ function selectLap<T extends { lap: Pick<DuckDbLapSummary, 'lapNumber' | 'lapTim
 
 export async function readNativeLap(
   files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec: number | undefined,
-  getCached: (filename: string, lapNumber: number) => Promise<DuckDbLapTelemetry | null>,
+  getCached: (filename: string, lapNumber: number) => Promise<CachedNativeLap | null>,
 ): Promise<NativeLapResult> {
   const states = new Map(files.map(file => [file.filename, recordingState(file)]));
   const onDisk = files.filter(file => states.get(file.filename) === 'current');

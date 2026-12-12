@@ -4,31 +4,12 @@ import {
 } from '../../../shared/types/index.js';
 import type { ReplaySessionContext, ReplayContextDriver, ReplayTimingLap } from '../replayServiceTypes.js';
 import { downsampleReplayTrajectory } from './replayParser.js';
-import { enrichTrajectoryWithTrackGeometry } from '../../tracks/serverTrackSync.js';
 
 export function downsampleTrajectoryResponse(
   trajectory: ReplayTrajectoryData,
   maxPoints: number | undefined
 ): ReplayTrajectoryData {
   return downsampleReplayTrajectory({ ...trajectory }, maxPoints);
-}
-
-export function enrichTrajectoryGeometryResponse(
-  trajectory: ReplayTrajectoryData,
-  venue?: string | null,
-  course?: string | null,
-  replayName?: string | null,
-  sceneDesc?: string | null,
-  trackLengthMeters?: number | null
-): ReplayTrajectoryData {
-  return enrichTrajectoryWithTrackGeometry(
-    { ...trajectory },
-    venue,
-    course,
-    replayName,
-    sceneDesc,
-    trackLengthMeters
-  );
 }
 
 export function applyPureOfficialLapValidation(

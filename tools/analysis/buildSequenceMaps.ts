@@ -7,6 +7,7 @@ import { getReplayLapBlobs } from '../../server/core/replay/dbReplayLapRows.js';
 import { nearTrackTest, readPassLap } from '../../server/corners/cornerPassBuild.js';
 import { lapTrace, nativeTrace, sequenceLap, type LapTrace } from '../../server/corners/sequenceLaps.js';
 import { fastestMapLaps } from '../../server/corners/sequenceMapService.js';
+import { fromColumnarTrajectory } from '../../server/core/replay/replayTrajectoryCodec.js';
 import { readNativeLap } from '../../server/telemetry/nativeLap.js';
 import { TelemetryLinks } from '../../server/telemetry/telemetryLinks.js';
 import { buildCenterlineSpatialIndex } from '../../server/tracks/trackProjection.js';
@@ -102,7 +103,8 @@ for (const [key, candidates] of [...groups].sort(([a], [b]) => a.localeCompare(b
     const native = result && result !== 'incomplete' ? result.lap : null;
     const stored = native && traceOf(lap);
     if (native && stored) {
-      checkInput.push(sequenceLap(nativeTrace(native.points, stored, lap.startSec)));
+      const points = 'points' in native ? native.points : fromColumnarTrajectory(native).points;
+      checkInput.push(sequenceLap(nativeTrace(points, stored, lap.startSec)));
       sameLapsReplay.push(sequenceLap(stored));
     }
   }

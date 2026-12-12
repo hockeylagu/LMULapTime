@@ -19,23 +19,28 @@ const POINT_ARRAY_CHANNELS: {
 };
 const pointArrayKeys = Object.keys(POINT_ARRAY_CHANNELS) as Array<keyof typeof POINT_ARRAY_CHANNELS>;
 
-/** Point channels are scalars or flat four-wheel arrays; only the arrays need a deeper copy. */
-function copyPoint(point: ReplayTrajectoryPoint): ReplayTrajectoryPoint {
-  const copy = { ...point };
+/** Fusion owns its point objects but the channel tuples may still belong to a shared lap. */
+function isolateTuples(point: ReplayTrajectoryPoint): void {
   for (const key of pointArrayKeys) {
     const value = point[key];
-    if (value) copy[key] = [...value];
+    if (value) point[key] = [...value];
   }
+}
+
+function copyPoint(point: ReplayTrajectoryPoint): ReplayTrajectoryPoint {
+  const copy = { ...point };
+  isolateTuples(copy);
   return copy;
 }
 
 /** Copy the large sample arrays directly and use structuredClone for the smaller metadata tree. */
-function copyTrajectory(trajectory: ReplayTrajectoryData): ReplayTrajectoryData {
+function copyTrajectory(trajectory: ReplayTrajectoryData, ownership: 'shared' | 'owned'): ReplayTrajectoryData {
   const { points, leadInPoints, leadOutPoints, allLapsData, ...metadata } = trajectory;
-  const copy: ReplayTrajectoryData = { ...structuredClone(metadata), points: points.map(copyPoint) };
+  if (ownership === 'owned') points.forEach(isolateTuples);
+  const copy: ReplayTrajectoryData = { ...structuredClone(metadata), points: ownership === 'owned' ? points : points.map(copyPoint) };
   if (leadInPoints) copy.leadInPoints = leadInPoints.map(copyPoint);
   if (leadOutPoints) copy.leadOutPoints = leadOutPoints.map(copyPoint);
-  if (allLapsData) copy.allLapsData = allLapsData.map(copyTrajectory);
+  if (allLapsData) copy.allLapsData = allLapsData.map(child => copyTrajectory(child, 'shared'));
   return copy;
 }
 
@@ -59,14 +64,15 @@ export function enrichTrajectoryWithTrackGeometry(
   course?: string | null,
   replayName?: string | null,
   sceneDesc?: string | null,
-  trackLengthMeters?: number | null
+  trackLengthMeters?: number | null,
+  pointOwnership: 'shared' | 'owned' = 'shared',
 ): ReplayTrajectoryData {
   if (!trajectory || !trajectory.points || trajectory.points.length === 0) {
     return trajectory;
   }
 
   // Serving must never rewrite retained samples, child laps, or four-corner channel arrays.
-  trajectory = copyTrajectory(trajectory);
+  trajectory = copyTrajectory(trajectory, pointOwnership);
 
   const spec = getCircuitSpecification(venue, course, sceneDesc, replayName, null, trackLengthMeters);
   const resolvedKey = spec.layoutKey !== 'unknown' ? spec.layoutKey : null;
@@ -116,7 +122,7 @@ export function applyCanonicalProjection(
   if (canCut) {
     const cut = cutLapAtLine(
       samples, stations, lateralOffsets, trackDef.spatialIndex.totalLengthM,
-      leadIn.length, leadIn.length + trajectory.points.length - 1,
+      leadIn.length, leadIn.length + trajectory.points.length - 1, 'owned',
     );
     trajectory.points = cut.points;
     trajectory.lineCut = { start: cut.start, end: cut.end };

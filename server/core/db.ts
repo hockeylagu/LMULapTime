@@ -100,6 +100,7 @@ import type { HabitFocusPin } from '../../shared/types/corners/habitFocus.js';
 import type { RivalTarget } from '../../shared/types/leaderboard.js';
 import type { NewRivalTarget, RivalResolution } from '../../shared/domain/rivals.js';
 import {
+  type CachedNativeLap,
   upsertTelemetryMetadata,
   getTelemetryFiles,
   getTelemetryFilesCount,
@@ -507,7 +508,7 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getTelemetryMetadata(this.db, sessionId);
   }
 
-  public getTelemetryLapCache(filename: string, lapNumber: number): Promise<DuckDbLapTelemetry | null> {
+  public getTelemetryLapCache(filename: string, lapNumber: number): Promise<CachedNativeLap | null> {
     return getTelemetryLapCache(this.db, filename, lapNumber);
   }
 

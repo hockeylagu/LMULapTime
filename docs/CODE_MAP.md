@@ -188,8 +188,9 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
 `/api/layouts/:key/corners`, `/api/layouts/:key/corner-trends`, `/api/corner-sequences/maps[/regenerate]`, `/api/habit-focus/pin|unpin`.
 
 ### Serving
-- `server/telemetry/telemetryFusion.ts` (DuckDB + replay channels); `server/tracks/` (`lapLineCut.ts`,
-  `trackProjection.ts`, `stationGlitches.ts`).
+- `server/telemetry/telemetryFusion.ts` materializes [native columns](TELEMETRY_FORMAT.md#native-lap-cache)
+  into the request's own lap. `server/tracks/serverTrackSync.ts` handles projection and sample ownership
+  with `lapLineCut.ts`, `trackProjection.ts` and `stationGlitches.ts`.
 - `GET /api/sessions/:id/replay` (`replayRoutes.ts`): the session replay both modes read (header, drivers with their session
   laps, steering and result, weather, and the race timeline). Client: `fetchSessionReplay` (one shared request per session;
   the lap view asks fresh), `raceOverview` (the race mode's view of it).
