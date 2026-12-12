@@ -142,12 +142,14 @@ describe('endpoint benchmark coverage and comparisons', () => {
     source.pragma('journal_mode=WAL');
     source.exec('CREATE TABLE values_table (value INTEGER); INSERT INTO values_table VALUES (42)');
     try {
-      await snapshotDatabase(sourcePath, snapshotPath);
+      const copying = snapshotDatabase(sourcePath, snapshotPath);
+      source.exec('UPDATE values_table SET value = 43');
+      await copying;
       const snapshot = new Database(snapshotPath);
       try {
         expect(snapshot.prepare('SELECT value FROM values_table').get()).toEqual({ value: 42 });
         snapshot.exec('DELETE FROM values_table');
-        expect(source.prepare('SELECT value FROM values_table').get()).toEqual({ value: 42 });
+        expect(source.prepare('SELECT value FROM values_table').get()).toEqual({ value: 43 });
       } finally { snapshot.close(); }
       await expect(snapshotDatabase(sourcePath, sourcePath)).rejects.toThrow('new, separate file');
     } finally {

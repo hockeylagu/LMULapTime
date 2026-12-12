@@ -29,8 +29,15 @@ export async function snapshotDatabase(sourcePath: string, destination: string):
     throw new Error('Snapshot destination must be a new, separate file.');
   }
   const source = new Database(sourcePath, { readonly: true, fileMustExist: true });
-  try { await source.backup(destination); }
-  finally { source.close(); }
+  try {
+    // Pin the WAL snapshot before backup yields. Otherwise each concurrent commit can
+    // restart a multi-GB copy. BEGIN alone defers the snapshot until the first read.
+    source.exec('BEGIN');
+    source.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get();
+    await source.backup(destination, { progress: () => 8192 });
+  } finally {
+    source.close();
+  }
 }
 
 /** Production routers and services, without index.ts's scans or external benchmark refresh. */

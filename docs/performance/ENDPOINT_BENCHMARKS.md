@@ -7,7 +7,8 @@ are in Git history; they are not current rankings. Runtime reports belong in ign
 
 Run `npm run benchmark:endpoints` before and after API performance changes. The runner uses isolated
 production routers and stores the cohort, dataset metadata and reports in `.cache/endpoint-benchmarks/`.
-Each run measures a snapshot of the current database on purpose. The report compares with the
+Each run pins a read transaction while copying the database. Later commits stay out of that run
+and the source WAL can grow until the copy finishes. The report compares with the
 previous run even when the database has grown, so a slowdown that comes from more data shows, and it
 states the row count change beside the deltas. The request cohort, machine/runtime and sample count
 must still match for deltas to be shown. Keep cold/warm behavior distinct. The
