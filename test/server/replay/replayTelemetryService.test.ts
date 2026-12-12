@@ -123,7 +123,7 @@ describe('ReplayTelemetryService', () => {
 
   it('fuses the lap of the file stored for the session of the replay', async () => {
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456', undefined);
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
 
     const result = await request({ matchedSession: session });
 
@@ -134,7 +134,7 @@ describe('ReplayTelemetryService', () => {
 
   it('does not read replay-owned files when the session has no attached file', async () => {
     db.upsertTelemetryMetadata(mockDuckFile, undefined, 'Daytona.Vcr');
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
 
     const result = await request();
 
@@ -146,8 +146,8 @@ describe('ReplayTelemetryService', () => {
     const replayFile = { ...mockDuckFile, filename: 'Daytona_R_other.duckdb' };
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456', undefined);
     db.upsertTelemetryMetadata(replayFile, undefined, 'Daytona.Vcr');
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
-    db.upsertTelemetryLapCache(replayFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(replayFile.filename, 1, mockDuckLap);
 
     const result = await request({ matchedSession: session });
 
@@ -157,7 +157,7 @@ describe('ReplayTelemetryService', () => {
   it('never matches a file on its own, and writes nothing, when no match is stored', async () => {
     // Catalogued, on the same track and session type, but matched to nothing.
     db.upsertTelemetryMetadata(onDisk(mockDuckFile));
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
     const revision = db.getTelemetryMetadataRevision();
 
     const result = await request({ matchedSession: session, metadata: { ...mockMetadata, duckdbFilename: mockDuckFile.filename } });
@@ -196,14 +196,14 @@ describe('ReplayTelemetryService', () => {
     expect(result.fused).toBe(true);
     expect(result.trajectory.duckdbFilename).toBe(second.filename);
     expect(read).toHaveBeenCalledTimes(1);
-    expect(db.getTelemetryLapCache(second.filename, 6)).not.toBeNull();
-    expect(db.getTelemetryLapCache(first.filename, 6)).toBeNull();
+    expect(await db.getTelemetryLapCache(second.filename, 6)).not.toBeNull();
+    expect(await db.getTelemetryLapCache(first.filename, 6)).toBeNull();
   });
 
   it('serves a cached lap after the DuckDB file is deleted', async () => {
     // mockDuckFile.filePath is not on disk.
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456', undefined);
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
     const open = vi.spyOn(DuckDbReader.prototype, 'open');
 
     const result = await request({ matchedSession: session });
@@ -252,6 +252,20 @@ describe('ReplayTelemetryService', () => {
     expect(close).toHaveBeenCalledTimes(2);
   });
 
+  it('admits two distinct cache reads, shares duplicates and releases a slot on a miss', async () => {
+    db.upsertTelemetryMetadata(mockDuckFile, session.id);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    let finish!: () => void;
+    const pending = new Promise<null>(resolve => { finish = () => resolve(null); });
+    const read = vi.spyOn(db, 'getTelemetryLapCache').mockReturnValueOnce(pending)
+      .mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
+    const requests = [1, 1, 2, 3].map(currentLap => request({ currentTrajectory: { ...mockVcrTraj, currentLap } }));
+    expect(read.mock.calls.map(call => call[1])).toEqual([1, 2]);
+    finish();
+    expect((await Promise.all(requests)).map(result => result.fused)).toEqual([false, false, false, true]);
+    expect(read.mock.calls.map(call => call[1])).toEqual([1, 2, 3]);
+  });
+
   it('does not share an in-flight read after the source file version changes', async () => {
     const file = onDisk(mockDuckFile);
     db.upsertTelemetryMetadata(file, session.id);
@@ -278,7 +292,7 @@ describe('ReplayTelemetryService', () => {
     it('is read again from the file while it is on disk', async () => {
       const file = onDisk(mockDuckFile);
       db.upsertTelemetryMetadata(file, 'session-456');
-      db.upsertTelemetryLapCache(file.filename, 1, { ...mockDuckLap, lapTimeSec: 1 });
+      await db.upsertTelemetryLapCache(file.filename, 1, { ...mockDuckLap, lapTimeSec: 1 });
       ageCachedLaps();
       vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
       vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
@@ -289,13 +303,13 @@ describe('ReplayTelemetryService', () => {
 
       expect(read).toHaveBeenCalled();
       expect(result.fused).toBe(true);
-      expect(db.getTelemetryLapCache(file.filename, 1)?.lapTimeSec).toBe(96);
+      expect((await db.getTelemetryLapCache(file.filename, 1))?.lapTimeSec).toBe(96);
     });
   });
 
   it('reports a lap that was never read before the DuckDB file was deleted', async () => {
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456', undefined);
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 2, { ...mockDuckLap, lapNumber: 2 });
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 2, { ...mockDuckLap, lapNumber: 2 });
     const open = vi.spyOn(DuckDbReader.prototype, 'open');
 
     const result = await request({ matchedSession: session });
@@ -312,7 +326,7 @@ describe('ReplayTelemetryService', () => {
       lapTimeSec: 10.0, // Expected is 96.0s
     };
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456');
-    db.upsertTelemetryLapCache(mockDuckFile.filename, 1, incompleteLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, incompleteLap);
 
     const result = await service.enrichWithTelemetry({
       sessionId: session.id,

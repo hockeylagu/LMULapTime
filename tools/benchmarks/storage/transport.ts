@@ -1,3 +1,4 @@
+import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 import type { ColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
@@ -8,8 +9,9 @@ import { decodeLapColumns } from '../../../server/core/replay/lapColumnsCodec.js
 import { fromColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
 import { decompressJson } from '../../../server/core/dbCache.js';
 
+type NativeColumns = ColumnarTrajectory<DuckDbLapTelemetry>;
 interface Header {
-  info: Omit<ColumnarTrajectory, 'columns'>;
+  info: Omit<NativeColumns, 'columns'>;
   layout: [string, number, boolean][];
 }
 interface Received { bytes: Buffer; received: unknown }
@@ -17,7 +19,7 @@ interface Received { bytes: Buffer; received: unknown }
 
 // Float64 preserves values from both sources. Reserve NaN for missing values and keep
 // booleans distinct from numbers. Encode tuples in FL, FR, RL, RR order.
-function pack({ columns, ...info }: ColumnarTrajectory) {
+function pack({ columns, ...info }: NativeColumns) {
   const parts: Buffer[] = [], layout: Header['layout'] = [];
   for (const [key, values] of Object.entries(columns)) {
     const example = values.find(v => v !== null);
@@ -54,7 +56,7 @@ function open(bytes: Buffer) {
   return { info, views };
 }
 
-function verify({ info, views }: ReturnType<typeof open>, { columns, ...meta }: ColumnarTrajectory) {
+function verify({ info, views }: ReturnType<typeof open>, { columns, ...meta }: NativeColumns) {
   assert.deepStrictEqual(info, meta);
   assert.deepStrictEqual(Object.keys(views), Object.keys(columns));
   for (const [key, { data, width, flag }] of Object.entries(views)) {
@@ -94,11 +96,11 @@ for (let i = 0; i < count; i++) {
       return { bytes, received: JSON.parse(bytes.toString()) as unknown };
     }],
     ['columnsJson', () => {
-      const bytes = Buffer.from(JSON.stringify(fromColumnarTrajectory(decodeLapColumns<ColumnarTrajectory>(row.packed))));
+      const bytes = Buffer.from(JSON.stringify(fromColumnarTrajectory(decodeLapColumns<NativeColumns>(row.packed))));
       return { bytes, received: JSON.parse(bytes.toString()) as unknown };
     }],
     ['columnsBinary', () => {
-      const bytes = pack(decodeLapColumns<ColumnarTrajectory>(row.packed));
+      const bytes = pack(decodeLapColumns<NativeColumns>(row.packed));
       return { bytes, received: open(bytes) };
     }],
   ];
@@ -109,7 +111,7 @@ for (let i = 0; i < count; i++) {
     (stats[label + 'Bytes']??=[]).push(results[label].bytes.length);
   }
   assert.deepStrictEqual(results.json.received, results.columnsJson.received);
-  verify(results.columnsBinary.received as ReturnType<typeof open>, decodeLapColumns<ColumnarTrajectory>(row.packed));
+  verify(results.columnsBinary.received as ReturnType<typeof open>, decodeLapColumns<NativeColumns>(row.packed));
   const raw = brotliDecompressSync(row.packed);
   for (const [label, level] of [['br9', 9], ['br6', 6], ['zstd3', 3]] as const) {
     const bytes = time(label + 'Write', () => label === 'zstd3' ? zstdCompressSync(raw, { params: { [constants.ZSTD_c_compressionLevel]: level } })

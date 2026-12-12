@@ -1,5 +1,5 @@
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../shared/types/index.js';
-import { decodeLapColumns, encodeLapColumns, encodeLapColumnsInBackground, type LapColumn, type LapValue } from './lapColumnsCodec.js';
+import { decodeLapColumns, encodeLapColumns, encodeLapColumnsInBackground, type LapColumn, type LapValue, sameValue } from './lapColumnsCodec.js';
 import { LAP_EDGE_PADDING_SEC, TRAJECTORY_POINT_KEYS, type TrajectoryPointColumns } from '../../replay/decode/replayLapPoints.js';
 
 /**
@@ -14,22 +14,15 @@ import { LAP_EDGE_PADDING_SEC, TRAJECTORY_POINT_KEYS, type TrajectoryPointColumn
  * change rewrites the rows; it does not add a read fix.
  */
 
-export interface ColumnarTrajectory extends Omit<ReplayTrajectoryData, 'points'> {
+type SampledLap = { points: ReplayTrajectoryPoint[] };
+export type ColumnarTrajectory<T extends SampledLap = ReplayTrajectoryData> = Omit<T, 'points'> & {
   pointsFormat: 'columnar';
   pointsLength: number;
   constants: Record<string, LapValue>;
   columns: Record<string, LapColumn>;
-}
+};
 
-function isSameValue(left: LapValue | null, right: LapValue | null): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-  }
-  return false;
-}
-
-export function toColumnarTrajectory(trajectory: ReplayTrajectoryData): ColumnarTrajectory {
+export function toColumnarTrajectory<T extends SampledLap>(trajectory: T): ColumnarTrajectory<T> {
   const { points, ...rest } = trajectory;
   const n = points.length;
 
@@ -82,7 +75,7 @@ export function toColumnarFromPointColumns(lap: Omit<ReplayTrajectoryData, 'poin
 }
 
 /** The gathered columns of a lap, with the channels that never vary within it as constants. */
-function columnarTrajectory(rest: Omit<ReplayTrajectoryData, 'points'>, n: number, gathered: Map<string, LapColumn>): ColumnarTrajectory {
+function columnarTrajectory<T extends SampledLap>(rest: Omit<T, 'points'>, n: number, gathered: Map<string, LapColumn>): ColumnarTrajectory<T> {
   const constants: Record<string, LapValue> = {};
   const columns: Record<string, LapColumn> = {};
   for (const [key, column] of gathered) {
@@ -90,7 +83,7 @@ function columnarTrajectory(rest: Omit<ReplayTrajectoryData, 'points'>, n: numbe
     let constant = first !== null;
     if (constant) {
       for (let i = 1; i < n; i++) {
-        if (!isSameValue(column[i], first)) {
+        if (!sameValue(column[i], first)) {
           constant = false;
           break;
         }
@@ -106,16 +99,23 @@ function columnarTrajectory(rest: Omit<ReplayTrajectoryData, 'points'>, n: numbe
   return { ...rest, pointsFormat: 'columnar', pointsLength: n, constants, columns };
 }
 
-export function fromColumnarTrajectory(stored: ColumnarTrajectory, indices?: number[]): ReplayTrajectoryData {
+export function fromColumnarTrajectory<T extends ColumnarTrajectory<SampledLap>>(stored: T, indices?: number[]) {
   const { pointsFormat: _format, pointsLength, constants, columns, ...rest } = stored;
   const length = indices?.length ?? pointsLength;
   const points = new Array<Record<string, LapValue>>(length);
 
+  // Adding dozens of properties one by one leaves wide points slow to spread during fusion.
+  // Seed a common shape for complete channels. Sparse keys must stay absent where missing.
+  // Edge reads only need a few points, so avoid scanning the lap for them.
+  const entries = Object.entries(columns);
+  const template = indices || !length ? constants : Object.fromEntries<LapValue>([
+    ...Object.entries(constants),
+    ...entries.filter(([, column]) => !column.includes(null)).map(([key, column]) => [key, column[0]!] as const),
+  ]);
   for (let index = 0; index < length; index++) {
-    points[index] = { ...constants };
+    points[index] = { ...template };
   }
-  // Walk each channel once rather than looking up its column again for every sample.
-  for (const [key, column] of Object.entries(columns)) {
+  for (const [key, column] of entries) {
     for (let index = 0; index < length; index++) {
       const value = column[indices?.[index] ?? index];
       if (value !== null) points[index][key] = value;

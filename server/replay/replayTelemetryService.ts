@@ -33,15 +33,27 @@ interface FoundLap {
 export class ReplayTelemetryService {
   private readonly pendingLaps = new Map<string, Promise<FoundLap | null>>();
 
+  private activeReads = 0;
+  private readonly waiting: Array<() => void> = [];
+
   public constructor(private readonly sessionDb: SessionDatabase) {}
 
-  /** A lap cached from any of the session's files. */
-  private cachedLap(files: TelemetryMetadataRecord[], lapNumber: number): FoundLap | null {
-    for (const file of files) {
-      const lap = this.sessionDb.getTelemetryLapCache(file.filename, lapNumber);
-      if (lap) return { file, lap };
+  /** Admit one comparison pair at a time, before fetching blobs or opening source files. */
+  private async loadLap(files: TelemetryMetadataRecord[], onDisk: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<FoundLap | null> {
+    if (this.activeReads < 2) this.activeReads++;
+    else await new Promise<void>(resolve => this.waiting.push(resolve));
+    try {
+      for (const file of files) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Stop at the first cached lap in recording order.
+        const lap = await this.sessionDb.getTelemetryLapCache(file.filename, lapNumber);
+        if (lap) return { file, lap };
+      }
+      return onDisk.length ? await this.readLapFromFiles(onDisk, lapNumber, lapTimeSec) : null;
+    } finally {
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.activeReads--;
     }
-    return null;
   }
 
   /**
@@ -50,21 +62,21 @@ export class ReplayTelemetryService {
    * this time (the single-file rule of DuckDbReader.getLapTelemetry). DuckDB counts the out-lap as
    * lap 0, one below the replay's numbering, so either number is accepted.
    */
-  private readLap(sessionId: string, files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<FoundLap | null> {
+  private readLap(sessionId: string, files: TelemetryMetadataRecord[], onDisk: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<FoundLap | null> {
     let key: string;
     try {
       key = JSON.stringify([sessionId, lapNumber, lapTimeSec, DUCKDB_TELEMETRY_CACHE_VERSION,
-        files.map(file => {
+        files.map(file => file.filename), onDisk.map(file => {
           const stat = fs.statSync(file.filePath);
           return [file.filename, file.filePath, stat.mtimeMs, stat.size];
         })]);
     } catch {
       // Let the ordinary read path report disappearing/unreadable files and try the next file.
-      return this.readLapFromFiles(files, lapNumber, lapTimeSec);
+      return this.loadLap(files, onDisk, lapNumber, lapTimeSec);
     }
     const pending = this.pendingLaps.get(key);
     if (pending) return pending;
-    const read = this.readLapFromFiles(files, lapNumber, lapTimeSec)
+    const read = this.loadLap(files, onDisk, lapNumber, lapTimeSec)
       .finally(() => this.pendingLaps.delete(key));
     this.pendingLaps.set(key, read);
     return read;
@@ -85,7 +97,7 @@ export class ReplayTelemetryService {
         return numbered ? reader.getLapTelemetry(numbered.lapNumber) : null;
       });
       const found = exact ?? await this.firstLap(files, failed, readers, reader => reader.getLapTelemetry(lapNumber, lapTimeSec));
-      if (found) this.sessionDb.upsertTelemetryLapCache(found.file.filename, lapNumber, found.lap);
+      if (found) await this.sessionDb.upsertTelemetryLapCache(found.file.filename, lapNumber, found.lap);
       return found;
     } finally {
       await Promise.all([...readers].map(([filename, reader]) => reader.close()
@@ -145,15 +157,10 @@ export class ReplayTelemetryService {
         const chosenLapNumber = trajectory.currentLap || input.lapNumber || 1;
         const targetLapTimeSec = trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec;
 
-        let found = this.cachedLap(files, chosenLapNumber);
-        if (!found) {
-          const onDisk = files.filter(file => links.isOnDisk(file.filename));
-          if (onDisk.length > 0) {
-            found = await this.readLap(session.id, onDisk, chosenLapNumber, targetLapTimeSec);
-          }
-          if (!found && onDisk.length === 0) {
-            duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
-          }
+        const onDisk = files.filter(file => links.isOnDisk(file.filename));
+        const found = await this.readLap(session.id, files, onDisk, chosenLapNumber, targetLapTimeSec);
+        if (!found && onDisk.length === 0) {
+          duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
         }
         const duckLap = found?.lap ?? null;
         const matchedDuck = found?.file;

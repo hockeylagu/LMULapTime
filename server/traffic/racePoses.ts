@@ -1,4 +1,5 @@
-import { decodeLapColumns, type LapColumn, type LapValue, type StoredLapColumns } from '../core/replay/lapColumnsCodec.js';
+import { decodeLapColumns, type LapColumn, type LapValue } from '../core/replay/lapColumnsCodec.js';
+import { channel, type StoredLap } from './lapSamples.js';
 import { RACE_AID, RACE_LAMP, RACE_POSE_CHANNELS, RACE_POSE_CHANNEL_COUNT, RACE_STEPPED_CHANNELS, type RacePoseWindow } from '../../shared/domain/raceReplay/poseWindow.js';
 
 /** Race replay pose samples per second, and seconds per window the client fetches. */
@@ -18,10 +19,6 @@ export interface LapPoses {
   data: Float32Array;
 }
 
-interface StoredLap extends StoredLapColumns {
-  constants?: Record<string, LapValue>;
-}
-
 /** The stored lap columns the channels read: most by their own name, the flag sets and the per-corner channels from theirs. */
 const FLAGS: Partial<Record<string, Record<string, number>>> = { lamps: RACE_LAMP, aids: RACE_AID };
 const FLAG_KEYS = Object.values(FLAGS).flatMap(flags => Object.keys(flags ?? {}));
@@ -33,10 +30,6 @@ const KEYS = ['timeSec', ...RACE_POSE_CHANNELS.filter(key => !FLAGS[key] && !COR
   'suspensionDeflections', 'wheelAngularSpeeds', 'inGarage', 'isTeleport'];
 const ANGLE = new Set(['rotX', 'rotY', 'rotZ']);
 const IN_PIT = RACE_POSE_CHANNELS.indexOf('inPit');
-
-function channel(stored: StoredLap, key: string): LapColumn {
-  return stored.columns[key] ?? new Array<LapValue | null>(stored.pointsLength).fill(stored.constants?.[key] ?? null);
-}
 
 const finite = (value: LapValue | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value);
 

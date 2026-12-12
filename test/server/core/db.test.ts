@@ -4,7 +4,8 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { SessionDatabase } from '../../../server/core/db.js';
-import { REPLAY_CACHE_VERSION } from '../../../server/core/dbCache.js';
+import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
+import { compressJson, REPLAY_CACHE_VERSION } from '../../../server/core/dbCache.js';
 import { LmuParser } from '../../../server/sessions/parser.js';
 import { parseReplayMetadata } from '../../../server/replay/decode/replayParser.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../../shared/types/index.js';
@@ -623,7 +624,32 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
     db.close();
   });
 
-  it('persists and retrieves DuckDB metadata and lap telemetry cache', () => {
+  it('retains archived JSON outside the budget and round-trips native columns with sparse channels', async () => {
+    const store = db.getDb();
+    const lap: DuckDbLapTelemetry = {
+      lapNumber: 0, lapTimeSec: 0.02, pointsCount: 2, sampleRateHz: 100, signConvention: 'iso8855',
+      setupSteering: { steeringWheelRangeDeg: 524, steeringRatio: 14.16 }, sectors: { s1PointIndex: 0 },
+      points: [
+        { x: 1, y: 2, z: 3, timeSec: 0, speedKmh: 40, inGarage: false },
+        { x: 1, y: 2, z: 4, timeSec: 0.01, speedKmh: 41, inGarage: false, wheelAngularSpeeds: [0, 1, 2, 3] },
+      ],
+    };
+    const legacy = compressJson(lap);
+    store.prepare(`INSERT INTO telemetry_lap_cache
+      (filename, lap_number, points_count, telemetry_br, cache_version, updated_at) VALUES (?, 1, 2, ?, 'v13', 0)`).run('gone', legacy);
+    await db.upsertTelemetryLapCache('present', 1, lap);
+    const bytes = store.prepare("SELECT length(telemetry_br) FROM telemetry_lap_cache WHERE cache_version='v14'").pluck().get();
+    expect(bytes).toBeGreaterThan(0);
+    db.pruneTelemetryLapCache(new Set(['present']), 60_000, Number(bytes));
+    expect(await db.getTelemetryLapCache('present', 1)).toStrictEqual(lap);
+    expect(await db.getTelemetryLapCache('gone', 1)).toStrictEqual(lap);
+    expect(store.prepare("SELECT telemetry_br FROM telemetry_lap_cache WHERE filename='gone'").pluck().get()).toEqual(legacy);
+    const empty = { ...lap, points: [], pointsCount: 0 };
+    await db.upsertTelemetryLapCache('present', 2, empty);
+    expect(await db.getTelemetryLapCache('present', 2)).toStrictEqual(empty);
+  });
+
+  it('persists and retrieves DuckDB metadata and lap telemetry cache', async () => {
     const fileInfo = {
       filename: 'Bahrain_Test_P.duckdb',
       filePath: 'C:\\Telemetry\\Bahrain_Test_P.duckdb',
@@ -654,9 +680,9 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
       ],
     };
 
-    db.upsertTelemetryLapCache(fileInfo.filename, 2, mockLapData);
+    await db.upsertTelemetryLapCache(fileInfo.filename, 2, mockLapData);
 
-    const cached = db.getTelemetryLapCache(fileInfo.filename, 2);
+    const cached = await db.getTelemetryLapCache(fileInfo.filename, 2);
     expect(cached).not.toBeNull();
     expect(cached!.lapNumber).toBe(2);
     expect(cached!.lapTimeSec).toBe(91.45);
@@ -677,20 +703,20 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
     db.clearIngestError('duckdb', fileInfo.filePath);
     expect(db.getIngestErrors()).toHaveLength(0);
 
-    db.upsertTelemetryLapCache(fileInfo.filename, 3, mockLapData);
-    db.upsertTelemetryLapCache('Deleted_P.duckdb', 1, mockLapData);
+    await db.upsertTelemetryLapCache(fileInfo.filename, 3, mockLapData);
+    await db.upsertTelemetryLapCache('Deleted_P.duckdb', 1, mockLapData);
     db.pruneTelemetryLapCache(new Set([fileInfo.filename]), 365 * 24 * 60 * 60 * 1000, 1);
-    expect(db.getTelemetryLapCache(fileInfo.filename, 2)).toBeNull();
-    expect(db.getTelemetryLapCache(fileInfo.filename, 3)).toBeNull();
+    expect(await db.getTelemetryLapCache(fileInfo.filename, 2)).toBeNull();
+    expect(await db.getTelemetryLapCache(fileInfo.filename, 3)).toBeNull();
     // A lap of a file no longer on disk is the only copy left: it is never trimmed.
-    expect(db.getTelemetryLapCache('Deleted_P.duckdb', 1)).not.toBeNull();
+    expect(await db.getTelemetryLapCache('Deleted_P.duckdb', 1)).not.toBeNull();
     db.pruneTelemetryLapCache(new Set([fileInfo.filename]), 0, 0);
-    expect(db.getTelemetryLapCache('Deleted_P.duckdb', 1)).not.toBeNull();
+    expect(await db.getTelemetryLapCache('Deleted_P.duckdb', 1)).not.toBeNull();
 
     // Verify clearTelemetryCache clears data
     db.clearTelemetryCache();
     expect(db.getTelemetryFiles()).toHaveLength(0);
-    expect(db.getTelemetryLapCache(fileInfo.filename, 2)).toBeNull();
+    expect(await db.getTelemetryLapCache(fileInfo.filename, 2)).toBeNull();
   });
 
   it('keeps every file matched to one session: LMU can write several for a session', () => {

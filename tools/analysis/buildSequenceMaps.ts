@@ -74,7 +74,7 @@ const hasNativeFiles = (lap: Candidate) => nativeFiles(lap).length > 0;
 async function nativeLap(lap: Candidate): Promise<DuckDbLapTelemetry | null> {
   const files = nativeFiles(lap);
   for (const file of files) {
-    const cached = getTelemetryLapCache(db, file.filename, lap.lapNumber);
+    const cached = await getTelemetryLapCache(db, file.filename, lap.lapNumber);
     if (cached && Math.abs(cached.lapTimeSec - lap.lapTimeSec) <= 0.5) return cached;
   }
   for (const file of files.filter(row => links.isOnDisk(row.filename))) {

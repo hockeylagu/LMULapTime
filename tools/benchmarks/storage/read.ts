@@ -22,7 +22,7 @@ const fields = ['timeSec', 'distM', 'x', 'z', 'speedKmh', 'brake', 'throttle'];
 function load(key: Key) {
   const blob = read.get(key.filename, key.lap_number)!.telemetry_br;
   if (mode === 'json') return decompressJson(blob) as DuckDbLapTelemetry;
-  const lap = decodeLapColumns<ColumnarTrajectory>(blob, mode === 'selected' ? fields : undefined);
+  const lap = decodeLapColumns<ColumnarTrajectory<DuckDbLapTelemetry>>(blob, mode === 'selected' ? fields : undefined);
   return mode === 'points' ? fromColumnarTrajectory(lap) : lap;
 }
 const times: number[] = [];

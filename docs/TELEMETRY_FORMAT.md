@@ -134,6 +134,20 @@ has none. A fixed file catalogued before these rows were kept has none either, s
 same content gives the same setup row); a fixed file whose recording is gone keeps none, and its free settings are
 unknown. Setup rows outlive their files, the lap cache and the "clear telemetry cache" action.
 
+### Native lap cache
+
+The key of `telemetry_lap_cache` is the recording filename and requested replay lap number.
+The native lap number inside the payload can differ by one. Version `v14` writes
+`telemetry_br` as [LMTB v2](REPLAY_CACHE_FORMAT.md). The header retains the native lap number,
+duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
+Columns retain native times, precision and missing samples. Coordinate fusion happens after the read.
+
+The replay service shares identical in-flight loads and admits at most two distinct loads per
+service. Brotli runs in the libuv worker pool. Column conversion and point reconstruction run on
+the caller thread. Archived files are excluded from age and byte eviction. Until the offline
+rewrite, v13 rows use a read-only Brotli JSON fallback, including when the original is missing.
+Other versions miss. Opening the database does not rewrite any row.
+
 ### Historical storage proposal (not the implemented schema)
 
 The application currently stores recording metadata in `telemetry_metadata` and processed lap

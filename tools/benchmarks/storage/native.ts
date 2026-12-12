@@ -1,6 +1,5 @@
 import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 import type { ColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
-import type { ReplayTrajectoryData } from '../../../shared/types/index.js';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, statSync, writeFileSync } from 'node:fs';
 import Database from 'better-sqlite3';
@@ -42,21 +41,22 @@ try {
     return trial.prepare(`INSERT INTO ${table} VALUES (?, ?, ?, ?, ?, ?)`);
   });
   // Copy incrementally to bound memory, then release the original snapshot before any encoding.
-  const sourceRows = source.prepare<[number], NativeRow>('SELECT * FROM telemetry_lap_cache ORDER BY filename, lap_number LIMIT ?');
+  const sourceRows = source.prepare<[string, number], NativeRow>('SELECT * FROM telemetry_lap_cache WHERE cache_version = ? ORDER BY filename, lap_number LIMIT ?');
   trial.transaction(() => {
-    for (const row of sourceRows.iterate(process.argv.includes('--smoke') ? 4 : -1)) {
+    for (const row of sourceRows.iterate('v13', process.argv.includes('--smoke') ? 4 : -1)) {
       inserts[0].run(row.filename, row.lap_number, row.points_count, row.telemetry_br, row.cache_version, row.updated_at);
     }
   })();
   source.close();
   const read = trial.prepare<[number], NativeRow>('SELECT * FROM baseline WHERE rowid=?');
   const ids = trial.prepare<[], { id: number }>('SELECT rowid AS id FROM baseline ORDER BY rowid').all();
+  assert.ok(ids.length, 'This historical comparison requires v13 cache rows');
   for (const { id } of ids) {
     const row = read.get(id)!;
     const lap = measure('jsonRead', () => decompressJson(row.telemetry_br) as DuckDbLapTelemetry);
     // The existing adapter touches only points and passes metadata through unchanged.
-    const packed = measure('columnWrite', () => encodeLapColumns(toColumnarTrajectory(lap as unknown as ReplayTrajectoryData)));
-    const decoded = measure('columnRead', () => decodeLapColumns<ColumnarTrajectory>(packed));
+    const packed = measure('columnWrite', () => encodeLapColumns(toColumnarTrajectory(lap)));
+    const decoded = measure('columnRead', () => decodeLapColumns<ColumnarTrajectory<DuckDbLapTelemetry>>(packed));
     const restored = measure('materialize', () => fromColumnarTrajectory(decoded));
     times.fullRead ??= [];
     times.fullRead.push(times.columnRead.at(-1)! + times.materialize.at(-1)!);
@@ -68,7 +68,7 @@ try {
       measure('jsonWriteSubset', () => compressJson(lap));
       (times.columnWriteSubset ??= []).push(times.columnWrite.at(-1)!);
     }
-    inserts[1].run(row.filename, row.lap_number, row.points_count, packed, row.cache_version, row.updated_at);
+    inserts[1].run(row.filename, row.lap_number, row.points_count, packed, 'v14', row.updated_at);
     points += lap.points.length;
     original += row.telemetry_br.length;
     candidate += packed.length;

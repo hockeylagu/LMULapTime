@@ -1,7 +1,9 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import type { DuckDbLapTelemetry } from '../telemetry/duckdbTypes.js';
 import { DuckDbFileInfo } from '../telemetry/telemetryMatcher.js';
-import { DUCKDB_TELEMETRY_CACHE_VERSION, compressJson, decompressJson } from './dbCache.js';
+import { decodeLapColumnsInBackground, encodeLapColumnsInBackground } from './replay/lapColumnsCodec.js';
+import { fromColumnarTrajectory, toColumnarTrajectory, type ColumnarTrajectory } from './replay/replayTrajectoryCodec.js';
+import { DUCKDB_TELEMETRY_CACHE_VERSION, decompressJson } from './dbCache.js';
 
 export interface TelemetryMetadataRecord {
   filename: string;
@@ -98,16 +100,18 @@ export function getTelemetryMetadata(db: DatabaseType, sessionId?: string): Tele
   }));
 }
 
-/** A cached lap at the current version. */
-export function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number): DuckDbLapTelemetry | null {
+export async function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number): Promise<DuckDbLapTelemetry | null> {
   const row = db.prepare(
     'SELECT telemetry_br, cache_version FROM telemetry_lap_cache WHERE filename = ? AND lap_number = ?'
   ).get(filename, lapNumber) as { telemetry_br: Buffer; cache_version: string } | undefined;
-  if (!row || row.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION) return null;
-  return decompressJson(row.telemetry_br) as DuckDbLapTelemetry;
+  // Remove this read-only bridge after the offline rewrite, including archived laps.
+  if (row?.cache_version === 'v13') return decompressJson(row.telemetry_br) as DuckDbLapTelemetry;
+  if (row?.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION) return null;
+  return fromColumnarTrajectory(await decodeLapColumnsInBackground<ColumnarTrajectory<DuckDbLapTelemetry>>(row.telemetry_br));
 }
 
-export function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): void {
+export async function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): Promise<void> {
+  const packed = await encodeLapColumnsInBackground(toColumnarTrajectory({ ...lapData, signConvention: 'iso8855' }));
   db.prepare(`
     INSERT INTO telemetry_lap_cache (filename, lap_number, points_count, telemetry_br, cache_version, updated_at)
     VALUES (?, ?, ?, ?, ?, ?)
@@ -116,7 +120,7 @@ export function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapN
       telemetry_br = excluded.telemetry_br,
       cache_version = excluded.cache_version,
       updated_at = excluded.updated_at
-  `).run(filename, lapNumber, lapData.pointsCount, compressJson({ ...lapData, signConvention: 'iso8855' }), DUCKDB_TELEMETRY_CACHE_VERSION, Date.now());
+  `).run(filename, lapNumber, lapData.pointsCount, packed, DUCKDB_TELEMETRY_CACHE_VERSION, Date.now());
 }
 
 /** A match decided for one telemetry file (see telemetry/telemetryLinks). */
@@ -176,7 +180,7 @@ export function pruneTelemetryLapCache(
   const rows = db.prepare(
     'SELECT filename, lap_number, LENGTH(telemetry_br) AS bytes, updated_at FROM telemetry_lap_cache ORDER BY updated_at ASC'
   ).all() as Array<{ filename: string; lap_number: number; bytes: number; updated_at: number }>;
-  let currentBytes = rows.reduce((sum, row) => sum + row.bytes, 0);
+  let currentBytes = rows.reduce((sum, row) => sum + (onDiskFilenames.has(row.filename) ? row.bytes : 0), 0);
   const deleteLap = db.prepare('DELETE FROM telemetry_lap_cache WHERE filename = ? AND lap_number = ?');
   db.transaction(() => {
     for (const row of rows) {

@@ -224,7 +224,7 @@ describe('TelemetryLinks', () => {
     return { ...file, filePath };
   };
 
-  it('serves only session-owned files while retaining replay ownership for maintenance', () => {
+  it('serves only session-owned files while retaining replay ownership for maintenance', async () => {
     db.upsertTelemetryMetadata(onDisk(duck('session.duckdb', '2026-09-14T18:00:00Z')), 's');
     db.upsertTelemetryMetadata(onDisk(duck('replay.duckdb', '2026-09-14T18:00:00Z')), undefined, 'P1 48.Vcr');
     const links = TelemetryLinks.load(db);
@@ -234,8 +234,8 @@ describe('TelemetryLinks', () => {
     expect(links.forReplay('P1 48.Vcr', { id: 's' })).toBe('session.duckdb');
     expect(links.forReplay('P1 48.Vcr')).toBe('replay.duckdb');
     expect(links.forReplay('P1 49.Vcr')).toBeUndefined();
-    db.upsertTelemetryLapCache('session.duckdb', 1, lap);
-    db.upsertTelemetryLapCache('replay.duckdb', 1, lap);
+    await db.upsertTelemetryLapCache('session.duckdb', 1, lap);
+    await db.upsertTelemetryLapCache('replay.duckdb', 1, lap);
     expect(db.getTelemetryMetadata('s').map(row => row.filename)).toEqual(['session.duckdb']);
     expect([...db.getTelemetryLapCacheFilenames('s')]).toEqual(['session.duckdb']);
     const scoped = TelemetryLinks.load(db, 's');
@@ -255,11 +255,11 @@ describe('TelemetryLinks', () => {
     expect(links.forSession({ id: 'q' })).toBe('Algarve_Q_2026-09-23T19_19_18Z.duckdb');
   });
 
-  it('keeps a deleted file only while some of its laps are cached', () => {
+  it('keeps a deleted file only while some of its laps are cached', async () => {
     db.upsertTelemetryMetadata(duck('deleted.duckdb', '2026-09-14T18:00:00Z'), 's');
     expect(TelemetryLinks.load(db).forSession({ id: 's' })).toBeUndefined();
 
-    db.upsertTelemetryLapCache('deleted.duckdb', 1, lap);
+    await db.upsertTelemetryLapCache('deleted.duckdb', 1, lap);
     const links = TelemetryLinks.load(db);
     expect(links.forSession({ id: 's' })).toBe('deleted.duckdb');
     expect(links.isOnDisk('deleted.duckdb')).toBe(false);

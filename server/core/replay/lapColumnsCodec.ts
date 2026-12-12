@@ -1,3 +1,4 @@
+import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 
 /**
@@ -44,14 +45,14 @@ type Descriptor =
   | { kind: 'tuple4'; nullable: boolean; items: Descriptor[]; parts: number[] }
   | { kind: 'json'; parts: number[] };
 
-interface Header { lap: Record<string, unknown>; columns: Array<{ key: string; column: Descriptor }> }
+interface Header { lap: { pointsLength: number }; columns: Array<{ key: string; column: Descriptor }> }
 interface Encoded { descriptor: Descriptor; parts: Buffer[] }
 
 const isTuple = (value: unknown): value is [number, number, number, number] =>
   Array.isArray(value) && value.length === 4
   && typeof value[0] === 'number' && typeof value[1] === 'number' && typeof value[2] === 'number' && typeof value[3] === 'number';
 
-function sameValue(left: LapValue | null, right: LapValue | null): boolean {
+export function sameValue(left: LapValue | null, right: LapValue | null): boolean {
   if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((v, i) => Object.is(v, right[i]));
   return Object.is(left, right);
 }
@@ -492,7 +493,16 @@ export function encodeLapColumnsInBackground(lap: StoredLapColumns): Promise<Buf
 /** The lap with its columns; with `keys`, only those columns are decoded (the others are skipped, not parsed). */
 // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- Readers and tests name the stored lap shape they decode; the blob carries no type.
 export function decodeLapColumns<T extends StoredLapColumns>(buffer: Uint8Array, keys?: readonly string[]): T {
-  const raw = zlib.brotliDecompressSync(buffer);
+  return unpackLapColumns(zlib.brotliDecompressSync(buffer), keys) as T;
+}
+
+const decompress = promisify(zlib.brotliDecompress);
+
+export async function decodeLapColumnsInBackground<T extends StoredLapColumns>(buffer: Uint8Array): Promise<T> {
+  return unpackLapColumns(await decompress(buffer)) as T;
+}
+
+function unpackLapColumns(raw: Buffer, keys?: readonly string[]): StoredLapColumns {
   if (raw.length < PREFIX_BYTES || !raw.subarray(0, MAGIC.length).equals(MAGIC)) {
     throw new Error('Replay lap row is not in the binary lap format: replay cache rewrite required (docs/REPLAY_CACHE_FORMAT.md)');
   }
@@ -500,7 +510,7 @@ export function decodeLapColumns<T extends StoredLapColumns>(buffer: Uint8Array,
   if (version !== ENCODING_VERSION) throw new Error(`Unknown replay lap encoding version ${version}`);
   const headerLength = raw.readUInt32LE(MAGIC.length + 1);
   const header = JSON.parse(raw.subarray(PREFIX_BYTES, PREFIX_BYTES + headerLength).toString('utf8')) as Header;
-  const length = (header.lap as { pointsLength?: number }).pointsLength ?? 0;
+  const length = header.lap.pointsLength ?? 0;
   const wanted = keys ? new Set(keys) : null;
   let at = PREFIX_BYTES + headerLength;
   const columns: Record<string, LapColumn> = {};
@@ -518,5 +528,5 @@ export function decodeLapColumns<T extends StoredLapColumns>(buffer: Uint8Array,
     }
     at = end;
   }
-  return { ...header.lap, columns } as unknown as T;
+  return { ...header.lap, columns };
 }

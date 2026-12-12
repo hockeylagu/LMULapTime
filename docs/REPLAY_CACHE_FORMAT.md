@@ -1,14 +1,14 @@
 # App replay cache binary lap format
 
-Current written contract, reviewed against the codec and its tests on 2026-10-25. This is the
-app's SQLite trajectory blob encoding, not the game's [VCR stream](VCR_FORMAT.md).
-No historical migration, benchmark or private recording was rerun for this review.
+This contract covers the app's SQLite lap blobs. The game writes a separate [VCR stream](VCR_FORMAT.md).
+The [native lap cache](TELEMETRY_FORMAT.md#native-lap-cache) also uses this encoding as of v14.
+Both sources use the same point adapter and binary codec. Their metadata, clocks and row versions stay independent.
 
 ## Ownership and versions
 
 `server/core/replay/lapColumnsCodec.ts` defines `encodeLapColumns` and `decodeLapColumns`.
 `replayTrajectoryCodec.ts` converts trajectories to/from the columnar lap object;
-`server/traffic/lapSamples.ts` requests selected columns. The stored blob is
+race poses and corner passes share channel access through `server/traffic/lapSamples.ts`. The VCR blob is
 `replay_trajectories.trajectory_br`; `trajectory_bytes` holds its length, set by every insert, for the
 replay cache list's sizes. SQLite row ownership and worker ingestion are described in
 [CODE_MAP](CODE_MAP.md).

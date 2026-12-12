@@ -507,12 +507,12 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getTelemetryMetadata(this.db, sessionId);
   }
 
-  public getTelemetryLapCache(filename: string, lapNumber: number): DuckDbLapTelemetry | null {
+  public getTelemetryLapCache(filename: string, lapNumber: number): Promise<DuckDbLapTelemetry | null> {
     return getTelemetryLapCache(this.db, filename, lapNumber);
   }
 
-  public upsertTelemetryLapCache(filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): void {
-    upsertTelemetryLapCache(this.db, filename, lapNumber, lapData);
+  public upsertTelemetryLapCache(filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): Promise<void> {
+    return upsertTelemetryLapCache(this.db, filename, lapNumber, lapData);
   }
 
   public pruneTelemetryLapCache(onDiskFilenames: ReadonlySet<string>, maxAgeMs = 30 * 24 * 60 * 60 * 1000, maxBytes = 512 * 1024 * 1024): void {

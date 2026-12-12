@@ -28,7 +28,8 @@ export const REPLAY_CACHE_VERSION = 'v11';
 // v12: the steering column channels (steerTorqueNm, ffbPct) and the
 // run's steering lock from the car setup (setupSteering).
 // v13: the driver's steering force and its holding-still and passive counter-steer markers, on the full-rate lap.
-export const DUCKDB_TELEMETRY_CACHE_VERSION = 'v13';
+// v14: same native channels and clock, stored as LMTB columns.
+export const DUCKDB_TELEMETRY_CACHE_VERSION = 'v14';
 
 // Replay JSON blobs (esp. full-resolution trajectories with thousands of points) are
 // large and highly repetitive, so brotli gives a much better ratio than gzip for a
