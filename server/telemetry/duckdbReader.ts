@@ -276,7 +276,7 @@ export class DuckDbReader {
   /**
    * The fuel, VE and tread at each line crossing, for the strategy debrief: lap N's state is the one when the lap
    * counter turns N (the end of lap N); lap 0 is the start of the recording, on the grid. Channel rows are found by
-   * their rate against the GPS time, as in `getLapTelemetry`. A whole race reads in about 0.2 s (Le Mans 2026-10-22).
+   * their rate against the GPS time, as in `readLapInterval`. A whole race reads in about 0.2 s (Le Mans 2026-10-22).
    */
   public async getLapEndStates(): Promise<StrategyLapState[]> {
     if (!(await this.hasTable('Lap')) || !(await this.hasTable('GPS Time'))) return [];
@@ -337,37 +337,9 @@ export class DuckDbReader {
     return states;
   }
 
-  public async getLapTelemetry(lapNumber: number, targetLapTimeSec?: number): Promise<DuckDbLapTelemetry | null> {
-    const laps = await this.getLapList();
-    if (laps.length === 0) return null;
-
-    let targetLap: DuckDbLapSummary | undefined;
-    if (targetLapTimeSec && targetLapTimeSec > 0) {
-      let minDiff = Infinity;
-      for (const l of laps) {
-        const diff = Math.abs(l.lapTimeSec - targetLapTimeSec);
-        if (diff < minDiff) {
-          minDiff = diff;
-          targetLap = l;
-        }
-      }
-      if (minDiff > 0.5) {
-        targetLap = undefined;
-      }
-    }
-
-    if (!targetLap && (!targetLapTimeSec || targetLapTimeSec <= 0)) {
-      targetLap = laps.find((l) => l.lapNumber === lapNumber);
-      if (!targetLap && laps[0]?.lapNumber === 0) {
-        targetLap = laps.find((l) => l.lapNumber === lapNumber - 1);
-      }
-    }
-    return targetLap ? this.readLapInterval(targetLap, lapNumber) : null;
-  }
-
   /** Read the selected recording interval directly. A restarted run may repeat its lap numbers. */
-  public async readLapInterval(targetLap: DuckDbLapSummary, lapNumber = targetLap.lapNumber): Promise<DuckDbLapTelemetry | null> {
-    const { startTs, endTs, lapTimeSec } = targetLap;
+  public async readLapInterval(targetLap: DuckDbLapSummary): Promise<DuckDbLapTelemetry | null> {
+    const { startTs, endTs, lapTimeSec, lapNumber } = targetLap;
 
     // Determine sampling frequency and timeline
     const channels = await this.getChannelsList();

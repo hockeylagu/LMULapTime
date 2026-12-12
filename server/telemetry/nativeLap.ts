@@ -12,7 +12,7 @@ type FoundLap = { file: TelemetryMetadataRecord } & (
 
 // LMU can count the out-lap as zero. Prefer either valid number over a duration-only
 // match. Never break a tie between recording intervals by filename or iteration order.
-function selectLap<T extends { lap: Pick<DuckDbLapSummary, 'lapNumber' | 'lapTimeSec'> }>(
+export function selectNativeLap<T extends { lap: Pick<DuckDbLapSummary, 'lapNumber' | 'lapTimeSec'> }>(
   candidates: T[], requested: number, seconds?: number,
 ): T | undefined {
   const timed = seconds !== undefined && seconds > 0;
@@ -40,7 +40,7 @@ export async function readNativeLap(
     const lap = await getCached(file.filename, lapNumber);
     if (lap) cached.push({ file, lap, cached: true });
   }
-  const hit = selectLap(cached, lapNumber, lapTimeSec);
+  const hit = selectNativeLap(cached, lapNumber, lapTimeSec);
   if (hit) return hit;
   if (onDisk.length) return readLapFromFiles(onDisk, lapNumber, lapTimeSec);
   // Preserve the incomplete-lap diagnostic for a sole archived row.
@@ -66,7 +66,7 @@ async function readLapFromFiles(files: TelemetryMetadataRecord[], lapNumber: num
         console.warn(`[DuckDB] Failed to read ${file.filename}:`, error);
       }
     }
-    const selected = selectLap(candidates, lapNumber, lapTimeSec);
+    const selected = selectNativeLap(candidates, lapNumber, lapTimeSec);
     if (!selected) return null;
     const { file, reader } = selected;
     const lap = await reader.readLapInterval(selected.lap);

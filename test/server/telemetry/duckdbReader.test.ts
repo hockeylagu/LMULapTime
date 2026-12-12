@@ -3,6 +3,7 @@ import { DuckDBInstance, type DuckDBValue } from '@duckdb/node-api';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { selectNativeLap } from '../../../server/telemetry/nativeLap.js';
 import { DuckDbReader, normalizeDuckDbGForces } from '../../../server/telemetry/duckdbReader.js';
 
 const removeQuietly = (dir: string) => {
@@ -217,7 +218,7 @@ describe('DuckDbReader', () => {
     expect(laps[0].lapNumber).toBe(1);
     expect(laps[0].lapTimeSec).toBe(100.0);
 
-    const lapTelemetry = await reader.getLapTelemetry(1);
+    const lapTelemetry = await reader.readLapInterval(laps[0]);
     expect(lapTelemetry).not.toBeNull();
     expect(lapTelemetry!.lapNumber).toBe(1);
     expect(lapTelemetry!.points.length).toBeGreaterThan(0);
@@ -353,7 +354,10 @@ describe('DuckDbReader', () => {
     expect(laps[1].lapNumber).toBe(1);
 
     // Test lap alignment: requesting VCR Lap 2 with lapTime=100s should align to DuckDB Lap 1
-    const lapTelemetry = await reader.getLapTelemetry(2, 100.0);
+    const selected = selectNativeLap(laps.map(lap => ({ lap })), 2, 100);
+    expect(selected?.lap).toBe(laps[1]);
+    const lapTelemetry = await reader.readLapInterval(selected!.lap);
+    expect(lapTelemetry?.lapNumber).toBe(1);
     expect(lapTelemetry).not.toBeNull();
     expect(lapTelemetry!.points.length).toBeGreaterThan(0);
     expect(lapTelemetry!.points[0].throttle).toBe(100);
@@ -394,7 +398,7 @@ describe('DuckDbReader', () => {
 
     const reader = new DuckDbReader(percentDbPath);
     await reader.open();
-    const lap = await reader.getLapTelemetry(1);
+    const lap = await reader.readLapInterval((await reader.getLapList())[0]);
     await reader.close();
 
     const brakeAt = (index: number) => lap!.points[index].brake;
@@ -432,7 +436,7 @@ describe('DuckDbReader', () => {
 
     const reader = new DuckDbReader(gearDbPath);
     await reader.open();
-    const lap = await reader.getLapTelemetry(2);
+    const lap = await reader.readLapInterval((await reader.getLapList())[1]);
     await reader.close();
 
     const points = lap!.points;
@@ -490,7 +494,7 @@ describe('DuckDbReader', () => {
         if (sql.includes('FROM "GPS Time"')) returnedGpsRows += rows.length;
         return rows;
       });
-      const lap = await reader.getLapTelemetry(1);
+      const lap = await reader.readLapInterval((await reader.getLapList())[0]);
       expect(lap?.points.map(point => point.speedKmh)).toEqual(indices.map(i => 100 + i));
       expect(lap?.points.map(point => point.timeSec)).toEqual(times);
       expect(lap?.points.map(point => point.wheelSpeeds)).toEqual(indices.map((_, i) => {

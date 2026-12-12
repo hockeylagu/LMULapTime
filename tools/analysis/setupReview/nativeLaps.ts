@@ -7,10 +7,10 @@ import type { Database } from 'better-sqlite3';
 import { getTelemetryLapCacheFilenames, getTelemetryMetadata } from '../../../server/core/dbTelemetryStore.js';
 import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
 import type { DuckDbLapSummary } from '../../../server/telemetry/duckdbTypes.js';
+import { selectNativeLap } from '../../../server/telemetry/nativeLap.js';
 import { TelemetryLinks } from '../../../server/telemetry/telemetryLinks.js';
 
 export type WheelValues = [number, number, number, number];
-export interface NativeLap { reader: DuckDbReader; lap: DuckDbLapSummary }
 
 /** Opens every on-disk native file of the session, in recording order; the caller closes them. */
 export async function openSessionFiles(db: Database, sessionId: string): Promise<Array<{ filename: string; reader: DuckDbReader }>> {
@@ -25,19 +25,16 @@ export async function openSessionFiles(db: Database, sessionId: string): Promise
   return readers;
 }
 
-/**
- * The native lap of an XML lap: LMU counts the out-lap as lap 0, one below the XML number, so either number serves when
- * its time is within 0.5 s, the closer time winning (the rule of server/replay/replayTelemetryService.ts).
- */
-export async function findNativeLap(readers: ReadonlyArray<{ reader: DuckDbReader }>, lapNumber: number, lapTimeSec: number): Promise<NativeLap | null> {
-  let best: (NativeLap & { gap: number }) | null = null;
+/** Keep the selected interval for additional channels that are absent from the telemetry points. */
+export async function readSetupLap(readers: ReadonlyArray<{ reader: DuckDbReader }>, lapNumber: number, lapTimeSec: number) {
+  const candidates: Array<{ reader: DuckDbReader; lap: DuckDbLapSummary }> = [];
   for (const { reader } of readers) {
-    for (const lap of await reader.getLapList()) {
-      const gap = Math.abs(lap.lapTimeSec - lapTimeSec);
-      if ((lap.lapNumber === lapNumber || lap.lapNumber === lapNumber - 1) && gap <= 0.5 && (!best || gap < best.gap)) best = { reader, lap, gap };
-    }
+    for (const lap of await reader.getLapList()) candidates.push({ reader, lap });
   }
-  return best ? { reader: best.reader, lap: best.lap } : null;
+  const selected = selectNativeLap(candidates, lapNumber, lapTimeSec);
+  if (!selected) return null;
+  const telemetry = await selected.reader.readLapInterval(selected.lap);
+  return telemetry ? { ...selected, telemetry } : null;
 }
 
 /** The first and last `GPS Time` row of the lap (0-based, insertion order) and the master rate. */

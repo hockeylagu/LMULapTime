@@ -19,7 +19,7 @@ import {
   balanceByPhase, CORNER_PHASES, countDips, FAST_FROM_KMH, quantile, SLOW_BELOW_KMH, SPEED_BANDS, treadSpread, treadTemps, WHEELS,
   type BalanceSample, type TreadTemps,
 } from './setupReview/measures.js';
-import { findNativeLap, lapChannelMean, lapWheelMean, openSessionFiles, type WheelValues } from './setupReview/nativeLaps.js';
+import { readSetupLap, lapChannelMean, lapWheelMean, openSessionFiles, type WheelValues } from './setupReview/nativeLaps.js';
 import { differencesFromTrackSetup } from './setupReview/trackSetupDiff.js';
 
 // Read-only setup review of one drive (.claude/skills/setup-review/SKILL.md): the setup and how it sits against the
@@ -130,9 +130,9 @@ async function printNativeMeasures(readers: Awaited<ReturnType<typeof openSessio
   const measures: LapMeasures[] = [];
   let steering = 'none';
   for (const lap of laps) {
-    const native = await findNativeLap(readers, lap.lapNumber, lap.lapTime!);
-    const telemetry = native ? await native.reader.getLapTelemetry(native.lap.lapNumber) : null;
-    if (!native || !telemetry) continue;
+    const native = await readSetupLap(readers, lap.lapNumber, lap.lapTime!);
+    if (!native) continue;
+    const { telemetry } = native;
     const calibration = resolveVehicleHandling(vehicle ?? undefined, telemetry.setupSteering);
     steering = `wheelbase ${calibration.wheelbaseSource}, steering ${calibration.steeringSource}`;
     // The app's processing and balance formula (computedTelemetry.ts); a native lap has no heading, so the yaw rate is the
