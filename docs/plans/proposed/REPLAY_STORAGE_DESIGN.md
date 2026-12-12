@@ -1,6 +1,6 @@
 # Shared lap codec proof of concept
 
-**Resume at step 6, offline native cache migration rehearsal.** New native cache writes use the shared codec. Preserve the temporary v13 read path until every archived lap is verified and migrated. No live conversion has run. Keep VCR changes independent. See the [VCR experiments](#vcr-field-experiments), [replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
+**Step 6 rehearsal passed. Next is the offline production cutover before step 7 cleanup.** New native cache writes use the shared codec. Preserve the temporary v13 read path until every archived lap is verified and migrated. No live conversion has run. Keep VCR changes independent. See the [VCR experiments](#vcr-field-experiments), [replay contract](../../REPLAY_CACHE_FORMAT.md) and [source analysis](../../analysis/STORAGE.md).
 
 Priority order is correctness and retention, then total storage, read response and ingestion cost. Keep one current reader per format after migration. Do not merge sources that have different clocks, precision or channel meaning.
 
@@ -11,8 +11,8 @@ Priority order is correctness and retention, then total storage, read response a
 3. [x] **Protect recording identity.** Preserve replaced and deleted sources, recheck generation and owner on publication and select one native interval across split files. Tests cover replacement during reads and compression, stale link decisions, setup and lap retention, explicit layouts, overlapping owners, repeated numbers and similar times. See [native cache](../../TELEMETRY_FORMAT.md#native-lap-cache) for the stat signature limitation. Rule v6 rehearsal on a pinned copy kept all 419 session assignments and three unmatched files. It filled 221 missing replay links, all confirmed against stored replay owners. Rolled back the rehearsal. No production rewrite.
 4. [x] **Verify the current consumer path.** Keep JSON and the existing two-read limit. Native columns survive to fusion and request-owned points are reused through projection and line cuts. See [consumer checks](#consumer-checks) and [paired session checks](#paired-session-checks). Before reconsidering binary transport, compare browser allocation profiles, retained objects, stalls and first usable chart and frame p50/p95 directly against JSON on these cohorts. Reject regressions or a permanent second sample copy.
 5. [x] **Keep Brotli 9.** Measured [full trajectory ingestion](#brotli-9-ingestion) at the chosen quality. No quality 6 worker trial is needed. Keep whole laps, direct speed and compact race projections. Revisit grouping only for narrow UI reads and require random-seek and tick parity before replacing projections. Defer direct VCR indexing and experimental field transforms independently of the native migration.
-6. [ ] **Rehearse the offline migration on a copy.** Record schema and codec versions, counts, checksums and source coverage. Verify every row including sources no longer on disk. Test interrupted rerun, stale sources, insufficient disk and rollback to a verified backup. Atomically publish only a validated generation. Use one current production decoder, retire the one-time conversion path and verify actual reclaimed file space separately from reusable pages. No live database rewrite during the POC.
-7. [ ] **Acceptance and deletion.** Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, storage analysis, performance notes and replay contract, then run the documentation audit.
+6. [x] **Rehearse the offline migration on a copy.** See [results and recovery checks](#offline-rehearsal). Production cutover remains separate.
+7. [ ] **Production cutover, acceptance and deletion.** With explicit approval and all writers stopped, checkpoint and close the database, retain a verified backup and repeat verification against the current generation. Replace only a closed unchanged database with the validated copy. Confirm the application reads the migrated data before removing v13 compatibility and the one-time converter. Run the [endpoint suite](../../performance/ENDPOINT_BENCHMARKS.md) before and after API work, full tests, lint and build. Update the native and replay format contracts and code map. Preserve durable findings, delete this plan and its temporary benchmark tools when delivery is complete, remove links from the work queue, storage analysis, performance notes and replay contract, then run the documentation audit.
 
 ## Measurements and decisions
 
@@ -55,6 +55,23 @@ The live evidence worker still dominates shorter live requests. Across 102 reads
 Built v14 app in headless Edge. Navigation to two completed telemetry requests, visible SVG traces and two animation frames took 1,488/2,680/2,360/1,456 ms on first visits in table order. The next 20 page loads had p50/p95 of 1,462/2,519 ms. Per-page longest browser task was 235/321 ms at p50/p95. JS heap at readiness ranged up to 677 MiB across repeated navigations and fell during garbage collection. This measures heap occupancy, not allocation rate or retained objects. All 24 pages exposed 14 chart paths without reported JS errors. No v13 browser comparison.
 
 Hardware check on Watkins Glen in headless Edge with an RTX 5070 Ti. Initial lap and race views took 8.74 and 12.41 s including a one-second hold without a streaming indicator. These are single readiness observations, not first-pixel timings. Alternated Cockpit and Chase ten times per view. All 20 titles matched, WebGL draws advanced and the streaming indicator was absent at each check. No reported JS errors. The first Cockpit selection took 470 ms in lap mode and 1,337 ms in race mode, including race texture streaming. Subsequent switches took 81–198 and 63–73 ms respectively. Draw calls and DOM state do not establish visual fidelity. Sampled JS heap reached 1,701 MiB during race startup, including memory from the preceding lap view.
+
+### Offline rehearsal
+
+Run `node --import tsx tools/benchmarks/storage/migration.ts` while v13 rows remain. It takes a pinned read-only snapshot, writes only in a new private directory under `.cache/storage/` and exercises publication and rollback there. Allow room for four database copies plus WAL and temporary files. Keep the checksum report private. Remove the trial copies after review.
+
+The 7,751,233,536-byte snapshot contained 482 v13 laps, 6,062,950 samples and zero free pages. Every lap had a matching source signature. A separate three-lap fixture with deliberately absent paths preserved all 30,873 samples. The converter uses cached values only. It preserves requested keys, native lap numbers and update times. It reopens after one committed row, converts the other 481 and confirms a further pass writes nothing. A simulated changed recording and missing file both round-trip. An SQLite page limit forced a write failure during conversion, preserving the original row for a successful retry.
+
+| Measurement | Original | v14 before compaction | v14 compacted |
+|---|---:|---:|---:|
+| Native payload MB | 419.61 | 147.22 | 147.22 |
+| Native table and index MB | 420.49 | 148.09 | 147.78 |
+| Free pages (4,096 bytes) | 0 | 66,572 | 0 |
+| Whole file MB | 7,751.23 | 7,751.51 | 7,449.20 |
+
+The compacted copy was **302.03 MB smaller**. Native storage accounts for 272.71 MB. Repacking other pages accounts for the remaining 29.32 MB. Conversion alone left reusable pages and slightly grew the file. No production space was reclaimed.
+
+The private run report records SHA-256 checksums for the backup, candidate, native rows, schema and 59 other tables. All decoded rows matched. Table hashes include rowids where available. SQLite integrity and foreign keys passed. The snapshot schema cookie advanced from 1 to 2 on compaction, with identical schema definitions and user version 0. The rehearsal rejected a stale expected hash, replaced a closed scratch database by same-directory rename and restored the original SHA-256 from backup. No writer ran against the destination. A checksum alone cannot protect against a racing writer.
 
 ### Native cache
 
