@@ -101,6 +101,8 @@ what**. Keep it current (section 9).
   race poses. Every worker client filters with `isWorkerMessage` (`server/core/workerThreads.ts`).
 - Main-thread loops yield every 5 ms (`server/core/yieldSlice.ts`). Decode queue and attempts:
   `dbReplayIngestStore.ts`. Telemetry ownership: `server/telemetry/telemetryLinks.ts`, `telemetryMatcher.ts`.
+  `telemetrySource.ts` checks recording generations. `dbTelemetryStore.ts` archives replaced recordings.
+  Replay and sequence maps share interval selection in `server/telemetry/nativeLap.ts`.
 - Client: `src/api/useRequest.ts` (data/error/loading bound to one request), `src/api/useAppData.ts`
   (scan polling, `dataRevision`, quiet retry while the dev server restarts).
 
@@ -355,7 +357,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 | `DUCKDB_TELEMETRY_CACHE_VERSION` | `server/core/dbCache.ts` | [Native lap cache](TELEMETRY_FORMAT.md#native-lap-cache) | v14 writes shared LMTB columns. Temporary v13 reads preserve archived laps until offline conversion. |
 | `CORNER_PASS_VERSION` | `server/corners/cornerPasses.ts` | Pass rules or rows change | Offline `tools/analysis/buildCornerPasses.ts`, app stopped |
 | `SEQUENCE_MAP_VERSION` | `shared/domain/cornerSequences/sequenceMap.ts` | Sequence map rules change | Maps then sequence passes rebuilt offline (same tool) |
-| `TELEMETRY_LINK_RULE` | `server/telemetry/telemetryLinks.ts` | DuckDB linking changes | Links re-evaluated |
+| `TELEMETRY_LINK_RULE` | `server/telemetry/telemetryLinks.ts` | DuckDB linking changes | Re-evaluate rebuildable links, preserve archived evidence and ownership |
 | `LIVE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Live plan behaviour changes | New audit cohort |
 | `LIVE_BASELINE_MODEL_VERSION` | `shared/domain/live/liveAudit.ts` | Fuel/VE forecast formula changes | Stored forecasts keep their version |
 | `LIVE_CAPTURE_NORMALIZATION_VERSION` | `shared/types/liveCapture.ts` | Recorded channels or units change | New recordings only; versions 3 and newer stay readable |

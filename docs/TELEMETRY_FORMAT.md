@@ -142,6 +142,23 @@ The native lap number inside the payload can differ by one. Version `v14` writes
 duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
 Columns retain native times, precision and missing samples. Coordinate fusion happens after the read.
 
+The catalog compares path, byte length and modification time rounded down to milliseconds.
+A different value starts a new generation. This inexpensive check cannot distinguish a replacement
+that preserves all three values. When a name is reused, one transaction moves retained laps,
+setup and free settings with the previous owner to a reserved archive key. Its SQL file path is
+empty and the original provenance remains in `metadata_json`. The new recording starts unclaimed.
+Matching rule v6 retains owners for archived evidence, rejects failed enrichment and tied owner
+windows, and checks the catalog generation on link publication. The lap writer checks the file and
+session ownership again after compression. A changed file waits for a scan.
+
+Replay and sequence-map reads use `server/telemetry/nativeLap.ts`. On a miss they compare the
+positive intervals of all current session files before reading channels. Candidates must be within
+0.5 seconds of the requested duration when known. Prefer the requested number or one lower,
+then the smallest duration error, then the requested number. An indistinguishable repeated
+number remains unresolved. Duration alone must identify a single candidate. The reader uses
+that interval's exact start and end on the native clock. The replay service keeps VCR when no
+interval can be selected. A hit uses the cached number and duration without re-opening the file.
+
 The replay service shares identical in-flight loads and admits at most two distinct loads per
 service. Brotli runs in the libuv worker pool. Column conversion and point reconstruction run on
 the caller thread. Archived files are excluded from age and byte eviction. Until the offline

@@ -11,7 +11,7 @@ import type {
   ReplayMetadata,
   ReplayTrajectoryData,
 } from '../../../shared/types/index.js';
-import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
+import type { DuckDbLapSummary, DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 
 const pathOf = (reader: DuckDbReader) => (reader as unknown as { filePath: string }).filePath;
 
@@ -81,7 +81,7 @@ describe('ReplayTelemetryService', () => {
   const onDisk = (file: DuckDbFileInfo): DuckDbFileInfo => {
     const filePath = path.join(tempDir, file.filename);
     fs.writeFileSync(filePath, '');
-    return { ...file, filePath };
+    return { ...file, filePath, fileSizeBytes: 0, mtimeMs: Math.floor(fs.statSync(filePath).mtimeMs) };
   };
 
   const session = { id: 'session-456', trackVenue: 'Daytona International Speedway', trackCourse: 'Road Course' } as DetailedSession;
@@ -185,7 +185,7 @@ describe('ReplayTelemetryService', () => {
     vi.spyOn(DuckDbReader.prototype, 'getLapList').mockImplementation(async function (this: DuckDbReader) {
       return lapsByFile[pathOf(this)].map(lap => ({ ...lap, startTs: 0, endTs: lap.lapTimeSec }));
     });
-    const read = vi.spyOn(DuckDbReader.prototype, 'getLapTelemetry').mockImplementation(async function (this: DuckDbReader, lapNumber: number) {
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockImplementation(async function (this: DuckDbReader, { lapNumber }: DuckDbLapSummary) {
       const lap = lapsByFile[pathOf(this)].find(item => item.lapNumber === lapNumber);
       return lap ? { ...mockDuckLap, lapNumber, lapTimeSec: lap.lapTimeSec } : null;
     });
@@ -198,6 +198,27 @@ describe('ReplayTelemetryService', () => {
     expect(read).toHaveBeenCalledTimes(1);
     expect(await db.getTelemetryLapCache(second.filename, 6)).not.toBeNull();
     expect(await db.getTelemetryLapCache(first.filename, 6)).toBeNull();
+  });
+
+  it('selects the closest interval across split files and refuses identical evidence', async () => {
+    const first = onDisk({ ...mockDuckFile, filename: 'a.duckdb' });
+    const second = onDisk({ ...mockDuckFile, filename: 'b.duckdb' });
+    for (const file of [first, second]) db.upsertTelemetryMetadata(file, session.id);
+    vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
+    const close = vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
+    const target = { lapNumber: 1, startTs: 300, endTs: 396, lapTimeSec: 96 };
+    let ambiguous = true;
+    vi.spyOn(DuckDbReader.prototype, 'getLapList').mockImplementation(async function (this: DuckDbReader) {
+      if (pathOf(this) === first.filePath) return [{ ...target, startTs: 0, endTs: ambiguous ? 96 : 96.3, lapTimeSec: ambiguous ? 96 : 96.3 }];
+      return [{ ...target, startTs: 50, endTs: 146.1, lapTimeSec: 96.1 }, target];
+    });
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockResolvedValue(mockDuckLap);
+    expect((await request()).fused).toBe(false);
+    expect(read).not.toHaveBeenCalled();
+    ambiguous = false;
+    expect((await request()).trajectory.duckdbFilename).toBe(second.filename);
+    expect(read).toHaveBeenCalledExactlyOnceWith(target);
+    expect(close).toHaveBeenCalledTimes(4);
   });
 
   it('serves a cached lap after the DuckDB file is deleted', async () => {
@@ -218,10 +239,10 @@ describe('ReplayTelemetryService', () => {
     const open = vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
     const close = vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
     vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 9, lapTimeSec: 96, startTs: 0, endTs: 96 }]);
-    const read = vi.spyOn(DuckDbReader.prototype, 'getLapTelemetry').mockResolvedValue(mockDuckLap);
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockResolvedValue(mockDuckLap);
 
     expect((await request()).fused).toBe(true);
-    expect(read).toHaveBeenCalledExactlyOnceWith(1, 96);
+    expect(read).toHaveBeenCalledExactlyOnceWith({ lapNumber: 9, lapTimeSec: 96, startTs: 0, endTs: 96 });
     expect(open).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -234,7 +255,7 @@ describe('ReplayTelemetryService', () => {
     vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 9, lapTimeSec: 96, startTs: 0, endTs: 96 }]);
     let finish: ((lap: DuckDbLapTelemetry | null) => void) | undefined;
     const pending = new Promise<DuckDbLapTelemetry | null>(resolve => { finish = resolve; });
-    const read = vi.spyOn(DuckDbReader.prototype, 'getLapTelemetry').mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
     const cacheWrite = vi.spyOn(db, 'upsertTelemetryLapCache');
     const first = request();
     const second = request();
@@ -258,7 +279,7 @@ describe('ReplayTelemetryService', () => {
     let finish!: () => void;
     const pending = new Promise<null>(resolve => { finish = () => resolve(null); });
     const read = vi.spyOn(db, 'getTelemetryLapCache').mockReturnValueOnce(pending)
-      .mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
+      .mockReturnValueOnce(pending).mockResolvedValue({ ...mockDuckLap, lapNumber: 3 });
     const requests = [1, 1, 2, 3].map(currentLap => request({ currentTrajectory: { ...mockVcrTraj, currentLap } }));
     expect(read.mock.calls.map(call => call[1])).toEqual([1, 2]);
     finish();
@@ -274,14 +295,18 @@ describe('ReplayTelemetryService', () => {
     vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 1, lapTimeSec: 96, startTs: 0, endTs: 96 }]);
     let finish: ((lap: DuckDbLapTelemetry | null) => void) | undefined;
     const pending = new Promise<DuckDbLapTelemetry | null>(resolve => { finish = resolve; });
-    const read = vi.spyOn(DuckDbReader.prototype, 'getLapTelemetry').mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockReturnValueOnce(pending).mockResolvedValue(mockDuckLap);
     const first = request();
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
     fs.writeFileSync(file.filePath, 'replaced source');
+    expect((await request()).fused).toBe(false);
+    const stat = fs.statSync(file.filePath);
+    db.upsertTelemetryMetadata({ ...file, mtimeMs: Math.floor(stat.mtimeMs), fileSizeBytes: stat.size }, session.id);
     expect((await request()).fused).toBe(true);
     expect(read).toHaveBeenCalledTimes(2);
-    finish?.(null);
-    await first;
+    finish?.({ ...mockDuckLap, sampleRateHz: 50 });
+    expect((await first).fused).toBe(false);
+    expect((await db.getTelemetryLapCache(file.filename, 1))?.sampleRateHz).toBe(100);
     expect(close).toHaveBeenCalledTimes(2);
   });
 
@@ -297,7 +322,7 @@ describe('ReplayTelemetryService', () => {
       vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
       vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
       vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 1, lapTimeSec: 96, startTs: 0, endTs: 96 }]);
-      const read = vi.spyOn(DuckDbReader.prototype, 'getLapTelemetry').mockResolvedValue(mockDuckLap);
+      const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockResolvedValue(mockDuckLap);
 
       const result = await request({ matchedSession: session });
 

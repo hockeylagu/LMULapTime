@@ -555,7 +555,7 @@ describe('ServerContext configuration and telemetry enrichment', () => {
       fs.writeFileSync(filePath, '');
       const recordedAt = Date.parse('2026-09-14T18:37:49Z');
       sessionDb.upsertTelemetryMetadata({
-        filename, filePath, mtimeMs: recordedAt, fileSizeBytes: 1024, trackName: 'Circuit de la Sarthe',
+        filename, filePath, mtimeMs: Math.floor(fs.statSync(filePath).mtimeMs), fileSizeBytes: 0, trackName: 'Circuit de la Sarthe',
         sessionType: 'P', timestampStr: '2026-09-14T18:37:49Z', timestampEpochMs: recordedAt,
       });
       const context = createContext(sessionDb);
@@ -598,7 +598,7 @@ describe('telemetry ownership catalog lifetime', () => {
         const filePath = path.join(telemetryDir, `batch-${index}.duckdb`);
         fs.writeFileSync(filePath, '');
         db.upsertTelemetryMetadata({ filename: `batch-${index}.duckdb`, filePath,
-          mtimeMs: timestampEpochMs, fileSizeBytes: 100, trackName: 'Monza', sessionType: 'P', timestampStr: '', timestampEpochMs });
+          mtimeMs: Math.floor(fs.statSync(filePath).mtimeMs), fileSizeBytes: 0, trackName: 'Monza', sessionType: 'P', timestampStr: '', timestampEpochMs });
       }
       const files = vi.spyOn(db, 'getTelemetryFiles');
       const metadata = vi.spyOn(db, 'getTelemetryMetadata');

@@ -1,16 +1,40 @@
 import { Database as DatabaseType } from 'better-sqlite3';
+import { recordingState, sameRecordingFile, type TelemetrySource } from '../telemetry/telemetrySource.js';
+import { updateTargetedTelemetry } from './sessionRows/targeted.js';
 import type { DuckDbLapTelemetry } from '../telemetry/duckdbTypes.js';
 import { DuckDbFileInfo } from '../telemetry/telemetryMatcher.js';
 import { decodeLapColumnsInBackground, encodeLapColumnsInBackground } from './replay/lapColumnsCodec.js';
 import { fromColumnarTrajectory, toColumnarTrajectory, type ColumnarTrajectory } from './replay/replayTrajectoryCodec.js';
 import { DUCKDB_TELEMETRY_CACHE_VERSION, decompressJson } from './dbCache.js';
 
-export interface TelemetryMetadataRecord {
+export interface TelemetryMetadataRecord extends TelemetrySource {
   filename: string;
-  filePath: string;
+  archivedFrom?: string;
   matchedSessionId: string | null;
   matchedReplayFilename: string | null;
   lapsCount: number;
+}
+
+// An empty path marks an archived generation. Its original provenance stays in metadata_json.
+// Use a key outside the Windows filename namespace so a new scan cannot reclaim it.
+function retireRecording(db: DatabaseType, filename: string, mtimeMs: number): void {
+  const cached = db.prepare('SELECT 1 FROM telemetry_lap_cache WHERE filename=? LIMIT 1').get(filename);
+  const setup = db.prepare('SELECT 1 FROM telemetry_file_setups WHERE filename=? AND (setup_id IS NOT NULL OR fixed_setup=1)').get(filename);
+  let archive: string | undefined;
+  if (cached || setup) {
+    const exists = db.prepare('SELECT 1 FROM telemetry_metadata WHERE filename=?');
+    let version = 0;
+    do { archive = `${filename}:archive:${mtimeMs}:${++version}`; } while (exists.get(archive));
+    db.prepare("UPDATE telemetry_metadata SET filename=?, file_path='' WHERE filename=?").run(archive, filename);
+    db.prepare('UPDATE telemetry_lap_cache SET filename=? WHERE filename=?').run(archive, filename);
+    db.prepare('UPDATE telemetry_file_setups SET filename=? WHERE filename=?').run(archive, filename);
+    db.prepare('UPDATE telemetry_file_free_settings SET filename=? WHERE filename=?').run(archive, filename);
+  } else {
+    db.prepare('DELETE FROM telemetry_file_setups WHERE filename=?').run(filename);
+    db.prepare('DELETE FROM telemetry_metadata WHERE filename=?').run(filename);
+  }
+  const sessions = db.prepare<[string], { id: string }>('SELECT id FROM sessions WHERE duckdb_filename=?').all(filename);
+  for (const { id } of sessions) updateTargetedTelemetry(db, id, cached ? archive : undefined);
 }
 
 export function upsertTelemetryMetadata(
@@ -54,7 +78,7 @@ export function upsertTelemetryMetadata(
       updated_at = excluded.updated_at
   `);
 
-  upsert.run({
+  const values = {
     filename: info.filename,
     filePath: info.filePath,
     mtimeMs: info.mtimeMs,
@@ -67,26 +91,37 @@ export function upsertTelemetryMetadata(
     matchedSessionId: matchedSessionId || null,
     matchedReplayFilename: matchedReplayFilename || null,
     updatedAt: Date.now(),
-  });
+  };
+  const previous = existing && JSON.parse(existing.metadata_json) as DuckDbFileInfo;
+  if (previous && !sameRecordingFile(previous, info)) {
+    db.transaction(() => {
+      retireRecording(db, info.filename, previous.mtimeMs);
+      upsert.run(values);
+    })();
+  } else upsert.run(values);
 
   return true;
 }
 
 export function getTelemetryFiles(db: DatabaseType): DuckDbFileInfo[] {
-  const rows = db.prepare('SELECT metadata_json FROM telemetry_metadata').all() as { metadata_json: string }[];
+  const rows = db.prepare("SELECT metadata_json FROM telemetry_metadata WHERE file_path<>''").all() as { metadata_json: string }[];
   return rows.map((r) => JSON.parse(r.metadata_json) as DuckDbFileInfo);
 }
 
 export function getTelemetryFilesCount(db: DatabaseType): number {
-  return (db.prepare('SELECT count(*) count FROM telemetry_metadata').get() as { count: number }).count;
+  return (db.prepare("SELECT count(*) count FROM telemetry_metadata WHERE file_path<>''").get() as { count: number }).count;
 }
 
 export function getTelemetryMetadata(db: DatabaseType, sessionId?: string): TelemetryMetadataRecord[] {
   const rows = db.prepare(
-    `SELECT filename, file_path, matched_session_id, matched_replay_filename, laps_count FROM telemetry_metadata${sessionId === undefined ? '' : ' WHERE matched_session_id=?'}`
+    `SELECT filename, file_path, file_mtime_ms, file_size_bytes, matched_session_id, matched_replay_filename, laps_count,
+      CASE WHEN file_path='' THEN json_extract(metadata_json, '$.filename') END AS archived_from FROM telemetry_metadata${sessionId === undefined ? '' : ' WHERE matched_session_id=?'}`
   ).all(...(sessionId === undefined ? [] : [sessionId])) as Array<{
     filename: string;
     file_path: string;
+    archived_from: string | null;
+    file_mtime_ms: number;
+    file_size_bytes: number;
     matched_session_id: string | null;
     matched_replay_filename: string | null;
     laps_count: number;
@@ -94,6 +129,9 @@ export function getTelemetryMetadata(db: DatabaseType, sessionId?: string): Tele
   return rows.map((r) => ({
     filename: r.filename,
     filePath: r.file_path,
+    archivedFrom: r.archived_from ?? undefined,
+    mtimeMs: r.file_mtime_ms,
+    fileSizeBytes: r.file_size_bytes,
     matchedSessionId: r.matched_session_id,
     matchedReplayFilename: r.matched_replay_filename,
     lapsCount: r.laps_count,
@@ -110,8 +148,14 @@ export async function getTelemetryLapCache(db: DatabaseType, filename: string, l
   return fromColumnarTrajectory(await decodeLapColumnsInBackground<ColumnarTrajectory<DuckDbLapTelemetry>>(row.telemetry_br));
 }
 
-export async function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): Promise<void> {
+export async function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry, source?: TelemetryMetadataRecord): Promise<void> {
   const packed = await encodeLapColumnsInBackground(toColumnarTrajectory({ ...lapData, signConvention: 'iso8855' }));
+  // Compression yielded to scans, source replacement and link resets. Recheck immediately before publication.
+  if (source && (recordingState(source) !== 'current' || !db.prepare(`SELECT 1 FROM telemetry_metadata
+      WHERE filename=? AND file_path=? AND file_mtime_ms=? AND file_size_bytes=? AND matched_session_id IS ?`)
+    .get(filename, source.filePath, source.mtimeMs, source.fileSizeBytes, source.matchedSessionId))) {
+    throw new Error('Telemetry recording changed during lap read');
+  }
   db.prepare(`
     INSERT INTO telemetry_lap_cache (filename, lap_number, points_count, telemetry_br, cache_version, updated_at)
     VALUES (?, ?, ?, ?, ?, ?)
@@ -134,28 +178,40 @@ export interface TelemetryLink {
  * Stores decided matches. A match already stored is never replaced: each file, session and replay
  * is decided once.
  */
-export function linkTelemetryFiles(db: DatabaseType, links: readonly TelemetryLink[]): number {
+export function linkTelemetryFiles(db: DatabaseType, links: readonly TelemetryLink[], files: readonly DuckDbFileInfo[]): number {
+  const sources = new Map(files.map(file => [file.filename, file]));
   const update = db.prepare(`
     UPDATE telemetry_metadata SET
       matched_session_id = COALESCE(matched_session_id, ?),
       matched_replay_filename = COALESCE(matched_replay_filename, ?)
-    WHERE filename = ?
+    WHERE filename = ? AND file_path=? AND file_mtime_ms=? AND file_size_bytes=?
   `);
   let changed = 0;
   db.transaction(() => {
-    for (const link of links) changed += update.run(link.sessionId, link.replayName, link.filename).changes;
+    for (const link of links) {
+      const file = sources.get(link.filename);
+      if (file) changed += update.run(link.sessionId, link.replayName, link.filename, file.filePath, file.mtimeMs, file.fileSizeBytes).changes;
+    }
   })();
   return changed;
 }
 
 export function clearTelemetryLinks(db: DatabaseType): void {
-  db.exec('UPDATE telemetry_metadata SET matched_session_id = NULL, matched_replay_filename = NULL');
+  // Missing originals with retained evidence cannot be verified against a new rule.
+  const retained = new Set(db.prepare<[], { filename: string }>(`SELECT filename FROM telemetry_lap_cache
+    UNION SELECT filename FROM telemetry_file_setups WHERE setup_id IS NOT NULL OR fixed_setup=1`).all().map(row => row.filename));
+  const clear = db.prepare('UPDATE telemetry_metadata SET matched_session_id=NULL, matched_replay_filename=NULL WHERE filename=?');
+  for (const row of getTelemetryMetadata(db)) {
+    if (row.archivedFrom || (retained.has(row.filename) && recordingState(row) !== 'current')) continue;
+    clear.run(row.filename);
+  }
   clearSessionTelemetryAttachments(db);
 }
 
 /** Session attachments are derived from ownership and must be invalidated with it. */
 function clearSessionTelemetryAttachments(db: DatabaseType): void {
-  db.prepare('UPDATE sessions SET duckdb_filename=NULL WHERE duckdb_filename IS NOT NULL').run();
+  db.prepare(`UPDATE sessions SET duckdb_filename=NULL WHERE duckdb_filename IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM telemetry_metadata t WHERE t.filename=sessions.duckdb_filename AND t.matched_session_id=sessions.id)`).run();
 }
 
 /** The telemetry files with at least one lap cached, at any version. */

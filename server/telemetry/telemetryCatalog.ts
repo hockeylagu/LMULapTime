@@ -1,3 +1,4 @@
+import { sameRecordingFile, recordingState } from './telemetrySource.js';
 import { SessionDatabase } from '../core/db.js';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from '../core/yieldSlice.js';
@@ -73,7 +74,7 @@ export class TelemetryCatalog {
     }
     // A catalogued file not yet read for its setup is read once more, whatever its version.
     const setupRead = readSetupReadFilenames(this.sessionDb.getDb());
-    const reusable = new Map([...cachedMap].filter(([, file]) => setupRead.has(file.filename)));
+    const reusable = new Map([...cachedMap].filter(([, file]) => file.enrichmentError || setupRead.has(file.filename)));
 
     const published = new Set<string>();
     const publish = (file: DuckDbFileInfo, setup?: DecodedCarSetup | null): void => {
@@ -81,9 +82,12 @@ export class TelemetryCatalog {
       published.add(file.filePath);
       const previous = cachedMap.get(file.filePath);
       if (setup !== undefined) {
-        storeTelemetryFileSetup(this.sessionDb.getDb(), file.filename, setup);
-        this.sessionDb.upsertTelemetryMetadata(file);
-      } else if (!previous || previous.mtimeMs !== file.mtimeMs || previous.fileSizeBytes !== file.fileSizeBytes || previous.enrichmentError) {
+        const db = this.sessionDb.getDb();
+        db.transaction(() => {
+          this.sessionDb.upsertTelemetryMetadata(file);
+          storeTelemetryFileSetup(db, file.filename, setup);
+        })();
+      } else if (!previous || !sameRecordingFile(previous, file) || previous.enrichmentError) {
         this.sessionDb.upsertTelemetryMetadata(file);
       }
     };
@@ -107,7 +111,7 @@ export class TelemetryCatalog {
         for (const file of files) {
           const prev = cachedMap.get(file.filePath);
           if (!prev) addedCount++;
-          else if (prev.mtimeMs !== file.mtimeMs || prev.fileSizeBytes !== file.fileSizeBytes) updatedCount++;
+          else if (!sameRecordingFile(prev, file)) updatedCount++;
           else cachedCount++;
           publish(file);
           if (!sliceUsed()) continue;
@@ -115,7 +119,7 @@ export class TelemetryCatalog {
           await yieldToEventLoop();
           if (generation !== this.refreshGeneration) return files.length;
         }
-        this.sessionDb.pruneTelemetryLapCache(new Set(files.map(file => file.filename)));
+        this.sessionDb.pruneTelemetryLapCache(new Set(files.filter(file => !file.enrichmentError && recordingState(file) === 'current').map(file => file.filename)));
         this.scanStatus.result = {
           added: addedCount,
           updated: updatedCount,

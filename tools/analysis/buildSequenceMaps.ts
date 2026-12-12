@@ -7,8 +7,7 @@ import { getReplayLapBlobs } from '../../server/core/replay/dbReplayLapRows.js';
 import { nearTrackTest, readPassLap } from '../../server/corners/cornerPassBuild.js';
 import { lapTrace, nativeTrace, sequenceLap, type LapTrace } from '../../server/corners/sequenceLaps.js';
 import { fastestMapLaps } from '../../server/corners/sequenceMapService.js';
-import { DuckDbReader } from '../../server/telemetry/duckdbReader.js';
-import type { DuckDbLapTelemetry } from '../../server/telemetry/duckdbTypes.js';
+import { readNativeLap } from '../../server/telemetry/nativeLap.js';
 import { TelemetryLinks } from '../../server/telemetry/telemetryLinks.js';
 import { buildCenterlineSpatialIndex } from '../../server/tracks/trackProjection.js';
 import { getTrackDefinition } from '../../server/tracks/serverTrackSync.js';
@@ -71,29 +70,6 @@ function nativeFiles(lap: Candidate) {
 }
 const hasNativeFiles = (lap: Candidate) => nativeFiles(lap).length > 0;
 
-async function nativeLap(lap: Candidate): Promise<DuckDbLapTelemetry | null> {
-  const files = nativeFiles(lap);
-  for (const file of files) {
-    const cached = await getTelemetryLapCache(db, file.filename, lap.lapNumber);
-    if (cached && Math.abs(cached.lapTimeSec - lap.lapTimeSec) <= 0.5) return cached;
-  }
-  for (const file of files.filter(row => links.isOnDisk(row.filename))) {
-    const reader = new DuckDbReader(file.filePath);
-    try {
-      await reader.open();
-      const match = (await reader.getLapList()).find(item => (item.lapNumber === lap.lapNumber || item.lapNumber === lap.lapNumber - 1)
-        && Math.abs(item.lapTimeSec - lap.lapTimeSec) <= 0.5);
-      if (match) return await reader.getLapTelemetry(match.lapNumber);
-    } catch (error) {
-      console.warn(`native read failed ${file.filename}:`, error instanceof Error ? error.message : error);
-    } finally {
-      await reader.close();
-    }
-  }
-  return null;
-}
-
-
 const report: unknown[] = [];
 for (const [key, candidates] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
   const [layoutKey, carClass] = key.split('|');
@@ -121,7 +97,9 @@ for (const [key, candidates] of [...groups].sort(([a], [b]) => a.localeCompare(b
   for (const lap of ownLaps) {
     if (checkInput.length >= CHECK_LAPS) break;
     if (!hasNativeFiles(lap)) continue;
-    const native = await nativeLap(lap);
+    const result = await readNativeLap(nativeFiles(lap), lap.lapNumber, lap.lapTimeSec,
+      (name, number) => getTelemetryLapCache(db, name, number));
+    const native = result && result !== 'incomplete' ? result.lap : null;
     const stored = native && traceOf(lap);
     if (native && stored) {
       checkInput.push(sequenceLap(nativeTrace(native.points, stored, lap.startSec)));

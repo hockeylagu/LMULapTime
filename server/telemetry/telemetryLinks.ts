@@ -1,4 +1,4 @@
-import fs from 'fs';
+import { recordingState } from './telemetrySource.js';
 import type { DetailedSession, ReplayMetadata } from '../../shared/types/index.js';
 import type { TelemetryLink, TelemetryMetadataRecord } from '../core/dbTelemetryStore.js';
 import type { ReplayFileEntry } from '../sessions/sessionXmlTypes.js';
@@ -21,10 +21,10 @@ import {
 // session therefore owns every file recorded while it ran; each file belongs to one session.
 
 /**
- * The matching rule the stored matches were decided under. Changing it clears the stored matches
+ * The matching rule the stored matches were decided under. Changing it clears rebuildable matches
  * once so they are decided again (SessionDatabase.resetTelemetryLinksForRule).
  */
-export const TELEMETRY_LINK_RULE = 'session-span-exact-identity-player-v5';
+export const TELEMETRY_LINK_RULE = 'session-span-exact-identity-player-v6';
 
 /** Clock slack between the file name's timestamp and the session or replay times. */
 const SLACK_MS = 120_000;
@@ -96,12 +96,17 @@ function ownerAt<T>(file: DuckDbFileInfo, spans: Span<T>[], accepts: (owner: T) 
     return candidates.length === 1 ? candidates[0].owner : undefined;
   }
   let best: Span<T> | undefined;
+  let tied = false;
   for (const span of spans) {
     if (span.startMs <= 0) continue;
     if (file.timestampEpochMs < span.startMs - SLACK_MS || file.timestampEpochMs > span.endMs + SLACK_MS) continue;
     if (best && span.startMs < best.startMs) continue;
     if (!accepts(span.owner)) continue;
     if (best && span.startMs === best.startMs) {
+      if (span.endMs === best.endMs) {
+        tied = true;
+        continue;
+      }
       const ended = span.endMs < file.timestampEpochMs;
       const bestEnded = best.endMs < file.timestampEpochMs;
       if (ended !== bestEnded) {
@@ -111,8 +116,9 @@ function ownerAt<T>(file: DuckDbFileInfo, spans: Span<T>[], accepts: (owner: T) 
       }
     }
     best = span;
+    tied = false;
   }
-  return best?.owner;
+  return tied ? undefined : best?.owner;
 }
 
 const layoutIdentity = (venue: string, course: string, sceneDesc?: string) => {
@@ -156,10 +162,10 @@ export function decideTelemetryLinks(input: TelemetryLinkInput): TelemetryLink[]
     : span.startMs > 0 && file.timestampEpochMs >= span.startMs - SLACK_MS && file.timestampEpochMs <= span.endMs + SLACK_MS;
 
   for (const file of input.files) {
-    if (claimed.has(file.filename)) continue;
+    if (file.enrichmentError || claimed.has(file.filename)) continue;
     let sessionCandidates = sessionSpans;
     let replayCandidates = replaySpans;
-    if (isVenueOnlyTrackName(file.trackName)) {
+    if (!file.trackCourse && isVenueOnlyTrackName(file.trackName)) {
       const eligibleSessions = sessionSpans.filter(span => spanEligible(file, span)
         && findDuckDbForSession([file], span.owner, ANY_DELTA_SEC) !== null);
       const eligibleReplays = replaySpans.filter(span => {
@@ -269,7 +275,7 @@ export class TelemetryLinks {
 
   public isOnDisk(filename: string): boolean {
     const row = this.rows.get(filename);
-    return Boolean(row && fs.existsSync(row.filePath));
+    return Boolean(row && recordingState(row) === 'current');
   }
 
   private main(files: string[]): string | undefined {
@@ -284,7 +290,8 @@ export class TelemetryLinks {
     return (files ?? []).filter(filename => {
       let available = this.availability.get(filename);
       if (available === undefined) {
-        available = this.cachedFilenames.has(filename) || this.isOnDisk(filename);
+        const state = recordingState(this.rows.get(filename)!);
+        available = state === 'current' || (state === 'missing' && this.cachedFilenames.has(filename));
         this.availability.set(filename, available);
       }
       return available;

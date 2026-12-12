@@ -511,20 +511,20 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getTelemetryLapCache(this.db, filename, lapNumber);
   }
 
-  public upsertTelemetryLapCache(filename: string, lapNumber: number, lapData: DuckDbLapTelemetry): Promise<void> {
-    return upsertTelemetryLapCache(this.db, filename, lapNumber, lapData);
+  public upsertTelemetryLapCache(filename: string, lapNumber: number, lapData: DuckDbLapTelemetry, source?: TelemetryMetadataRecord): Promise<void> {
+    return upsertTelemetryLapCache(this.db, filename, lapNumber, lapData, source);
   }
 
   public pruneTelemetryLapCache(onDiskFilenames: ReadonlySet<string>, maxAgeMs = 30 * 24 * 60 * 60 * 1000, maxBytes = 512 * 1024 * 1024): void {
     pruneTelemetryLapCache(this.db, onDiskFilenames, maxAgeMs, maxBytes);
   }
 
-  public linkTelemetryFiles(links: readonly TelemetryLink[]): void {
-    if (links.length > 0 && linkTelemetryFiles(this.db, links) > 0) this.telemetryMetadataRevision++;
+  public linkTelemetryFiles(links: readonly TelemetryLink[], files: readonly DuckDbFileInfo[]): void {
+    if (links.length > 0 && linkTelemetryFiles(this.db, links, files) > 0) this.telemetryMetadataRevision++;
   }
 
   /**
-   * Clears every stored telemetry match once per matching rule, so the matches stored under an
+   * Clears rebuildable telemetry matches once per matching rule, so matches stored under an
    * earlier rule are decided again. Returns whether it cleared them.
    */
   public resetTelemetryLinksForRule(rule: string): boolean {

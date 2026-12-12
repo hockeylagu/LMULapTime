@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { sameRecordingFile, recordingState, type TelemetrySource } from './telemetrySource.js';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from '../core/yieldSlice.js';
 import path from 'path';
@@ -7,11 +8,8 @@ import { DuckDbReader } from './duckdbReader.js';
 import { ReplayMetadata } from '../../shared/types/index.js';
 import { decodeCarSetup, type DecodedCarSetup } from './carSetup.js';
 
-export interface DuckDbFileInfo {
+export interface DuckDbFileInfo extends TelemetrySource {
   filename: string;
-  filePath: string;
-  mtimeMs: number;
-  fileSizeBytes: number;
   trackName: string;
   trackCourse?: string;
   sessionType: string;
@@ -193,9 +191,9 @@ export function findDuckDbForSession(
 
   for (const duck of duckdbFiles) {
     // 1. Check track match
-    const duckCircuit = getCircuitSpecification(duck.trackName, undefined, duck.trackName);
+    const duckCircuit = getCircuitSpecification(duck.trackName, duck.trackCourse, duck.trackName);
     // A venue-only name leaves the layout to the session; an explicit layout must agree with it.
-    const venueOnly = isVenueOnlyTrackName(duck.trackName);
+    const venueOnly = !duck.trackCourse && isVenueOnlyTrackName(duck.trackName);
     if (duckCircuit.officialLengthMeters > 0 && sessionCircuit.officialLengthMeters > 0) {
       if (venueOnly ? duckCircuit.circuitId !== sessionCircuit.circuitId : duckCircuit.layoutKey !== sessionCircuit.layoutKey) continue;
     } else if (duck.trackName !== session.trackVenue || (duck.trackCourse ?? '') !== session.trackCourse) continue;
@@ -262,9 +260,9 @@ export function findDuckDbForReplay(
 
   for (const duck of duckdbFiles) {
     // 1. Check track match
-    const duckCircuit = getCircuitSpecification(duck.trackName, undefined, duck.trackName);
+    const duckCircuit = getCircuitSpecification(duck.trackName, duck.trackCourse, duck.trackName);
     // A venue-only name leaves the layout to the replay; an explicit layout must agree with it.
-    const venueOnly = isVenueOnlyTrackName(duck.trackName);
+    const venueOnly = !duck.trackCourse && isVenueOnlyTrackName(duck.trackName);
     if (duckCircuit.officialLengthMeters > 0 && replayCircuit.officialLengthMeters > 0) {
       if (venueOnly ? duckCircuit.circuitId !== replayCircuit.circuitId : duckCircuit.layoutKey !== replayCircuit.layoutKey) continue;
     } else if (duck.trackName !== (replay.trackVenue || replay.trackName) || (duck.trackCourse ?? '') !== (replay.trackCourse ?? '')) continue;
@@ -379,8 +377,7 @@ export async function enrichDuckDbDirectory(
     // If cached and file mtimeMs & size match without error, reuse cached metadata immediately!
     if (
       cached &&
-      cached.mtimeMs === file.mtimeMs &&
-      cached.fileSizeBytes === file.fileSizeBytes &&
+      sameRecordingFile(cached, file) &&
       !cached.enrichmentError
     ) {
       options?.onProgress?.({ processed: i + 1, total: files.length, currentFile: file.filename, cached: true });
@@ -390,6 +387,8 @@ export async function enrichDuckDbDirectory(
       options?.onProgress?.({ processed: i, total: files.length, currentFile: file.filename, cached: false });
       // oxlint-disable-next-line eslint/no-await-in-loop -- One DuckDB file is enriched at a time, so progress events stay in file order.
       const enriched = await enrichDuckDbFileInfo(file);
+      // The scan can span minutes. Never publish metadata or a setup for a different generation.
+      if (recordingState(file) !== 'current') continue;
       results.push(enriched.file);
       options?.onFile?.(enriched.file, enriched.setup);
       options?.onProgress?.({ processed: i + 1, total: files.length, currentFile: file.filename, cached: false });

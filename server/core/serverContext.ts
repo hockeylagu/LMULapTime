@@ -247,7 +247,7 @@ export class ServerContext {
       replayOwnerByName,
       loadReplayMetadata: replayName => this.sessionDb.getStoredReplayMetadata(replayName),
     });
-    this.sessionDb.linkTelemetryFiles(links);
+    this.sessionDb.linkTelemetryFiles(links, catalog.files);
     const storedByName = new Map(catalog.stored.map(row => [row.filename, row] as const));
     for (const link of links) {
       const row = storedByName.get(link.filename);

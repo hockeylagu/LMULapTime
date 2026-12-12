@@ -33,13 +33,16 @@ export async function readSessionLapStates(sessionDb: SessionStrategySource, ses
   const states = new Map<number, StrategyLapState>();
   for (const file of files) {
     signal?.throwIfAborted();
+    if (!links.isOnDisk(file.filename)) continue;
     const reader = new DuckDbReader(file.filePath);
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- One file at a time: earlier files keep their laps.
       await reader.open();
       signal?.throwIfAborted();
       // oxlint-disable-next-line eslint/no-await-in-loop -- One file at a time: earlier files keep their laps.
-      for (const state of await reader.getLapEndStates()) if (!states.has(state.lap)) states.set(state.lap, state);
+      const samples = await reader.getLapEndStates();
+      if (!links.isOnDisk(file.filename)) continue;
+      for (const state of samples) if (!states.has(state.lap)) states.set(state.lap, state);
     } catch (error) {
       if (signal?.aborted) throw error;
       console.warn(`[DuckDB] Failed to read the strategy from ${file.filename}:`, error);

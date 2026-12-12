@@ -362,8 +362,11 @@ export class DuckDbReader {
         targetLap = laps.find((l) => l.lapNumber === lapNumber - 1);
       }
     }
-    if (!targetLap) return null;
+    return targetLap ? this.readLapInterval(targetLap, lapNumber) : null;
+  }
 
+  /** Read the selected recording interval directly. A restarted run may repeat its lap numbers. */
+  public async readLapInterval(targetLap: DuckDbLapSummary, lapNumber = targetLap.lapNumber): Promise<DuckDbLapTelemetry | null> {
     const { startTs, endTs, lapTimeSec } = targetLap;
 
     // Determine sampling frequency and timeline

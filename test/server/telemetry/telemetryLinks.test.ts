@@ -51,6 +51,7 @@ const replayMetadata = { trackName: 'Circuit de la Sarthe', sessionType: 'P', du
 const stored = (filename: string, matchedSessionId: string | null, matchedReplayFilename: string | null): TelemetryMetadataRecord => ({
   filename,
   filePath: `C:\\Telemetry\\${filename}`,
+  mtimeMs: 0, fileSizeBytes: 0,
   matchedSessionId,
   matchedReplayFilename,
   lapsCount: 3,
@@ -189,6 +190,18 @@ describe('decideTelemetryLinks', () => {
     })).toEqual([]);
   });
 
+  it('honours explicit courses and refuses indistinguishable owners and failed metadata', () => {
+    const iso = '2026-10-11T00:00:00Z';
+    const classic = { ...session('classic', iso), trackVenue: 'Fuji Speedway', trackCourse: 'Classic Circuit (without Dunlop Chicane)' };
+    const gp = { ...classic, id: 'gp', trackCourse: 'Grand Prix Circuit (with Dunlop Chicane)' };
+    const file = { ...duck('Fuji.duckdb', iso), trackName: 'Fuji Speedway', trackCourse: classic.trackCourse };
+    expect(decideTelemetryLinks({ ...none, files: [file], sessions: [gp, classic] })).toEqual([
+      { filename: file.filename, sessionId: 'classic', replayName: null },
+    ]);
+    expect(decideTelemetryLinks({ ...none, files: [file], sessions: [classic, { ...classic, id: 'other' }] })).toEqual([]);
+    expect(decideTelemetryLinks({ ...none, files: [{ ...file, enrichmentError: 'locked' }], sessions: [classic] })).toEqual([]);
+  });
+
   it('leaves venue-only telemetry unmatched when eligible replay owners name different layouts', () => {
     const file = { ...duck('Fuji_P1.duckdb', '2026-10-11T00:08:00Z'), trackName: 'Fuji Speedway' };
     const replays = [replay('Fuji P1 GP.Vcr', '2026-10-11T00:10:00Z'), replay('Fuji P1 Classic.Vcr', '2026-10-11T00:10:00Z')];
@@ -221,7 +234,7 @@ describe('TelemetryLinks', () => {
   const onDisk = (file: DuckDbFileInfo): DuckDbFileInfo => {
     const filePath = path.join(tempDir, file.filename);
     fs.writeFileSync(filePath, '');
-    return { ...file, filePath };
+    return { ...file, filePath, fileSizeBytes: 0, mtimeMs: Math.floor(fs.statSync(filePath).mtimeMs) };
   };
 
   it('serves only session-owned files while retaining replay ownership for maintenance', async () => {
@@ -255,6 +268,52 @@ describe('TelemetryLinks', () => {
     expect(links.forSession({ id: 'q' })).toBe('Algarve_Q_2026-09-23T19_19_18Z.duckdb');
   });
 
+  it('archives a replaced recording with its setup and laps, leaving the new generation unclaimed', async () => {
+    const old = onDisk(duck('same.duckdb', '2026-09-14T18:00:00Z'));
+    db.upsertTelemetryMetadata(old, 'old', 'old.Vcr');
+    await db.upsertTelemetryLapCache(old.filename, 1, lap);
+    const sql = db.getDb();
+    sql.prepare('INSERT INTO telemetry_file_setups(filename,fixed_setup) VALUES (?,1)').run(old.filename);
+    sql.prepare('INSERT INTO telemetry_file_free_settings VALUES (?,?)').run(old.filename, 'fuel');
+    fs.writeFileSync(old.filePath, 'new');
+    expect(TelemetryLinks.load(db).isOnDisk(old.filename)).toBe(false);
+    const replacement = { ...old, fileSizeBytes: 3, mtimeMs: Math.floor(fs.statSync(old.filePath).mtimeMs) };
+    db.upsertTelemetryMetadata(replacement);
+    db.linkTelemetryFiles([{ filename: old.filename, sessionId: 'stale', replayName: null }], [old]);
+    const [archive] = db.getTelemetryMetadata('old');
+    expect(archive.filename).not.toBe(old.filename);
+    expect(archive.matchedReplayFilename).toBe('old.Vcr');
+    expect(TelemetryLinks.load(db).isOnDisk(archive.filename)).toBe(false);
+    expect(db.getTelemetryFiles()).toEqual([replacement]);
+    expect(TelemetryLinks.load(db).row(old.filename)).toMatchObject({ matchedSessionId: null, matchedReplayFilename: null });
+    expect(await db.getTelemetryLapCache(old.filename, 1)).toBeNull();
+    db.pruneTelemetryLapCache(new Set([old.filename]), 0, 0);
+    expect(await db.getTelemetryLapCache(archive.filename, 1)).toMatchObject(lap);
+    expect(sql.prepare('SELECT filename FROM telemetry_file_setups').pluck().get()).toBe(archive.filename);
+    expect(sql.prepare('SELECT filename FROM telemetry_file_free_settings').pluck().get()).toBe(archive.filename);
+    db.resetTelemetryLinksForRule('next');
+    expect(db.getTelemetryMetadata('old')).toEqual([archive]);
+  });
+
+  it('preserves a deleted recording and its owner across matching rule changes', async () => {
+    const file = duck('deleted.duckdb', '2026-09-14T18:00:00Z');
+    db.upsertTelemetryMetadata(file, 'old');
+    await db.upsertTelemetryLapCache(file.filename, 1, lap);
+    db.resetTelemetryLinksForRule(TELEMETRY_LINK_RULE);
+    expect(TelemetryLinks.load(db).filesForSession({ id: 'old' })).toEqual([file.filename]);
+  });
+
+  it('rejects publication when ownership changes while Brotli runs', async () => {
+    const file = onDisk(duck('writing.duckdb', '2026-09-14T18:00:00Z'));
+    db.upsertTelemetryMetadata(file, 'old');
+    const [source] = db.getTelemetryMetadata('old');
+    const pending = db.upsertTelemetryLapCache(file.filename, 1, lap, source);
+    db.clearTelemetryCache();
+    db.upsertTelemetryMetadata(file, 'new');
+    await expect(pending).rejects.toThrow('recording changed');
+    expect(await db.getTelemetryLapCache(file.filename, 1)).toBeNull();
+  });
+
   it('keeps a deleted file only while some of its laps are cached', async () => {
     db.upsertTelemetryMetadata(duck('deleted.duckdb', '2026-09-14T18:00:00Z'), 's');
     expect(TelemetryLinks.load(db).forSession({ id: 's' })).toBeUndefined();
@@ -279,8 +338,8 @@ describe('stored telemetry matches', () => {
 
   it('never overwrites a stored match', () => {
     db.upsertTelemetryMetadata(duck('a.duckdb', '2026-09-14T18:00:00Z'));
-    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'first', replayName: null }]);
-    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'second', replayName: 'P1 48.Vcr' }]);
+    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'first', replayName: null }], db.getTelemetryFiles());
+    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'second', replayName: 'P1 48.Vcr' }], db.getTelemetryFiles());
 
     expect(db.getTelemetryMetadata()[0]).toMatchObject({ matchedSessionId: 'first', matchedReplayFilename: 'P1 48.Vcr' });
   });
@@ -291,7 +350,7 @@ describe('stored telemetry matches', () => {
     expect(db.resetTelemetryLinksForRule(TELEMETRY_LINK_RULE)).toBe(true);
     expect(db.getTelemetryMetadata()[0]).toMatchObject({ matchedSessionId: null, matchedReplayFilename: null });
 
-    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'new', replayName: null }]);
+    db.linkTelemetryFiles([{ filename: 'a.duckdb', sessionId: 'new', replayName: null }], db.getTelemetryFiles());
     expect(db.resetTelemetryLinksForRule(TELEMETRY_LINK_RULE)).toBe(false);
     expect(db.getTelemetryMetadata()[0]).toMatchObject({ matchedSessionId: 'new' });
   });
