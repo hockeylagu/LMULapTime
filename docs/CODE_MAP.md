@@ -98,7 +98,9 @@ what**. Keep it current (section 9).
 - `server/core/serverContext.ts` (`ServerContext`) owns scans (`backgroundScan.ts`), the telemetry catalog and
   replay links; `setLiveSessionLoaded` holds scans during a live session.
 - Workers: `server/core/ingest/fileIngestWorker*.ts` (XML + replay metadata), replay decode, corner passes,
-  race poses. Every worker client filters with `isWorkerMessage` (`server/core/workerThreads.ts`).
+  race poses. Clients filter with `isWorkerMessage` (`server/core/workerThreads.ts`). Corner passes and
+  poses use `runWorkerJob` to finish on reply. Live reads use `runWorkerOnce` to wait for handle release.
+  Native lap and live evidence readers own separate `ReadQueue` instances. Only live limits the backlog.
 - Main-thread loops yield every 5 ms (`server/core/yieldSlice.ts`). Decode queue and attempts:
   `dbReplayIngestStore.ts`. Telemetry ownership: `server/telemetry/telemetryLinks.ts`, `telemetryMatcher.ts`.
   `telemetrySource.ts` checks recording generations. `dbTelemetryStore.ts` archives replaced recordings.

@@ -125,7 +125,14 @@ function failureError(failure: ReplaySaveFailure): Error {
   return failure.code ? Object.assign(new Error(failure.message), { code: failure.code }) : new ReplayDecodeError(failure.message);
 }
 
-type WorkerMessage =
+export interface ReplayWorkerData {
+  filePath: string;
+  options: ExtractReplayTrajectoryOptions;
+  save?: ReplayDriverSave & { dbPath: string };
+  batch?: ReplayDriversSave & { filePath: string; dbPath: string };
+}
+
+export type ReplayWorkerMessage =
   | { type: 'progress'; progress: ReplayStreamProgress }
   | { type: 'result'; trajectory: ReplayTrajectoryData }
   | { type: 'stored'; summary: StoredReplayDriver }
@@ -313,15 +320,15 @@ async function* runReplayWorker(
   filePath: string,
   options: ExtractReplayTrajectoryOptions,
   clientOptions: ReplayWorkerClientOptions,
-  save?: ReplayDriverSave & { dbPath: string },
-  batch?: ReplayDriversSave & { filePath: string; dbPath: string },
+  save?: ReplayWorkerData['save'],
+  batch?: ReplayWorkerData['batch'],
 ): AsyncGenerator<ReplayStreamProgress, ReplayTrajectoryData | StoredReplayDriver | StoredReplayDrivers, void> {
   const workerPath = clientOptions.workerPath || findWorkerBootstrap(import.meta.url, ['replay', 'worker', 'replayTrajectoryWorkerBootstrap.mjs']);
   const worker = new Worker(workerPath, {
-    workerData: { filePath, options: { ...options, silent: true }, save, batch },
+    workerData: { filePath, options: { ...options, silent: true }, save, batch } satisfies ReplayWorkerData,
     ...(batch ? { resourceLimits: { maxOldGenerationSizeMb: 768 } } : {}),
   });
-  const messages: WorkerMessage[] = [];
+  const messages: ReplayWorkerMessage[] = [];
   let notify: (() => void) | undefined;
   let workerError: Error | undefined;
   let resultReceived = false;
@@ -332,7 +339,7 @@ async function* runReplayWorker(
     waiting?.();
   };
   worker.on('message', (message: unknown) => {
-    if (!isWorkerMessage<WorkerMessage>(message, ['progress', 'result', 'stored', 'storedDrivers', 'error'])) return;
+    if (!isWorkerMessage<ReplayWorkerMessage>(message, ['progress', 'result', 'stored', 'storedDrivers', 'error'])) return;
     if (message.type === 'result' || message.type === 'stored' || message.type === 'storedDrivers') resultReceived = true;
     messages.push(message);
     wake();

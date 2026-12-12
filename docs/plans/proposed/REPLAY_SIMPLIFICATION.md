@@ -10,7 +10,7 @@ its work queue link after acceptance, retaining durable decisions in the owning 
 2. [x] **Session and file reads.** Avoid loading full sessions twice in strategy and tyre wear.
    Return linked records directly. Preserve first-file precedence for strategy, archived availability,
    replacement checks after asynchronous reads and strict ownership. Compare endpoint measurements.
-3. [ ] **Workers and queues.** Share the corner and pose request lifecycle and the VCR message types.
+3. [x] **Workers and queues.** Share the corner and pose request lifecycle and the VCR message types.
    Preserve streaming progress, per-driver commits and live worker exit before releasing handles.
    Share queue mechanics only where cancellation, backpressure and error policies stay explicit.
    Test early exits, errors, duplicate requests and slot release.

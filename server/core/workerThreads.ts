@@ -44,6 +44,30 @@ export function findWorkerBootstrap(moduleUrl: string, serverRelativePath: strin
   throw new Error(`Unable to locate worker bootstrap ${fileName}`);
 }
 
+export type JobReply<T> =
+  | { type: 'result'; result: T }
+  | { type: 'error'; message: string };
+
+/** CPU jobs finish at the first reply. Use runWorkerOnce when callers need native handles released. */
+export function runWorkerJob<T>(workerPath: string | URL, workerData: unknown, name: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(workerPath, { workerData });
+    let settled = false;
+    const finish = (outcome: () => void) => {
+      if (settled) return;
+      settled = true;
+      outcome();
+      void worker.terminate();
+    };
+    worker.on('message', (message: unknown) => {
+      if (!isWorkerMessage<JobReply<T>>(message, ['result', 'error'])) return;
+      finish(() => message.type === 'result' ? resolve(message.result) : reject(new Error(message.message)));
+    });
+    worker.on('error', error => finish(() => reject(error instanceof Error ? error : new Error(String(error)))));
+    worker.on('exit', code => finish(() => reject(new Error(`${name} worker exited with code ${code} before returning a result`))));
+  });
+}
+
 export interface OneShotWorkerOptions {
   /** Ends the worker after this many milliseconds and rejects with `timeoutError()`. */
   timeoutMs: number;

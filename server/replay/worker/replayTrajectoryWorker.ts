@@ -1,28 +1,11 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { ReplayTrajectoryData } from '../../../shared/types/index.js';
-import type { ExtractReplayTrajectoryOptions } from '../decode/replayTrajectoryTypes.js';
 import { extractReplayTrajectory, extractReplayDriverTrajectories } from '../decode/replayTrajectory.js';
-import { ReplayStreamProgress } from '../replayProgress.js';
 import Database from 'better-sqlite3';
-import { replaceReplayDriverLaps, type ReplayDriverSave, type EncodedReplayLap } from '../../core/replay/dbReplayDriverStore.js';
+import { replaceReplayDriverLaps, type EncodedReplayLap } from '../../core/replay/dbReplayDriverStore.js';
 import { compressPointColumnsInBackground } from '../../core/replay/replayTrajectoryCodec.js';
 import { trajectoryPointsFromColumns } from '../decode/replayLapPoints.js';
 import { withoutReplayFacts } from '../decode/replayFacts.js';
-import type { StoredReplayDriver, StoredReplayDrivers, ReplayDriversSave } from './replayTrajectoryWorkerClient.js';
-
-interface ReplayWorkerData {
-  filePath: string;
-  options: ExtractReplayTrajectoryOptions;
-  save?: ReplayDriverSave & { dbPath: string };
-  batch?: ReplayDriversSave & { filePath: string; dbPath: string };
-}
-
-type ReplayWorkerMessage =
-  | { type: 'progress'; progress: ReplayStreamProgress }
-  | { type: 'result'; trajectory: ReplayTrajectoryData }
-  | { type: 'stored'; summary: StoredReplayDriver }
-  | { type: 'storedDrivers'; summary: StoredReplayDrivers }
-  | { type: 'error'; message: string; code?: string };
+import type { StoredReplayDrivers, ReplayWorkerData, ReplayWorkerMessage } from './replayTrajectoryWorkerClient.js';
 
 const port = parentPort;
 const input = workerData as ReplayWorkerData;

@@ -1,3 +1,4 @@
+import { ReadQueue } from '../core/readQueue.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
 import type { ReplaySessionContext } from './replayServiceTypes.js';
 import { SessionDatabase, TelemetryMetadataRecord } from '../core/db.js';
@@ -27,24 +28,17 @@ export interface TelemetryEnrichmentResult {
 export class ReplayTelemetryService {
   private readonly pendingLaps = new Map<string, Promise<NativeLapResult>>();
 
-  private activeReads = 0;
-  private readonly waiting: Array<() => void> = [];
+  // Admit one comparison pair at a time, before fetching blobs or opening source files.
+  private readonly reads = new ReadQueue(2);
 
   public constructor(private readonly sessionDb: SessionDatabase) {}
 
-  /** Admit one comparison pair at a time, before fetching blobs or opening source files. */
-  private async loadLap(files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
-    if (this.activeReads < 2) this.activeReads++;
-    else await new Promise<void>(resolve => this.waiting.push(resolve));
-    try {
+  private loadLap(files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
+    return this.reads.run(async () => {
       const found = await readNativeLap(files, lapNumber, lapTimeSec, (name, number) => this.sessionDb.getTelemetryLapCache(name, number));
       if (found && found !== 'incomplete' && !found.cached) await this.sessionDb.upsertTelemetryLapCache(found.file.filename, lapNumber, found.lap, found.file);
       return found;
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next();
-      else this.activeReads--;
-    }
+    });
   }
 
   private readLap(sessionId: string, files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
