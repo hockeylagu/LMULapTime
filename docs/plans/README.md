@@ -3,10 +3,6 @@
 Reviewed 2026-12-03 against the race review log.
 Current implementation belongs in [CODE_MAP](../CODE_MAP.md), not in completed delivery plans.
 
-## Replay and telemetry simplification
-
-Follow the [six-step refactor](proposed/REPLAY_SIMPLIFICATION.md) for lap selection, session reads, workers and chart presentation.
-
 ## Corner analysis and trends
 
 Delivered 2026-11-20: the corner analysis engine (`shared/domain/cornerAnalysis/`: habits against the layout's target,
