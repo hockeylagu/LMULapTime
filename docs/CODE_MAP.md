@@ -157,8 +157,9 @@ Binary .Vcr ──> Worker Decode ──> Facts & Trajectory Blobs (SQLite) ─�
 ```
 
 ### Decode and storage
-- `server/replay/decode/`: `replayParser.ts` (header, index, slices), `replayTrajectory.ts` (opcodes,
-  [VCR format](VCR_FORMAT.md)), `scene/replayPose.ts`, `replayTrajectoryFinalizer.ts`, `replayPitCodes.ts`,
+- `server/replay/decode/`: `replayContainer.ts` (header and slice offsets), `replayParser.ts` (metadata and weather),
+  `replayTrajectory.ts` (opcodes,
+  [VCR format](VCR_FORMAT.md)), `replayPose.ts`, `replayTrajectoryFinalizer.ts`, `replayPitCodes.ts`,
   `replayLapBuilder.ts`, `replayLapPoints.ts`, `garageState.ts`, `replayLapClassification.ts`.
   `isCleanReplayLap` in `shared/domain/lapComparison.ts`.
 - Worker: `worker/replayTrajectoryWorkerClient.ts`, `replayDriverSamples.ts` (TEMP staging); commit in
@@ -309,7 +310,7 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 - Deployment advice: `shared/domain/live/energy/` (`deploymentGuidance.ts`, `deploymentTracker.ts`),
   `src/components/live/race/deploymentReadout.ts`.
 - Tyre wear: `server/sessions/sessionTyreWear.ts`, `shared/domain/strategy/tyreWear.ts`; wheel slip
-  `shared/domain/live/wheelSlip.ts`, `replayWheelSlip.ts`.
+  `shared/domain/live/wheelSlip.ts` (event detection and membership), `replayWheelSlip.ts` and `liveTelemetryFusion.ts`.
 
 ### Radio calls ([plan](plans/proposed/LIVE_VOICE_CALLS.md))
 | Step | Owners |

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { FIRST_SLICE_OFFSET, readReplayContainer } from './replayContainer.js';
 
 /**
  * The replay's track surface state (docs/VCR_FORMAT.md §4.21): four bytes per surface element (rubber laid, loose material, surface
@@ -11,8 +12,6 @@ export const SURFACE_CHANNELS = 4;
 export const SURFACE_WATER_CHANNEL = 2;
 /** Samples per block, and the elements an initial-state block covers (four planes of 40). */
 const BLOCK_SAMPLES = 160, INITIAL_ELEMENTS = 40;
-/** The file offset of the first slice of a replay's frame stream. */
-const FIRST_SLICE_OFFSET = 61;
 
 /** One surface event of the replay, in stream order. */
 export interface ReplaySurfaceEvent { time: number; op: number; payload: Buffer }
@@ -109,10 +108,8 @@ export function* readReplaySurfaceEvents(filePath: string): Generator<ReplaySurf
   const fd = fs.openSync(filePath, 'r');
   let lastSliceTime = 0;
   try {
-    const head = Buffer.alloc(64);
-    fs.readSync(fd, head, 0, 64, 0);
-    if (head.subarray(45, 49).toString('ascii') !== 'IRSR') throw Error(`Invalid replay file: missing IRSR magic tag in ${filePath}`);
-    const end = Math.min(head.readUInt32LE(53), fs.fstatSync(fd).size);
+    const { frameStreamEnd: end } = readReplayContainer(fd, filePath, 'surface');
+    if (end <= FIRST_SLICE_OFFSET) return lastSliceTime;
     const CHUNK = 16 * 1024 * 1024, buf = Buffer.alloc(CHUNK);
     let filePos = FIRST_SLICE_OFFSET, carry = 0;
     while (filePos < end) {

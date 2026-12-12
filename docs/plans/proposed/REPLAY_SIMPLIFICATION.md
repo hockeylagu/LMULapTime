@@ -14,7 +14,7 @@ its work queue link after acceptance, retaining durable decisions in the owning 
    Preserve streaming progress, per-driver commits and live worker exit before releasing handles.
    Share queue mechanics only where cancellation, backpressure and error policies stay explicit.
    Test early exits, errors, duplicate requests and slot release.
-4. [ ] **VCR and wheel slip.** Centralize container header reads after checking each decoder's
+4. [x] **VCR and wheel slip.** Centralize container header reads after checking each decoder's
    invalid-offset and empty-stream behavior. Share event membership with the correct source clock,
    wheel ordering and inclusive boundaries. Check malformed files, gaps and overlapping events.
 5. [ ] **Telemetry UI.** Share cursor positioning, wheel legends and value presentation where

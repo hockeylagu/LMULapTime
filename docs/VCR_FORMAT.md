@@ -22,6 +22,11 @@ separate: no evidence or speculation in this file.
 | `0x39` (57) | 4 bytes | UInt32LE | Frame stream prefix (typically `0x00000000`). |
 | `0x3D` (61) | Variable | Binary | **Frame/Slice Stream** begins here and runs until `metadataOffset`. |
 
+The app's metadata reader requires a file of at least 64 bytes and `57 <= metadataOffset < file size`.
+The surface reader stops at the earlier of EOF and the metadata offset, so it can read a stream without
+a metadata block. Single-driver extraction returns an empty trajectory when no prefix or stream bytes
+are available after the tag and offset check. Batch extraction still needs the metadata roster.
+
 ---
 
 ## 2. Metadata Block (at `metadataOffset`)

@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import fs from 'fs';
+import { extractReplayTrajectory } from '../../../../server/replay/decode/replayTrajectory.js';
+import { readReplaySurfaceEvents } from '../../../../server/replay/decode/replaySurface.js';
+import { writeSurfaceReplay } from './surfaceFixture.js';
 import os from 'os';
 import path from 'path';
 import {
@@ -239,10 +242,34 @@ describe('replayParser - metadata, player detection & downsampling', () => {
       expect(() => parseReplayMetadata(invalidPath)).toThrow(/Invalid LMU replay file/);
     });
 
-    it('throws error when replay file is too small or missing IRSR magic tag', () => {
-      const tooSmallPath = path.join(tempDir, 'too_small.vcr');
-      fs.writeFileSync(tooSmallPath, Buffer.from('Short text'));
-      expect(() => parseReplayMetadata(tooSmallPath)).toThrow(/Invalid LMU replay file/);
+    it('rejects a missing magic tag in every reader', () => {
+      const file = path.join(tempDir, 'no-tag.vcr');
+      fs.writeFileSync(file, Buffer.alloc(64));
+      expect(() => parseReplayMetadata(file)).toThrow(/missing IRSR/);
+      expect(() => extractReplayTrajectory(file)).toThrow(/missing IRSR/);
+      expect(() => readReplaySurfaceEvents(file).next()).toThrow(/missing IRSR/);
+    });
+
+    it.each([0, 56, 57])('keeps the empty trajectory shortcut at offset %i', offset => {
+      const file = path.join(tempDir, 'empty-stream.vcr');
+      const bytes = Buffer.alloc(64);
+      bytes.write('IRSR', 45);
+      bytes.writeUInt32LE(offset, 53);
+      fs.writeFileSync(file, bytes);
+      expect(extractReplayTrajectory(file, { silent: true })).toMatchObject({ points: [], pointsCount: 0 });
+      expect(readReplaySurfaceEvents(file).next()).toEqual({ done: true, value: 0 });
+      if (offset < 57) expect(() => parseReplayMetadata(file)).toThrow(/Invalid metadata offset/);
+    });
+
+    it.each([0, 100])('bounds surface slices at EOF with a metadata offset %i bytes past EOF', extra => {
+      const file = path.join(tempDir, 'surface-only.vcr');
+      writeSurfaceReplay(file, [], 12);
+      const bytes = fs.readFileSync(file);
+      bytes.writeUInt32LE(bytes.length + extra, 53);
+      fs.writeFileSync(file, bytes);
+      expect(readReplaySurfaceEvents(file).next()).toEqual({ done: true, value: 12 });
+      expect(() => parseReplayMetadata(file)).toThrow(/Invalid metadata offset/);
+      expect(() => extractReplayTrajectory(file, { silent: true })).toThrow(/Invalid metadata offset/);
     });
 
     it('throws error when replay file does not exist', () => {

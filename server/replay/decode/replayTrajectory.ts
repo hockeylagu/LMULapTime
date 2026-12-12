@@ -13,7 +13,8 @@ import {
   ReplayStandingsSnapshot,
   ReplayWeatherEvent,
 } from '../../../shared/types/index.js';
-import { detectPlayerName, parseReplayMetadata, resolveReplayPrimarySlot } from './replayParser.js';
+import { FIRST_SLICE_OFFSET, HEADER_READ_BYTES, STREAM_PREFIX_OFFSET, readReplayContainer } from './replayContainer.js';
+import { detectPlayerName, readReplayMetadata, resolveReplayPrimarySlot } from './replayParser.js';
 import {
   RawTrajectoryPoint,
   VcrTimingEvent,
@@ -109,28 +110,18 @@ export function* extractReplayDriverTrajectories(
   options: ExtractReplayDriversOptions = {}
 ): Generator<ReplayTrajectoryData, void, void> {
   const filename = path.basename(filePath);
-  const stat = fs.statSync(filePath);
-  const totalFileSize = stat.size;
-
   const fd = fs.openSync(filePath, 'r');
   let samples: ReplayDriverSamples | undefined;
 
   try {
-    const head = Buffer.alloc(64);
-    fs.readSync(fd, head, 0, 64, 0);
-
-    const irsr = head.subarray(45, 49).toString('ascii');
-    if (irsr !== 'IRSR') {
-      throw new Error(`Invalid LMU replay file: missing IRSR magic tag in ${filePath}`);
-    }
-
-    const metaOffset = head.readUInt32LE(53);
-    const frameStreamEnd = Math.min(metaOffset, stat.size);
-    const frameStreamBytes = Math.max(0, frameStreamEnd - 57);
+    const container = readReplayContainer(fd, filePath, 'trajectory');
+    const { metaOffset, frameStreamEnd, stat: { size: totalFileSize } } = container;
+    // Progress includes the prefix, even though slice reads start after it.
+    const frameStreamBytes = Math.max(0, frameStreamEnd - STREAM_PREFIX_OFFSET);
 
     // Stage 1: Container & Header Verification
     const tracker = new ReplayProgressTracker(frameStreamBytes || totalFileSize, options.onProgress, options);
-    tracker.report('header', 5, { bytesProcessed: 64 });
+    tracker.report('header', 5, { bytesProcessed: HEADER_READ_BYTES });
 
     if (!options.silent) {
       const sizeMb = (totalFileSize / (1024 * 1024)).toFixed(1);
@@ -155,7 +146,7 @@ export function* extractReplayDriverTrajectories(
 
     // Stage 2: Metadata Block & Driver Roster
     const effectivePlayerName = options.playerName || detectPlayerName(filePath);
-    const meta = parseReplayMetadata(filePath, { playerName: effectivePlayerName });
+    const meta = readReplayMetadata(container, { playerName: effectivePlayerName });
 
     // Target slot determination
     let targetSlot = options.driverSlot;
@@ -228,9 +219,8 @@ export function* extractReplayDriverTrajectories(
     // Sequential streaming slice parser across the full frame stream (16MB chunk buffer)
     const CHUNK_SIZE = 16 * 1024 * 1024;
     const buf = Buffer.alloc(Math.min(CHUNK_SIZE, frameStreamBytes + 16));
-    let filePos = 57;
+    let filePos = FIRST_SLICE_OFFSET;
     let carryoverLen = 0;
-    let isFirstChunk = true;
     let slicesFound = 0;
     let lastSTime = 0;
 
@@ -250,8 +240,7 @@ export function* extractReplayDriverTrajectories(
       const activeLen = carryoverLen + bytesToRead;
       filePos += bytesToRead;
 
-      let sp: number = isFirstChunk ? 4 : 0;
-      isFirstChunk = false;
+      let sp = 0;
 
       while (true) {
         if (sp + 6 > activeLen) break;
@@ -452,7 +441,7 @@ export function* extractReplayDriverTrajectories(
       }
 
       // Progression update (mapped to 15% - 85% range)
-      const bytesDone = filePos - 57;
+      const bytesDone = filePos - STREAM_PREFIX_OFFSET;
       const streamFraction = frameStreamBytes > 0 ? Math.min(1, bytesDone / frameStreamBytes) : 1;
       const streamPercent = 15 + Math.round(streamFraction * 70);
       const lapsCount = vcrTimingEvents.filter(e => (targetSlot === undefined || e.drv === targetSlot) && e.sector === 0).length;

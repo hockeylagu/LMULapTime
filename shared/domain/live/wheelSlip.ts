@@ -1,4 +1,4 @@
-import type { LiveEvidenceChannel, WheelPosition, WheelSlipEvent, WheelSlipRatios } from '../../types/liveEvidence.js';
+import type { LiveEvidenceChannel, WheelPosition, WheelSlip, WheelSlipEvent, WheelSlipRatios } from '../../types/liveEvidence.js';
 
 export const WHEEL_POSITIONS: readonly WheelPosition[] = ['fl', 'fr', 'rl', 'rr'];
 /**
@@ -46,6 +46,26 @@ export function wheelSlipRatios(values: ReadonlyArray<number | null>, indexes: r
   return [ratio(indexes[0]), ratio(indexes[1]), ratio(indexes[2]), ratio(indexes[3])];
 }
 
+function byWheel(a: WheelPosition, b: WheelPosition): number {
+  return WHEEL_POSITIONS.indexOf(a) - WHEEL_POSITIONS.indexOf(b);
+}
+
+/** Use the same source clock as detection. Replay reports onset order, live reports physical wheel order. */
+export function wheelSlipAtSample(
+  ratios: WheelSlipRatios, seconds: number, events: readonly WheelSlipEvent[], source: 'live' | 'replay',
+): WheelSlip {
+  const slip: WheelSlip = { ratios, lockup: [], wheelspin: [] };
+  for (const event of events) {
+    if (event.startLapSeconds > seconds) break;
+    if (event.startLapSeconds <= seconds && seconds <= event.endLapSeconds) slip[event.kind].push(event.wheel);
+  }
+  if (source === 'live') {
+    if (slip.lockup.length > 1) slip.lockup.sort(byWheel);
+    if (slip.wheelspin.length > 1) slip.wheelspin.sort(byWheel);
+  }
+  return slip;
+}
+
 /** Lockup and wheelspin spans per wheel, ordered by start time. Samples must be in lap-time order. */
 export function detectWheelSlipEvents(samples: ReadonlyArray<{ lapSeconds: number; ratios: WheelSlipRatios }>): WheelSlipEvent[] {
   const events: WheelSlipEvent[] = [];
@@ -76,5 +96,5 @@ export function detectWheelSlipEvents(samples: ReadonlyArray<{ lapSeconds: numbe
       events.push(...spans.filter(item => item.endLapSeconds - item.startLapSeconds >= WHEEL_SLIP_MIN_EVENT_SECONDS - 1e-9));
     }
   });
-  return events.sort((a, b) => a.startLapSeconds - b.startLapSeconds || WHEEL_POSITIONS.indexOf(a.wheel) - WHEEL_POSITIONS.indexOf(b.wheel));
+  return events.sort((a, b) => a.startLapSeconds - b.startLapSeconds || byWheel(a.wheel, b.wheel));
 }

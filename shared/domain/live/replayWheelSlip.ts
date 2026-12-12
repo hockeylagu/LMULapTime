@@ -1,6 +1,6 @@
 import type { ReplayTrajectoryPoint } from '../../types/replay.js';
 import type { WheelSlipRatios } from '../../types/liveEvidence.js';
-import { WHEEL_POSITIONS, detectWheelSlipEvents } from './wheelSlip.js';
+import { WHEEL_POSITIONS, detectWheelSlipEvents, wheelSlipAtSample } from './wheelSlip.js';
 
 /** Free rolling: no brake, nearly straight, at speed. The wheel's rolling radius is measured on these samples. */
 const FREE_ROLLING_MIN_SPEED_MPS = 20;
@@ -51,11 +51,9 @@ export function withReplayWheelSlip(points: ReplayTrajectoryPoint[]): ReplayTraj
     return { lapSeconds: p.timeSec ?? NaN, ratios };
   });
   const events = detectWheelSlipEvents(samples);
-  const wheelsIn = (kind: 'lockup' | 'wheelspin', time: number) => events
-    .filter(e => e.kind === kind && time >= e.startLapSeconds && time <= e.endLapSeconds).map(e => e.wheel);
   return points.map((p, i) => {
     const { ratios, lapSeconds } = samples[i];
     if (ratios.every(ratio => ratio === null)) return p;
-    return { ...p, wheelSlip: { ratios, lockup: wheelsIn('lockup', lapSeconds), wheelspin: wheelsIn('wheelspin', lapSeconds) } };
+    return { ...p, wheelSlip: wheelSlipAtSample(ratios, lapSeconds, events, 'replay') };
   });
 }

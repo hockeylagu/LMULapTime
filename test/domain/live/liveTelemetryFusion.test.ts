@@ -104,6 +104,12 @@ describe('supplemental live telemetry fusion', () => {
     expect(result.points[1].wheelSlip).toEqual({ ratios: [-0, -0, 0.25, -0], lockup: [], wheelspin: ['rl'] });
     expect(result.points[1].liveDynamics?.wheelSlip).toBe(true);
     expect(result.points[2].wheelSlip).toBeUndefined();
+
+    // The chart time is past the end, but its nearest live sample is exactly on the boundary.
+    trajectory.points[1].timeSec = 0.084;
+    for (const sample of response.evidence.points.slice(2, 7)) sample.values[3] = -10;
+    const overlap = fuseLiveTelemetry(trajectory, response);
+    expect(overlap.points[1].wheelSlip?.wheelspin).toEqual(['fl', 'rl']);
   });
 
   it('fuses only wheel slip from a recording without vehicle motion channels (version 5), keeping the replay yaw', () => {

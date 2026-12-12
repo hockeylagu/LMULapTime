@@ -26,6 +26,18 @@ describe('replay wheel slip', () => {
     expect(slip[110].wheelSlip?.lockup).toEqual([]);
   });
 
+  it('keeps overlapping wheels in onset order and includes both event boundaries on the replay clock', () => {
+    const free = 30 / RADIUS;
+    const points = lap(100, 30, i => [i >= 65 && i <= 69 ? 0 : free, free, free, i >= 60 && i <= 70 ? 0 : free]);
+    for (const p of points) p.timeSec = 900 + p.timeSec!;
+    const slip = withReplayWheelSlip(points);
+    expect(slip[59].wheelSlip?.lockup).toEqual([]);
+    expect(slip[65].wheelSlip?.lockup).toEqual(['rr', 'fl']);
+    expect(slip[69].wheelSlip?.lockup).toEqual(['rr', 'fl']);
+    expect(slip[70].wheelSlip?.lockup).toEqual(['rr']);
+    expect(slip[71].wheelSlip?.lockup).toEqual([]);
+  });
+
   it('finds wheelspin as a positive ratio', () => {
     const free = 30 / RADIUS;
     const slip = withReplayWheelSlip(lap(200, 30, i => [free, free, free, i >= 120 && i <= 125 ? free * 1.3 : free]));

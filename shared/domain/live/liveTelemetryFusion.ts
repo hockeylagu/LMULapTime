@@ -1,6 +1,6 @@
 import type { ReplayTrajectoryData } from '../../types/replay.js';
-import type { LiveEvidenceResponse, WheelPosition } from '../../types/liveEvidence.js';
-import { detectWheelSlipEvents, WHEEL_POSITIONS, wheelSlipChannelIndexes, wheelSlipRatios } from './wheelSlip.js';
+import type { LiveEvidenceResponse } from '../../types/liveEvidence.js';
+import { detectWheelSlipEvents, wheelSlipAtSample, wheelSlipChannelIndexes, wheelSlipRatios } from './wheelSlip.js';
 
 /** Replay and live game clocks must agree this closely; explicit clocks only, never a fitted/shifted trace. */
 const CLOCK_ANCHOR_TOLERANCE_SECONDS = 0.025;
@@ -43,9 +43,6 @@ export function fuseLiveTelemetry(trajectory: ReplayTrajectoryData, response: Li
   const sampleRatios = wheelIndexes ? samples.map(sample => wheelSlipRatios(sample.values, wheelIndexes)) : null;
   const wheelSlipEvents = sampleRatios ? detectWheelSlipEvents(samples.map((sample, index) => ({
     lapSeconds: sample.lapSeconds, ratios: sampleRatios[index] }))) : [];
-  const eventWheels = (kind: 'lockup' | 'wheelspin', lapSeconds: number): WheelPosition[] => WHEEL_POSITIONS.filter(wheel =>
-    wheelSlipEvents.some(event => event.kind === kind && event.wheel === wheel
-      && event.startLapSeconds <= lapSeconds && lapSeconds <= event.endLapSeconds));
   let yawPoints = 0;
   let slipPoints = 0;
   let wheelSlipPoints = 0;
@@ -81,8 +78,7 @@ export function fuseLiveTelemetry(trajectory: ReplayTrajectoryData, response: Li
     return { ...point, ...(hasYaw ? { yawRateDeg: yaw * RAD_TO_DEG } : {}),
       ...(hasSlip ? { slipAngleDeg: Math.atan2(left, forward) * RAD_TO_DEG } : {}),
       // Event membership uses the live sample's clock, the same clock the events were detected on.
-      ...(hasWheelSlip ? { wheelSlip: { ratios, lockup: eventWheels('lockup', sample.lapSeconds),
-        wheelspin: eventWheels('wheelspin', sample.lapSeconds) } } : {}),
+      ...(hasWheelSlip ? { wheelSlip: wheelSlipAtSample(ratios, sample.lapSeconds, wheelSlipEvents, 'live') } : {}),
       liveDynamics: { recordingId: evidence.recordingId, sampleIndex: sample.sampleIndex, offsetSeconds,
         yawRate: hasYaw, slipAngle: hasSlip, wheelSlip: hasWheelSlip } };
   });
