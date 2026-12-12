@@ -15,7 +15,7 @@ const bootstrapPath = (): string => findWorkerBootstrap(import.meta.url, ['traff
  * at Le Mans) takes around a second of CPU, which must not block the server.
  */
 export function resampleLapsInWorker(
-  laps: Array<{ key: string; blob: Uint8Array }>,
+  laps: Array<{ key: string; blob: Uint8Array; compact?: boolean }>,
   hz: number,
   workerPath: string | URL = bootstrapPath()
 ): Promise<KeyedLapPoses[]> {

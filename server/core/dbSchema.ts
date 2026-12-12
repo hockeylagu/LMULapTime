@@ -3,6 +3,17 @@ import { initSessionSummarySchema } from './sessionSummaries/schema.js';
 import { initSessionRowsSchema } from './sessionRows/schema.js';
 import { initCarSetupSchema } from './setups/schema.js';
 
+/** Disposable race playback projection. The original lap owns its lifetime, including archive renames. */
+export const RACE_POSE_RUN_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS race_pose_runs (
+    filename TEXT NOT NULL, driver_slot INTEGER NOT NULL, lap_key INTEGER NOT NULL,
+    version INTEGER NOT NULL, runs BLOB NOT NULL,
+    PRIMARY KEY (filename, driver_slot, lap_key),
+    FOREIGN KEY (filename, driver_slot, lap_key)
+      REFERENCES replay_trajectories(filename, driver_slot, lap_key) ON UPDATE CASCADE ON DELETE CASCADE
+  ) WITHOUT ROWID;
+`;
+
 /** Durable identity/provenance survives manual deletion of a raw recording. */
 const LIVE_CAPTURE_INDEX_SCHEMA = `
 CREATE TABLE IF NOT EXISTS live_capture_index (
@@ -222,6 +233,7 @@ export function initDbSchema(db: DatabaseType): void {
     -- Covers the cache list's count and size: a column after the blob, or length() of it, made SQLite walk every
     -- lap's overflow pages (71k laps: 180 of the list's 190 ms with length(), 2026-11-20).
     CREATE INDEX IF NOT EXISTS idx_replay_trajectory_bytes ON replay_trajectories(filename, trajectory_bytes);
+    ${RACE_POSE_RUN_SCHEMA}
 
     CREATE TABLE IF NOT EXISTS replay_driver_roster (
       filename TEXT NOT NULL,

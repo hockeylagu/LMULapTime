@@ -1,3 +1,4 @@
+import { SAFETY_CAR_CLASS } from '../../shared/domain/vehicleMapping.js';
 import fs from 'fs';
 import { SessionDatabase } from '../core/db.js';
 import { parseReplayMetadata, resolveReplayPrimarySlot } from './decode/replayParser.js';
@@ -77,10 +78,8 @@ export class ReplayRecordingService {
       throw new ReplayDriverNotRecordedError(-1, replayName);
     }
     const driverSlotKey = resolvedSlot;
-    if (typeof options.driverSlot === 'number') {
-      if (metadata && !metadata.drivers.some(driver => driver.slot === driverSlotKey)) {
-        throw new ReplayDriverNotRecordedError(driverSlotKey, replayName);
-      }
+    if (metadata && !metadata.drivers.some(driver => driver.slot === driverSlotKey && driver.carClass !== SAFETY_CAR_CLASS)) {
+      throw new ReplayDriverNotRecordedError(driverSlotKey, replayName);
     }
     const lapKey = typeof options.lapNumber === 'number' ? options.lapNumber : -1;
 

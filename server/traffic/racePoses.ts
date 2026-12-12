@@ -10,6 +10,8 @@ const MAX_SAMPLE_GAP_SEC = 1.5;
 
 /** One stored lap of one car resampled on the replay clock: sample k is at (firstTick + k) / hz. */
 export interface LapPoses {
+  /** For compact laps, the first relative tick of each distinct consecutive row. */
+  runStarts?: Uint32Array;
   firstTick: number;
   count: number;
   /** Sample, then channel (RACE_POSE_CHANNELS); NaN where the car is in the garage or a gap. */
@@ -109,6 +111,22 @@ export function assembleRacePoseWindow(index: number, slots: number[], laps: Map
       const start = Math.max(fromTick, lap.firstTick);
       const end = Math.min(fromTick + count, lap.firstTick + lap.count);
       if (end <= start) continue;
+      if (lap.runStarts) {
+        const starts = lap.runStarts;
+        let lo = 0, hi = starts.length;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (starts[mid] <= start - lap.firstTick) lo = mid;
+          else hi = mid;
+        }
+        for (let tick = start; tick < end; tick++) {
+          if (lo + 1 < starts.length && starts[lo + 1] <= tick - lap.firstTick) lo++;
+          const offset = lo * RACE_POSE_CHANNEL_COUNT;
+          data.set(lap.data.subarray(offset, offset + RACE_POSE_CHANNEL_COUNT),
+            (car * count + tick - fromTick) * RACE_POSE_CHANNEL_COUNT);
+        }
+        continue;
+      }
       data.set(lap.data.subarray((start - lap.firstTick) * RACE_POSE_CHANNEL_COUNT, (end - lap.firstTick) * RACE_POSE_CHANNEL_COUNT),
         (car * count + start - fromTick) * RACE_POSE_CHANNEL_COUNT);
     }

@@ -3,6 +3,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { SessionDatabase } from '../../../../server/core/db.js';
+import { getReplayLapBlobs } from '../../../../server/core/replay/dbReplayLapRows.js';
+import { MIN_RUN_POINTS } from '../../../../server/traffic/poseRuns.js';
 import { getReplayConditions, getReplayLaps } from '../../../../server/core/replay/dbReplayLapStore.js';
 import { upsertReplayMetadataCache } from '../../../../server/core/replay/dbReplayMetadataStore.js';
 import { replaceReplayDriverLaps, type EncodedReplayLap } from '../../../../server/core/replay/dbReplayDriverStore.js';
@@ -35,6 +37,18 @@ describe('replay ingest', () => {
   });
 
   describe('replacing a driver\'s laps', () => {
+    it('projects repeated poses only for race reads and invalidates them with the original lap', () => {
+      const points = Array.from({length: MIN_RUN_POINTS}, (_, i) => ({timeSec: i / 50, x: 1, y: 0, z: 2}));
+      db.replaceReplayDriverLaps(name, name, 1, 1, 2, {...decodedLap(1), points, pointsCount: points.length}, false);
+      const laps = [{slot: 2, lapNumber: 1}];
+      expect(getReplayLapBlobs(db.getDb(), name, laps, 'poseRuns')[0].compact).toBe(true);
+      expect(decompressTrajectory(getReplayLapBlobs(db.getDb(), name, laps)[0].blob).points).toHaveLength(points.length);
+      db.getDb().prepare('UPDATE race_pose_runs SET version = 0').run();
+      expect(getReplayLapBlobs(db.getDb(), name, laps, 'poseRuns')[0].compact).toBeUndefined();
+      db.replaceReplayDriverLaps(name, name, 2, 2, 2, decoded([1]), false);
+      expect(db.getDb().prepare('SELECT * FROM race_pose_runs').all()).toEqual([]);
+    });
+
     it('drops laps the new decode no longer has', () => {
       db.replaceReplayDriverLaps(name, 'C:\\r\\' + name, 1, 1, 2, decoded([1, 2, 3]), false);
       db.replaceReplayDriverLaps(name, 'C:\\r\\' + name, 1, 1, 2, decoded([1, 2]), false);
@@ -146,6 +160,24 @@ describe('replay ingest', () => {
 
     afterEach(() => {
       fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('skips the pace car by vehicle class even in a regular slot on repeated scans', () => {
+      fs.writeFileSync(path.join(dir, name), createSliceVcrBuffer({
+        drivers: [
+          {name: 'Player Driver', vehicleId: '21_26_AFCO95641716', team: 'A', carNumber: '21'},
+          {name: 'Safety Driver', vehicleId: '992S_PC', team: 'B', carNumber: '00'},
+        ],
+        slices: [
+          {sTime: 0, driverSlot: 1, x: 0, y: 0, z: 0},
+          {sTime: 1, driverSlot: 1, x: 10, y: 0, z: 10},
+          {sTime: 0, driverSlot: 2, x: 5, y: 0, z: 0},
+          {sTime: 1, driverSlot: 2, x: 15, y: 0, z: 10},
+        ],
+      }));
+      for (let i = 0; i < 2; i++) db.syncReplaysFromDir(dir, {playerName: 'Player Driver'});
+      expect(db.getStoredReplayTrajectory(name, 1, -1)).not.toBeNull();
+      expect(db.getReplayDriverIngest(name, 2)).toBeNull();
     });
 
     const fileVersion = () => {

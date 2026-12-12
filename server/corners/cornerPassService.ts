@@ -3,7 +3,7 @@ import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { placeTurns, TURN_PLACEMENT_VERSION, type PlacedTurn } from '../../shared/domain/circuitTurns/placeTurns.js';
 import { LAYOUT_TURN_LISTS, TURN_LISTS_VERSION } from '../../shared/domain/circuitTurns/turnLists.js';
 import { SEQUENCE_MAP_VERSION } from '../../shared/domain/cornerSequences/sequenceMap.js';
-import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
+import { resolveDriverCarClass, SAFETY_CAR_CLASS } from '../../shared/domain/vehicleMapping.js';
 import type { CornerPass } from '../../shared/types/corners/cornerPasses.js';
 import type { ReplayMetadata } from '../../shared/types/index.js';
 import type { CornerPassBuild, PassKind } from '../core/replay/dbCornerPassStore.js';
@@ -101,6 +101,7 @@ export const mapRuleHash = (turnsKey: string): string => shortHash(`sequences v$
 export function replayClassesBySlot(metadata: Pick<ReplayMetadata, 'drivers'>): Map<number, string> {
   return new Map((metadata.drivers ?? []).flatMap(driver => {
     const carClass = resolveDriverCarClass(driver);
+    // Keep the complete class list in the version key so archived sequence builds stay readable.
     return driver.slot === undefined || !carClass ? [] : [[driver.slot, carClass] as const];
   }));
 }
@@ -167,7 +168,8 @@ export async function refreshReplayCornerPasses(
   // Only the stale build is worked out: a map change leaves the turn passes as they are.
   const sequences = sequencesCurrent ? [] : sequencePlan.maps.map(({ slots, map }) => ({ slots, segments: sequenceSegments(map, plan.lengthM) }));
   const segments = turnsCurrent ? [] : plan.turns.map(({ id, startM, endM }) => ({ id, startM, endM }));
-  const result = await build({ laps: store.listReplayLapRows(filename), centerline: plan.centerline, startStationM: plan.startStationM, segments, sequences,
+  const pace = new Set((metadata.drivers ?? []).filter(driver => driver.carClass === SAFETY_CAR_CLASS).map(driver => driver.slot));
+  const result = await build({ laps: store.listReplayLapRows(filename).filter(lap => !pace.has(lap.slot)), centerline: plan.centerline, startStationM: plan.startStationM, segments, sequences,
     privateSession: metadata.privateSession === true });
   if (!turnsCurrent) store.replaceCornerPasses(filename, { versionKey: plan.versionKey, layoutKey: plan.layoutKey }, result.passes);
   if (!sequencesCurrent) store.replaceCornerPasses(filename, { versionKey: sequenceKey, layoutKey: plan.layoutKey }, result.sequencePasses, 'sequences');

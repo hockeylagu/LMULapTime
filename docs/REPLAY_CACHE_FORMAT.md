@@ -106,4 +106,30 @@ reads in under 30 ms.
 `test/server/core/replay/lapColumnsCodec.test.ts` covers codec behavior; trajectory and traffic
 tests cover consumers. The [rejected-candidate summary](plans/proposed/REPLAY_STORAGE_DESIGN.md#prior-results) explains
 why the tested plain Float64/prepared-view candidates were rejected; it is not the current codec.
-Prepared views and channel groups remain [proposals](plans/proposed/REPLAY_STORAGE_DESIGN.md).
+General prepared views and channel groups remain [proposals](plans/proposed/REPLAY_STORAGE_DESIGN.md).
+
+## Repeated race poses
+
+The optional `race_pose_runs` projection accelerates race windows for long, mostly stationary
+trajectories. It does not change encoding 2, lap playback, telemetry or official timing. A foreign
+key on filename, driver slot and lap key follows archive renames and removes the projection when
+the parent is replaced. Normal ingest skips cars classified as Safety Car. Their roster entries
+remain for identity and existing build keys. Race windows and new corner builds ignore their laps
+even on older recordings.
+
+For numbered laps with at least 15,000 samples, resample with the same 10 Hz race algorithm.
+Keep a projection only if the number of distinct consecutive rows is at most half the tick count.
+Compare all 24 Float32 fields bitwise. Changes during a stop, gaps, pit state and later motion
+are retained. Retirement events alone never truncate the stream.
+
+Version 1 is a zlib stream containing an Int32LE first tick, UInt32LE tick count and UInt32LE
+run count, then one UInt32LE relative start tick per run and the corresponding Float32LE rows
+in `RACE_POSE_CHANNELS` order. The first run begins at zero. Each runs until the next start or
+the tick count, exclusive. Workers keep the rows compact and the server expands only requested
+ticks. Missing or mismatched versions use the original lap. Bump `POSE_RUN_VERSION` when changing
+the timing grid, resampling semantics, channel layout or encoding.
+
+Run `node --import tsx tools/analysis/buildRacePoseRuns.ts [database-path]` to backfill older
+databases (default `server/lmu_cache.db`). It skips current projections, verifies every tick
+against the original resampled lap and only writes if the source blob still matches.
+No VCR is required.

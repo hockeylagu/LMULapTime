@@ -1,3 +1,4 @@
+import { POSE_RUN_VERSION, projectPoseRuns } from '../../traffic/poseRuns.js';
 import fs from 'node:fs';
 import type { Database } from 'better-sqlite3';
 import type { ReplayTrajectoryData } from '../../../shared/types/index.js';
@@ -81,6 +82,7 @@ export function replaceReplayDriverLaps(
     const { allLapsData: _unused, ...single } = trajectory;
     rows.push({ lapKey: -1, pointsCount: trajectory.points.length, blob: compressTrajectory(withoutReplayFacts(single, factsSlot)) });
   }
+  const projected = rows.map(row => row.lapKey > 0 ? projectPoseRuns(row.blob, row.pointsCount) : null);
   const insert = db.prepare(`
     INSERT INTO replay_trajectories
       (filename, source_path, driver_slot, lap_key, file_mtime_ms, file_size_bytes, parser_version, points_count, trajectory_br, trajectory_bytes, updated_at)
@@ -89,8 +91,11 @@ export function replaceReplayDriverLaps(
   db.transaction(() => {
     if (checkSource) validateReplaySource(db, save);
     deleteReplayDriverLaps(db, filename, driverSlotKey);
-    for (const row of rows) {
+    for (const [index, row] of rows.entries()) {
       insert.run(filename, filePath || null, driverSlotKey, row.lapKey, mtimeMs, fileSizeBytes, REPLAY_CACHE_VERSION, row.pointsCount, row.blob, row.blob.length, Date.now());
+      const runs = projected[index];
+      if (runs) db.prepare('INSERT INTO race_pose_runs (filename, driver_slot, lap_key, version, runs) VALUES (?, ?, ?, ?, ?)')
+        .run(filename, driverSlotKey, row.lapKey, POSE_RUN_VERSION, runs);
     }
     if (storedDefault) setTrajectoryDefaults(db, filename, driverSlotKey, trajectory.currentLap!);
     if (storeDecodedReplayFacts(db, filename, driverSlotKey, trajectory, REPLAY_CACHE_VERSION)) {

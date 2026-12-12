@@ -11,7 +11,7 @@ export interface RaceReplayStore {
   /** Changes whenever the replay's stored laps do. */
   getReplaySignature(filename: string): string | null;
   getReplayLaps(filename: string): ReplayLapFactRow[];
-  getReplayLapBlobs(filename: string, laps: ReadonlyArray<{ slot: number; lapNumber: number }>): ReplayLapRow[];
+  getReplayLapBlobs(filename: string, laps: ReadonlyArray<{ slot: number; lapNumber: number }>): Array<ReplayLapRow & { compact?: boolean }>;
   getReplayRunningOrder(filename: string): RaceRunningOrder[];
   getReplayDriverEvents(filename: string): StoredDriverEvent[];
 }
@@ -25,7 +25,7 @@ export interface RaceTimelineRequest {
   slots: number[];
 }
 
-type Resample = (laps: Array<{ key: string; blob: Uint8Array }>, hz: number) => Promise<KeyedLapPoses[]>;
+type Resample = (laps: Array<{ key: string; blob: Uint8Array; compact?: boolean }>, hz: number) => Promise<KeyedLapPoses[]>;
 
 type TimedLap = ReplayLapFactRow & { startSec: number; endSec: number };
 /** Laps with a known span on the replay clock: the others cannot be placed in a window. */
@@ -97,7 +97,7 @@ export class RaceReplayService {
     const fresh = new Map<string, LapPoses>();
     if (missing.length) {
       const blobs = this.store.getReplayLapBlobs(replayName, missing.map(lap => ({ slot: lap.driverSlot, lapNumber: lap.lapNumber })));
-      const poses = await this.resample(blobs.map(row => ({ key: lapKey({ driverSlot: row.slot, lapNumber: row.lapNumber }), blob: row.blob })), RACE_POSE_HZ);
+      const poses = await this.resample(blobs.map(row => ({ key: lapKey({ driverSlot: row.slot, lapNumber: row.lapNumber }), blob: row.blob, compact: row.compact })), RACE_POSE_HZ);
       for (const pose of poses) fresh.set(pose.key, this.remember(pose.key, pose));
     }
 
@@ -120,16 +120,16 @@ export class RaceReplayService {
   }
 
   private remember(key: string, pose: LapPoses): LapPoses {
-    const lap = { firstTick: pose.firstTick, count: pose.count, data: pose.data };
+    const lap = { firstTick: pose.firstTick, count: pose.count, data: pose.data, runStarts: pose.runStarts };
     const previous = this.lapCache.get(key);
-    if (previous) this.lapCacheBytes -= previous.data.byteLength;
+    if (previous) this.lapCacheBytes -= previous.data.byteLength + (previous.runStarts?.byteLength ?? 0);
     this.lapCache.delete(key);
     this.lapCache.set(key, lap);
-    this.lapCacheBytes += lap.data.byteLength;
+    this.lapCacheBytes += lap.data.byteLength + (lap.runStarts?.byteLength ?? 0);
     for (const [oldKey, old] of this.lapCache) {
       if (this.lapCacheBytes <= this.cacheBytes) break;
       this.lapCache.delete(oldKey);
-      this.lapCacheBytes -= old.data.byteLength;
+      this.lapCacheBytes -= old.data.byteLength + (old.runStarts?.byteLength ?? 0);
     }
     return lap;
   }

@@ -1,3 +1,4 @@
+import { SAFETY_CAR_CLASS } from '../../../shared/domain/vehicleMapping.js';
 import fs from 'fs';
 import { FileIngestWorker } from '../ingest/fileIngestWorkerClient.js';
 import type { ReplayIngestJob } from '../../../shared/types/index.js';
@@ -72,7 +73,7 @@ function replayNeedsDecode(
     return true;
   }
   for (const driver of file.metadata.drivers) {
-    if (typeof driver.slot === 'number' && driverNeedsDecode(host, file.filename, driver.slot, file.mtimeMs, file.fileSizeBytes, file.filePath, retryFailed)) {
+    if (driver.carClass !== SAFETY_CAR_CLASS && typeof driver.slot === 'number' && driverNeedsDecode(host, file.filename, driver.slot, file.mtimeMs, file.fileSizeBytes, file.filePath, retryFailed)) {
       return true;
     }
   }
@@ -81,7 +82,7 @@ function replayNeedsDecode(
 
 /** The error of the first driver of this replay that failed too often to be tried again, or null. */
 function settledReplayError(host: ReplaySyncHost, filename: string, filePath: string, metadata: ReplayMetadata, mtimeMs: number, fileSizeBytes: number, playerName?: string): string | null {
-  return [...(resolveReplayPrimarySlot(metadata, effectiveReplayPlayerName(filePath, playerName)) !== undefined ? [-1] : []), ...metadata.drivers.flatMap(driver => typeof driver.slot === 'number' ? [driver.slot] : [])]
+  return [...(resolveReplayPrimarySlot(metadata, effectiveReplayPlayerName(filePath, playerName)) !== undefined ? [-1] : []), ...metadata.drivers.flatMap(driver => driver.carClass !== SAFETY_CAR_CLASS && typeof driver.slot === 'number' ? [driver.slot] : [])]
     .map(slot => settledReplayFailure(host.getReplayDriverIngest(filename, slot), mtimeMs, fileSizeBytes))
     .find(error => error !== null) ?? null;
 }
@@ -194,7 +195,7 @@ export function* syncReplaysIterator(
           interrupted = true;
           break;
         }
-        if (typeof driver.slot !== 'number' || driver.slot === defaultDriverSlot) continue;
+        if (driver.carClass === SAFETY_CAR_CLASS || typeof driver.slot !== 'number' || driver.slot === defaultDriverSlot) continue;
         if (!driverNeedsDecode(host, f, driver.slot, mtimeMs, fileSizeBytes, filePath)) continue;
         try {
           const driverTrajectory = decodeOrThrow(() => extractReplayTrajectory(filePath, {
@@ -347,7 +348,7 @@ export async function* syncReplaysAsyncIterator(
     const primarySlot = resolveReplayPrimarySlot(metadata, playerName);
     const primaryPending = primarySlot !== undefined && primaryNeedsDecode(host, filename, primarySlot, mtimeMs, fileSizeBytes, filePath, options.retryFailed);
     const pendingSlots = new Set(metadata.drivers.flatMap(driver =>
-      typeof driver.slot === 'number' && driverNeedsDecode(host, filename, driver.slot, mtimeMs, fileSizeBytes, filePath, options.retryFailed)
+      driver.carClass !== SAFETY_CAR_CLASS && typeof driver.slot === 'number' && driverNeedsDecode(host, filename, driver.slot, mtimeMs, fileSizeBytes, filePath, options.retryFailed)
         ? [driver.slot] : []));
     let retrying = false;
     options.onReplayState?.({ name: filename, status: 'processing' });

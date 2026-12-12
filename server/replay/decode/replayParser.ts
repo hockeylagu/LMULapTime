@@ -8,7 +8,7 @@ import {
   ReplayTrajectoryData,
   WeatherCondition,
 } from '../../../shared/types/index.js';
-import { resolveVehicle } from '../../../shared/domain/vehicleMapping.js';
+import { resolveVehicle, SAFETY_CAR_CLASS } from '../../../shared/domain/vehicleMapping.js';
 import { nearestSelectedIndex, selectFeatureSamples } from './trajectoryDownsampler.js';
 import { replayWeatherCondition } from '../../../shared/domain/lapConditions.js';
 
@@ -77,7 +77,7 @@ export function resolveReplayPrimarySlot(metadata: Pick<ReplayMetadata, 'drivers
   const matches = target
     ? metadata.drivers.filter(driver => driver.name.trim().toLowerCase() === target)
     : metadata.drivers.filter(driver => driver.isPlayer);
-  return matches.length === 1 && typeof matches[0].slot === 'number' && matches[0].slot >= 0 ? matches[0].slot : undefined;
+  return matches.length === 1 && matches[0].carClass !== SAFETY_CAR_CLASS && typeof matches[0].slot === 'number' && matches[0].slot >= 0 ? matches[0].slot : undefined;
 }
 
 /**

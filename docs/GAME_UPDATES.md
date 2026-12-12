@@ -30,13 +30,10 @@ few tenths of balance or tyre change move, so the benchmark is the part to re-ch
 A category on an old lap therefore answers "how would this lap rate today", not "how did it rate when
 driven".
 
-## What already separates versions
+## Forecast history across versions
 
-- Automatic learning (fuel, energy and tyre corrections) groups by the exact game version, so a new
-  build starts with no corrections and earns them again
-  ([learning](LIVE_CAPTURE_FORMAT.md#learning-implemented-scope-and-remaining-gates)).
-
-Nothing else reads a version, and the app does not show one beside a lap.
+[Forecast records](LIVE_CAPTURE_FORMAT.md#forecast-records-for-race-reviews) pair predictions
+with measured use for review. A new build has no learned corrections to reset.
 
 ## Versions the app keeps
 
@@ -84,4 +81,4 @@ Not kept:
    and read the change list: rows whose label moved to the new version, and how far each target moved.
 6. Record any format change in its owning spec, with the parser or cache version bump the change needs.
 
-Learning needs no action. Stored laps need no action.
+Stored laps need no action.

@@ -1,3 +1,4 @@
+import { SAFETY_CAR_CLASS } from '../../shared/domain/vehicleMapping.js';
 import { dataPlugin } from '../plugins/dataPlugin.js';
 import { resolveVehicleHandling } from '../../shared/domain/vehicles/handling.js';
 import path from 'path';
@@ -49,8 +50,12 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
   const db = () => context.sessionDb.getDb();
   const raceService = new RaceReplayService({
     getReplaySignature: filename => getReplayStoredSignature(db(), filename),
-    getReplayLaps: filename => getReplayLaps(db(), filename),
-    getReplayLapBlobs: (filename, laps) => getReplayLapBlobs(db(), filename, laps),
+    getReplayLaps: filename => {
+      const drivers = context.sessionDb.getStoredReplayFileInfo(filename)?.metadata.drivers ?? [];
+      const pace = new Set(drivers.filter(driver => driver.carClass === SAFETY_CAR_CLASS).map(driver => driver.slot));
+      return getReplayLaps(db(), filename).filter(lap => !pace.has(lap.driverSlot));
+    },
+    getReplayLapBlobs: (filename, laps) => getReplayLapBlobs(db(), filename, laps, 'poseRuns'),
     getReplayRunningOrder: filename => getReplayRunningOrder(db(), filename),
     getReplayDriverEvents: filename => getDriverEvents(db(), filename),
   });

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RaceReplayService, type RaceReplayStore } from '../../../server/traffic/raceReplayService.js';
 import { resampleLapsInWorker } from '../../../server/traffic/racePosesWorkerClient.js';
-import { resampleLapPoses } from '../../../server/traffic/racePoses.js';
+import { assembleRacePoseWindow, resampleLapPoses } from '../../../server/traffic/racePoses.js';
+import { encodePoseRuns } from '../../../server/traffic/poseRuns.js';
 import { compressTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
 import { decodeRacePoseWindow, RACE_POSE_CHANNEL_COUNT } from '../../../shared/domain/raceReplay/poseWindow.js';
 import type { ReplayLapFactRow } from '../../../server/core/replay/dbReplayLapStore.js';
@@ -40,6 +41,29 @@ const inProcess = (laps: Array<{ key: string; blob: Uint8Array }>, hz: number) =
   Promise.resolve(laps.map(lap => ({ key: lap.key, ...resampleLapPoses(lap.blob, hz) })));
 
 describe('RaceReplayService', () => {
+  it('keeps gaps, stationary state changes and resumed motion exact across cached window boundaries', async () => {
+    const count = 1300;
+    const data = new Float32Array(count * RACE_POSE_CHANNEL_COUNT);
+    for (let tick = 0; tick < count; tick++) {
+      const offset = tick * RACE_POSE_CHANNEL_COUNT;
+      data[offset] = tick < 35 ? NaN : tick < 890 ? 12 : tick;
+      data[offset + 7] = tick < 597 ? 1 : 0;
+      data[offset + 10] = tick === 598 ? 1 : 0;
+    }
+    const dense = {firstTick: 3, count, data};
+    const packed = encodePoseRuns(dense)!;
+    const read = vi.fn(() => [{slot: 1, lapNumber: 1, compact: true, blob: packed}]);
+    const service = new RaceReplayService({...store(), getReplayLaps: () => [fact(1, 1, 0.3, 130.2)], getReplayLapBlobs: read});
+    for (const index of [1, 0, 2]) {
+      const actual = decodeRacePoseWindow(toArrayBuffer(await service.getPoseWindow('R1.Vcr', index)));
+      const expected = assembleRacePoseWindow(index, [1], new Map([[1, [dense]]]));
+      expect(Buffer.from(actual.data.buffer, actual.data.byteOffset, actual.data.byteLength)
+        .equals(Buffer.from(expected.data.buffer))).toBe(true);
+    }
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(encodePoseRuns({firstTick: 0, count: 100, data: data.slice(-100 * RACE_POSE_CHANNEL_COUNT)})).toBeNull();
+  });
+
   it('describes the session on one clock: timed laps and running order of the asked cars', () => {
     const timeline = new RaceReplayService(store(), inProcess).getTimeline({
       replayName: 'R1.Vcr', trackVenue: 'LeMans_2023', trackCourse: 'Circuit de la Sarthe', sceneDesc: 'LEMANSWEC', slots: [1],
