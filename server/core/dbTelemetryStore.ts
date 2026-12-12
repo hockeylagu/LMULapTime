@@ -5,7 +5,7 @@ import type { DuckDbLapTelemetry } from '../telemetry/duckdbTypes.js';
 import { DuckDbFileInfo } from '../telemetry/telemetryMatcher.js';
 import { decodeLapColumnsInBackground, encodeLapColumnsInBackground } from './replay/lapColumnsCodec.js';
 import { toColumnarTrajectory, type ColumnarTrajectory } from './replay/replayTrajectoryCodec.js';
-import { DUCKDB_TELEMETRY_CACHE_VERSION, decompressJson } from './dbCache.js';
+import { DUCKDB_TELEMETRY_CACHE_VERSION } from './dbCache.js';
 
 export interface TelemetryMetadataRecord extends TelemetrySource {
   filename: string;
@@ -139,16 +139,14 @@ export function getTelemetryMetadata(db: DatabaseType, sessionId?: string): Tele
 }
 
 // Keep current rows columnar until a consumer needs its own writable samples.
-export type CachedNativeLap = ColumnarTrajectory<DuckDbLapTelemetry> | DuckDbLapTelemetry;
+export type CachedNativeLap = ColumnarTrajectory<DuckDbLapTelemetry>;
 
 export async function getTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number): Promise<CachedNativeLap | null> {
   const row = db.prepare(
     'SELECT telemetry_br, cache_version FROM telemetry_lap_cache WHERE filename = ? AND lap_number = ?'
   ).get(filename, lapNumber) as { telemetry_br: Buffer; cache_version: string } | undefined;
-  // Remove this read-only bridge after the offline rewrite, including archived laps.
-  if (row?.cache_version === 'v13') return decompressJson(row.telemetry_br) as DuckDbLapTelemetry;
   if (row?.cache_version !== DUCKDB_TELEMETRY_CACHE_VERSION) return null;
-  return decodeLapColumnsInBackground<ColumnarTrajectory<DuckDbLapTelemetry>>(row.telemetry_br);
+  return decodeLapColumnsInBackground<CachedNativeLap>(row.telemetry_br);
 }
 
 export async function upsertTelemetryLapCache(db: DatabaseType, filename: string, lapNumber: number, lapData: DuckDbLapTelemetry, source?: TelemetryMetadataRecord): Promise<void> {

@@ -34,8 +34,8 @@ Measure end-to-end time until usable, not just packet scanning. Include worker/m
 finalization, compression, source validation, SQLite commits and dependent preparation. Record
 peak memory, main-loop delay, total database size, WAL/temp peak and first-driver availability.
 Use paired runs on the same source and compare decoded output/database parity. Current storage is
-specified in [replay cache format](../REPLAY_CACHE_FORMAT.md); speculative prepared views are
-[separate work](../plans/proposed/REPLAY_STORAGE_DESIGN.md).
+specified in [replay cache format](../REPLAY_CACHE_FORMAT.md). See the
+[storage analysis](../analysis/STORAGE.md) for experimental alternatives.
 
 Run `node tools/benchmarks/replayIngestion/run.mjs once "<VCR path>" .cache/storage/run-a all "<player name>"`
 with a fresh output prefix. This measures trajectory ingestion for the field excluding the safety car.

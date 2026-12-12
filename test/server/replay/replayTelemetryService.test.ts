@@ -275,11 +275,10 @@ describe('ReplayTelemetryService', () => {
 
   it('admits two distinct cache reads, shares duplicates and releases a slot on a miss', async () => {
     db.upsertTelemetryMetadata(mockDuckFile, session.id);
-    await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
+    await db.upsertTelemetryLapCache(mockDuckFile.filename, 3, { ...mockDuckLap, lapNumber: 3 });
     let finish!: () => void;
     const pending = new Promise<null>(resolve => { finish = () => resolve(null); });
-    const read = vi.spyOn(db, 'getTelemetryLapCache').mockReturnValueOnce(pending)
-      .mockReturnValueOnce(pending).mockResolvedValue({ ...mockDuckLap, lapNumber: 3 });
+    const read = vi.spyOn(db, 'getTelemetryLapCache').mockReturnValueOnce(pending).mockReturnValueOnce(pending);
     const requests = [1, 1, 2, 3].map(currentLap => request({ currentTrajectory: { ...mockVcrTraj, currentLap } }));
     expect(read.mock.calls.map(call => call[1])).toEqual([1, 2]);
     finish();

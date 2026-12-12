@@ -6,7 +6,7 @@ import os from 'os';
 import { SessionDatabase } from '../../../server/core/db.js';
 import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 import { fromColumnarTrajectory } from '../../../server/core/replay/replayTrajectoryCodec.js';
-import { compressJson, REPLAY_CACHE_VERSION } from '../../../server/core/dbCache.js';
+import { REPLAY_CACHE_VERSION } from '../../../server/core/dbCache.js';
 import { LmuParser } from '../../../server/sessions/parser.js';
 import { parseReplayMetadata } from '../../../server/replay/decode/replayParser.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../../shared/types/index.js';
@@ -625,7 +625,7 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
     db.close();
   });
 
-  it('retains archived JSON outside the budget and round-trips native columns with sparse channels', async () => {
+  it('excludes archived laps from the budget and round-trips native columns with sparse channels', async () => {
     const store = db.getDb();
     const lap: DuckDbLapTelemetry = {
       lapNumber: 0, lapTimeSec: 0.02, pointsCount: 2, sampleRateHz: 100, signConvention: 'iso8855',
@@ -635,18 +635,17 @@ describe('DuckDB telemetry caching in SessionDatabase', () => {
         { x: 1, y: 2, z: 4, timeSec: 0.01, speedKmh: 41, inGarage: false, wheelAngularSpeeds: [0, 1, 2, 3] },
       ],
     };
-    const legacy = compressJson(lap);
-    store.prepare(`INSERT INTO telemetry_lap_cache
-      (filename, lap_number, points_count, telemetry_br, cache_version, updated_at) VALUES (?, 1, 2, ?, 'v13', 0)`).run('gone', legacy);
+    await db.upsertTelemetryLapCache('gone', 1, lap);
     await db.upsertTelemetryLapCache('present', 1, lap);
-    const bytes = store.prepare("SELECT length(telemetry_br) FROM telemetry_lap_cache WHERE cache_version='v14'").pluck().get();
+    const bytes = store.prepare("SELECT length(telemetry_br) FROM telemetry_lap_cache WHERE filename='present'").pluck().get();
     expect(bytes).toBeGreaterThan(0);
     db.pruneTelemetryLapCache(new Set(['present']), 60_000, Number(bytes));
     const restored = await db.getTelemetryLapCache('present', 1);
-    if (!restored || !('columns' in restored)) throw new Error('Expected columnar native cache row');
+    if (!restored) throw new Error('Expected columnar native cache row');
     expect(fromColumnarTrajectory(restored)).toStrictEqual(lap);
-    expect(await db.getTelemetryLapCache('gone', 1)).toStrictEqual(lap);
-    expect(store.prepare("SELECT telemetry_br FROM telemetry_lap_cache WHERE filename='gone'").pluck().get()).toEqual(legacy);
+    expect(await db.getTelemetryLapCache('gone', 1)).toStrictEqual(restored);
+    store.prepare("UPDATE telemetry_lap_cache SET cache_version='v13', telemetry_br=x'00' WHERE filename='gone'").run();
+    expect(await db.getTelemetryLapCache('gone', 1)).toBeNull();
     const empty = { ...lap, points: [], pointsCount: 0 };
     await db.upsertTelemetryLapCache('present', 2, empty);
     expect(await db.getTelemetryLapCache('present', 2)).toMatchObject({ pointsLength: 0, columns: {}, constants: {} });

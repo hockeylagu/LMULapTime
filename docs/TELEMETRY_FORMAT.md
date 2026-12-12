@@ -142,10 +142,10 @@ The native lap number inside the payload can differ by one. Version `v14` writes
 duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
 Columns retain native times, precision and missing samples. The cache returns v14 columns intact.
 Fusion materializes the selected lap once and writes VCR geometry and fallback channels onto
-request-owned points. The native reader and temporary v13 path supply point objects, which fusion
-copies before writing. Track projection isolates four-wheel tuples, edge samples, metadata and child
-laps. A line cut reuses owned interior samples and constructs the boundary samples. Shared VCR
-inputs retain the defensive copy. The HTTP response remains JSON.
+request-owned points. On a cache miss the DuckDB reader supplies point objects. Fusion
+copies them before writing because concurrent requests may share a read. Track projection isolates
+four-wheel tuples, edge samples, metadata and child laps. A line cut reuses owned interior
+samples and constructs the boundary samples. Shared VCR inputs retain the defensive copy. The HTTP response remains JSON.
 
 The catalog compares path, byte length and modification time rounded down to milliseconds.
 A different value starts a new generation. This inexpensive check cannot distinguish a replacement
@@ -166,9 +166,13 @@ interval can be selected. A hit uses the cached number and duration without re-o
 
 The replay service shares identical in-flight loads and admits at most two distinct loads per
 service. Brotli runs in the libuv worker pool. Column conversion and point reconstruction run on
-the caller thread. Archived files are excluded from age and byte eviction. Until the offline
-rewrite, v13 rows use a read-only Brotli JSON fallback, including when the original is missing.
-Other versions miss. Opening the database does not rewrite any row.
+the caller thread. Archived files are excluded from age and byte eviction. Only v14 rows are readable.
+Other versions miss. Opening the database does not rewrite any row. To read a v13 backup, use
+the pre-migration reader at commit `296cba72d`. Preserve the backup
+before upgrading an older database, especially if the original recordings are missing.
+Offline conversion must preserve both lap numbers, source ownership and update times. Validate
+every reconstructed lap against its stored values, including unavailable recordings, before
+replacing a closed database. Reusable SQLite pages only reduce file size after compaction.
 
 ### Historical storage proposal (not the implemented schema)
 

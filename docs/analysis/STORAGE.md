@@ -53,8 +53,8 @@ Read-only SQLite snapshot. The main file was 7.69 GB excluding WAL. Payload tota
 |---|---|---|
 | XML | SQLite WAL, 1,234 sessions, structured driver, lap, pass and event rows plus summary projections. See `server/core/sessionRows/schema.ts` and `sessionSummaries/`. | Keep. Changing database engines has little evidence behind it. Preserve readiness gates and write-once scans. |
 | Replay | Worker stream decoding, separate lap facts, roster, order, conditions, corner passes and water. 92,266 [columnar lap blobs](../REPLAY_CACHE_FORMAT.md) total 6.779 GB, 88% of the main file. | Keep the exact column codec and archive semantics. Whole-lap Brotli prevents bounded partial reads even when column selection skips decoding. |
-| Native telemetry | 422 catalog rows. Range reads and prior event lookups in `server/telemetry/duckdbReader.ts`. Before v14, 482 cached laps occupied 419.6 MB as compressed JSON. New rows use [shared binary columns](../TELEMETRY_FORMAT.md#native-lap-cache). `dbTelemetryStore.ts` protects missing originals from normal pruning. | Keep read-through access. Replace large object conversions on hot paths. Protected bytes now sit outside the 512 MiB pruning budget. |
-| Lap delivery | `server/routes/replayRoutes.ts` adds wheel slip and sends JSON points. UI uses these for charts, overlays and 3D. | Introduce an opt-in typed response with shared sample vectors and channel groups. Compute wheel slip only when required. Migrate consumers incrementally and verify point parity. |
+| Native telemetry | 422 catalog rows. Range reads and prior event lookups in `server/telemetry/duckdbReader.ts`. Before v14, 482 cached laps occupied 419.6 MB as compressed JSON. The same 482 laps occupy 147.2 MB in [shared binary columns](../TELEMETRY_FORMAT.md#native-lap-cache). `dbTelemetryStore.ts` protects missing originals from normal pruning. | Keep read-through access. Materialize points at fusion. Protected bytes now sit outside the 512 MiB pruning budget. |
+| Lap delivery | `server/routes/replayRoutes.ts` adds wheel slip and sends JSON points. UI uses these for charts, overlays and 3D. | Keep JSON. A typed response helped native laps but rebuilding nested wheel slip objects offset savings on VCR. Require browser latency and allocation evidence before changing transport. |
 | Race delivery | `server/traffic/raceReplayService.ts` shares pending windows and keeps 160 MiB of resampled laps in RAM. Worker builds 10 Hz poses from overlapping laps. Both views share binary 60-second windows. | Preserve the common clock, binary transport and warm reuse. Bound work on first open and random seeks. Avoid expanding wheel tuples into point objects in `view3d/race/racePosePoints.ts` if profiling confirms allocation pressure. |
 
 **The archive changes the decision.** Of 630 stored replay names, 307 matched current game files by name, size and modification time within 2 ms (5.216 GB of blobs). The other 323 names were absent (1.563 GB). This is a metadata comparison, not a content hash or proof of deletion. Those rows may be the only surviving evidence. Even a currently present file can disappear between scans. The 5.216 GB is an upper bound on duplicate payload removable by abandoning future offline access, not a safe saving. Daytona's 1,148 blobs occupied just 94.43 MB, 13.9% of the original. They preserve supported channels, not every original packet. Keep automatic archival by default. Offer index-only retention only if explicitly accepting that loss. Never silently evict originals or sole copies.
@@ -66,7 +66,7 @@ Local Node microbenchmarks, without HTTP, worker startup, browser rendering or c
 * Three passes over 93 rows took 8.5–10.7 ms per pass for indexed SQLite reads and 1.66–2.00 s for sequential decode and resampling. The 7.43 MB compressed input inflated to 187.6 MB cumulatively. Standalone Brotli inflation took about 299 ms in one run. Faster compression alone cannot address all the work.
 * **Sixteen rows spanning over 1,000 seconds consumed 1.35–1.46 s in two separate runs.** The other 77 took 0.31–0.41 s. The long rows generated 36.87 MB of the 44.35 MB resampled arrays. Nine spanned almost the entire race. These are stored intervals, not evidence of valid flying laps. Inspect stopped cars and incomplete laps before deciding whether any data is redundant.
 * A probe assembling just the 61 overlapping slots produced 3.52 MB of Float32 data (601 ticks × 24 fields × 61 × 4). Brotli quality 4 gave 1.58 MB and a 13 ms inflate. Five map fields (x, z, yaw, speed, pit) gave 0.73 MB raw, 0.40 MB compressed and a 3 ms inflate. Production includes all timed slots. This probe excludes headers, HUD and standings. The 2D HUD still needs controls and aids for the followed car. Splitting views adds requests on switching. Benchmark the whole interaction before adopting it.
-* The five most recently written native lap blobs were 0.73–0.92 MB each and expanded to 8.28–10.36 MB of JSON each. Synchronous inflation took 13–18 ms and UTF-8 conversion plus parsing 33–60 ms per lap. This precedes coordinate fusion and response serialization.
+* Before v14 the five most recently written native lap blobs were 0.73–0.92 MB each and expanded to 8.28–10.36 MB of JSON each. Synchronous inflation took 13–18 ms and UTF-8 conversion plus parsing 33–60 ms per lap. This precedes coordinate fusion and response serialization.
 * Recompressing 24 already encoded lap payloads from the overlap query took 845 ms at Brotli quality 9 for 1.709 MB, 448 ms at quality 6 for 1.721 MB and 251 ms at quality 4 for 1.807 MB. One sequential run isolates compression. It does not measure total ingest or concurrent worker throughput.
 
 ## Implemented follow-up
@@ -131,15 +131,28 @@ it before committing a driver. Keep lap and race consumers unaware of how values
    persisted predictor needs stable rounding across supported runtimes before migration. A local
    round trip does not establish that property for trigonometric functions.
 
-See the [temporary VCR trials and decision gates](../plans/proposed/REPLAY_STORAGE_DESIGN.md#vcr-field-experiments)
-for measured size versus latency. No application storage format changed in this investigation.
+### VCR field trials
+
+Keep direct speed and Brotli 9. Reversible velocity residuals and signed-zero positions saved
+4.14% on a 320-row stratified sample. The estimate of 284 MB across the archive depends on
+channel availability. In one full Daytona recording, 1,148 rows reconstructed exactly and
+payload fell from 94.43 to 89.80 MB. Full reads took 4.5% longer. Adding discrete codes
+increased decoding cost. World-axis motion plus codes saved more space but roughly doubled
+full and map decode times. Rice coding alone grew the sample. No candidate changed VCR storage.
+
+Before changing the format, verify every archived row and all selective readers, including
+edge and corner reads. Require stable cross-runtime numeric results, measured SQLite footprint
+and acceptable p95 playback. Preserve the race projection and full lap clocks. Version any
+changed semantics explicitly and avoid permanent compatibility branches.
 
 ## Further experiments
 
 1. **Bound remaining long reads.** If non-repetitive laps are still expensive, trial 30 and 60 second blocks against whole laps. Include boundary samples or fetch neighbours, preserve stepped flags, angle wrap, garage, teleport and gap rules. Merely clipping resampler output still inflates the full blob. Persisting every full window could add roughly 73 MB for 46 windows at the sample ratio, nearly another Daytona archive.
-2. **Trial quality 6 on new writes.** Same decoder, no archive rewrite. Measure total worker CPU, queue time, compression ratio and peak memory across short sessions, long races and wet conditions. Compare against quality 9 with the same block boundaries. Investigate sharing metadata and trajectory scans only if profiling shows repeated I/O is material.
-3. **Fix identity before expanding telemetry caching.** In `server/replay/replayTelemetryService.ts`, the pending request includes file stats but a persistent hit uses filename, lap number and codec version before reading the source. Cold matching allows adjacent numbering and a time fallback. Test same-name replacement, equal-duration laps and split sessions. Bind cached data to a verified file generation and clock interval, retain old generations separately, reject ambiguous matches. This is a risk found in code review, not a demonstrated wrong lap.
-4. **Remove repeated conversions.** First move native decompression and parsing off the HTTP thread. Then trial grouped binary columns from cache through the API for motion, inputs, powertrain and four-wheel channels. Cache verified GPS index bounds to avoid repeating the full clock scan. Compare against direct DuckDB reads for rarely used channels. Keep missing values distinct from zero and preserve source-specific calibration. Avoid paying for all channels again on every preset switch.
-5. **Test optional source indexing last.** Compare direct VCR range decoding against time blocks on the same seeks. Require parity for weather, visual state, pits, incidents and timing. Retain the archive path for missing, replaced or compressed originals. Do not trade historical access for space without an explicit product decision.
+2. **Profile worker staging.** Temporary sample pages reached 662 MB on a 35-lap Fuji race
+   with a 92 MB final database. Changing the final Brotli setting cannot reduce this peak.
+   Measure staging separately from WAL and final trajectory size.
+3. **Check live evidence overhead.** On paired lap requests, live evidence worker reads still
+   dominated shorter sessions. Include queue time, browser stalls and repeated cockpit switches.
+4. **Test optional source indexing last.** Compare direct VCR range decoding against time blocks on the same seeks. Require parity for weather, visual state, pits, incidents and timing. Retain the archive path for missing, replaced or compressed originals. Do not trade historical access for space without an explicit product decision.
 
 Before rollout, run the [endpoint suite](../performance/ENDPOINT_BENCHMARKS.md) before and after, plus cold and warm random seeks, sequential playback, 2D/3D switches, cockpit changes, native A/B lap loads and corner rebuilds. Record p50/p95 time to first usable frame, main-thread stalls, worker CPU, peak memory, wire bytes and total retained bytes. Use the same fixtures and repeat order in both builds. Require unchanged official timing, extrema, gaps, layout isolation, archived reads and four-corner continuity. Reject optimizations that speed isolated decoding while making normal navigation slower.

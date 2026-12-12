@@ -1,4 +1,5 @@
 import type { CachedNativeLap } from '../core/dbTelemetryStore.js';
+import type { DuckDbLapTelemetry } from './duckdbTypes.js';
 import { fromColumnarTrajectory } from '../core/replay/replayTrajectoryCodec.js';
 import { ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../shared/types/index.js';
 
@@ -58,7 +59,7 @@ export function vcrLapBaseTime(trajectory: ReplayTrajectoryData): number {
  * (x, y, z, yaw) to provide pristine driving inputs with an intact GPS track map.
  */
 export function fuseDuckDbWithVcrTrajectory(
-  duckLap: CachedNativeLap,
+  duckLap: CachedNativeLap | DuckDbLapTelemetry,
   vcrTrajectory: ReplayTrajectoryData,
   duckdbFilename?: string
 ): ReplayTrajectoryData {

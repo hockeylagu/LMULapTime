@@ -355,7 +355,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 | `SESSION_SUMMARY_PROJECTION_VERSION` | `shared/types/sessionSummaries.ts` | Summary facts or derived column rules change | Rebuild from stored rows |
 | `REPLAY_MATCHING_PROJECTION_VERSION` | `server/core/replay/dbReplayMatchingStore.ts` | Replay matching criteria change | Rebuild from retained metadata |
 | `REPLAY_CACHE_VERSION` | `server/core/dbCache.ts` | Replay decoding or blob format changes | Offline migration: re-decode on-disk replays, rewrite rows of deleted ones |
-| `DUCKDB_TELEMETRY_CACHE_VERSION` | `server/core/dbCache.ts` | [Native lap cache](TELEMETRY_FORMAT.md#native-lap-cache) | v14 writes shared LMTB columns. Temporary v13 reads preserve archived laps until offline conversion. |
+| `DUCKDB_TELEMETRY_CACHE_VERSION` | `server/core/dbCache.ts` | [Native lap cache](TELEMETRY_FORMAT.md#native-lap-cache) | v14 only. The cache returns shared LMTB columns, materialized at fusion. |
 | `CORNER_PASS_VERSION` | `server/corners/cornerPasses.ts` | Pass rules or rows change | Offline `tools/analysis/buildCornerPasses.ts`, app stopped |
 | `SEQUENCE_MAP_VERSION` | `shared/domain/cornerSequences/sequenceMap.ts` | Sequence map rules change | Maps then sequence passes rebuilt offline (same tool) |
 | `TELEMETRY_LINK_RULE` | `server/telemetry/telemetryLinks.ts` | DuckDB linking changes | Re-evaluate rebuildable links, preserve archived evidence and ownership |

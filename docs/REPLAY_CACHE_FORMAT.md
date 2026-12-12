@@ -104,9 +104,10 @@ package element count, or whose file is gone, has none. Le Mans R1 53 (604,484 e
 reads in under 30 ms.
 
 `test/server/core/replay/lapColumnsCodec.test.ts` covers codec behavior; trajectory and traffic
-tests cover consumers. The [rejected-candidate summary](plans/proposed/REPLAY_STORAGE_DESIGN.md#prior-results) explains
-why the tested plain Float64/prepared-view candidates were rejected; it is not the current codec.
-General prepared views and channel groups remain [proposals](plans/proposed/REPLAY_STORAGE_DESIGN.md).
+tests cover consumers. [Native laps](TELEMETRY_FORMAT.md#native-lap-cache) use the same encoding
+with their own clocks and metadata. Keep a single full-rate source per lap. Plain Float64
+columns and additional prepared views increased retained bytes in trials. See the
+[storage analysis](analysis/STORAGE.md) for selective reads and reversible motion experiments.
 
 ## Repeated race poses
 

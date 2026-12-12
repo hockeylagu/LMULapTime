@@ -164,10 +164,6 @@ against the understeer estimate on the 24 driven setups. Schema 34 reverted as p
 `F:/LMUTrackPipeline/pipeline-data/review/schema34-subset/`; proof scripts in `docs/local/setup-balance-proof/`; the
 full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md`).
 
-## Replay storage
-
-- [Shared lap codec proof of concept](proposed/REPLAY_STORAGE_DESIGN.md). Validate against archived laps before changing production storage. Delete the plan after delivery.
-
 ## Unstarted proposals
 
 - Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
