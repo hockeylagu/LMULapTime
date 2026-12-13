@@ -59,6 +59,10 @@ it('draws a rear-view mirror as dark glass: no maps, no reflection', () => {
   expect(materialTexturePaths(mirror, appearance)).toEqual([]);
   const material = createCarMaterial(mirror, appearance, () => { throw Error('no maps'); }, testShading());
   expect(isPlainSurface(material)).toBe(true);
+  expect(material.depthTest && material.depthWrite).toBe(true);
+  expect(material.polygonOffset).toBe(true);
+  expect(material.polygonOffsetFactor).toBeLessThan(0);
+  expect(material.polygonOffsetUnits).toBeLessThan(0);
   const u = material.uniforms;
   expect([material.name, (u.plain_colour.value as Color).getHex(), u.plain_roughness.value, u.plain_metalness.value, u.plain_environment.value]).toEqual(['MIRROR', 0, 1, 0, 0]);
   expect(composedTextures(material)).toEqual([]);
@@ -66,6 +70,7 @@ it('draws a rear-view mirror as dark glass: no maps, no reflection', () => {
 
 it('draws a standard material with its metal/roughness, AO/specular and normal maps at their own scales', () => {
   const material = createCarMaterial(standard, appearance, mapTexture, testShading()), u = material.uniforms;
+  expect(material.polygonOffset).toBe(false);
   expect(Object.keys(u)).toEqual(expect.arrayContaining(['surface_albedo', 'surface_metalRough', 'surface_aoSpec', 'surface_normal']));
   expect((u.surface_scale_metalRough.value as Vector2).toArray()).toEqual([2, 2]);
   expect((u.surface_albedo.value as Texture).colorSpace).toBe(SRGBColorSpace);
@@ -98,6 +103,7 @@ it('draws tyres, screens and windscreens with the surface program: a screen laye
   const of = (kind: string, parameters: Record<string, unknown> = {}, alphaBlend?: boolean): CarMaterialRecipe => ({ id: kind, name: kind.toUpperCase(), paint: false, surface: {
     version: 4, kind, flags: {}, normalYSign: -1, normalShadowInfluence: 0.5, finish: { roughness: 0.5, metalness: 0 },
     parameters: { adjust, ...parameters }, maps: { albedo: { texture: `textures/${kind}`, uv: 'uv0', scale: [1, 1], srgb: true } },
+    sortOffset: kind === 'windscreen' ? 5 : 0,
     ...(alphaBlend === undefined ? {} : { renderState: { alphaBlend, alphaMask: false } }),
   } });
   const screen = { dashboard: { roughness: 0.2, emissiveStrength: 15, emissiveNight: 1.5 } };
@@ -111,6 +117,11 @@ it('draws tyres, screens and windscreens with the surface program: a screen laye
   expect(built.map(material => [material.transparent, material.depthWrite, 'IOR' in material.defines])).toEqual([
     [false, true, false], [false, true, false], [true, false, false], [true, false, false], [true, false, false], [true, false, false],
   ]);
+  // A road decal batch can sort nearer than the Camaro's windscreen at equal priority.
+  const inside = built[5];
+  expect(inside.depthTest).toBe(true);
+  expect(carPartOrder([inside])).toBeGreaterThan(0);
+  expect(carPartOrder([inside])).toBeGreaterThan(carPartOrder([built[4]]));
 });
 it("orders blended parts by the game's sortOffset (the outside windscreen over the lamp glows), opaque parts first", () => {
   const blended = (sortOffset?: number) => createCarMaterial({ ...recipe(), surface: { ...recipe().surface, renderState: { alphaBlend: true }, ...(sortOffset === undefined ? {} : { sortOffset }) } as CarSurface }, appearance, mapTexture, testShading());

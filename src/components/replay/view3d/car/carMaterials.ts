@@ -188,7 +188,10 @@ function kindParameters(kind: string): ComposedParameters {
  */
 export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppearance, texture: CarMapTexture, shading: SceneryShading, volume?: (path: string) => Data3DTexture, vertexColour = true): ShaderMaterial {
   if (isRearView(recipe)) {
-    const glass = plainSurfaceMaterial({ colour: 0x000000, roughness: 1, metalness: 0, environment: 0 });
+    // The 499P's cockpit mirror shares its plane with the exterior glass. Bias the
+    // rear-view face toward the camera while still depth-testing against the housing.
+    const glass = plainSurfaceMaterial({ colour: 0x000000, roughness: 1, metalness: 0, environment: 0 },
+      { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 });
     glass.name = recipe.name;
     return glass;
   }
@@ -238,7 +241,11 @@ export function createCarMaterial(recipe: CarMaterialRecipe, appearance: CarAppe
   const material = composedMaterial(litTemplate, parts, parameters, family.defines);
   family.bind?.(material);
   // Its parts' draw order among the blended ones (`carSortOffset`); the car batching reads its texture units.
-  if (material.transparent) material.userData.sortOffset = carSortOffset(recipe);
+  if (material.transparent) {
+    // The driver's inner pane blends over the world, including road decals and exterior glass.
+    // A decal batch's centre can sort behind the camera, painting stripes over the opaque windscreen mask.
+    material.userData.sortOffset = config.kind === 'windscreenInside' ? Number.MAX_SAFE_INTEGER : carSortOffset(recipe);
+  }
   if (family.units !== undefined) material.userData.surfaceTextureUnits = family.units;
   material.addEventListener('dispose', () => { family.dispose?.(); cabinVolume?.dispose(); });
   return material;
