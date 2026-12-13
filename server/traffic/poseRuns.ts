@@ -1,3 +1,4 @@
+import { isMarkedAsUntransferable } from 'node:worker_threads';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { RACE_POSE_CHANNEL_COUNT } from '../../shared/domain/raceReplay/poseWindow.js';
 import { resampleLapPoses, type LapPoses } from './racePoses.js';
@@ -34,8 +35,10 @@ export function decodePoseRuns(blob: Uint8Array): LapPoses {
   const raw = inflateSync(blob);
   const firstTick = raw.readInt32LE(), count = raw.readUInt32LE(4), runs = raw.readUInt32LE(8);
   if (!runs || runs > count || raw.length !== 12 + runs * (4 + STRIDE)) throw new Error('Invalid race pose runs');
-  const runStarts = new Uint32Array(raw.buffer, raw.byteOffset + 12, runs);
-  const data = new Float32Array(raw.buffer, raw.byteOffset + 12 + 4 * runs, runs * RACE_POSE_CHANNEL_COUNT);
+  // Small inflate results can share a non-transferable Node buffer pool. Transfer both views together.
+  const bytes = isMarkedAsUntransferable(raw.buffer) ? Uint8Array.from(raw) : raw;
+  const runStarts = new Uint32Array(bytes.buffer, bytes.byteOffset + 12, runs);
+  const data = new Float32Array(bytes.buffer, bytes.byteOffset + 12 + 4 * runs, runs * RACE_POSE_CHANNEL_COUNT);
   return {firstTick, count, runStarts, data};
 }
 

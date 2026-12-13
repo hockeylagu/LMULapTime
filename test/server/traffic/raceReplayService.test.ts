@@ -110,6 +110,24 @@ describe('RaceReplayService', () => {
     expect(data.blobs).toHaveBeenCalledTimes(2);
   });
 
+  it('transfers small compact laps alongside ordinary laps in the same worker reply', async () => {
+    const count = 3000;
+    const data = new Float32Array(count * RACE_POSE_CHANNEL_COUNT);
+    data.fill(42, 100 * RACE_POSE_CHANNEL_COUNT);
+    const packed = encodePoseRuns({firstTick: 83, count, data})!;
+    const poses = await resampleLapsInWorker([
+      {key: 'parked', compact: true, blob: packed},
+      {key: 'moving', blob: blob(0, 2, 0)},
+      {key: 'parked2', compact: true, blob: packed},
+    ], 10);
+    expect(poses[1].data[RACE_POSE_CHANNEL_COUNT]).toBe(5);
+    for (const pose of [poses[0], poses[2]]) {
+      expect(Array.from(pose.runStarts!)).toEqual([0, 100]);
+      expect(pose.data.buffer).toBe(pose.runStarts!.buffer);
+      expect(pose.data[RACE_POSE_CHANNEL_COUNT]).toBe(42);
+    }
+  });
+
   it('resamples on a worker thread like in process', async () => {
     const laps = [{ key: 'a', blob: blob(0, 2, 0) }];
     const [pose] = await resampleLapsInWorker(laps, 10);
