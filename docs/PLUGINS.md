@@ -194,7 +194,8 @@ terms, no storm term) and does not apply `airMass` or `sceneLuminanceScale` yet.
 `{ width, height, channels?, sha256, byteLength, mipByteLengths }` naming the file `rendering/<sha256>.bin`, the 8-bit mip levels concatenated,
 largest first, row-major, channels interleaved. The pipeline checks each file's hash and size before it publishes; `GET /api/data-plugin/scenery/:layoutKey`
 returns the entries as is, `/api/data-plugin/rendering/files/<sha256>.bin` serves the bytes (`application/octet-stream`), and the client
-(`fetchSceneryLayout` in `src/api/sceneryApi.ts`, `shared/domain/scenery/cloudMaps.ts`) fetches each distinct file once and slices it by
+(`fetchSceneryLayout` in `src/api/sceneryApi.ts`, `shared/domain/scenery/cloudMaps.ts`) fetches the distinct files together from
+`GET /api/data-plugin/rendering/clouds` and slices each by
 `mipByteLengths` into the mip arrays the viewer reads. The field: two `layers` (`lower`, `upper`) whose `instances`
 add up to the `cells` table (`lowerCells` first), sixteen `codes` each naming one of `types` (a shown type has meshes and materials
 that exist in `meshes` and `maps`, a clear one has none), `height`, `placement`, `coverage`, `alpha`, `averagedInputs` (the values a
@@ -240,6 +241,15 @@ with no hash or change check. A hash check can come back if a real failure ever 
 package's `scenery/` folder, `/api/data-plugin/vehicles/files/` its `vehicles/` folder and `/api/data-plugin/rendering/files/` its `rendering/` folder as static files with `Cache-Control: no-store`
 (a local server: a browser cache would only duplicate the package on disk); a missing file is a 404. A `.ktx2.zst` texture goes out
 as `Content-Type: image/ktx2` with `Content-Encoding: zstd`, so the browser decompresses it while downloading, off the main thread.
+
+During initial scenery loading, the viewer groups texture reads for up to 3 ms. `POST /api/data-plugin/scenery/texture-bundle`
+accepts a JSON array of 2–32 distinct lowercase SHA-256 hashes from the scenery catalog, including start files.
+The server returns an uncached `application/octet-stream` response with `Content-Encoding: zstd`. A small zstd frame precedes
+the original compressed files. After HTTP decoding, the first four bytes per requested hash give its decoded KTX2 length
+as a little-endian uint32, followed by the KTX2 files in request order. The stored files together may occupy up to 16 MiB
+and decode to at most 32 MiB. Invalid lists return 400. Missing files, unsupported frame headers and oversized batches
+return 404. The viewer retries individual files if a bundle fails or its length table is invalid. Single reads, later streaming,
+detail upgrades and vehicle textures continue to use their existing file routes. The on-disk package format is unchanged.
 
 The viewer always keeps the horizon chunk loaded and streams the sector chunks by the resident-set rule: at lap distance `L`, a main
 sector is resident while its lap range meets `[L - residentBehindM, L + residentAheadM]` (circular; a pit chunk uses its main lap

@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { Router, static as serveStatic, type Response } from 'express';
 import { DataPlugin, dataPlugin } from '../plugins/dataPlugin.js';
+import { MAX_TEXTURE_BATCH } from '../../shared/domain/scenery/textureBundle.js';
+import { SHA256 } from '../../shared/packageContract/strict.js';
 
 // A texture (KTX2), a model (GLB) or a scenery table (road heights, RealRoad) is stored as one zstd file: the browser undoes the
 // encoding while downloading, off the main thread.
@@ -29,6 +31,16 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
     const body = provider.sceneryLayoutJson(req.params.layoutKey);
     if (!body) { res.status(404).json({error: '3D scenery unavailable for this layout'}); return; }
     res.type('application/json').send(body);
+  });
+  router.post('/scenery/texture-bundle', async (req, res) => {
+    const hashes: unknown = req.body;
+    if (!Array.isArray(hashes) || hashes.length < 2 || hashes.length > MAX_TEXTURE_BATCH
+      || !hashes.every((hash: unknown): hash is string => typeof hash === 'string' && SHA256.test(hash)) || new Set(hashes).size !== hashes.length) {
+      res.status(400).json({error: 'Invalid scenery texture batch'}); return;
+    }
+    const bundle = await provider.sceneryTextureBundle(hashes);
+    if (!bundle) { res.status(404).json({error: 'Scenery texture bundle unavailable'}); return; }
+    res.type('application/octet-stream').set('Content-Encoding', 'zstd').end(bundle);
   });
   // All distinct cloud map `.bin` files concatenated in `cloudMapFiles` order: one request instead of ~52 over HTTP/1.1.
   router.get('/rendering/clouds', (_req, res) => {

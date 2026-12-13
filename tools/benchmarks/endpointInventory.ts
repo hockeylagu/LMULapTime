@@ -9,6 +9,7 @@ export interface BenchmarkCase {
 
 const prefixes: Record<string, string> = { dataPluginRoutes: '/api/data-plugin', peripheralRoutes: '/api/peripherals' };
 const exclusions: Record<string, string> = {
+  '/api/data-plugin/scenery/texture-bundle': 'Read-only POST of scene-specific hashes. Measure during the replay first-view load with browser zstd decoding.',
   '/api/sessions/clear': 'Destroys the benchmark dataset.',
   '/api/scan': 'Starts ingestion and changes the dataset.',
   '/api/settings/folders': 'Changes the configured folders and driver name.',

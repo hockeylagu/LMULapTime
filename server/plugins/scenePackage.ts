@@ -3,7 +3,7 @@ import { expandSceneryCatalog, parseSceneryCatalog, type RenderingProfiles, type
 import type { SceneryLayoutOf } from '../../shared/types/scenes/scenery.js';
 
 /** The scenery of a package: layouts by layout key, as the viewer receives them (cloud maps still files). */
-export interface SceneryStore { layouts: Map<string, SceneryLayoutOf<SceneryClouds>>; clouds: SceneryClouds }
+export interface SceneryStore { layouts: Map<string, SceneryLayoutOf<SceneryClouds>>; clouds: SceneryClouds; textureSizes: Map<string, number> }
 
 /**
  * A layout's sky: the rendering profile's sky with the layout's own sun grid and altitude in place of the per-layout maps. `parseRenderingIndex` has
@@ -26,5 +26,10 @@ export function loadScenePackage(catalog: unknown, rendering: RenderingProfiles)
   for (const row of rows) {
     layouts.set(row.layoutKey, { ...row, chunking: parsed.chunking, streaming: parsed.streaming, camera: rendering.camera, shading: rendering.shading, sky: layoutSky(rendering.sky, row.layoutKey) });
   }
-  return { layouts, clouds: rendering.sky.clouds };
+  const textureSizes = new Map<string, number>();
+  for (const texture of parsed.textures) {
+    textureSizes.set(texture.sha256, texture.byteLength);
+    if (texture.start) textureSizes.set(texture.start.sha256, texture.start.byteLength);
+  }
+  return { layouts, clouds: rendering.sky.clouds, textureSizes };
 }

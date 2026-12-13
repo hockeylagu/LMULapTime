@@ -1,13 +1,14 @@
 import type { SceneryCloudLight, SceneryClouds } from '../../../shared/packageContract/index.js';
 import path from 'node:path';
-import { zstdDecompressSync } from 'node:zlib';
+import { zstdCompressSync, zstdDecompressSync } from 'node:zlib';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import { DataPlugin } from '../../../server/plugins/dataPlugin.js';
 import { createDataPluginRouter } from '../../../server/routes/dataPluginRoutes.js';
 import { bodyDescriptorPath, bodyGlbPath, bodyTexturePath, PACKAGE_FILES, sceneryChunkPath, sceneryTexturePath } from '../../../shared/packageContract/index.js';
-import { glb, reusableSyntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
+import { glb, ktx2, reusableSyntheticPackage } from '../../helpers/scenes/syntheticPackage.js';
+import { unpackTextureBundle } from '../../../shared/domain/scenery/textureBundle.js';
 import { cloudMapFiles, loadClouds, unpackCloudMaps } from '../../../shared/domain/scenery/cloudMaps.js';
 import { testClouds } from '../../helpers/scenes/sceneryProfiles.js';
 
@@ -354,6 +355,41 @@ describe('car validation', () => {
 const bytesOf = (res: request.Test) => res.buffer().parse((response, done) => { const parts: Buffer[] = []; response.on('data', (part: Buffer) => parts.push(part)); response.on('end', () => done(null, Buffer.concat(parts))); });
 
 describe('scenery, car and rendering routes', () => {
+  const endpoint = '/api/data-plugin/scenery/texture-bundle';
+
+  it.each([300, 70000])('bundles the requested start and full texture in order, including a %i byte marker', async size => {
+    const built = build(), app = express(), first = ktx2('x'.repeat(size)), second = ktx2('scenery texture');
+    const compressed = zstdCompressSync(first), full = zstdCompressSync(second);
+    const start = built.store(sceneryTexturePath, compressed);
+    Object.assign(built.sceneryShared.textures[0], {width: 2048, height: 2048, levels: 12,
+      start: {...built.rowOf(start), width: 256, height: 256, levels: 9, gpuBytes: 256 * 256}});
+    built.commit();
+    app.use('/api/data-plugin', express.json(), createDataPluginRouter(new DataPlugin(built.dir)));
+    const hashes = [start.sha256, built.sceneryTexture.sha256];
+    const res = await bytesOf(request(app).post(endpoint).send(hashes));
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['content-encoding']).toBe('zstd');
+    const bytes = res.body as Buffer, header = bytes.length - compressed.length - full.length;
+    expect(bytes.subarray(header)).toEqual(Buffer.concat([compressed, full]));
+    // Node's one-shot decoder reads one frame. Decode the three frames as the browser does.
+    const decoded = Buffer.concat([zstdDecompressSync(bytes.subarray(0, header)), zstdDecompressSync(compressed), zstdDecompressSync(full)]);
+    const files = unpackTextureBundle(Uint8Array.from(decoded).buffer, 2);
+    expect(Buffer.from(files[0]).equals(first)).toBe(true);
+    expect(Buffer.from(files[1]).equals(second)).toBe(true);
+    built.remove(start.asset);
+    expect((await request(app).post(endpoint).send(hashes)).status).toBe(404);
+  });
+
+  it('rejects invalid lists and never reads texture files absent from the catalog', async () => {
+    const built = build(), app = express(), hash = built.sceneryTexture.sha256;
+    const other = built.store(sceneryTexturePath, zstdCompressSync(ktx2('unlisted')));
+    app.use('/api/data-plugin', express.json(), createDataPluginRouter(new DataPlugin(built.dir)));
+    for (const body of [[], [hash], [hash, hash], [hash, '../other'], [hash, 1], Array.from({length: 33}, (_, i) => String(i).padStart(64, '0'))]) {
+      expect((await request(app).post(endpoint).send(body)).status).toBe(400);
+    }
+    expect((await request(app).post(endpoint).send([hash, other.sha256])).status).toBe(404);
+  });
 
   it('serves layouts, car resources and package files as is, uncached', async () => {
     const built = build(), app = express();

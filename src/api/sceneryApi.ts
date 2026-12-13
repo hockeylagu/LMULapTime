@@ -1,5 +1,7 @@
 import { loadClouds, unpackCloudMaps } from '../../shared/domain/scenery/cloudMaps.js';
 import { readRoadHeight } from '../../shared/domain/scenery/roadHeight.js';
+import { MAX_TEXTURE_BATCH, unpackTextureBundle } from '../../shared/domain/scenery/textureBundle.js';
+import { SHA256 } from '../../shared/packageContract/strict.js';
 import { sceneryHeightPath, sceneryRealRoadPath } from '../../shared/packageContract/paths.js';
 import { realRoadBytes } from '../../shared/packageContract/scenery.js';
 import type { SceneryChunkFile, SceneryLayoutPayload, SceneryLayoutResource } from '../../shared/types/scenes/scenery.js';
@@ -7,6 +9,61 @@ import { fetchBinary, fetchJson } from './apiClient.js';
 
 /** Content-named scenery files: a chunk GLB at `<sha256>.glb.zst` and the KTX2 textures it names at `textures/<sha256>.ktx2.zst` beside it. */
 export const SCENERY_FILES = '/api/data-plugin/scenery/files/';
+const TEXTURES = `${SCENERY_FILES}textures/`, SUFFIX = '.ktx2.zst';
+
+interface TextureRequest {
+  url: string;
+  resolve: (data: ArrayBuffer | Promise<ArrayBuffer>) => void;
+  reject: (error: unknown) => void;
+}
+
+/** Coalesce the initial burst from one scenery loader. Its lifetime cancels both queued and in-flight requests. */
+export function createSceneryTextureReader(signal: AbortSignal, loading: () => boolean) {
+  const queue = new Map<string, TextureRequest[]>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const flush = async () => {
+    clearTimeout(timer); timer = undefined;
+    const hashes = [...queue.keys()], groups = [...queue.values()];
+    queue.clear();
+    if (hashes.length > 1) {
+      try {
+        const data = await fetchBinary('/api/data-plugin/scenery/texture-bundle', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(hashes), signal,
+        });
+        signal.throwIfAborted();
+        const files = unpackTextureBundle(data, hashes.length);
+        groups.forEach((group, i) => { for (const request of group) request.resolve(files[i]); });
+        return;
+      } catch {
+        // An unavailable bundle or an unsupported concatenated frame must not strand the rest of the chunk.
+      }
+    }
+    for (const group of groups) {
+      if (signal.aborted) { for (const request of group) request.reject(signal.reason); continue; }
+      const file = fetchBinary(group[0].url, {signal});
+      for (const request of group) request.resolve(file);
+    }
+  };
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer);
+    for (const group of queue.values()) for (const request of group) request.reject(signal.reason);
+    queue.clear();
+  }, {once: true});
+
+  return async (url: string): Promise<ArrayBuffer> => {
+    signal.throwIfAborted();
+    const hash = url.slice(TEXTURES.length, -SUFFIX.length);
+    if (!loading() || !url.startsWith(TEXTURES) || !url.endsWith(SUFFIX) || !SHA256.test(hash)) return fetchBinary(url, {signal});
+    return new Promise((resolve, reject) => {
+      const group = queue.get(hash) ?? [];
+      group.push({url, resolve, reject});
+      queue.set(hash, group);
+      if (queue.size === MAX_TEXTURE_BATCH) void flush();
+      else timer ??= setTimeout(() => { void flush(); }, 3);
+    });
+  };
+}
 /** The URL of a package file under `scenery/` (the contract's path), which the files route serves from the package's scenery folder. */
 const sceneryFile = (packagePath: string) => {
   if (!packagePath.startsWith('scenery/')) throw Error(`Not a scenery file: ${packagePath}`);

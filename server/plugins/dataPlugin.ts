@@ -8,6 +8,7 @@ import { MANIFEST_FILE, PACKAGE_FILES, normalizeVehicleId, parseLogos, parseMani
 import type { PackagedTrackGeometry } from '../../shared/types/trackGeometry.js';
 import type { DataPluginStatus } from '../../shared/types/dataPlugin.js';
 import { loadScenePackage, type SceneryStore } from './scenePackage.js';
+import { textureBundle } from './textureBundle.js';
 import { loadBodyPackage, type BodyStore } from './bodyPackage.js';
 import { pickCarOutlines } from './carOutlines.js';
 import type { SceneryLayoutPayload } from '../../shared/types/scenes/scenery.js';
@@ -151,7 +152,11 @@ export class DataPlugin {
     } catch { this.cachedCloudsBundle = null; }
     return this.cachedCloudsBundle;
   }
-  /** The layout index of a layout's scenery; chunk and texture bytes come from the files route, the cloud map bytes from the `rendering/` files. */
+  public async sceneryTextureBundle(hashes: string[]): Promise<Buffer | null> {
+    const root = this.filesRoot();
+    return root && this.scenery ? textureBundle(root, this.scenery.textureSizes, hashes) : null;
+  }
+  /** The layout index of a layout's scenery. */
   public sceneryLayout(key: string): SceneryLayoutPayload | null {
     const layout = this.scenery?.layouts.get(key);
     return layout ? { ...structuredClone(layout), packageRevision: this.status.revision } : null;

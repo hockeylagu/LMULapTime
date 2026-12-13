@@ -1,6 +1,7 @@
 import type { CompressedTexture, Texture, WebGLRenderer } from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { fetchBinary } from '../../../../api/apiClient.js';
+import { createSceneryTextureReader } from '../../../../api/sceneryApi.js';
 import { fetchBinaryInBackground } from '../../../../api/backgroundBinary.js';
 import type { DetailLoader, LevelFile, MipLevel } from './materials/mipStreaming.js';
 
@@ -53,10 +54,13 @@ export class CachedKtx2Loader extends KTX2Loader {
   private readonly details = new WeakMap<Texture, DetailLoader>();
   private readonly files = new WeakMap<Texture, LevelFile>();
   private readonly lifetime = new AbortController();
+  private readonly readTexture: (url: string) => Promise<ArrayBuffer>;
 
-  constructor(renderer: WebGLRenderer, private readonly textureDetail?: TextureDetail) {
+  constructor(renderer: WebGLRenderer, private readonly textureDetail?: TextureDetail, bundleSceneryWhile?: () => boolean) {
     super();
     this.detectSupport(renderer);
+    const {signal} = this.lifetime;
+    this.readTexture = bundleSceneryWhile ? createSceneryTextureReader(signal, bundleSceneryWhile) : url => fetchBinary(url, {signal});
   }
 
   override load(url: string, onLoad: (texture: CompressedTexture) => void, _onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): void {
@@ -66,7 +70,8 @@ export class CachedKtx2Loader extends KTX2Loader {
     if (!pending) {
       const file = this.manager.resolveURL(this.path + url), maxPx = this.textureDetail?.maxPx?.(url), start = this.textureDetail?.start?.(url);
       const parse = this.parser(url), read = this.levelFile(url);
-      pending = (start === undefined ? fetchBinary(file, {signal}).then(parse) : fetchBinary(this.manager.resolveURL(this.path + start.url), {signal}).then(parse).then(texture => {
+      const parsed = this.readTexture(start ? this.manager.resolveURL(this.path + start.url) : file).then(parse);
+      pending = (start === undefined ? parsed : parsed.then(texture => {
         // The levels the start file leaves out, as far as `maxPx` allows: they are the full file's largest ones.
         const top = texture.mipmaps[0], longest = Math.max(top.width, top.height);
         const missing = Array.from({length: start.skip}, (_, level) => longest << (start.skip - level)).filter(px => maxPx === undefined || px <= maxPx).length;

@@ -1,5 +1,6 @@
 import { CompressedTexture, RGBA_BPTC_Format, type WebGLRenderer } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
+import { SCENERY_FILES } from '../../../../../src/api/sceneryApi.js';
 import { CachedKtx2Loader, withoutLevelsAbove, type TextureDetail } from '../../../../../src/components/replay/view3d/scenery/cachedKtx2Loader.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -35,8 +36,8 @@ function serve(files: Record<string, Uint8Array>) {
 const startFile = (size: number) => ktx2File(size / 4);
 
 /** A loader whose parser reads the container the way the test file is laid out. */
-function loader(detail?: TextureDetail): CachedKtx2Loader {
-  const ktx2 = new CachedKtx2Loader(renderer, detail);
+function loader(detail?: TextureDetail, loading?: () => boolean): CachedKtx2Loader {
+  const ktx2 = new CachedKtx2Loader(renderer, detail, loading);
   vi.spyOn(ktx2, 'parse').mockImplementation((buffer, onLoad) => {
     const view = new DataView(buffer), width = view.getUint32(20, true), height = view.getUint32(24, true);
     const mipmaps = Array.from({length: view.getUint32(40, true)}, (_, level) => {
@@ -71,6 +72,25 @@ it('loads a texture from its start file, then its largest levels from one backgr
   expect(again).toBe(first);
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(first?.map(level => [level.width, level.data.length, level.data[0]])).toEqual([[2048, 512 * 512, 0], [1024, 256 * 256, 1]]);
+});
+
+it('bundles the start file with a whole texture, caches by original URL and leaves sharpening on the full URL', async () => {
+  const [full, start, small] = ['a', 'b', 'c'].map(key => `${SCENERY_FILES}textures/${key.repeat(64)}.ktx2.zst`);
+  const first = startFile(2048), second = ktx2File(128), data = new Uint8Array(8 + first.length + second.length);
+  const header = new DataView(data.buffer);
+  header.setUint32(0, first.length, true); header.setUint32(4, second.length, true);
+  data.set(first, 8); data.set(second, 8 + first.length);
+  const endpoint = '/api/data-plugin/scenery/texture-bundle';
+  const requests = serve({[endpoint]: data, [full]: ktx2File(2048)});
+  const ktx2 = loader({start: url => url === full ? {url: start, skip: 2} : undefined}, () => true);
+  try {
+    const [road, sign, again] = await Promise.all([ktx2.loadAsync(full), ktx2.loadAsync(small), ktx2.loadAsync(full)]);
+    expect(road).toBe(again);
+    expect([road.image.width, sign.image.width]).toEqual([512, 128]);
+    expect(requests).toHaveBeenCalledWith(endpoint, expect.objectContaining({body: JSON.stringify(['b'.repeat(64), 'c'.repeat(64)])}));
+    await ktx2.detail(road)?.load();
+    expect(requests.mock.calls.map(([url]) => url)).toEqual([endpoint, full]);
+  } finally { ktx2.dispose(); }
 });
 
 it('takes how many levels a start file leaves out from the texture, not a fixed count', async () => {

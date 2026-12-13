@@ -217,7 +217,8 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   // Reading a program's error log waits for its link to finish: about 10 ms a program at the first frame. Production builds skip it.
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
   const {min, max} = layout.horizon.bounds, origin = new Vector3(...min).add(new Vector3(...max)).multiplyScalar(0.5);
-  const loader = createChunkLoader(renderer, layout.textures), carStarts = new Map<string, TextureStartFile>(), startOf = (url: string) => carStarts.get(url);
+  let loading = true;
+  const loader = createChunkLoader(renderer, layout.textures, () => loading), carStarts = new Map<string, TextureStartFile>(), startOf = (url: string) => carStarts.get(url);
   // Car textures load at the package's size (it stores outside-only parts small and the liveries larger).
   const carTextureLoader = new CachedKtx2Loader(renderer, {start: startOf});
   // Until the camera is placed, the clouds are seen from the scene origin.
@@ -312,7 +313,6 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     (root, view) => environment.drawShadowsFirst(root, view), still);
   // The loading screen's progress (the layout and cars were fetched before this ran), then the scenery still streaming in.
   const progress: SceneLoadProgress = {...NO_LOAD_PROGRESS, track: 1};
-  let loading = true;
   const texturesChanged = () => {
     const {sharp, total} = warmup.sharpening();
     return sharp !== progress.textures.sharp || total !== progress.textures.total;

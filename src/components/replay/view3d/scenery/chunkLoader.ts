@@ -73,10 +73,13 @@ export function skipSurfaceTextures(parser: GLTFParser): GLTFLoaderPlugin {
 const file = (sha256: string) => `${SCENERY_FILES}textures/${sha256}.ktx2.zst`;
 
 /** `textures` is the layout's texture list: a texture loads no larger than the size the package gives it there (`maxPx`). */
-export function createChunkLoader(renderer: WebGLRenderer, textures: readonly SceneryTexture[]): ChunkLoader {
+export function createChunkLoader(renderer: WebGLRenderer, textures: readonly SceneryTexture[], loading: () => boolean): ChunkLoader {
   startDecoderWorkers();
   const rows = new Map(textures.map(texture => [file(texture.sha256), texture]));
-  const ktx2 = new CachedKtx2Loader(renderer, {maxPx: url => rows.get(url)?.maxPx, start: url => { const row = rows.get(url); return row?.start && {url: file(row.start.sha256), skip: row.levels - row.start.levels}; }});
+  const ktx2 = new CachedKtx2Loader(renderer, {
+    maxPx: url => rows.get(url)?.maxPx,
+    start: url => { const row = rows.get(url); return row?.start && {url: file(row.start.sha256), skip: row.levels - row.start.levels}; },
+  }, loading);
   const gltf = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).register(skipSurfaceTextures);
   const pool = createSurfaceTexturePool(ktx2, renderer, SCENERY_FILES), materials = createSharedSurfaceMaterials();
   /** Every chunk parsed, joined to the scene or not: a chunk's own geometry and glTF materials go with the loader. */
