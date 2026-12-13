@@ -9,7 +9,7 @@ interface Props {
   onRetry: () => void;
 }
 
-/** The 3D view reports loading on the replay's viewport overlay and errors inside the scene. */
+/** Keep progress and errors inside the 3D scene. */
 export function Replay3DLoading({progress = NO_LOAD_PROGRESS, error, onRetry}: Props) {
   if (error) {
     return (
@@ -27,7 +27,7 @@ export function Replay3DLoading({progress = NO_LOAD_PROGRESS, error, onRetry}: P
   }
   const {label} = describeLoad(progress);
   return (
-    <ReplayViewportLoading title="Loading 3D replay" subtitle={label} dataTestId="replay-3d-loading">
+    <ReplayViewportLoading scope="scene" title="Loading 3D replay" subtitle={label} dataTestId="replay-3d-loading">
       <Replay3DProgress progress={progress} trackClassName="bg-lmu-card" />
     </ReplayViewportLoading>
   );

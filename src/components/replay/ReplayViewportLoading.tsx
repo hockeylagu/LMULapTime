@@ -10,18 +10,20 @@ interface Props {
   subtitle?: string;
   dataTestId?: string;
   backdrop?: boolean;
+  scope?: 'viewport' | 'scene';
   children?: ReactNode;
 }
 
-/** The route, map and scene can have different bounds. Keep the spinner at the viewport midpoint through each handoff. */
-export function ReplayViewportLoading({ title, subtitle, dataTestId, backdrop = false, children }: Props) {
-  return createPortal(
-    <div role="status" className={`pointer-events-none fixed inset-0 z-[1001] ${backdrop ? 'bg-lmu-deep' : ''}`}>
+/** Keep page loaders fixed across route changes. A split-view scene owns its own loading bounds. */
+export function ReplayViewportLoading({ title, subtitle, dataTestId, backdrop = false, scope = 'viewport', children }: Props) {
+  const scene = scope === 'scene';
+  const overlay = (
+    <div role="status" className={`pointer-events-none inset-0 ${scene ? 'absolute z-10' : 'fixed z-[1001]'} ${backdrop ? 'bg-lmu-deep' : ''}`}>
       <LoadingState card={false} title={title} subtitle={subtitle} quote={quote} dataTestId={dataTestId}
-        className="absolute inset-x-0 top-1/2 min-h-0! -translate-y-6 justify-start! py-0!">
+        className={scene ? 'h-full min-h-0! py-0!' : 'absolute inset-x-0 top-1/2 min-h-0! -translate-y-6 justify-start! py-0!'}>
         <div className="flex h-9 items-end justify-center">{children}</div>
       </LoadingState>
-    </div>,
-    document.body,
+    </div>
   );
+  return scene ? overlay : createPortal(overlay, document.body);
 }

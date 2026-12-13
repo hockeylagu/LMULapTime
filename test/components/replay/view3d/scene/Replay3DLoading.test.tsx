@@ -23,6 +23,13 @@ describe('3D replay load progress', () => {
 });
 
 describe('3D replay loading card', () => {
+  it('anchors progress inside the map when telemetry charts share the page', () => {
+    const {container} = render(<Replay3DLoading onRetry={() => {}} />);
+    const overlay = screen.getByRole('status');
+    expect(container).toContainElement(overlay);
+    expect(overlay).toHaveClass('absolute', 'inset-0');
+  });
+
   it('shows the bar at the share done with the step it is on', () => {
     render(<Replay3DLoading progress={{...started, scenery: {resident: 2, total: 4}}} onRetry={() => {}} />);
     expect(screen.getByRole('status')).toHaveTextContent('Loading 3D replay');
