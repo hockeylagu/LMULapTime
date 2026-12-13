@@ -50,6 +50,7 @@ vi.mock('three', async importOriginal => {
     initTexture() {}
     properties = {has: () => false};
     initRenderTarget() {}
+    setOpaqueSort() {}
     forceContextLoss() {}
     getRenderTarget() { return null; }
     getActiveCubeFace() { return 0; }

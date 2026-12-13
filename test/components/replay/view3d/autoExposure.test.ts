@@ -105,7 +105,7 @@ describe('autoExposure', () => {
 
   it("turns from clear to overcast at the type's weather blend rate, frame by frame, asking for frames until there", () => {
     const renderer = {
-      getContext: () => ({}), getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, render() {},
+      getContext: () => ({}), getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, setOpaqueSort() {}, render() {},
       getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
     } as unknown as WebGLRenderer;
     const camera = testCamera(), invalidate = vi.fn(), exposure = createAutoExposure(renderer, camera, 0, invalidate);
@@ -124,13 +124,17 @@ describe('autoExposure', () => {
   });
 
   it("meters and adapts on the GPU: the canvas pass and the adaptation read one state target, the adaptation writes the other", () => {
+    const replay = new Scene();
     const passes: string[] = [];
     let target: WebGLRenderTarget | null = null;
     const initRenderTarget = vi.fn();
+    let sort: Parameters<WebGLRenderer['setOpaqueSort']>[0] = null;
+    const setOpaqueSort: WebGLRenderer['setOpaqueSort'] = method => { sort = method; };
     const renderer = {
       getContext: () => ({}), getRenderTarget: () => target, setRenderTarget: (next: WebGLRenderTarget | null) => { target = next; },
       // The bloom's passes are `bloom.test.ts`'s; here one stands for them all.
-      initRenderTarget, render: (scene: Scene) => {
+      initRenderTarget, setOpaqueSort, render: (scene: Scene) => {
+        expect(sort !== null).toBe(scene === replay);
         const pass = `${scene.name || 'replay'}>${target ? `${target.width}x${target.height}` : 'canvas'}`;
         if (scene.name !== BLOOM_PASS) passes.push(pass); else if (passes.at(-1) !== BLOOM_PASS) passes.push(BLOOM_PASS);
       },
@@ -140,16 +144,16 @@ describe('autoExposure', () => {
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     try {
-      exposure.render(new Scene(), {} as never);
+      exposure.render(replay, {} as never);
       // The replay into the HDR target, the canvas pass, the metering and the adaptation into a 1 × 1 state: nothing read back.
       expect(passes).toEqual(['replay>8x8', BLOOM_PASS, `${EXPOSURE_PASS}>canvas`, `${EXPOSURE_PASS}>32x18`, `${EXPOSURE_PASS}>1x1`]);
       expect(initRenderTarget).toHaveBeenCalledTimes(2);
       const first = shown();
-      passes.length = 0; now += 17; exposure.render(new Scene(), {} as never);
+      passes.length = 0; now += 17; exposure.render(replay, {} as never);
       // Within the metering period (four frames at 60 Hz): no metering, the state adapted again into the other target.
       expect(passes).toEqual(['replay>8x8', BLOOM_PASS, `${EXPOSURE_PASS}>canvas`, `${EXPOSURE_PASS}>1x1`]);
       expect(shown()).not.toBe(first);
-      now += 17; exposure.render(new Scene(), {} as never);
+      now += 17; exposure.render(replay, {} as never);
       expect(shown()).toBe(first);
       expect(target).toBeNull();
     } finally { exposure.dispose(); vi.restoreAllMocks(); }
@@ -159,7 +163,7 @@ describe('autoExposure', () => {
   it("gives the GPU the law in stops, as lawExposure has it, and the adaptation's values", () => {
     let material: {uniforms: Record<string, {value: unknown}>} | null = null;
     const renderer = {
-      getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
+      getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, setOpaqueSort() {}, getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
       render: (scene: Scene) => {
         const mesh = scene.children[0] as unknown as {material: {uniforms: Record<string, {value: unknown}>}} | undefined;
         if (mesh?.material.uniforms.logUnit) material = mesh.material;
@@ -187,7 +191,7 @@ describe('autoExposure', () => {
   it('lands on the law at the next RESET_METERINGS meterings after a reset, metering at once, then adapts again', () => {
     let material: {uniforms: Record<string, {value: unknown}>} | null = null;
     const renderer = {
-      getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
+      getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, setOpaqueSort() {}, getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
       render: (scene: Scene) => {
         const mesh = scene.children[0] as unknown as {material: {uniforms: Record<string, {value: unknown}>}} | undefined;
         if (mesh?.material.uniforms.logUnit) material = mesh.material;
@@ -222,7 +226,7 @@ describe('autoExposure', () => {
     };
     const invalidated = vi.fn();
     const renderer = {
-      getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, render() {},
+      getContext: () => gl, getRenderTarget: () => null, setRenderTarget() {}, initRenderTarget() {}, setOpaqueSort() {}, render() {},
       getDrawingBufferSize: (size: {set(x: number, y: number): unknown}) => size.set(8, 8),
     } as unknown as WebGLRenderer;
     const camera = testCamera(), exposure = createAutoExposure(renderer, camera, 30, invalidated);

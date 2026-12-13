@@ -1,6 +1,7 @@
 import { DepthTexture, FloatType, HalfFloatType, Matrix3, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Camera, type IUniform, type Object3D, type Texture, type WebGLRenderer } from 'three';
 import { GAME_LIGHT_UNIT } from './atmosphere/sunSamples.js';
 import { withPass } from './shaders/sceneBlock.js';
+import { compareOpaqueSurfaces } from './shaders/composer.js';
 import { blendOvercast, overcastShare, profilesAt, weatherWeight, type WeatherShare } from './atmosphere/timeOfDay.js';
 import { timeOfDayPosition } from '../../../../shared/packageContract/timeOfDay.js';
 import { bloomParameters, createBloom, type BloomParameters } from './bloom.js';
@@ -435,7 +436,13 @@ export function createAutoExposure(renderer: WebGLRenderer, camera: SceneryCamer
       exposureUniforms.exposure_state.value = states[current].texture;
       renderer.setRenderTarget(hdr);
       // Multisampled: the cut-outs cut by their coverage (the pass block's alpha cut).
-      withPass({surface_alphaCut: 0}, () => renderer.render(scene, viewCamera));
+      renderer.setOpaqueSort(compareOpaqueSurfaces);
+      try {
+        withPass({surface_alphaCut: 0}, () => renderer.render(scene, viewCamera));
+      } finally {
+        // The renderer is shared with reflection, shadow and post-processing passes.
+        renderer.setOpaqueSort(null);
+      }
       outputMaterial.uniforms.glare.value = bloom.render(renderer, hdr.texture, hdr.width, hdr.height);
       renderer.setRenderTarget(null);
       renderer.render(output, quadCamera);

@@ -1,6 +1,6 @@
-import { DataTexture, MeshBasicMaterial, ShaderMaterial, UniformsGroup, Vector3 } from 'three';
+import { DataTexture, Material, MeshBasicMaterial, ShaderMaterial, UniformsGroup, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { composedGhost, composedMaterial, composedParts, composedTemplate, composedTextures, composeShader, SLOTS, type ShaderPart, type ShaderTemplate } from '../../../../../src/components/replay/view3d/shaders/composer.js';
+import { compareOpaqueSurfaces, composedGhost, composedMaterial, composedParts, composedTemplate, composedTextures, composeShader, SLOTS, type ShaderPart, type ShaderTemplate } from '../../../../../src/components/replay/view3d/shaders/composer.js';
 
 /** A template that places every slot in order, each on its own line. */
 const template: ShaderTemplate = {
@@ -50,6 +50,23 @@ it('keys the program on the description: the same description the same key, anot
   expect(key([tinted(1)])).not.toBe(key([part('tint', {fragmentOutput: {at: 0, glsl: 'diffuseColor *= tint;'}})]));
   expect(key([tinted(1)])).not.toBe(key([tinted(1)], {SOME_FLAG: 1}));
   expect(key([tinted(1)])).toMatch(/^lmu-composed-test-/);
+});
+
+const opaqueItem = (material: Material) => ({material, groupOrder: 0, renderOrder: 0, materialVariant: 0, z: 0, id: 0});
+
+it('groups opaque compositions across source material copies while respecting explicit order and default ties', () => {
+  const a = opaqueItem(composedMaterial(template, [], {}, {OPAQUE_TEST: 1}));
+  const b = opaqueItem(composedMaterial(template, [], {}, {OPAQUE_TEST: 2}));
+  const c = opaqueItem(composedMaterial(template, [], {}, {OPAQUE_TEST: 1}));
+  const plain = opaqueItem(new MeshBasicMaterial());
+  Material.prototype.copy.call(c.material, plain.material);
+  expect([b, c, plain, a].sort(compareOpaqueSurfaces)).toEqual([plain, a, c, b]);
+  expect(compareOpaqueSurfaces({...b, groupOrder: -1, renderOrder: 2}, a)).toBeLessThan(0);
+  expect(compareOpaqueSurfaces({...b, renderOrder: -1}, a)).toBeLessThan(0);
+  expect(compareOpaqueSurfaces({...a, materialVariant: 1, z: -1}, a)).toBeGreaterThan(0);
+  expect(compareOpaqueSurfaces({...a, z: -1, id: 1}, a)).toBeLessThan(0);
+  expect(compareOpaqueSurfaces({...a, id: 1}, a)).toBeGreaterThan(0);
+  expect(compareOpaqueSurfaces(plain, plain)).toBe(0);
 });
 
 it('builds a ShaderMaterial with the template\'s and parts\' uniforms and blocks, their parts and their own textures, without three\'s fog', () => {

@@ -1,4 +1,4 @@
-import { Matrix3, ShaderMaterial, Vector2, type IUniform, type Material, type ShaderMaterialParameters, type Texture, type UniformsGroup, type Vector4 } from 'three';
+import { Matrix3, ShaderMaterial, Vector2, type IUniform, type Material, type RenderItem, type ShaderMaterialParameters, type Texture, type UniformsGroup, type Vector4 } from 'three';
 
 /**
  * The slots of every template, in the order a template must place them; one list, so the order of the composed program is read
@@ -137,7 +137,7 @@ interface Composition {
   readonly template: ShaderTemplate;
   readonly parts: readonly ShaderPart[];
   readonly defines: ShaderDefines;
-  readonly key: string;
+  readonly family: number;
   /** The uniforms that hold the material's own textures. */
   readonly ownTextures: readonly IUniform[];
   /** The texture it is cut out by and its coordinates, if a part gives them. */
@@ -145,6 +145,18 @@ interface Composition {
 }
 
 const compositions = new WeakMap<Material, Composition>();
+// Intern each shader shape once. Scenery copies the source material's userData after composition,
+// so keep the numeric sort key with the composition, independent of textures and uniform values.
+const families = new Map<string, number>();
+
+type OpaqueItem = Pick<RenderItem, 'groupOrder' | 'renderOrder' | 'material' | 'materialVariant' | 'z' | 'id'>;
+
+/** Keep explicit draw priorities, then group opaque draws by shader and retain the default tie breakers. */
+export function compareOpaqueSurfaces(a: OpaqueItem, b: OpaqueItem): number {
+  return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder
+    || (compositions.get(a.material)?.family ?? 0) - (compositions.get(b.material)?.family ?? 0)
+    || a.material.id - b.material.id || a.materialVariant - b.materialVariant || a.z - b.z || a.id - b.id;
+}
 
 /** 53-bit string hash (cyrb53): a short key for a long description. */
 function hash(text: string): string {
@@ -261,7 +273,9 @@ export function composedMaterial(template: ShaderTemplate, parts: readonly Shade
   }
   material.uniforms = uniforms;
   material.customProgramCacheKey = () => key;
-  compositions.set(material, {template, parts, defines, key, ownTextures, cutOut});
+  let family = families.get(key);
+  if (family === undefined) { family = families.size + 1; families.set(key, family); }
+  compositions.set(material, {template, parts, defines, family, ownTextures, cutOut});
   return material;
 }
 
