@@ -3,6 +3,9 @@ import { Link } from 'react-router';
 import { ChevronDown } from 'lucide-react';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 
+/** Number of ranked items shown in each summary card when collapsed (leader + 3 rows, matching the 3 rows in Totals). */
+export const SUMMARY_COLLAPSED_COUNT = 4;
+
 /**
  * The show-all toggle at the foot of a dashboard tile. The tile is a `SectionCard compact` with `h-full flex flex-col`,
  * so `mt-auto` holds the toggle at the bottom and the tiles of one row end flush.
@@ -13,7 +16,7 @@ export const ShowAllToggle: React.FC<{ expanded: boolean; showAllLabel: string; 
     onClick={onToggle}
     className={`w-full mt-auto text-center text-[10px] text-lmu-muted hover:text-white font-semibold pt-2 border-t border-lmu-border/60 transition-colors flex items-center justify-center gap-1 ${FOCUS_RING}`}
   >
-    <span>{expanded ? 'Show Top 3 Only' : showAllLabel}</span>
+    <span>{expanded ? `Show Top ${SUMMARY_COLLAPSED_COUNT} Only` : showAllLabel}</span>
     <ChevronDown className={`w-3 h-3 transform transition-transform ${expanded ? 'rotate-180' : ''}`} />
   </button>
 );

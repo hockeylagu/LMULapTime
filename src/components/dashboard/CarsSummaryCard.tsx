@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Car } from 'lucide-react';
 import { SectionCard } from '../common/layout/SectionCard.js';
-import { ShowAllToggle, UnitToggle, RankedList, shareOf } from './DashboardSummaryParts.js';
+import { ShowAllToggle, UnitToggle, RankedList, shareOf, SUMMARY_COLLAPSED_COUNT } from './DashboardSummaryParts.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 
 export interface CarsSummaryCardProps {
@@ -31,7 +31,7 @@ export const CarsSummaryCard: React.FC<CarsSummaryCardProps> = ({
   }, [sourceCars, unit]);
 
   const total = sourceCars.reduce((sum, item) => sum + (unit === 'km' ? item.km : item.laps), 0);
-  const displayCars = showMoreCars ? sortedCars : sortedCars.slice(0, 3);
+  const displayCars = showMoreCars ? sortedCars : sortedCars.slice(0, SUMMARY_COLLAPSED_COUNT);
 
   return (
     <SectionCard compact icon={Car} title="Cars" actions={<UnitToggle unit={unit} onChange={setUnit} />} className="h-full flex flex-col">
@@ -49,7 +49,7 @@ export const CarsSummaryCard: React.FC<CarsSummaryCardProps> = ({
           onSelect: () => onSelectCar(item.car.split(' ')[0] || item.car),
         }))}
       />
-      {sourceCars.length > 3 && (
+      {sourceCars.length > SUMMARY_COLLAPSED_COUNT && (
         <ShowAllToggle expanded={showMoreCars} showAllLabel={`Show All ${sourceCars.length} Cars`} onToggle={() => setShowMoreCars(!showMoreCars)} />
       )}
     </SectionCard>

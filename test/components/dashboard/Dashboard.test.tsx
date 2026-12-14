@@ -23,7 +23,7 @@ describe('Dashboard component', () => {
   const metrics = makeDashboardMetrics({
     sessionsCount: 5, totalLaps: 22, cleanLaps: 18, cleanLapsPercentage: 82, totalDistanceKm: 120, totalDrivingSeconds: 3600,
     maxTopSpeed: 312.5, maxTopSpeedTrack: 'Fuji', maxTopSpeedCar: 'BMW M4 LMGT3', raceSessionsCount: 1, raceWinsCount: 1, racePodiumsCount: 1,
-    rankedTracks: ['Spa', 'Monza', 'Paul Ricard (1A)', 'Le Mans'].map((track, index) => ({ track, laps: 10 - index, km: 50 - index })),
+    rankedTracks: ['Spa', 'Monza', 'Paul Ricard (1A)', 'Imola', 'Le Mans'].map((track, index) => ({ track, laps: 10 - index, km: 50 - index })),
     rankedCars: [{ car: 'Ferrari 499P', laps: 5, km: 35 }],
     bestTrackRefLaps: [{ sessionId: 'sess-spa-1', percentage: 100.1, category: 'Alien', lapTime: 122, track: 'Spa', car: 'Ferrari 499P' }],
   });
@@ -40,10 +40,10 @@ describe('Dashboard component', () => {
     const totals = await screen.findByRole('region', { name: 'Totals' });
     expect(within(totals).getByText('22')).toBeInTheDocument();
     // The four tiles are compact section cards named by their headings, each filling the row's height; a show-all toggle
-    // (four circuits here) is the tile's last part, pushed to its foot.
+    // (five circuits here) is the tile's last part, pushed to its foot.
     const tiles = ['Circuits', 'Cars', 'Best pace', 'Totals'].map(name => screen.getByRole('region', { name }));
     for (const tile of tiles) expect(tile).toHaveClass('p-4', 'rounded-2xl', 'h-full', 'flex', 'flex-col');
-    const showAll = within(tiles[0]).getByRole('button', { name: 'Show All 4 Circuits' });
+    const showAll = within(tiles[0]).getByRole('button', { name: 'Show All 5 Circuits' });
     expect(showAll).toBe(tiles[0].lastElementChild);
     expect(showAll).toHaveClass('mt-auto');
     expect(screen.getByText('5 sessions')).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('Dashboard component', () => {
     expect(screen.getByText('Le Mans')).toBeInTheDocument();
     expect(screen.getByTestId('overview-fun-facts')).toHaveTextContent('312.5 km/h');
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Show Top 3 Only/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Show Top 4 Only/i })[0]);
     expect(screen.queryByText('Clean flying laps')).not.toBeInTheDocument();
   });
 

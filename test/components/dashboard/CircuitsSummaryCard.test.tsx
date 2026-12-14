@@ -115,13 +115,14 @@ describe('CircuitsSummaryCard', () => {
       { track: 'Brands Hatch', laps: 100, km: 390.0 },
       { track: 'Monza', laps: 90, km: 520.0 },
       { track: 'Fuji', laps: 80, km: 360.0 },
+      { track: 'Imola', laps: 75, km: 340.0 },
       { track: 'Circuit de la Sarthe', laps: 70, km: 953.8 },
     ];
 
     render(
       <CircuitsSummaryCard
         rankedTracks={multiTracks}
-        visibleTracks={multiTracks.slice(0, 3)}
+        visibleTracks={multiTracks.slice(0, 4)}
         showMoreTracks={false}
         setShowMoreTracks={vi.fn()}
       />

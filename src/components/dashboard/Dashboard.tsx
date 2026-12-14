@@ -7,6 +7,7 @@ import { CircuitsSummaryCard } from './CircuitsSummaryCard.js';
 import { CarsSummaryCard } from './CarsSummaryCard.js';
 import { BenchmarkLapsSummaryCard } from './BenchmarkLapsSummaryCard.js';
 import { DrivingOverviewCard } from './DrivingOverviewCard.js';
+import { SUMMARY_COLLAPSED_COUNT } from './DashboardSummaryParts.js';
 import { DashboardHero } from './DashboardHero.js';
 import { DashboardFilterBar } from './DashboardFilterBar.js';
 import { DashboardSortOption } from './dashboardSortOptions.js';
@@ -113,17 +114,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {metrics && metrics.sessionsCount > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <CircuitsSummaryCard
-            rankedTracks={metrics.rankedTracks} visibleTracks={isExpanded ? metrics.rankedTracks : metrics.rankedTracks.slice(0, 3)}
+            rankedTracks={metrics.rankedTracks} visibleTracks={isExpanded ? metrics.rankedTracks : metrics.rankedTracks.slice(0, SUMMARY_COLLAPSED_COUNT)}
             showMoreTracks={isExpanded} setShowMoreTracks={toggleExpanded}
             selectedCarClass={selectedCarClass}
           />
           <CarsSummaryCard
-            rankedCars={metrics.rankedCars} visibleCars={isExpanded ? metrics.rankedCars : metrics.rankedCars.slice(0, 3)}
+            rankedCars={metrics.rankedCars} visibleCars={isExpanded ? metrics.rankedCars : metrics.rankedCars.slice(0, SUMMARY_COLLAPSED_COUNT)}
             showMoreCars={isExpanded} setShowMoreCars={toggleExpanded}
             onSelectCar={(car) => setSearchQuery(car)}
           />
           <BenchmarkLapsSummaryCard
-            rankedRefLaps={metrics.bestTrackRefLaps} visibleRefLaps={isExpanded ? metrics.bestTrackRefLaps : metrics.bestTrackRefLaps.slice(0, 3)}
+            rankedRefLaps={metrics.bestTrackRefLaps} visibleRefLaps={isExpanded ? metrics.bestTrackRefLaps : metrics.bestTrackRefLaps.slice(0, SUMMARY_COLLAPSED_COUNT)}
             showMoreBenchmarks={isExpanded} setShowMoreBenchmarks={toggleExpanded}
             onSelectSession={onSelectSession}
           />

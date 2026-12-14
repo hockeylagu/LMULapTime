@@ -1,7 +1,7 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { SectionCard } from '../common/layout/SectionCard.js';
-import { ShowAllToggle, RankedList } from './DashboardSummaryParts.js';
+import { ShowAllToggle, RankedList, SUMMARY_COLLAPSED_COUNT } from './DashboardSummaryParts.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { PaceCategory } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
@@ -52,7 +52,7 @@ export const BenchmarkLapsSummaryCard: React.FC<BenchmarkLapsSummaryCardProps> =
         };
       })}
     />
-    {rankedRefLaps.length > 3 && (
+    {rankedRefLaps.length > SUMMARY_COLLAPSED_COUNT && (
       <ShowAllToggle expanded={showMoreBenchmarks} showAllLabel={`Show All ${rankedRefLaps.length} Benchmark Laps`} onToggle={() => setShowMoreBenchmarks(!showMoreBenchmarks)} />
     )}
   </SectionCard>

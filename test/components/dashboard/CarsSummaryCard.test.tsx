@@ -113,6 +113,7 @@ describe('CarsSummaryCard', () => {
       { car: 'BMW M4 LMGT3', laps: 100, km: 500.0 },
       { car: 'Porsche 911 GT3 R', laps: 90, km: 450.0 },
       { car: 'Ferrari 296 GT3', laps: 80, km: 400.0 },
+      { car: 'Lexus RCF LMGT3', laps: 75, km: 350.0 },
       { car: 'Chevrolet Corvette Z06 LMGT3.R', laps: 70, km: 950.0 },
     ];
 
@@ -120,7 +121,7 @@ describe('CarsSummaryCard', () => {
     render(
       <CarsSummaryCard
         rankedCars={multiCars}
-        visibleCars={multiCars.slice(0, 3)}
+        visibleCars={multiCars.slice(0, 4)}
         showMoreCars={false}
         setShowMoreCars={vi.fn()}
         onSelectCar={onSelectCar}
