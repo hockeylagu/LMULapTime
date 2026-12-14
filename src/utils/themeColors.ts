@@ -51,6 +51,15 @@ export const CHART_COLORS = {
   hoverBand: 'rgba(255,255,255,0.05)',
 } as const;
 
+/** Shared Recharts vertical hover guide line for line and area charts. */
+export const CHART_HOVER_CURSOR = { stroke: LMU_COLORS.muted, strokeDasharray: '3 3' } as const;
+
+/** Shared Recharts tooltip wrapper style so tooltips always paint above legends and nearby overlays. */
+export const CHART_TOOLTIP_WRAPPER_STYLE = { zIndex: 20 } as const;
+
+/** Shared surface classes for custom chart tooltips across all pages. */
+export const CHART_TOOLTIP_SURFACE = 'bg-lmu-card/95 backdrop-blur border border-lmu-border rounded-xl shadow-xl text-xs';
+
 export const TELEMETRY_COLORS = {
   primary: '#38BDF8',
   baseline: '#F59E0B',

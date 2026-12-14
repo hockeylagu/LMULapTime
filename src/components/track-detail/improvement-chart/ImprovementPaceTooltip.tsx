@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
+import { CHART_TOOLTIP_SURFACE } from '../../../utils/themeColors.js';
 import { ImprovementMetric } from './ImprovementChartControls.js';
 import { ImprovementTooltipPayloadEntry } from './improvementChartTypes.js';
 
@@ -31,7 +32,7 @@ export const ImprovementPaceTooltip: React.FC<ImprovementPaceTooltipProps> = ({
   });
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-3.5 rounded-xl space-y-2 text-xs min-w-[210px]">
+    <div className={`${CHART_TOOLTIP_SURFACE} p-3.5 space-y-2 min-w-[210px]`}>
       <div>
         <div className="flex items-center justify-between gap-2">
           <span className="font-bold text-white text-sm">{data.session}</span>
@@ -99,8 +100,8 @@ export const ImprovementPaceTooltip: React.FC<ImprovementPaceTooltipProps> = ({
       </div>
 
       {onSelectSession && (
-        <p className="text-[10px] text-lmu-text-soft pt-1.5 border-t border-lmu-border/40 text-center font-semibold cursor-pointer hover:underline">
-          Click dot to view session telemetry &rarr;
+        <p className="text-[11px] text-lmu-muted pt-1.5 border-t border-lmu-border/40">
+          Click to open session.
         </p>
       )}
     </div>

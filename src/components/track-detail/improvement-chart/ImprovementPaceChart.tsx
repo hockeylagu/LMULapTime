@@ -10,7 +10,7 @@ import {
   type LegendPayload,
 } from 'recharts';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { LMU_COLORS, PACE_CHART_COLORS } from '../../../utils/themeColors.js';
+import { CHART_HOVER_CURSOR, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS, PACE_CHART_COLORS } from '../../../utils/themeColors.js';
 import { ImprovementMetric } from './ImprovementChartControls.js';
 import { ImprovementPaceTooltip } from './ImprovementPaceTooltip.js';
 import { ImprovementPaceSeries } from './ImprovementPaceSeries.js';
@@ -118,7 +118,7 @@ export const ImprovementPaceChart: React.FC<ImprovementPaceChartProps> = ({
   }
 
   return (
-    <div className="w-full h-[330px] min-h-[300px] pt-2">
+    <div className={`w-full h-[330px] min-h-[300px] pt-2 ${onSelectSession ? 'cursor-pointer' : ''}`}>
       <ResponsiveContainer width="100%" height="100%" minHeight={270}>
         <LineChart
           key={`${activeTrack}-${selectedCarClass}-${selectedCarModel}-${filterType}-${activeRange}-${chartData.length}-${metric}`}
@@ -155,7 +155,12 @@ export const ImprovementPaceChart: React.FC<ImprovementPaceChartProps> = ({
             tick={{ fill: LMU_COLORS.muted, fontSize: 11 }}
             tickFormatter={(val: number) => (metric === 'consistency' ? `${val}%` : formatTime(val))}
           />
-          <Tooltip content={<ImprovementPaceTooltip metric={metric} onSelectSession={onSelectSession} />} />
+          <Tooltip
+            isAnimationActive={false}
+            cursor={CHART_HOVER_CURSOR}
+            wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
+            content={<ImprovementPaceTooltip metric={metric} onSelectSession={onSelectSession} />}
+          />
           <Legend
             content={
               metric === 'bestPr' ? (

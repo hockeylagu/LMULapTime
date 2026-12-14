@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { TrendingDown } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
-import { LMU_COLORS } from '../../utils/themeColors.js';
+import { CHART_HOVER_CURSOR, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS } from '../../utils/themeColors.js';
 import { quietSwitchClass } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
@@ -124,7 +124,7 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
                     axisLine={false} tickLine={false} stroke={LMU_COLORS.muted} tick={AXIS_TICK} />
                   <YAxis domain={scale.domain} ticks={scale.ticks} width={48} axisLine={false} tickLine={false} stroke={LMU_COLORS.muted}
                     tick={AXIS_TICK} tickFormatter={(value: number) => `${value}%`} />
-                  <Tooltip isAnimationActive={false} cursor={{ stroke: LMU_COLORS.muted, strokeDasharray: '3 3' }}
+                  <Tooltip isAnimationActive={false} cursor={CHART_HOVER_CURSOR} wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
                     content={<CarsPaceTooltip classes={classes} detailClass={detailClass} bySession={bySession} />} />
                   {detailClass && (
                     <Line dataKey={(row: PaceChartRow) => {

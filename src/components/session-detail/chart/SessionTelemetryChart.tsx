@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { DetailedSession, DriverData, FuelStrategyData } from '../../../../shared/types/index.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { LMU_COLORS } from '../../../utils/themeColors.js';
+import { CHART_HOVER_CURSOR, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS } from '../../../utils/themeColors.js';
 import { SessionFuelStrategyCard } from '../standings/SessionFuelStrategyCard.js';
 import { useSessionChartData } from './useSessionChartData.js';
 import { SessionTelemetryTooltip } from './SessionTelemetryTooltip.js';
@@ -180,8 +180,10 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
               }}
             />
             <Tooltip
+              isAnimationActive={false}
+              cursor={CHART_HOVER_CURSOR}
               // The legend is drawn after the tooltip, so without this it paints over a tall tooltip.
-              wrapperStyle={{ zIndex: 20 }}
+              wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
               content={
                 <SessionTelemetryTooltip
                   activeChartMetric={activeChartMetric}

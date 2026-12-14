@@ -2,6 +2,7 @@ import React from 'react';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatPacePercentage } from '../../../shared/domain/paceCategory.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
+import { CHART_TOOLTIP_SURFACE } from '../../utils/themeColors.js';
 import { getCarClassBadgeConfig } from '../common/CarClassBadge.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import type { PaceChartRow } from './carsPaceSeries.js';
@@ -39,7 +40,7 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
   const detail = detailClass ? row.bests[detailClass] : undefined;
 
   return (
-    <div className="bg-lmu-card border border-lmu-border p-3.5 rounded-xl space-y-2 text-xs min-w-[220px]">
+    <div className={`${CHART_TOOLTIP_SURFACE} p-3.5 space-y-2 min-w-[220px]`}>
       {/* A period's opening row has no session: it reads as a day, as by date. */}
       <p className="font-bold text-white text-sm">{bySession && Object.keys(row.bests).length ? formatPaceSession(row.time) : formatPaceDay(row.time)}</p>
       <table className="w-full font-mono tabular-nums">

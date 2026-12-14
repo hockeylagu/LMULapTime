@@ -1,7 +1,7 @@
 import React from 'react';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { LapStatusBadge } from '../../common/LapStatusBadge.js';
-import { LMU_COLORS, SECTOR_COLORS, TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../utils/themeColors.js';
+import { CHART_TOOLTIP_SURFACE, LMU_COLORS, SECTOR_COLORS, TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../utils/themeColors.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 
 /** The series' line color as a short stroke before its value; the text stays white so it reads on the dark card. */
@@ -78,7 +78,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
       .sort((a, b) => (a.pos || 999) - (b.pos || 999));
 
     return (
-      <div className="bg-lmu-card/95 backdrop-blur border border-lmu-border p-3 rounded-xl shadow-xl text-xs space-y-2 font-mono min-w-[240px]">
+      <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-2 font-mono min-w-[240px]`}>
         <div className="font-bold text-white flex items-center justify-between border-b border-lmu-border/60 pb-1 font-sans">
           <span>{data.lapLabel}</span>
           <span className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">
@@ -116,7 +116,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
   }
 
   return (
-    <div className="bg-lmu-card/95 backdrop-blur border border-lmu-border p-3 rounded-xl shadow-xl text-xs space-y-1 font-mono">
+    <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-1 font-mono`}>
       <p className="font-bold text-white border-b border-lmu-border/60 pb-1 flex items-center justify-between gap-3 font-sans">
         <span>{data.lapLabel}</span>
         {data.isPitStop ? (

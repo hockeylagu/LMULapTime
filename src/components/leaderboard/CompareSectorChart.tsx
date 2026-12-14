@@ -13,7 +13,7 @@ import {
 import { Clock } from 'lucide-react';
 import { ComparableLap } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import { LMU_COLORS, CHART_COLORS, TELEMETRY_COLORS } from '../../utils/themeColors.js';
+import { CHART_COLORS, CHART_TOOLTIP_SURFACE, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS, TELEMETRY_COLORS } from '../../utils/themeColors.js';
 import { plainTag } from './CompareLapCard.js';
 import { EMPTY_ARRAY } from '../../utils/emptyDefaults.js';
 
@@ -67,7 +67,7 @@ export const CompareSectorTooltip: React.FC<CompareSectorTooltipProps> = ({
   });
 
   return (
-    <div className="bg-lmu-card/95 backdrop-blur border border-lmu-border p-3 rounded-xl shadow-xl text-xs space-y-1.5 font-mono">
+    <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-1.5 font-mono`}>
       <div className="flex items-center justify-between gap-4 border-b border-lmu-border/60 pb-1 mb-1 font-sans">
         <p className="font-bold text-white">{label} Delta vs Baseline</p>
         <span className="text-[10px] text-lmu-gold">
@@ -166,7 +166,12 @@ export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
                 val === 0 ? '0.000s' : val > 0 ? `+${val.toFixed(3)}s` : `${val.toFixed(3)}s`
               }
             />
-            <Tooltip cursor={{ fill: CHART_COLORS.hoverBand }} content={<CompareSectorTooltip chartData={chartData} selectedLaps={selectedLaps} baselineLap={baselineLap} />} />
+            <Tooltip
+              isAnimationActive={false}
+              cursor={{ fill: CHART_COLORS.hoverBand }}
+              wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
+              content={<CompareSectorTooltip chartData={chartData} selectedLaps={selectedLaps} baselineLap={baselineLap} />}
+            />
             {comparedLaps.filter((lap) => lap.id !== baselineLap.id).map((lap) => (
               <Bar key={lap.id} dataKey={lap.id} name={plainTag(lap.tag) || `Lap ${lap.lapNumber || '-'}`} radius={[4, 4, 0, 0]}>
                 {chartData.map((entry, entryIndex) => {
