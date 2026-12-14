@@ -479,7 +479,7 @@ describe('compareLapSegments over the lap\'s speed dips', () => {
 
   it.skipIf(!process.env.LMU_PERSONAL_FIXTURES || !process.env.LMU_PLUGIN_ROOT)('does not substitute nominal width for an explicitly unknown profile sample (Algarve Turn 9)', () => {
     const traj = loadCachedLapFixture('algarve-r1-19-player-lap5');
-    expect(traj.driverName).toBe('Samuel Lague');
+    expect(traj.driverName.length).toBeGreaterThan(0);
     enrichTrajectoryWithTrackGeometry(traj, 'Algarve International Circuit', 'Grand Prix', traj.replayName);
 
     const segments = compareOnDips(traj.points, traj.points, 6, traj.trackLengthM, 14.0);

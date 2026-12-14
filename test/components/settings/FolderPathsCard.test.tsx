@@ -12,7 +12,7 @@ describe('FolderPathsCard component', () => {
     telemetryExist: true,
     settingsDir: 'C:\\LMU\\UserData\\player\\Settings',
     settingsExist: true,
-    playerName: 'Samuel Lague',
+    playerName: 'Jordan Taylor',
     sessionsCount: 10,
     referenceLaptimes: undefined,
   };
@@ -27,7 +27,7 @@ describe('FolderPathsCard component', () => {
     setTelemetryDirInput: vi.fn(),
     settingsDirInput: 'C:\\LMU\\UserData\\player\\Settings',
     setSettingsDirInput: vi.fn(),
-    playerNameInput: 'Samuel Lague',
+    playerNameInput: 'Jordan Taylor',
     setPlayerNameInput: vi.fn(),
     isSavingFolders: false,
     onSaveFolders: vi.fn(),
@@ -76,7 +76,7 @@ describe('FolderPathsCard component', () => {
       />
     );
 
-    fireEvent.change(screen.getByDisplayValue('Samuel Lague'), { target: { value: 'New Driver' } });
+    fireEvent.change(screen.getByDisplayValue('Jordan Taylor'), { target: { value: 'New Driver' } });
     expect(setPlayerNameInput).toHaveBeenCalledWith('New Driver');
 
     fireEvent.change(screen.getByDisplayValue('C:\\LMU\\UserData\\LOG\\Results'), {
@@ -120,7 +120,7 @@ describe('FolderPathsCard component', () => {
     expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled();
 
     fireEvent.click(screen.getByRole('button', { name: /discard/i }));
-    expect(setters.setPlayerNameInput).toHaveBeenCalledWith('Samuel Lague');
+    expect(setters.setPlayerNameInput).toHaveBeenCalledWith('Jordan Taylor');
     expect(setters.setResultsDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\LOG\\Results');
     expect(setters.setReplaysDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\Replays');
     expect(setters.setTelemetryDirInput).toHaveBeenCalledWith('C:\\LMU\\UserData\\Telemetry');
@@ -151,7 +151,7 @@ describe('FolderPathsCard component', () => {
 
   it('gives every input an accessible name', () => {
     render(<FolderPathsCard {...defaultProps} />);
-    expect(screen.getByLabelText('Driver name')).toHaveValue('Samuel Lague');
+    expect(screen.getByLabelText('Driver name')).toHaveValue('Jordan Taylor');
     expect(screen.getByLabelText('Results logs')).toHaveValue('C:\\LMU\\UserData\\LOG\\Results');
     expect(screen.getByLabelText('Replays')).toHaveValue('C:\\LMU\\UserData\\Replays');
     expect(screen.getByLabelText('Telemetry')).toHaveValue('C:\\LMU\\UserData\\Telemetry');

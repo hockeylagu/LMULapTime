@@ -538,7 +538,7 @@ describe('replayParser - extended format & pit info', () => {
       const daytonaQ1_File = path.join(steamReplays, 'Daytona International Speedway Road Course Q1 6.Vcr');
       if (runRealReplayTests && fs.existsSync(daytonaQ1_File)) {
         it('extracts official lap summaries and sector splits on Daytona Q1 replay', () => {
-          const laps = lapSummaries(daytonaQ1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(daytonaQ1_File, { playerName: 'Jordan' });
           expect(laps.length).toBeGreaterThanOrEqual(4);
           const best = laps.find(l => l.isBest);
           expect(best).toBeDefined();
@@ -553,9 +553,9 @@ describe('replayParser - extended format & pit info', () => {
       const spaR1_File = path.join(steamReplays, 'Circuit de Spa-Francorchamps R1 35.Vcr');
       if (runRealReplayTests && fs.existsSync(spaR1_File)) {
         it('extracts official lap summaries and sector splits on Spa R1 race replay', () => {
-          const traj = extractReplayTrajectory(spaR1_File, { playerName: 'Samuel' });
+          const traj = extractReplayTrajectory(spaR1_File, { playerName: 'Jordan' });
           console.log('Spa driverSlot:', traj.driverSlot, 'driverName:', traj.driverName, 'laps:', traj.laps?.length);
-          const laps = lapSummaries(spaR1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(spaR1_File, { playerName: 'Jordan' });
           console.log('Spa extracted summaries:', laps.length);
           expect(laps.length).toBeGreaterThanOrEqual(14);
           expect(laps[0].isOutLap).toBe(true);
@@ -573,7 +573,7 @@ describe('replayParser - extended format & pit info', () => {
       const bahrainR1_File = path.join(steamReplays, 'Bahrain International Circuit R1 1.Vcr');
       if (runRealReplayTests && fs.existsSync(bahrainR1_File)) {
         it('extracts official lap summaries and sector splits on Bahrain International R1 race replay', () => {
-          const laps = lapSummaries(bahrainR1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(bahrainR1_File, { playerName: 'Jordan' });
           expect(laps.length).toBeGreaterThan(0);
           for (const l of laps) {
             expect(l.lapTimeSec).toBeGreaterThan(0);
@@ -587,7 +587,7 @@ describe('replayParser - extended format & pit info', () => {
       const sebringR1_File = path.join(steamReplays, 'Sebring International Raceway R1 13.Vcr');
       if (runRealReplayTests && fs.existsSync(sebringR1_File)) {
         it('extracts official lap summaries and sector splits on Sebring R1 race replay', () => {
-          const laps = lapSummaries(sebringR1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(sebringR1_File, { playerName: 'Jordan' });
           expect(laps.length).toBeGreaterThan(0);
           for (const l of laps) {
             expect(l.lapTimeSec).toBeGreaterThan(0);
@@ -601,7 +601,7 @@ describe('replayParser - extended format & pit info', () => {
       const lagunaR1_File = path.join(steamReplays, 'WeatherTech Raceway Laguna Seca R1 4.Vcr');
       if (runRealReplayTests && fs.existsSync(lagunaR1_File)) {
         it('extracts official lap summaries and sector splits on Laguna Seca R1 race replay', () => {
-          const laps = lapSummaries(lagunaR1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(lagunaR1_File, { playerName: 'Jordan' });
           expect(laps.length).toBeGreaterThan(0);
           for (const l of laps) {
             expect(l.lapTimeSec).toBeGreaterThan(0);
@@ -615,7 +615,7 @@ describe('replayParser - extended format & pit info', () => {
       const imolaR1_File = path.join(steamReplays, 'Autodromo Enzo e Dino Ferrari R1 8.Vcr');
       if (runRealReplayTests && fs.existsSync(imolaR1_File)) {
         it('extracts official lap summaries and sector splits on Imola R1 race replay', () => {
-          const laps = lapSummaries(imolaR1_File, { playerName: 'Samuel' });
+          const laps = lapSummaries(imolaR1_File, { playerName: 'Jordan' });
           expect(laps.length).toBeGreaterThanOrEqual(15);
           const best = laps.find(l => l.isBest);
           expect(best).toBeDefined();
@@ -699,7 +699,7 @@ describe('replayParser - extended format & pit info', () => {
 
         if (runRealReplayTests && fs.existsSync(vcrPath) && fs.existsSync(xmlPath)) {
           it(`validates ${tc.name} against official XML simulation log`, () => {
-            const vcrLaps = lapSummaries(vcrPath, { playerName: 'Samuel' });
+            const vcrLaps = lapSummaries(vcrPath, { playerName: 'Jordan' });
             expect(vcrLaps.length).toBeGreaterThanOrEqual(tc.minLaps);
 
             const session = lmuParser.parseSessionXml(xmlPath);

@@ -115,7 +115,7 @@ describe('replay trajectory worker', () => {
     it('streams every decode stage and preserves the full Imola race trajectory', async () => {
       const stages: string[] = [];
       const extraction = extractReplayTrajectoryInWorker(imolaRaceReplay, {
-        playerName: 'Samuel',
+        playerName: 'Jordan',
         maxPoints: 500,
       });
       let step = await extraction.next();
@@ -130,7 +130,7 @@ describe('replay trajectory worker', () => {
       expect(stages).toContain('stream_decoding');
       expect(stages).toContain('lap_analysis');
       expect(stages).toContain('downsampling');
-      expect(step.value.driverName).toContain('Samuel');
+      expect(step.value.driverName).toContain('Jordan');
       expect(step.value.laps).toHaveLength(16);
       expect(step.value.pointsCount).toBe(500);
     }, 180_000);

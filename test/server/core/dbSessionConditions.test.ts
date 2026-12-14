@@ -16,7 +16,7 @@ function lap(lapNumber: number): LapData {
   };
 }
 
-const driver = { name: 'Samuel Lague', isPlayer: true, laps: [1, 2, 3, 4, 5, 6].map(lap) } as unknown as DriverData;
+const driver = { name: 'Jordan Taylor', isPlayer: true, laps: [1, 2, 3, 4, 5, 6].map(lap) } as unknown as DriverData;
 const session = {
   id: '2026_08_24_22_22_58-17R1', filename: '2026_08_24_22_22_58-17R1.xml', timestamp: 0,
   trackVenue: 'Sebring International Raceway', trackCourse: 'Sebring', sessionType: 'Race', sessionName: 'R1',

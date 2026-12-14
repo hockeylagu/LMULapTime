@@ -11,29 +11,29 @@ const traffic = (overrides: Partial<LapTraffic>): LapTraffic => ({
 describe('describeLapTraffic', () => {
   it('says whether the driver was attacking, defending, following or in other classes, attacking first', () => {
     expect(describeLapTraffic(traffic({
-      passed: [car('A', 'GT3'), car('B', 'GT3'), car('Rui Paiva', 'Hyper')],
-      passedBy: [car('Vinicius Ares', 'Hyper'), car('C', 'LMP2'), car('D', 'LMP2')],
+      passed: [car('A', 'GT3'), car('B', 'GT3'), car('Rafael Mendes', 'Hyper')],
+      passedBy: [car('Mateo Alvarez', 'Hyper'), car('C', 'LMP2'), car('D', 'LMP2')],
     }))).toEqual([
-      'Attacking: passed Rui Paiva',
-      'Defending: passed by Vinicius Ares',
+      'Attacking: passed Rafael Mendes',
+      'Defending: passed by Mateo Alvarez',
       'Other classes: passed 2 GT3; passed by 2 LMP2',
     ]);
   });
 
   it('calls a car of the class close all lap attacking ahead and defending behind, another class ahead following', () => {
-    const rival = { car: car('Vinicius Ares', 'Hyper'), gapSec: 0.44 };
-    const gt3 = { car: car('Rui Paiva', 'GT3'), gapSec: 0.7 };
+    const rival = { car: car('Mateo Alvarez', 'Hyper'), gapSec: 0.44 };
+    const gt3 = { car: car('Rafael Mendes', 'GT3'), gapSec: 0.7 };
     expect(describeLapTraffic(traffic({ ahead: rival, following: true, behind: rival, pressured: true }))).toEqual([
-      'Attacking: within 1 s of Vinicius Ares all lap',
-      'Defending: Vinicius Ares within 1 s behind all lap',
+      'Attacking: within 1 s of Mateo Alvarez all lap',
+      'Defending: Mateo Alvarez within 1 s behind all lap',
     ]);
     expect(describeLapTraffic(traffic({ ahead: gt3, following: true, behind: gt3, pressured: true }))).toEqual([
-      'Following: within 1 s of Rui Paiva (GT3) all lap',
-      'Other classes: Rui Paiva (GT3) within 1 s behind all lap',
+      'Following: within 1 s of Rafael Mendes (GT3) all lap',
+      'Other classes: Rafael Mendes (GT3) within 1 s behind all lap',
     ]);
     expect(describeLapTraffic(traffic({ ahead: rival }))).toEqual([]);
     // The car close ahead at the start and then passed was attacked, not followed.
-    expect(describeLapTraffic(traffic({ ahead: rival, following: true, passed: [rival.car] }))).toEqual(['Attacking: passed Vinicius Ares']);
+    expect(describeLapTraffic(traffic({ ahead: rival, following: true, passed: [rival.car] }))).toEqual(['Attacking: passed Mateo Alvarez']);
   });
 
   it('names the rivals passed and the places the passes won or lost', () => {
@@ -63,18 +63,18 @@ describe('describeNonRepresentative', () => {
 });
 
 const spell = (kind: TrafficSpell['kind'], direction: TrafficSpell['direction'], carClass?: string): TrafficSpell => ({
-  driverName: 'Vinicius Ares', carClass, kind, direction, startSec: 0, endSec: 3, startStationM: 0, endStationM: 100, closestGapSec: 0.4,
+  driverName: 'Mateo Alvarez', carClass, kind, direction, startSec: 0, endSec: 3, startStationM: 0, endStationM: 100, closestGapSec: 0.4,
 });
 
 describe('describeTrafficSpell', () => {
 
   it('says what the other car was to the driver', () => {
-    expect(describeTrafficSpell(spell('battle', 'ahead'))).toBe('Attacking Vinicius Ares');
-    expect(describeTrafficSpell(spell('battle', 'behind'))).toBe('Defending from Vinicius Ares');
-    expect(describeTrafficSpell(spell('lapping', 'ahead'))).toBe('Lapping Vinicius Ares');
-    expect(describeTrafficSpell(spell('beingLapped', 'behind'))).toBe('Being lapped by Vinicius Ares');
-    expect(describeTrafficSpell(spell('multiclass', 'ahead', 'GT3'))).toBe('Behind Vinicius Ares (GT3)');
-    expect(describeTrafficSpell(spell('multiclass', 'ahead'))).toBe('Behind Vinicius Ares');
+    expect(describeTrafficSpell(spell('battle', 'ahead'))).toBe('Attacking Mateo Alvarez');
+    expect(describeTrafficSpell(spell('battle', 'behind'))).toBe('Defending from Mateo Alvarez');
+    expect(describeTrafficSpell(spell('lapping', 'ahead'))).toBe('Lapping Mateo Alvarez');
+    expect(describeTrafficSpell(spell('beingLapped', 'behind'))).toBe('Being lapped by Mateo Alvarez');
+    expect(describeTrafficSpell(spell('multiclass', 'ahead', 'GT3'))).toBe('Behind Mateo Alvarez (GT3)');
+    expect(describeTrafficSpell(spell('multiclass', 'ahead'))).toBe('Behind Mateo Alvarez');
   });
 });
 

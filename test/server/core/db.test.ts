@@ -158,7 +158,7 @@ const buildMetadata = (overrides: Partial<ReplayMetadata> = {}): ReplayMetadata 
   durationSec: 90,
   displayTrack: 'Bahrain (wec)',
   drivers: [
-    { slot: 1, name: 'Samuel Lague', isPlayer: true },
+    { slot: 1, name: 'Jordan Taylor', isPlayer: true },
     { slot: 2, name: 'Test Rival' },
   ],
   ...overrides,
@@ -208,7 +208,7 @@ describe('SessionDatabase replay cache', () => {
     expect(cached).not.toBeNull();
     expect(cached?.displayTrack).toBe('Bahrain (wec)');
     expect(cached?.drivers).toHaveLength(2);
-    expect(cached?.drivers[0].name).toBe('Samuel Lague');
+    expect(cached?.drivers[0].name).toBe('Jordan Taylor');
   });
 
   it('retrieves stored replay data after the source file is deleted', () => {

@@ -9,7 +9,7 @@ import { DetailedSession, DriverData } from '../../../shared/types/index.js';
 
 describe('SessionTelemetryTooltip component', () => {
   const mockDriver = {
-    name: 'Samuel Lague',
+    name: 'Jordan Taylor',
     carType: 'Ferrari 499P',
     carClass: 'Hyper',
     carNumber: '50',
@@ -55,8 +55,8 @@ describe('SessionTelemetryTooltip component', () => {
       twAvg: 89.8,
       fuel: 45.2,
       virtualEnergy: 78.5,
-      'Samuel Lague': 1,
-      'Samuel Lague_lapTime': 105.123,
+      'Jordan Taylor': 1,
+      'Jordan Taylor_lapTime': 105.123,
       'Rival Driver': 2,
       'Rival Driver_lapTime': 105.8,
       'Rival Driver_isPit': true,
@@ -124,7 +124,7 @@ describe('SessionTelemetryTooltip component', () => {
   it('renders positions standings metric with player highlighting and pit indicators', () => {
     render(<SessionTelemetryTooltip {...defaultProps} activeChartMetric="positions" />);
     expect(screen.getByText('Hyper Standings')).toBeInTheDocument();
-    expect(screen.getByText('Samuel Lague')).toBeInTheDocument();
+    expect(screen.getByText('Jordan Taylor')).toBeInTheDocument();
     expect(screen.getByText('Rival Driver')).toBeInTheDocument();
     expect(screen.getByText('P1')).toBeInTheDocument();
     expect(screen.getByText('P2')).toBeInTheDocument();

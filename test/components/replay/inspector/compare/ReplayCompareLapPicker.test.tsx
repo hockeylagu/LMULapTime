@@ -12,7 +12,7 @@ const mockLaps: ComparableLap[] = [
     sessionId: 'session-1',
     sessionType: 'Qualifying',
     sessionName: 'Q1',
-    driverName: 'Samuel Lague',
+    driverName: 'Jordan Taylor',
     isPlayer: true,
     lapNumber: 2,
     lapTime: 119.5,
@@ -30,7 +30,7 @@ const mockLaps: ComparableLap[] = [
     sessionId: 'session-1',
     sessionType: 'Qualifying',
     sessionName: 'Q1',
-    driverName: 'Samuel Lague',
+    driverName: 'Jordan Taylor',
     isPlayer: true,
     lapNumber: 4,
     lapTime: 119.1,
@@ -48,7 +48,7 @@ const mockLaps: ComparableLap[] = [
     sessionId: 'session-1',
     sessionType: 'Qualifying',
     sessionName: 'Q1',
-    driverName: 'Balazs Borza',
+    driverName: 'Marco Bellini',
     isPlayer: false,
     lapNumber: 3,
     lapTime: 119.2,
@@ -66,7 +66,7 @@ const mockLaps: ComparableLap[] = [
     sessionId: 'session-2',
     sessionType: 'Practice',
     sessionName: 'FP1',
-    driverName: 'Samuel Lague',
+    driverName: 'Jordan Taylor',
     isPlayer: true,
     lapNumber: 5,
     lapTime: 118.9,
@@ -84,7 +84,7 @@ const mockLaps: ComparableLap[] = [
     sessionId: 'session-3',
     sessionType: 'Race',
     sessionName: 'R1',
-    driverName: 'Patrick Eichmeier',
+    driverName: 'Lucas Moreau',
     isPlayer: false,
     lapNumber: 6,
     lapTime: 119.6,
@@ -103,7 +103,7 @@ describe('ReplayCompareLapPicker', () => {
     laps: mockLaps, carTypes: ['BMW M4 LMGT3', 'Ferrari 296 LMGT3', 'Lexus RCF LMGT3'],
     controls: DEFAULT_COMPARE_CONTROLS,
     selectedSessionId: 'session-1', selectedDriverOrdinal: 0, selectedLapOrdinal: 1,
-    currentSessionId: 'session-1', currentLapNumber: 4, currentDriverName: 'Samuel Lague',
+    currentSessionId: 'session-1', currentLapNumber: 4, currentDriverName: 'Jordan Taylor',
     filter: 'player' as const, isLoading: false,
     onChangeFilter: vi.fn(), onChangeControls: vi.fn(), onClose: vi.fn(), onSelectLap: vi.fn(),
   };
@@ -178,7 +178,7 @@ describe('ReplayCompareLapPicker', () => {
     const onSelectLap = vi.fn();
     const onClose = vi.fn();
     renderPicker({ onSelectLap, onClose, filter: 'all' });
-    fireEvent.click(screen.getByText('Balazs Borza'));
+    fireEvent.click(screen.getByText('Marco Bellini'));
     expect(onSelectLap).toHaveBeenCalledWith(mockLaps[2]);
     expect(onClose).toHaveBeenCalled();
   });

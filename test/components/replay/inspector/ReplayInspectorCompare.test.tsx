@@ -37,7 +37,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     totalEvents: 70000,
     durationSec: 500,
     drivers: [
-      { slot: 1, name: 'Samuel Lague', carType: 'Ferrari 296 GT3', team: 'Vista AF Corsa', carNumber: '21', isPlayer: true, sessionDriverOrdinal: 0, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
+      { slot: 1, name: 'Jordan Taylor', carType: 'Ferrari 296 GT3', team: 'Vista AF Corsa', carNumber: '21', isPlayer: true, sessionDriverOrdinal: 0, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
       { slot: 2, name: 'Rival Racer', carType: 'BMW M4 GT3', team: 'Team WRT', carNumber: '32', isPlayer: false, sessionDriverOrdinal: 1, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
     ],
   };
@@ -341,7 +341,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       sessionName: 'R1',
       sessionType: 'Race',
       timeString: '2026/08/08 20:16:41',
-      driverName: 'Pithivier Patate',
+      driverName: 'Tomasz Kowalski',
       carType: 'Ferrari 296 LMGT3 Evo',
       carClass: 'GT3',
       lapNumber: 12,
@@ -378,7 +378,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
           json: () => Promise.resolve({
             ...mockTraj,
             currentLap: lap,
-            driverName: url.includes('/drivers/1/') ? 'Pithivier Patate' : 'Test Driver',
+            driverName: url.includes('/drivers/1/') ? 'Tomasz Kowalski' : 'Test Driver',
             laps: [
               { lapNumber: lap, lapTimeSec: lap === 12 ? 72.484 : 73.209, isBest: true },
             ],
@@ -398,10 +398,10 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Compare/i }));
     await waitFor(() => {
-      expect(screen.getByText('Pithivier Patate')).toBeInTheDocument();
+      expect(screen.getByText('Tomasz Kowalski')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Pithivier Patate'));
+    fireEvent.click(screen.getByText('Tomasz Kowalski'));
 
     await waitFor(() => {
       expect(requestedUrls.some((u) => u.includes('/drivers/1/') && u.includes('/laps/11/'))).toBe(true);

@@ -122,7 +122,7 @@ describe('SessionLapTable inferred timing', () => {
 
 describe('SessionLapTable traffic', () => {
   it('shows who the driver met on track, and why a lap is left out of the pace', () => {
-    const gt3 = { name: 'Rui Paiva', carClass: 'GT3', sameClass: false };
+    const gt3 = { name: 'Rafael Mendes', carClass: 'GT3', sameClass: false };
     const selectedDriver = {
       ...mockDetailedSession.playerDriver,
       laps: [
@@ -156,7 +156,7 @@ describe('SessionLapTable traffic', () => {
 
     const details = screen.getByTestId('lap-details-2');
     expect(details).toHaveTextContent('Left out of average');
-    expect(details).toHaveTextContent('Around youOther classes: passed Rui Paiva (GT3)');
+    expect(details).toHaveTextContent('Around youOther classes: passed Rafael Mendes (GT3)');
     expect(details).not.toHaveTextContent('start of the lap');
     // Expanding does not open the telemetry.
     expect(currentUrl()).not.toContain('telemetry');

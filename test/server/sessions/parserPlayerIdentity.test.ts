@@ -4,10 +4,10 @@ import { LmuParser } from '../../../server/sessions/parser.js';
 
 describe('local player identity in multiplayer XML', () => {
   it.each([
-    { names: ['Remote', 'Samuel Lague'], configured: 'Samuel Lague', expected: 'Samuel Lague' },
-    { names: ['Remote', 'Samuel Lague'], configured: 'Samuel', expected: undefined },
-    { names: ['Samuel Lague', 'Samuel Lague'], configured: 'Samuel Lague', expected: undefined },
-    { names: ['Remote', 'Samuel Lague'], configured: '', expected: undefined },
+    { names: ['Remote', 'Jordan Taylor'], configured: 'Jordan Taylor', expected: 'Jordan Taylor' },
+    { names: ['Remote', 'Jordan Taylor'], configured: 'Jordan', expected: undefined },
+    { names: ['Jordan Taylor', 'Jordan Taylor'], configured: 'Jordan Taylor', expected: undefined },
+    { names: ['Remote', 'Jordan Taylor'], configured: '', expected: undefined },
   ])('resolves only a unique exact local identity: $configured / $names', ({ names, configured, expected }) => {
     const xml = `<rFactorXML><RaceResults><TrackVenue>Road Atlanta</TrackVenue><Race>
       ${names.map(name => `<Driver><Name>${name}</Name><isPlayer>1</isPlayer><CarClass>LMGT3</CarClass>

@@ -49,7 +49,7 @@ describe('ReplayInspectorContent', () => {
     totalEvents: 70000,
     durationSec: 500,
     drivers: [
-      { slot: 1, name: 'Samuel Lague', carType: 'Ferrari 296 LMGT3', team: 'Vista AF Corsa', carNumber: '21', isPlayer: true, sessionDriverOrdinal: 0, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
+      { slot: 1, name: 'Jordan Taylor', carType: 'Ferrari 296 LMGT3', team: 'Vista AF Corsa', carNumber: '21', isPlayer: true, sessionDriverOrdinal: 0, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
       { slot: 2, name: 'Rival Racer', carType: 'BMW M4 LMGT3', team: 'Team WRT', carNumber: '32', isPlayer: false, sessionDriverOrdinal: 1, sessionLapOrdinals: { '1': 0, '2': 1, '3': 2 } },
     ],
   };
@@ -144,7 +144,7 @@ describe('ReplayInspectorContent', () => {
     const driverSelect = screen.getByLabelText(/Select Driver/i);
     expect(selectedValue(driverSelect)).toBe('1');
     openSelect(driverSelect);
-    expect(screen.getByRole('option', { name: /Samuel Lague.*You/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Jordan Taylor.*You/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Rival Racer/i })).toBeInTheDocument();
     fireEvent.keyDown(driverSelect, { key: 'Escape' });
     expect(screen.queryByText('Test_Replay.vcr')).not.toBeInTheDocument();

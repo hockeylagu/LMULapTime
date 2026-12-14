@@ -20,7 +20,7 @@ const metadata = (durationSec: number, sceneDesc = 'BAHRAINWEC_PADDOCK'): Replay
   totalEvents: 0,
   durationSec,
   sceneDesc,
-  drivers: [{ slot: 0, name: 'Samuel Lague', isPlayer: true }],
+  drivers: [{ slot: 0, name: 'Jordan Taylor', isPlayer: true }],
 });
 
 const lap = (currentLap: number): ReplayTrajectoryData => ({

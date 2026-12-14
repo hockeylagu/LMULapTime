@@ -17,7 +17,7 @@ const contact: LapIncident = { type: 'contact', description: 'Contact with anoth
 const damage: LapIncident = { type: 'damage', description: 'New front wing damage reported' };
 /** An event of the driver's log on a lap. */
 const on = (lapNumber: number, event: LapIncident): LapIncident => ({ ...event, lapNumber });
-const gt3: TrafficCar = { name: 'Rui Paiva', carClass: 'GT3', sameClass: false };
+const gt3: TrafficCar = { name: 'Rafael Mendes', carClass: 'GT3', sameClass: false };
 
 const trafficWith = (traffic: Partial<LapTraffic>): LapTraffic => ({
   ahead: null, behind: null, following: false, passed: [], passedBy: [], ...traffic,

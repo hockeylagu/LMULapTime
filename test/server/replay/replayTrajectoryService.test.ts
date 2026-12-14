@@ -20,10 +20,10 @@ import type {
   ReplayTrajectoryData,
 } from '../../../shared/types/index.js';
 
-const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Samuel Lague'): DetailedSession => {
+const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Jordan Taylor'): DetailedSession => {
   const driver = { name: driverName, laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as DriverData;
   return { id: 'selected-session', matchingReplayFile: { name: recordingFilename }, drivers: [driver],
-    playerDriver: driverName === 'Samuel Lague' ? driver : undefined } as DetailedSession;
+    playerDriver: driverName === 'Jordan Taylor' ? driver : undefined } as DetailedSession;
 };
 
 
@@ -40,7 +40,7 @@ describe('ReplayTrajectoryService', () => {
     source: 'vcr',
     currentLap: 1,
     driverSlot: 0,
-    driverName: 'Samuel Lague',
+    driverName: 'Jordan Taylor',
     points: [
       { x: 0, y: 0, z: 0, timeSec: 0, speedKmh: 100 },
       { x: 10, y: 0, z: 20, timeSec: 1, speedKmh: 150 },
@@ -59,7 +59,7 @@ describe('ReplayTrajectoryService', () => {
     trackVenue: 'Daytona International Speedway',
     trackCourse: 'Daytona International Speedway Road Course',
     drivers: [
-      { slot: 0, name: 'Samuel Lague', isPlayer: true },
+      { slot: 0, name: 'Jordan Taylor', isPlayer: true },
       { slot: 1, name: 'Other Driver', isPlayer: false },
     ],
   } as unknown as ReplayMetadata;
@@ -73,7 +73,7 @@ describe('ReplayTrajectoryService', () => {
     trajectoryService = new ReplayTrajectoryService(
       '/mock/replays',
       replayRecordings,
-      { configuredPlayerName: 'Samuel Lague' },
+      { configuredPlayerName: 'Jordan Taylor' },
       telemetryService
     );
   });
@@ -98,7 +98,7 @@ describe('ReplayTrajectoryService', () => {
     const readTrajectory = vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
     const readMetadata = vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Samuel Lague'), driverOrdinal: 0, lapOrdinal: 0,
+    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0,
       maxPoints: 2,
       allowDuckDb: false,
     });
@@ -107,7 +107,7 @@ describe('ReplayTrajectoryService', () => {
     expect(traj.points).toHaveLength(2);
     expect(traj.vcrRawPointsCount).toBe(4);
     expect(traj.driverSlot).toBe(0);
-    expect(traj.driverName).toBe('Samuel Lague');
+    expect(traj.driverName).toBe('Jordan Taylor');
     expect(readMetadata).toHaveBeenCalledTimes(1);
     expect(readTrajectory).toHaveBeenCalledWith(expect.any(String), 'Daytona.Vcr', expect.objectContaining({ metadata: mockMetadata }));
   });
@@ -147,7 +147,7 @@ describe('ReplayTrajectoryService', () => {
 
     // Spaced over the Daytona road course's length (5748 m): 2000 m spacing is 3 points, whatever
     // maxPoints says (0 = full resolution).
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Samuel Lague'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 0, pointSpacingM: 2000, allowDuckDb: false });
+    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 0, pointSpacingM: 2000, allowDuckDb: false });
 
     const canonical = getTrackDefinition('daytona_road_course');
     expect(canonical).not.toBeNull();
@@ -179,7 +179,7 @@ describe('ReplayTrajectoryService', () => {
       trackCourse: 'Monza GP',
     });
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Monza.Vcr', 'Samuel Lague'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 10, allowDuckDb: false });
+    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Monza.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 10, allowDuckDb: false });
 
     expect(traj.layoutKey).toBe('monza_gp');
     expect(traj.points).toHaveLength(10);
@@ -207,7 +207,7 @@ describe('ReplayTrajectoryService', () => {
       expect.stringContaining('Daytona.Vcr'),
       'Daytona.Vcr',
       'Other Driver',
-      'Samuel Lague',
+      'Jordan Taylor',
       mockMetadata,
     );
     expect(getFullTrajSpy).toHaveBeenCalledWith(
@@ -222,7 +222,7 @@ describe('ReplayTrajectoryService', () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
     vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const player = { name: 'Samuel Lague', driverName: 'Samuel Lague', bestLapTime: 95.8,
+    const player = { name: 'Jordan Taylor', driverName: 'Jordan Taylor', bestLapTime: 95.8,
       laps: [{ lapNumber: 1, lapTime: 95.8, s1: 29.9, s2: 35.9, s3: 30.0, isValid: true }] } as unknown as DriverData;
     const session = {
       id: 'daytona-session-1',
@@ -251,7 +251,7 @@ describe('ReplayTrajectoryService', () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
     vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Samuel Lague'), driverOrdinal: 0, lapOrdinal: 0,
+    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0,
       maxPoints: 4,
       allowDuckDb: false,
     });

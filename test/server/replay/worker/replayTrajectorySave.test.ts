@@ -51,7 +51,7 @@ describe('worker SQLite persistence', () => {
       filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
     });
     const ownerFirst = await owner.next();
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
+    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Jordan Taylor' }, {
       filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: true,
     });
     const batchFirst = await batch.next();
@@ -71,7 +71,7 @@ describe('worker SQLite persistence', () => {
     const { db, filePath, filename, mtimeMs, fileSizeBytes } = ctx;
     await storePrimaryInWorker(db, filePath, mtimeMs, fileSizeBytes);
     db.getDb().exec('DELETE FROM replay_trajectory_defaults WHERE driver_slot = -1; DELETE FROM replay_ingest_drivers WHERE driver_slot = -1');
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
+    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Jordan Taylor' }, {
       filename, mtimeMs, fileSizeBytes, driverSlots: [1], includePrimary: true,
     });
     const progress: string[] = [];
@@ -83,7 +83,7 @@ describe('worker SQLite persistence', () => {
 
   it.each(['stored', 'failed'] as const)('switches a settled %s primary alias to the configured cached driver without decoding', async (status) => {
     const { db, directory, filename, mtimeMs, fileSizeBytes } = ctx;
-    const first = db.syncReplaysAsyncIterator(directory, { playerName: 'Samuel Lague' });
+    const first = db.syncReplaysAsyncIterator(directory, { playerName: 'Jordan Taylor' });
     let step = await first.next();
     while (!step.done) step = await first.next();
     expect(db.getStoredReplayTrajectory(filename, -1, -1)?.driverSlot).toBe(1);

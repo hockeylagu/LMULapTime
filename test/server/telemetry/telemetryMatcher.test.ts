@@ -340,7 +340,7 @@ describe('telemetryMatcher', () => {
     const replay: ReplayMetadata = {
       filename: 'Spa_P1.Vcr', filePath: 'C:\\fake\\Spa_P1.Vcr', fileSizeBytes: 1, mtimeMs: 0,
       trackName: 'Spa-Francorchamps', sessionType: 'Practice', timeSliceCount: 1, totalEvents: 1,
-      durationSec: 1, drivers: [{ slot: 1, name: 'Samuel', carNumber: '1', vehicleId: 'car' }],
+      durationSec: 1, drivers: [{ slot: 1, name: 'Jordan', carNumber: '1', vehicleId: 'car' }],
     };
     const candidate: DuckDbFileInfo = {
       filename: 'Spa_P_2026.duckdb', filePath: 'candidate', mtimeMs: 0, fileSizeBytes: 1,
@@ -372,7 +372,7 @@ describe('telemetryMatcher', () => {
       timeSliceCount: 100,
       totalEvents: 1,
       durationSec: 2400, // 40-minute race
-      drivers: [{ slot: 0, name: 'Samuel Lague', isPlayer: true, vehicleId: 'car' }],
+      drivers: [{ slot: 0, name: 'Jordan Taylor', isPlayer: true, vehicleId: 'car' }],
     };
     const candidate: DuckDbFileInfo = {
       filename: 'Daytona_R_session_start.duckdb',
@@ -383,7 +383,7 @@ describe('telemetryMatcher', () => {
       sessionType: 'R',
       timestampStr: '',
       timestampEpochMs: 10_000_000, // session start time matches 12_400_000 - 2400*1000
-      driverName: 'Samuel Lague',
+      driverName: 'Jordan Taylor',
     };
     const matched = findDuckDbForReplay([candidate], replay, 12_400_000, 300);
     expect(matched).not.toBeNull();

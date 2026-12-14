@@ -120,7 +120,7 @@ describe('worker SQLite persistence — coalescing & waiters', () => {
       filename, mtimeMs, fileSizeBytes, driverSlotKey: 1, isPrimary: false,
     });
     const ownerFirst = await owner.next();
-    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
+    const batch = storeReplayDriversInWorker(db, filePath, { playerName: 'Jordan Taylor' }, {
       filename, mtimeMs, fileSizeBytes, driverSlots: [], includePrimary: true,
     });
     const batchFirst = await batch.next();

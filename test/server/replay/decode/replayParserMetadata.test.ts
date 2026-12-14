@@ -210,7 +210,7 @@ describe('replayParser - metadata, player detection & downsampling', () => {
 
   describe('parseReplayMetadata', () => {
     it('parses mock replay metadata accurately', () => {
-      const meta = parseReplayMetadata(tempVcrPath);
+      const meta = parseReplayMetadata(tempVcrPath, { playerName: 'Jordan Taylor' });
       expect(meta.filename).toBe('Test_Replay_P1.Vcr');
       expect(meta.eventInfo).toEqual({
         eventTitle: 'LMGT3 Fixed',
@@ -226,12 +226,12 @@ describe('replayParser - metadata, player detection & downsampling', () => {
       expect(meta.durationSec).toBeCloseTo(90.5, 1);
       expect(meta.drivers.length).toBeGreaterThanOrEqual(1);
 
-      const samuel = meta.drivers.find(d => d.name === 'Samuel Lague');
-      expect(samuel).toBeDefined();
-      expect(samuel?.carType).toBe('Ferrari 296 LMGT3');
-      expect(samuel?.carClass).toBe('GT3');
-      expect(samuel?.team).toBe('Vista AF Corsa');
-      expect(samuel?.carNumber).toBe('21');
+      const player = meta.drivers.find(d => d.name === 'Jordan Taylor');
+      expect(player).toBeDefined();
+      expect(player?.carType).toBe('Ferrari 296 LMGT3');
+      expect(player?.carClass).toBe('GT3');
+      expect(player?.team).toBe('Vista AF Corsa');
+      expect(player?.carNumber).toBe('21');
       expect(meta.carClass).toBe('GT3');
       expect(meta.carType).toBe('Ferrari 296 LMGT3');
     });
@@ -290,9 +290,9 @@ describe('replayParser - metadata, player detection & downsampling', () => {
     it('correctly sets isPlayer flag when explicit playerName is provided in options', () => {
       const meta = parseReplayMetadata(tempVcrPath, { playerName: 'Test Rival' });
       const rival = meta.drivers.find(d => d.name === 'Test Rival');
-      const samuel = meta.drivers.find(d => d.name === 'Samuel Lague');
+      const player = meta.drivers.find(d => d.name === 'Jordan Taylor');
       expect(rival?.isPlayer).toBe(true);
-      expect(samuel?.isPlayer).toBe(false);
+      expect(player?.isPlayer).toBe(false);
     });
   });
 

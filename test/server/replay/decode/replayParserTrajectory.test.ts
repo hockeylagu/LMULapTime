@@ -46,9 +46,9 @@ describe('replayParser - trajectory & timing', () => {
     });
 
     it('defaults to player driver when no driverSlot or driverName is specified', () => {
-      const traj = extractReplayTrajectory(tempVcrPath);
+      const traj = extractReplayTrajectory(tempVcrPath, { playerName: 'Jordan Taylor' });
       expect(traj.replayName).toBe('Test_Replay_P1.Vcr');
-      expect(traj.driverName).toContain('Samuel Lague');
+      expect(traj.driverName).toContain('Jordan Taylor');
       expect(traj.pointsCount).toBeGreaterThan(0);
       expect(traj.laps?.length).toBeGreaterThan(0);
       expect(traj.currentLap).toBe(1);
@@ -64,12 +64,12 @@ describe('replayParser - trajectory & timing', () => {
     });
 
     it('ensures each driver has a unique slot and flags player driver', () => {
-      const meta = parseReplayMetadata(tempVcrPath);
+      const meta = parseReplayMetadata(tempVcrPath, { playerName: 'Jordan Taylor' });
       const slots = meta.drivers.map(d => d.slot);
       const uniqueSlots = new Set(slots);
       expect(uniqueSlots.size).toBe(slots.length);
 
-      const player = meta.drivers.find(d => d.name === 'Samuel Lague');
+      const player = meta.drivers.find(d => d.name === 'Jordan Taylor');
       expect(player?.isPlayer).toBe(true);
     });
 
@@ -304,7 +304,7 @@ describe('replayParser - trajectory & timing', () => {
     });
 
     it('gracefully falls back when requested lapNumber does not exist', () => {
-      const traj = extractReplayTrajectory(tempVcrPath, { lapNumber: 999 });
+      const traj = extractReplayTrajectory(tempVcrPath, { playerName: 'Jordan Taylor', lapNumber: 999 });
       // Should fall back to best lap or lap 1 without crashing
       expect(traj.currentLap).toBe(1);
       expect(traj.pointsCount).toBeGreaterThan(0);
@@ -490,7 +490,7 @@ describe('replayParser - trajectory & timing', () => {
       const tmpVcr = path.join(tempDir, 'timing_cross_val_test.vcr');
       fs.writeFileSync(tmpVcr, createSliceVcrBuffer({
         slices,
-        drivers: [{ name: 'Samuel Lague', vehicleId: '21_26_AFCO95641716', team: 'Ferrari Team AF', carNumber: '21' }],
+        drivers: [{ name: 'Jordan Taylor', vehicleId: '21_26_AFCO95641716', team: 'Ferrari Team AF', carNumber: '21' }],
       }));
 
       const traj = extractReplayTrajectory(tmpVcr, { driverSlot: 1 });
@@ -567,7 +567,7 @@ describe('replayParser - trajectory & timing', () => {
         it('extracts real Laguna Seca trajectory with dynamic speed, multi-lap detection, and sectors', () => {
           const traj = extractReplayTrajectory(realFile2, { maxPoints: 500 });
           expect(traj.pointsCount).toBeGreaterThan(100);
-          expect(traj.driverName).toContain('Samuel');
+          expect(traj.driverName).toContain('Jordan');
           const maxSpeed = Math.max(...traj.points.map(p => p.speedKmh || 0));
           const maxThrottle = Math.max(...traj.points.map(p => p.throttle || 0));
           expect(maxSpeed).toBeGreaterThan(150); // reaching over 200 km/h
@@ -594,7 +594,7 @@ describe('replayParser - trajectory & timing', () => {
       if (runRealReplayTests && fs.existsSync(imolaFile)) {
         it('detects all 16 laps independently in full 360MB+ race replay without truncation', () => {
           const traj = extractReplayTrajectory(imolaFile, {
-            playerName: 'Samuel',
+            playerName: 'Jordan',
           });
           expect(traj.laps).toBeDefined();
           expect(traj.laps?.length).toBe(16);
@@ -605,7 +605,7 @@ describe('replayParser - trajectory & timing', () => {
 
           // Start/Finish line coordinate must be situated on the front pit straight (~ 1.45, 10.80),
           // not at the Tamburello regression (z ~ -319)
-          const lap2 = extractReplayTrajectory(imolaFile, { playerName: 'Samuel', lapNumber: 2 });
+          const lap2 = extractReplayTrajectory(imolaFile, { playerName: 'Jordan', lapNumber: 2 });
           expect(lap2.points[0].x).toBeCloseTo(1.45, 0);
           expect(Math.abs(lap2.points[0].z - 10.80)).toBeLessThan(5);
           expect(lap2.points[0].z).toBeGreaterThan(0);
@@ -613,14 +613,15 @@ describe('replayParser - trajectory & timing', () => {
 
         if (runRealReplayTests && fs.existsSync(imolaXmlFile)) {
           it('validates VCR extracted lap timings match official XML results for every lap', () => {
-            const traj = extractReplayTrajectory(imolaFile, { playerName: 'Samuel' });
+            const realPlayerName = process.env.LMU_TEST_PLAYER_NAME ?? 'Jordan Taylor';
+            const traj = extractReplayTrajectory(imolaFile, { playerName: realPlayerName });
             expect(traj.laps?.length).toBe(16);
 
             const xmlContent = fs.readFileSync(imolaXmlFile, 'utf8');
-            const samuelIdx = xmlContent.indexOf('<Name>Samuel Lague</Name>');
-            expect(samuelIdx).toBeGreaterThan(-1);
-            const driverEndIdx = xmlContent.indexOf('</Driver>', samuelIdx);
-            const driverSection = xmlContent.slice(samuelIdx, driverEndIdx);
+            const playerIdx = xmlContent.indexOf(`<Name>${realPlayerName}</Name>`);
+            expect(playerIdx).toBeGreaterThan(-1);
+            const driverEndIdx = xmlContent.indexOf('</Driver>', playerIdx);
+            const driverSection = xmlContent.slice(playerIdx, driverEndIdx);
             const lapRegex = /<Lap\s+([^>]+)>([^<]*)<\/Lap>/g;
             const lapMatches = Array.from(driverSection.matchAll(lapRegex));
             expect(lapMatches.length).toBe(16);
@@ -721,7 +722,7 @@ describe('replayParser - trajectory & timing', () => {
         it('detects all 14+ racing laps in Spa race replay instead of collapsing into single 33-minute lap', () => {
           const traj = extractReplayTrajectory(spaR1File, { maxPoints: 500 });
           expect(traj.driverSlot).toBe(32);
-          expect(traj.driverName).toContain('Samuel Lague');
+          expect(traj.driverName).toContain('Jordan Taylor');
           const laps = traj.laps!;
           expect(laps.length).toBeGreaterThanOrEqual(14);
           expect(laps[0].isOutLap).toBe(true);

@@ -8,17 +8,17 @@ const file: DuckDbFileInfo = {
   filePath: 'bahrain.duckdb', mtimeMs: start, fileSizeBytes: 1024,
   trackName: 'Bahrain International Circuit', sessionType: 'P',
   timestampStr: '2026-10-11T00:08:31Z', timestampEpochMs: start + 12000,
-  driverName: 'Samuel Lague',
+  driverName: 'Jordan Taylor',
 };
 const session: TelemetrySessionCandidate = {
   id: 'paddock', filePath: 'session.xml', timestamp: start,
   trackVenue: 'Bahrain International Circuit', trackCourse: 'Bahrain Paddock Circuit',
-  sessionType: 'Practice', sessionName: 'P1', drivers: [{ name: 'Samuel Lague' }], playerDriverName: 'Samuel Lague',
+  sessionType: 'Practice', sessionName: 'P1', drivers: [{ name: 'Jordan Taylor' }], playerDriverName: 'Jordan Taylor',
 };
 const replay = {
   trackName: 'BahrainWEC_2023', trackCourse: 'Bahrain Paddock Circuit',
   sceneDesc: 'BAHRAINWEC_PADDOCK', sessionType: 'P', durationSec: 555,
-  drivers: [{ name: 'Samuel Lague', isPlayer: true }],
+  drivers: [{ name: 'Jordan Taylor', isPlayer: true }],
 } as ReplayMetadata;
 
 describe('telemetry layout evidence', () => {

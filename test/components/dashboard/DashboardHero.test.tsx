@@ -25,7 +25,7 @@ describe('DashboardHero', () => {
     hasReplay: true, driverOrdinal: 0, bestLapOrdinal: 1,
   });
   const trends = makeDashboardTrends({
-    hasData: true, driverName: 'Samuel Lague', latestOuting, recentCleanRate: 100, recentConsistency: 98, recentNetPositions: 7,
+    hasData: true, driverName: 'Jordan Taylor', latestOuting, recentCleanRate: 100, recentConsistency: 98, recentNetPositions: 7,
     recentPaceTrend: [
       { id: 'session-old', trackVenue: 'Circuit de Spa-Francorchamps', trackCourse: '', carType: 'BMW M4 LMGT3', timeString: '2026/09/20 14:00:00', bestLapTime: 138.5, pacePercentage: 103.5, paceCategory: 'Good' },
       { id: 'session-new', trackVenue: 'Circuit de la Sarthe', trackCourse: '', carType: 'Chevrolet Corvette Z06 LMGT3.R', timeString: '2026/09/23 22:30:00', bestLapTime: 240.47, pacePercentage: 102.4, paceCategory: 'Good' },
@@ -39,7 +39,7 @@ describe('DashboardHero', () => {
     render(<DashboardHero trends={trends} onSelectSession={onSelectSession} trackGeometry={mockGeometry} />);
 
     expect(screen.getByText(/Welcome back,/i)).toBeInTheDocument();
-    expect(screen.getByText('Samuel Lague')).toBeInTheDocument();
+    expect(screen.getByText('Jordan Taylor')).toBeInTheDocument();
   });
 
   it('displays the latest outing spotlight details correctly with circuit layout outline', () => {

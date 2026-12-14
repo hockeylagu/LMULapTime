@@ -69,12 +69,12 @@ describe('decideTelemetryLinks', () => {
   it('attaches both venue-only Bahrain recordings to the Paddock session in their time span', () => {
     const files = ['00:08:31', '00:12:57'].map(time => ({
       ...duck(`Bahrain International Circuit_P_${time}.duckdb`, `2026-10-11T${time}Z`),
-      trackName: 'Bahrain International Circuit', driverName: 'Samuel Lague',
+      trackName: 'Bahrain International Circuit', driverName: 'Jordan Taylor',
     }));
     const paddock = {
       ...session('paddock', '2026-10-11T00:08:19.101Z', 'Paddock.Vcr'),
       trackVenue: 'Bahrain International Circuit', trackCourse: 'Bahrain Paddock Circuit',
-      drivers: [{ name: 'Samuel Lague' }], playerDriverName: 'Samuel Lague',
+      drivers: [{ name: 'Jordan Taylor' }], playerDriverName: 'Jordan Taylor',
     } as unknown as TelemetrySessionCandidate;
     const links = decideTelemetryLinks({
       ...none, files, sessions: [paddock], sessionEndMs: endsAt({ paddock: '2026-10-11T00:17:46Z' }),

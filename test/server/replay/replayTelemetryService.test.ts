@@ -63,7 +63,7 @@ describe('ReplayTelemetryService', () => {
     filename: 'Daytona.Vcr',
     filePath: '/replays/Daytona.Vcr',
     trackName: 'Daytona International Speedway',
-    drivers: [{ slot: 0, name: 'Samuel Lague', isPlayer: true }],
+    drivers: [{ slot: 0, name: 'Jordan Taylor', isPlayer: true }],
   } as unknown as ReplayMetadata;
 
   beforeEach(() => {

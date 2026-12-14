@@ -6,7 +6,7 @@ import { requestUrl } from '../../../../fixtures/requestUrl.js';
 
 const RACE = 'race-session';
 const PRACTICE = 'practice-session';
-const ME = 'Samuel Lague';
+const ME = 'Jordan Taylor';
 
 function lap(sessionId: string, lapNumber: number, lapTime: number, extra: Partial<ComparableLap> = {}): ComparableLap {
   return {

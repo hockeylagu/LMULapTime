@@ -73,10 +73,10 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       return cut.points.map((p, i) => ({ ...p, distM: Number((i === 0 ? 0 : (p.x - cut.points[0].x)).toFixed(2)) }));
     }
 
-    it('Scenario 1: Same session, same driver (Samuel Lague Lap A vs Lap B with identical pace)', () => {
+    it('Scenario 1: Same session, same driver (Jordan Taylor Lap A vs Lap B with identical pace)', () => {
       // Both laps start near line with slight sample offset (e.g. -2m vs +1m)
-      const lapA = generateSyntheticLap('Samuel Lague', -2, 1.0, 100.0);
-      const lapB = generateSyntheticLap('Samuel Lague', 1, 1.0, 250.0);
+      const lapA = generateSyntheticLap('Jordan Taylor', -2, 1.0, 100.0);
+      const lapB = generateSyntheticLap('Jordan Taylor', 1, 1.0, 250.0);
 
       const comparisons = computeLapComparisons(lapA, lapB, trackLengthM);
       expect(comparisons.length).toBe(lapA.length);
@@ -87,11 +87,11 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       expect(Math.abs(nearSfComp!.deltaTimeSec)).toBeLessThanOrEqual(0.005);
     });
 
-    it('Scenario 2: Different session, same driver (Samuel Lague Session 1 vs Session 2)', () => {
+    it('Scenario 2: Different session, same driver (Jordan Taylor Session 1 vs Session 2)', () => {
       // Session 1 starts at t=500.0s, Session 2 starts at t=5400.0s (e.g. 1.5h later)
       // Driver was 1% faster in Session 2
-      const lapS1 = generateSyntheticLap('Samuel Lague', -3, 1.0, 500.0);
-      const lapS2 = generateSyntheticLap('Samuel Lague', 2, 1.01, 5400.0);
+      const lapS1 = generateSyntheticLap('Jordan Taylor', -3, 1.0, 500.0);
+      const lapS2 = generateSyntheticLap('Jordan Taylor', 2, 1.01, 5400.0);
 
       const comparisons = computeLapComparisons(lapS2, lapS1, trackLengthM);
       expect(comparisons.length).toBe(lapS2.length);
@@ -104,17 +104,17 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       expect(midComp.deltaTimeSec).toBeLessThan(0);
     });
 
-    it('Scenario 3: Same session, different driver (Samuel Lague vs Opponent with different trims)', () => {
-      // Samuel Lague started recording 4m before line (station = -4m)
+    it('Scenario 3: Same session, different driver (Jordan Taylor vs Opponent with different trims)', () => {
+      // Jordan Taylor started recording 4m before line (station = -4m)
       // Opponent started recording 6m after line (station = +6m)
-      const samuelLap = generateSyntheticLap('Samuel Lague', -4, 1.0, 10.0);
+      const primaryLap = generateSyntheticLap('Jordan Taylor', -4, 1.0, 10.0);
       const opponentLap = generateSyntheticLap('Opponent Slot 0', 6, 1.0, 8.5);
 
-      const comparisons = computeLapComparisons(samuelLap, opponentLap, trackLengthM);
-      expect(comparisons.length).toBe(samuelLap.length);
+      const comparisons = computeLapComparisons(primaryLap, opponentLap, trackLengthM);
+      expect(comparisons.length).toBe(primaryLap.length);
 
       // Find node closest to the physical Start/Finish line (station ≈ 0)
-      const sfIndex = samuelLap.findIndex(p => (p.stationM ?? 0) >= 0 && (p.stationM ?? 0) < 15);
+      const sfIndex = primaryLap.findIndex(p => (p.stationM ?? 0) >= 0 && (p.stationM ?? 0) < 15);
       expect(sfIndex).toBeGreaterThanOrEqual(0);
 
       // Delta at Start/Finish line MUST be 0.000s without any initial step/jump
@@ -126,13 +126,13 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       }
     });
 
-    it('Scenario 4: Different session, different driver (Samuel Lague Session A vs Opponent Session B)', () => {
-      // Samuel in Session A (t=2000s), Opponent in Session B (t=7500s)
-      const samuelLap = generateSyntheticLap('Samuel Lague', 1.5, 1.0, 2000.0);
+    it('Scenario 4: Different session, different driver (Jordan Taylor Session A vs Opponent Session B)', () => {
+      // Player in Session A (t=2000s), Opponent in Session B (t=7500s)
+      const primaryLap = generateSyntheticLap('Jordan Taylor', 1.5, 1.0, 2000.0);
       const opponentLap = generateSyntheticLap('Opponent Slot 3', -5.0, 1.0, 7500.0);
 
-      const comparisons = computeLapComparisons(samuelLap, opponentLap, trackLengthM);
-      expect(comparisons.length).toBe(samuelLap.length);
+      const comparisons = computeLapComparisons(primaryLap, opponentLap, trackLengthM);
+      expect(comparisons.length).toBe(primaryLap.length);
 
       // At Start/Finish line: delta must be 0.000s
       expect(Math.abs(comparisons[0].deltaTimeSec)).toBeLessThanOrEqual(0.005);
@@ -158,16 +158,17 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
   });
 
   describe.skipIf(!runRealReplayTests)('Real Binary VCR File Extraction & Cross-Driver Matching (RUN_REAL_REPLAY_TESTS=1)', () => {
+    const realPlayerName = process.env.LMU_TEST_PLAYER_NAME ?? 'Jordan Taylor';
     const daytonaR1_4 = path.join(steamReplaysDir, 'Daytona International Speedway Road Course R1 4.Vcr');
     const daytonaR1_5 = path.join(steamReplaysDir, 'Daytona International Speedway Road Course R1 5.Vcr');
     const lagunaR1_4 = path.join(steamReplaysDir, 'WeatherTech Raceway Laguna Seca R1 4.Vcr');
     const lagunaR1_2 = path.join(steamReplaysDir, 'WeatherTech Raceway Laguna Seca R1 2.Vcr');
 
-    it('Scenario 1 (Binary VCR): Same session, same driver (Samuel Lague Lap 2 vs Lap 3 from raw Daytona R1 4 .Vcr)', () => {
+    it('Scenario 1 (Binary VCR): Same session, same driver (Lap 2 vs Lap 3 from raw Daytona R1 4 .Vcr)', () => {
       if (!fs.existsSync(daytonaR1_4)) return;
 
-      const lap2 = extractAndEnrichLap(daytonaR1_4, { playerName: 'Samuel Lague', lapNumber: 2 });
-      const lap3 = extractAndEnrichLap(daytonaR1_4, { playerName: 'Samuel Lague', lapNumber: 3 });
+      const lap2 = extractAndEnrichLap(daytonaR1_4, { playerName: realPlayerName, lapNumber: 2 });
+      const lap3 = extractAndEnrichLap(daytonaR1_4, { playerName: realPlayerName, lapNumber: 3 });
 
       expect(lap2.pointsCount).toBeGreaterThan(50);
       expect(lap3.pointsCount).toBeGreaterThan(50);
@@ -180,11 +181,11 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       expect(Math.abs(comparisons[0].deltaTimeSec)).toBeLessThanOrEqual(0.005);
     });
 
-    it('Scenario 2 (Binary VCR): Different session, same driver (Samuel Lague from raw Daytona R1 4 vs R1 5 .Vcr)', () => {
+    it('Scenario 2 (Binary VCR): Different session, same driver (raw Daytona R1 4 vs R1 5 .Vcr)', () => {
       if (!fs.existsSync(daytonaR1_4) || !fs.existsSync(daytonaR1_5)) return;
 
-      const r1_4 = extractAndEnrichLap(daytonaR1_4, { playerName: 'Samuel Lague', lapNumber: 2 });
-      const r1_5 = extractAndEnrichLap(daytonaR1_5, { playerName: 'Samuel Lague', lapNumber: 2 });
+      const r1_4 = extractAndEnrichLap(daytonaR1_4, { playerName: realPlayerName, lapNumber: 2 });
+      const r1_5 = extractAndEnrichLap(daytonaR1_5, { playerName: realPlayerName, lapNumber: 2 });
 
       const comparisons = computeLapComparisons(r1_5.points, r1_4.points, r1_5.trackLengthM);
       expect(comparisons.length).toBe(r1_5.points.length);
@@ -193,30 +194,30 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
       expect(Math.abs(comparisons[0].deltaTimeSec)).toBeLessThanOrEqual(0.005);
     });
 
-    it('Scenario 3 (Binary VCR): Same session, different driver (Samuel Lague vs Opponent slot 0 in Daytona R1 4 .Vcr)', () => {
+    it('Scenario 3 (Binary VCR): Same session, different driver (Player vs Opponent slot 0 in Daytona R1 4 .Vcr)', () => {
       if (!fs.existsSync(daytonaR1_4)) return;
 
-      const samuel = extractAndEnrichLap(daytonaR1_4, { playerName: 'Samuel Lague', lapNumber: 2 });
+      const primary = extractAndEnrichLap(daytonaR1_4, { playerName: realPlayerName, lapNumber: 2 });
       const opponent = extractAndEnrichLap(daytonaR1_4, { driverSlot: 0, lapNumber: 2 });
 
-      expect(samuel.pointsCount).toBeGreaterThan(50);
+      expect(primary.pointsCount).toBeGreaterThan(50);
       expect(opponent.pointsCount).toBeGreaterThan(50);
 
-      const comparisons = computeLapComparisons(samuel.points, opponent.points, samuel.trackLengthM);
-      expect(comparisons.length).toBe(samuel.points.length);
+      const comparisons = computeLapComparisons(primary.points, opponent.points, primary.trackLengthM);
+      expect(comparisons.length).toBe(primary.points.length);
 
       // Eliminates the previously observed +82ms jump at Start/Finish crossing
       expect(Math.abs(comparisons[0].deltaTimeSec)).toBeLessThanOrEqual(0.005);
     });
 
-    it('Scenario 4 (Binary VCR): Different session, different driver (Samuel Lague R1 4 vs Opponent R1 5)', () => {
+    it('Scenario 4 (Binary VCR): Different session, different driver (Player R1 4 vs Opponent R1 5)', () => {
       if (!fs.existsSync(daytonaR1_4) || !fs.existsSync(daytonaR1_5)) return;
 
-      const samuel = extractAndEnrichLap(daytonaR1_4, { playerName: 'Samuel Lague', lapNumber: 2 });
+      const primary = extractAndEnrichLap(daytonaR1_4, { playerName: realPlayerName, lapNumber: 2 });
       const opponent = extractAndEnrichLap(daytonaR1_5, { driverSlot: 0, lapNumber: 2 });
 
-      const comparisons = computeLapComparisons(samuel.points, opponent.points, samuel.trackLengthM);
-      expect(comparisons.length).toBe(samuel.points.length);
+      const comparisons = computeLapComparisons(primary.points, opponent.points, primary.trackLengthM);
+      expect(comparisons.length).toBe(primary.points.length);
 
       // Eliminates the previously observed +111ms jump at Start/Finish crossing
       expect(Math.abs(comparisons[0].deltaTimeSec)).toBeLessThanOrEqual(0.005);
@@ -225,8 +226,8 @@ describe('Cross-Driver Telemetry & Canonical Reference Matching', () => {
     it('Scenario 5 (Binary VCR Laguna Seca): Real multi-session comparison across Laguna Seca R1 4 vs R1 2', () => {
       if (!fs.existsSync(lagunaR1_4) || !fs.existsSync(lagunaR1_2)) return;
 
-      const lapA = extractAndEnrichLap(lagunaR1_4, { playerName: 'Samuel', lapNumber: 2 });
-      const lapB = extractAndEnrichLap(lagunaR1_2, { playerName: 'Samuel', lapNumber: 2 });
+      const lapA = extractAndEnrichLap(lagunaR1_4, { playerName: realPlayerName, lapNumber: 2 });
+      const lapB = extractAndEnrichLap(lagunaR1_2, { playerName: realPlayerName, lapNumber: 2 });
 
       expect(lapA.pointsCount).toBeGreaterThan(50);
       expect(lapB.pointsCount).toBeGreaterThan(50);

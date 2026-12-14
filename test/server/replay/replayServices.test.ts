@@ -109,8 +109,8 @@ describe('Replay domain services and transforms', () => {
         totalEvents: 2,
         durationSec: 60,
         drivers: [
-          { slot: 0, name: 'Samuel Lague', vehicleId: '4_25_DKR_E8E7FBE8C', carType: 'Oreca 07 LMP2', carClass: 'LMP2', isPlayer: true },
-          { slot: 1, name: 'Jules Wadoux', vehicleId: 'NEW_LIVERY_2027' },
+          { slot: 0, name: 'Jordan Taylor', vehicleId: '4_25_DKR_E8E7FBE8C', carType: 'Oreca 07 LMP2', carClass: 'LMP2', isPlayer: true },
+          { slot: 1, name: 'Nicolas Laurent', vehicleId: 'NEW_LIVERY_2027' },
         ],
       };
       const session = {
@@ -119,8 +119,8 @@ describe('Replay domain services and transforms', () => {
         trackCourse: 'Grand Prix',
         sessionType: 'Race',
         drivers: [
-          { name: 'Samuel Lague', carClass: 'LMP3', carType: 'Ginetta G61-LT-P325 Evo', laps: [] },
-          { name: 'Jules Wadoux', carClass: 'LMP3', carType: 'Duqueine D09 P3', laps: [] },
+          { name: 'Jordan Taylor', carClass: 'LMP3', carType: 'Ginetta G61-LT-P325 Evo', laps: [] },
+          { name: 'Nicolas Laurent', carClass: 'LMP3', carType: 'Duqueine D09 P3', laps: [] },
         ],
       } as unknown as DetailedSession;
 

@@ -76,7 +76,7 @@ describe('worker SQLite persistence — failures & rollbacks', () => {
     const { db, filePath, filename, mtimeMs, fileSizeBytes } = ctx;
     db.getDb().exec(`CREATE TRIGGER reject_rival BEFORE INSERT ON replay_trajectories
       WHEN NEW.driver_slot = 2 BEGIN SELECT RAISE(ABORT, 'rival storage failure'); END`);
-    const extraction = storeReplayDriversInWorker(db, filePath, { playerName: 'Samuel Lague' }, {
+    const extraction = storeReplayDriversInWorker(db, filePath, { playerName: 'Jordan Taylor' }, {
       filename, mtimeMs, fileSizeBytes, driverSlots: [1, 2], includePrimary: true,
     });
     let traversals = 0;

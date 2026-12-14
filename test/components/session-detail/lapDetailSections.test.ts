@@ -30,7 +30,7 @@ describe('lapDetailSections', () => {
   it('groups what happened on a lap, in the order the table shows it', () => {
     const sections = lapDetailSections(lap({
       nonRepresentativeReason: 'contact',
-      traffic: { ahead: null, behind: null, following: false, passed: [{ name: 'Rui Paiva', carClass: 'GT3', sameClass: false }], passedBy: [] },
+      traffic: { ahead: null, behind: null, following: false, passed: [{ name: 'Rafael Mendes', carClass: 'GT3', sameClass: false }], passedBy: [] },
     }), {
       events: {
         incidents: [{ type: 'contact', description: 'Contact with another car (326N)' }],
@@ -40,15 +40,15 @@ describe('lapDetailSections', () => {
 
     expect(sections.map((s) => s.label)).toEqual(['Left out of average', 'Around you', 'Incidents', 'Track limits']);
     expect(sections[0].lines).toEqual(['Slower than your median lap, with contact or damage']);
-    expect(sections[1].lines).toEqual(['Other classes: passed Rui Paiva (GT3)']);
+    expect(sections[1].lines).toEqual(['Other classes: passed Rafael Mendes (GT3)']);
     expect(sections[2].lines).toEqual(['Contact with another car (326N)']);
     // The heading already says Track limits.
     expect(sections[3].lines).toEqual(['Violation (+0.25 pts)']);
   });
 
   it('does not call cars going by on a pit lap or an out-lap a fight', () => {
-    const traffic = { ahead: null, behind: null, following: false, passed: [], passedBy: [{ name: 'Rui Paiva', carClass: 'GT3', sameClass: true }] };
-    expect(lapDetailSections(lap({ traffic }))).toEqual([{ label: 'Around you', lines: ['Defending: passed by Rui Paiva'] }]);
+    const traffic = { ahead: null, behind: null, following: false, passed: [], passedBy: [{ name: 'Rafael Mendes', carClass: 'GT3', sameClass: true }] };
+    expect(lapDetailSections(lap({ traffic }))).toEqual([{ label: 'Around you', lines: ['Defending: passed by Rafael Mendes'] }]);
     expect(lapDetailSections(lap({ traffic, isOutLap: true }))).toEqual([]);
   });
 

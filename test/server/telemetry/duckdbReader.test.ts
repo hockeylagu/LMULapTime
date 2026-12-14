@@ -45,7 +45,7 @@ describe('DuckDbReader', () => {
         INSERT INTO metadata VALUES
           ('track', 'Bahrain International Circuit'),
           ('session', 'Practice'),
-          ('driver', 'Samuel Lague'),
+          ('driver', 'Jordan Taylor'),
           ('car', 'Ferrari 499P'),
           ('CarSetup', '{"VM_STEER_LOCK":{"stringValue":"524deg (18.5deg)","value":5}}'),
           ('start_time', '2026-09-13T20:33:32Z');
@@ -193,7 +193,7 @@ describe('DuckDbReader', () => {
 
     const metadata = await reader.getMetadata();
     expect(metadata.track).toBe('Bahrain International Circuit');
-    expect(metadata.driver).toBe('Samuel Lague');
+    expect(metadata.driver).toBe('Jordan Taylor');
     expect(metadata.car).toBe('Ferrari 499P');
     expect(metadata.carType).toBe('Ferrari 499P');
 

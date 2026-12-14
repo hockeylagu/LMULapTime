@@ -31,7 +31,7 @@ describe.each([
     const filePath = path.join(tempDir, name);
     fs.writeFileSync(filePath, createSliceVcrBuffer({
       drivers: [
-        { name: 'Samuel Lague', vehicleId: '21_26_AFCO95641716', team: 'Vista AF Corsa', carNumber: '21' },
+        { name: 'Jordan Taylor', vehicleId: '21_26_AFCO95641716', team: 'Vista AF Corsa', carNumber: '21' },
         { name: 'Test Rival', vehicleId: '32_26_WRT_83524148', team: 'Team WRT', carNumber: '32' },
       ],
       slices: [

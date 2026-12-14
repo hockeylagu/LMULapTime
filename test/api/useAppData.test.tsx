@@ -42,7 +42,7 @@ describe('app scan freshness', () => {
 
   it('restores the detected player name when leaving the demo without a reload', async () => {
     fetchMock.mockImplementation((url: string) => url === '/api/status'
-      ? reply({ playerName: 'Samuel Lague' })
+      ? reply({ playerName: 'Jordan Taylor' })
       : url === '/api/scan/status' ? reply(idle()) : reply([]));
     window.history.replaceState(null, '', '/live?demo=1');
     const { result, rerender, unmount } = await mount();
@@ -51,7 +51,7 @@ describe('app scan freshness', () => {
       window.history.replaceState(null, '', '/settings');
       rerender();
       await act(async () => {});
-      expect(result.current.status?.playerName).toBe('Samuel Lague');
+      expect(result.current.status?.playerName).toBe('Jordan Taylor');
     } finally {
       unmount();
       window.history.replaceState(null, '', '/');
