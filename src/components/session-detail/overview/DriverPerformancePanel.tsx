@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import { Timer } from 'lucide-react';
-import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
-import { computeTopNLapAverage, computeConsistencyRating, selectCleanLapCandidates } from '../../../../shared/domain/lapComparison.js';
+import { DetailedSession, DriverData, SessionWins } from '../../../../shared/types/index.js';
+import { computeTopNLapAverage, computeConsistencyRating } from '../../../../shared/domain/lapComparison.js';
 import { computeTheoreticalGap } from '../../../../shared/domain/timing/lapTimes.js';
 import { CarIdentity } from '../../vehicle/CarIdentity.js';
+import { BestSectors, SessionWinsPanel } from '../../common/wins/SessionHighlights.js';
 import { DriverRaceStandingsRow } from '../standings/DriverRaceStandingsRow.js';
 import { DriverTimingMetricsRow } from './DriverTimingMetricsRow.js';
 import { BestLapBlock } from './BestLapBlock.js';
-import { SectorsMetricBox } from './SectorsMetricBox.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 
 export interface DriverPerformancePanelProps {
@@ -16,6 +16,7 @@ export interface DriverPerformancePanelProps {
   isMultiClass: boolean;
   isCurrentSessionAllTimePB: boolean;
   allTimeCategoryTrackPB: number | null;
+  sessionWins?: SessionWins | null;
 }
 
 export const DriverPerformancePanel: React.FC<DriverPerformancePanelProps> = ({ selectedDriver, ...rest }) =>
@@ -27,13 +28,13 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
   isMultiClass,
   isCurrentSessionAllTimePB,
   allTimeCategoryTrackPB,
+  sessionWins,
 }) => {
   const isRaceSession =
     session.sessionType === 'Race' ||
     (selectedDriver.gridPosition != null && selectedDriver.gridPosition > 0) ||
     selectedDriver.positionGain != null;
 
-  const cleanLaps = useMemo(() => selectCleanLapCandidates(selectedDriver.laps || []), [selectedDriver.laps]);
   const hasMultipleLaps = (selectedDriver.laps || []).filter((l) => l.lapTime !== null && l.lapTime > 0).length > 1;
 
   const consistency = useMemo(() => {
@@ -64,38 +65,11 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
     return computeTheoreticalGap(selectedDriver.bestLapTime, selectedDriver.theoreticalBest);
   }, [selectedDriver.bestLapTime, selectedDriver.theoreticalBest]);
 
-  const s1Laps = useMemo(() => {
-    return (selectedDriver.laps || []).filter(
-      (l) => l.s1 !== null && l.s1 > 0 && cleanLaps.includes(l)
-    );
-  }, [selectedDriver.laps, cleanLaps]);
-
-  const avgS1 = useMemo(() => {
-    return s1Laps.length > 0 ? s1Laps.reduce((sum, l) => sum + (l.s1 || 0), 0) / s1Laps.length : null;
-  }, [s1Laps]);
-
-  const s2Laps = useMemo(() => {
-    return (selectedDriver.laps || []).filter(
-      (l) => l.s2 !== null && l.s2 > 0 && cleanLaps.includes(l)
-    );
-  }, [selectedDriver.laps, cleanLaps]);
-
-  const avgS2 = useMemo(() => {
-    return s2Laps.length > 0 ? s2Laps.reduce((sum, l) => sum + (l.s2 || 0), 0) / s2Laps.length : null;
-  }, [s2Laps]);
-
-  const s3Laps = useMemo(() => {
-    return (selectedDriver.laps || []).filter(
-      (l) => l.s3 !== null && l.s3 > 0 && cleanLaps.includes(l)
-    );
-  }, [selectedDriver.laps, cleanLaps]);
-
-  const avgS3 = useMemo(() => {
-    return s3Laps.length > 0 ? s3Laps.reduce((sum, l) => sum + (l.s3 || 0), 0) / s3Laps.length : null;
-  }, [s3Laps]);
-
   const finishStatus = selectedDriver.finishStatus;
   const abnormalFinish = isRaceSession && finishStatus && !/^finished/i.test(finishStatus) ? finishStatus : null;
+  const highlights = sessionWins?.highlights ?? [];
+  const hasHighlights = highlights.length > 0;
+  const isPole = sessionWins?.result?.kind === 'pole';
 
   return (
     <SectionCard
@@ -108,20 +82,36 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
           <span className="text-lmu-muted font-normal">#{selectedDriver.carNumber}</span>
         </span>
       }
-      actions={abnormalFinish && (
-        <span className="px-2 py-0.5 rounded text-xs font-bold border bg-lmu-loss-deep/60 text-lmu-loss-soft border-lmu-loss-strong/40">
-          {abnormalFinish}
-        </span>
-      )}
+      actions={
+        <div className="flex flex-wrap items-center gap-4">
+          <BestSectors driver={selectedDriver} />
+          {abnormalFinish && (
+            <span className="px-2 py-0.5 rounded text-xs font-bold border bg-lmu-loss-deep/60 text-lmu-loss-soft border-lmu-loss-strong/40">
+              {abnormalFinish}
+            </span>
+          )}
+        </div>
+      }
     >
-      <div className="grid grid-cols-[240px_minmax(0,1fr)_400px] gap-x-6 gap-y-4 items-start">
+      <div
+        className={`wins-timing grid gap-x-6 gap-y-4 items-start ${
+          isPole
+            ? hasHighlights
+              ? 'grid-cols-[420px_minmax(0,1fr)_300px]'
+              : 'grid-cols-[420px_minmax(0,1fr)]'
+            : hasHighlights
+              ? 'grid-cols-[240px_minmax(0,1fr)_400px]'
+              : 'grid-cols-[240px_minmax(0,1fr)]'
+        }`}
+      >
         <BestLapBlock
           session={session}
           selectedDriver={selectedDriver}
           isCurrentSessionAllTimePB={isCurrentSessionAllTimePB}
           allTimeCategoryTrackPB={allTimeCategoryTrackPB}
+          sessionWins={sessionWins}
         />
-        <div className="min-w-0">
+        <div className="wins-metrics min-w-0">
           <DriverTimingMetricsRow
             selectedDriver={selectedDriver}
             top3Avg={top3Avg}
@@ -135,15 +125,18 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
             totalLapsCount={selectedDriver.laps?.length || 0}
             hasMultipleLaps={hasMultipleLaps}
             theoGap={theoGap}
+            sessionWins={sessionWins}
           />
         </div>
-        <SectorsMetricBox
-          className={isRaceSession ? 'row-span-2 self-center' : 'self-center'}
-          selectedDriver={selectedDriver}
-          drivers={session.drivers ?? []}
-          averages={{ s1: avgS1, s2: avgS2, s3: avgS3, lap: avgLapTime }}
-        />
-        {isRaceSession && <DriverRaceStandingsRow session={session} selectedDriver={selectedDriver} isMultiClass={isMultiClass} />}
+        {hasHighlights && <SessionWinsPanel highlights={highlights} race={isRaceSession} />}
+        {isRaceSession && (
+          <DriverRaceStandingsRow
+            session={session}
+            selectedDriver={selectedDriver}
+            isMultiClass={isMultiClass}
+            sessionWins={sessionWins}
+          />
+        )}
       </div>
     </SectionCard>
   );

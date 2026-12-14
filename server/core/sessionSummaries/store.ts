@@ -10,7 +10,7 @@ import { readSessionCards } from './cards.js';
 import { isGuestSession, setGuestSession } from './guestSessions.js';
 const insertCondition = `INSERT INTO session_driver_condition_summaries VALUES (
  @sessionId,@driverOrdinal,@conditionGroup,@cleanCount,@cleanTimeSum,@cleanTimeSquareSum,@bestLapOrdinal,@bestLapTime,
- @bestS1,@bestS2,@bestS3,@fastestThreeCount,@fastestThreeTimeSum)`;
+ @bestS1,@bestS2,@bestS3,@fastestThreeCount,@fastestThreeTimeSum,@longestCleanRun,@bestTenLapAvg)`;
 
 /**
  * Replaces a session's summary rows and its card in one transaction. A guest's session has no player in the summaries:

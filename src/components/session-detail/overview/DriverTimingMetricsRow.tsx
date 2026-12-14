@@ -1,7 +1,8 @@
 import React from 'react';
-import { DriverData } from '../../../../shared/types/index.js';
+import { DriverData, SessionWins } from '../../../../shared/types/index.js';
 import type { ConsistencyRating } from '../../../../shared/domain/lapComparison.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
+import { WinMark } from '../../common/wins/WinPanels.js';
 import { SummaryStat } from './SummaryStat.js';
 
 export interface DriverTimingMetricsRowProps {
@@ -18,6 +19,7 @@ export interface DriverTimingMetricsRowProps {
   totalLapsCount: number;
   hasMultipleLaps: boolean;
   theoGap: number | null;
+  sessionWins?: SessionWins | null;
 }
 
 /** Consistency keeps a signal only at its ends: gain when very steady, warn and loss when scattered. */
@@ -40,8 +42,11 @@ export const DriverTimingMetricsRow: React.FC<DriverTimingMetricsRowProps> = ({
   totalLapsCount,
   hasMultipleLaps,
   theoGap,
+  sessionWins,
 }) => {
   const groupsText = consistencyGroups?.map((g) => `${g.group} ${g.laps}`).join(' · ');
+  const truePacePb = sessionWins?.truePacePb ?? null;
+  const consistencyBest = sessionWins?.consistencyBest ?? null;
 
   return (
     <div className="grid grid-cols-6 gap-4">
@@ -50,6 +55,11 @@ export const DriverTimingMetricsRow: React.FC<DriverTimingMetricsRowProps> = ({
         value={top3Avg ? formatTime(top3Avg) : '--:--.---'}
         hint={`${gap(top3DeltaToBest)} to best`}
         title="Average of the 3 fastest clean flying laps"
+        mark={truePacePb && (
+          <WinMark kind="pb" title={`Previous best true pace: ${formatTime(truePacePb.previousBest)}`}>
+            PB −{truePacePb.gainSec.toFixed(3)} s
+          </WinMark>
+        )}
       />
       <SummaryStat
         label="Average"
@@ -73,6 +83,11 @@ export const DriverTimingMetricsRow: React.FC<DriverTimingMetricsRowProps> = ({
         title={groupsText
           ? `Pace consistency within each condition (${groupsText} clean laps): a change of conditions is not held against it`
           : 'Pace consistency rating based on clean lap standard deviation'}
+        mark={consistencyBest && (
+          <WinMark kind="best" title="Your most consistent session on this layout and class">
+            Best · was {consistencyBest.previousBest.toFixed(1)}%
+          </WinMark>
+        )}
       />
       <SummaryStat
         label="Theoretical"

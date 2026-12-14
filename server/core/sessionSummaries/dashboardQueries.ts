@@ -6,12 +6,16 @@ import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDispla
 import { averageQualifiedBenchmarkPace, calculateBenchmarkPace, createBenchmarkLookup, getPaceCategoryFromPercentage, type BenchmarkPaceGroup } from '../../../shared/domain/paceCategory.js';
 import { createPaceCalculator } from '../../benchmarks/referenceLaptimes.js';
 import { findLayoutBenchmark } from '../../../shared/domain/leaderboard.js';
+import { CIRCUIT_SPECIFICATIONS } from '../../../shared/domain/circuitDefinitions.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { classResult } from '../../../shared/domain/classResult.js';
+import { knownCarClass, VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
 import { querySessionPage, type SessionQuery } from './pageQueries.js';
 import { rateSessionCard, ratedSessionsCte } from './readTimePace.js';
 import { readSessionCards } from './cards.js';
 import { notGuest } from './guestSessions.js';
+import { querySessionWinsById } from './winsQueries.js';
+import { queryDashboardGlobalFacts } from './dashboardGlobalFacts.js';
 
 export interface DashboardQueryOptions extends SessionQuery { revision?: string; referenceEntries?: Record<string, ReferenceLaptimeEntry>; }
 
@@ -95,8 +99,42 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
     else if (row.session_type === 'Practice') practiceSessionsCount+=row.n;
   }
   const benchmark = benchmarkMetrics(db,entries);
+  const collectionRows = db.prepare(`
+    SELECT DISTINCT f.layout_key, f.car_class
+    FROM session_summary_facts f
+    WHERE f.has_player = 1 AND f.laps_count > 0 AND ${notGuest('f.session_id')}
+  `).all() as Array<{ layout_key: string; car_class: string }>;
+  const drivenLayouts = new Set<string>();
+  const drivenClasses = new Set<string>();
+  for (const row of collectionRows) {
+    if (Object.prototype.hasOwnProperty.call(CIRCUIT_SPECIFICATIONS, row.layout_key)) drivenLayouts.add(row.layout_key);
+    const canonicalClass = knownCarClass(row.car_class);
+    if (canonicalClass) drivenClasses.add(canonicalClass);
+  }
+  const allLayoutEntries = Object.values(CIRCUIT_SPECIFICATIONS);
+  const untriedLayouts = allLayoutEntries
+    .filter(spec => !drivenLayouts.has(spec.layoutKey))
+    .map(spec => spec.shortName)
+    .sort((a, b) => a.localeCompare(b));
+  const supportedClassesTotal = VEHICLE_CLASS_OPTIONS.filter(option => option.id !== 'All').length;
   const cleanPercentage = totals.total_laps > 0 ? Math.round((totals.clean_laps / totals.total_laps) * 1000) / 10 : 0;
   const average = benchmark.average;
+  const collection = {
+    layoutsDriven: drivenLayouts.size,
+    layoutsTotal: allLayoutEntries.length,
+    classesDriven: drivenClasses.size,
+    classesTotal: supportedClassesTotal,
+    untriedLayouts,
+  };
+  const globalFacts = queryDashboardGlobalFacts(db, {
+    totalDistanceKm: totals.distance_km,
+    maxTopSpeed,
+    maxTopSpeedTrack,
+    maxTopSpeedTrackVenue: fastest?.track_venue ?? '',
+    maxTopSpeedTrackCourse: fastest?.track_course ?? '',
+    maxTopSpeedCar,
+    collection,
+  });
   return {
     sessionsCount: totals.sessions_count,
     totalLaps: totals.total_laps, cleanLaps: totals.clean_laps, cleanLapsPercentage: cleanPercentage,
@@ -106,6 +144,8 @@ function dashboardMetrics(db: DatabaseType, entries: Record<string, ReferenceLap
     practiceSessionsCount, qualifyingSessionsCount, raceSessionsCount, raceWinsCount, racePodiumsCount, totalPitStops: totals.pit_stops,
     rankedTracks: [...trackMap.values()].sort((a, b) => b.laps - a.laps), rankedCars: carRows.sort((a, b) => b.laps - a.laps),
     bestTrackRefLaps: benchmark.best,
+    collection,
+    globalFacts,
   };
 }
 
@@ -165,6 +205,8 @@ function dashboardTrends(db: DatabaseType, entries: Record<string, ReferenceLapt
     driverOrdinal: player.driverOrdinal, bestLapOrdinal: player.bestLapOrdinal,
     lapsCount: player.lapsCount, hasReplay: Boolean(latest.matchingReplayFile),
     hasDuckDbTelemetry: Boolean(latest.duckdbFilename),
+    finishStatus: player.finishStatus,
+    sessionWins: querySessionWinsById(db, latest.id, entries),
   };
   const trendClass = player.carClass;
   const recentPaceTrend: DashboardTrends['recentPaceTrend'] = [];

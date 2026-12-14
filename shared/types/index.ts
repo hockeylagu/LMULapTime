@@ -19,3 +19,9 @@ export type {
   LiveResourceKind, LivePerLapSource, LiveResourcePlan, LiveRacePlan, LivePitState, LivePitMenu, LivePitInfo,
   LiveCorner, LiveDamage, LiveTyres, LiveForecast, LiveGaragePlan, LiveGarageTyres, LiveStrategy, LiveDeployment, LiveTyreCrossover,
 } from './liveStrategy.js';
+export type {
+  SessionWinFinishKind, SessionWinResult, SessionLapPbWin, SessionTruePacePbWin,
+  SessionConsistencyBestWin, SessionCleanRaceWin, SessionHighlightKind, SessionWinHighlight,
+  SessionWins, DashboardCollectionProgress,
+} from './sessionWins.js';
+export type { DashboardGlobalFact } from './dashboard.js';

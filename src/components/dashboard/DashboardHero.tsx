@@ -15,6 +15,8 @@ import { linkClickHandler } from '../../utils/linkClick.js';
 import type { DashboardTrends } from '../../../shared/types/dashboard.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
+import { DashboardHighlights } from '../common/wins/SessionHighlights.js';
+import { NotableFinish, PbCelebration, WinPanel } from '../common/wins/WinPanels.js';
 
 export interface DashboardHeroProps {
   trends?: DashboardTrends;
@@ -50,11 +52,18 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
     return null;
   }
 
+  const wins = latestOuting.sessionWins ?? null;
+  const winResult = wins?.result ?? null;
+  const isVictory = Boolean(winResult && (winResult.kind === 'race_win' || winResult.kind === 'first_race_win' || winResult.kind === 'pole'));
+  const isNotableFinish = Boolean(winResult && (winResult.kind === 'podium' || winResult.kind === 'top5'));
+  const lapPb = wins?.lapPb ?? null;
+  const combinedVictoryPb = Boolean(isVictory && lapPb);
+
 
   return (
     <div
       data-testid="dashboard-hero-command-center"
-      className={`relative overflow-hidden rounded-2xl bg-lmu-card border border-lmu-border p-5 ${className}`}
+      className={`relative rounded-2xl bg-lmu-card border border-lmu-border p-5 ${className}`}
     >
       {/* Greeting, and the last day driven on the same line */}
       <div className="flex items-baseline justify-between gap-6 pb-4 mb-4 border-b border-lmu-border">
@@ -118,18 +127,45 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                   <CarIdentity carType={latestOuting.carType} carClass={latestOuting.carClass} className="text-sm text-lmu-muted mt-1.5" linked />
                 </div>
               </div>
+              {wins && <DashboardHighlights highlights={wins.highlights} truePacePb={wins.truePacePb} />}
             </div>
 
             {/* The best lap is the figure; finish, pace and laps support it */}
-            <div className="flex flex-wrap items-end gap-8 mt-4 pt-3 border-t border-lmu-border/60 font-mono">
-              <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Best Lap</span>
-                <span className="text-[28px] leading-8 font-extrabold text-white tabular-nums mt-0.5">
-                  {formatTime(latestOuting.bestLapTime)}
-                </span>
-              </div>
+            <div className={`wins-figures flex flex-wrap gap-8 mt-4 border-t border-lmu-border/60 font-mono ${lapPb || isVictory || isNotableFinish ? 'items-start pt-5' : 'items-end pt-3'}`}>
+              {lapPb ? (
+                <div className="font-sans">
+                  <PbCelebration
+                    dashboard
+                    winResult={combinedVictoryPb ? winResult : null}
+                    lapTime={formatTime(lapPb.lapTime)}
+                    gainSec={lapPb.gainSec}
+                    wasLapTime={formatTime(lapPb.previousBest)}
+                    timeClass="text-[28px] leading-8"
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Best Lap</span>
+                  <span className="text-[28px] leading-8 font-extrabold text-white tabular-nums mt-0.5">
+                    {formatTime(latestOuting.bestLapTime)}
+                  </span>
+                </div>
+              )}
 
-              {latestOuting.sessionType === 'Race' && latestOuting.position && (
+              {combinedVictoryPb ? null : isVictory && winResult ? (
+                <div className="order-first font-sans" data-testid="hero-finish">
+                  <WinPanel result={winResult} />
+                </div>
+              ) : isNotableFinish && winResult ? (
+                <div className="font-sans" data-testid="hero-finish">
+                  <NotableFinish result={winResult} showGridChange showPreviousBest={false} />
+                </div>
+              ) : wins?.qualifyingPosition ? (
+                <div className="flex flex-col" data-testid="hero-finish">
+                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Qualifying</span>
+                  <span className="mt-0.5 text-xl font-extrabold text-white">P{wins.qualifyingPosition}</span>
+                </div>
+              ) : latestOuting.sessionType === 'Race' && latestOuting.position && (
                 <div className="flex flex-col" data-testid="hero-finish">
                   <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Finish</span>
                   <span className="flex items-baseline gap-1.5 mt-0.5">
@@ -221,6 +257,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               points={recentPaceTrend}
               paceDelta={paceDelta}
               paceTrendDirection={paceTrendDirection}
+              onSelectSession={onSelectSession}
               className="my-1"
             />
           </div>

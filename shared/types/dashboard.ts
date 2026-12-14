@@ -1,10 +1,20 @@
 import type { PaceCategory } from './reference.js';
 import type { SessionCard } from './sessionSummaries.js';
+import type { DashboardCollectionProgress, SessionWins } from './sessionWins.js';
 
 export interface DashboardRankedTrack { track: string; trackVenue?: string; trackCourse?: string; laps: number; km: number; }
 export interface DashboardTrackFilter { track: string; trackVenue: string; trackCourse: string; }
 export interface DashboardRankedCar { car: string; laps: number; km: number; }
 export interface DashboardBestPaceLap { sessionId?: string; percentage: number; category: PaceCategory; lapTime: number; track: string; trackVenue?: string; trackCourse?: string; car: string; }
+
+export interface DashboardGlobalFact {
+  id: string;
+  label: string;
+  sublabel?: string;
+  value: string;
+  unit?: string;
+  title?: string;
+}
 
 export interface DashboardMetrics {
   sessionsCount: number; totalLaps: number; cleanLaps: number; cleanLapsPercentage: number; totalDistanceKm: number; totalDrivingSeconds: number;
@@ -12,6 +22,8 @@ export interface DashboardMetrics {
   averageBenchmarkPaceCategory: PaceCategory | null; practiceSessionsCount: number; qualifyingSessionsCount: number;
   raceSessionsCount: number; raceWinsCount: number; racePodiumsCount: number; totalPitStops: number;
   rankedTracks: DashboardRankedTrack[]; rankedCars: DashboardRankedCar[]; bestTrackRefLaps: DashboardBestPaceLap[];
+  collection?: DashboardCollectionProgress;
+  globalFacts?: DashboardGlobalFact[];
 }
 
 export interface DashboardRecentPacePoint {
@@ -26,6 +38,8 @@ export interface DashboardLatestOuting {
   pacePercentage?: number | null; paceCategory?: PaceCategory | null; bestLapWet?: boolean;
   position?: number; gridPosition?: number | null; positionGain?: number | null; lapsCount: number;
   hasReplay: boolean; hasDuckDbTelemetry?: boolean; driverOrdinal?: number; bestLapOrdinal?: number | null;
+  finishStatus?: string;
+  sessionWins?: SessionWins | null;
 }
 
 export interface DashboardTrends {

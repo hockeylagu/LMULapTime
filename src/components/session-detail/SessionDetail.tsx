@@ -48,6 +48,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
     activeChartMetric,
     allTimeCategoryTrackPB,
     isCurrentSessionAllTimePB,
+    sessionWins,
     refEntry,
     fuelStrategy,
     relatedSessions,
@@ -105,6 +106,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         isMultiClass={isMultiClass}
         isCurrentSessionAllTimePB={isCurrentSessionAllTimePB}
         allTimeCategoryTrackPB={allTimeCategoryTrackPB}
+        sessionWins={sessionWins}
       />
 
       {selectedDriver && <SessionDebriefSection session={session} selectedDriver={selectedDriver} />}

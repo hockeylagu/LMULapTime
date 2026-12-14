@@ -10,7 +10,7 @@ type ReplayLink = NonNullable<SessionMetadata['matchingReplayFile']>;
 
 const insertCondition = `INSERT INTO session_driver_condition_summaries VALUES (
   @sessionId,@driverOrdinal,@conditionGroup,@cleanCount,@cleanTimeSum,@cleanTimeSquareSum,@bestLapOrdinal,@bestLapTime,
-  @bestS1,@bestS2,@bestS3,@fastestThreeCount,@fastestThreeTimeSum)`;
+  @bestS1,@bestS2,@bestS3,@fastestThreeCount,@fastestThreeTimeSum,@longestCleanRun,@bestTenLapAvg)`;
 
 function bumpSessionDataRevision(db: DatabaseType): void {
   db.prepare(`INSERT INTO cache_metadata(key,value) VALUES('session_data_revision','1')

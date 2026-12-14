@@ -143,7 +143,7 @@ describe('SessionDetail component - standings, laps & navigation', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Average')).toBeInTheDocument();
-      expect(screen.getByTestId('sectors-metric')).toHaveTextContent('SectorsBestAvg');
+      expect(screen.getByText('Best sectors')).toBeInTheDocument();
     });
 
     // Check that average lap time across 3 laps (123.0 + 122.0 + 135.0)/3 = 126.666 -> '2:06.666' or '2:06.667'

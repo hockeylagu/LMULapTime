@@ -28,8 +28,16 @@ export function initSessionSummarySchema(db: DatabaseType): void {
       clean_count INTEGER NOT NULL, clean_time_sum REAL NOT NULL, clean_time_square_sum REAL NOT NULL,
       best_lap_ordinal INTEGER, best_lap_time REAL, best_s1 REAL, best_s2 REAL, best_s3 REAL,
       fastest_three_count INTEGER NOT NULL, fastest_three_time_sum REAL NOT NULL,
+      longest_clean_run INTEGER NOT NULL DEFAULT 0, best_ten_lap_avg REAL,
       PRIMARY KEY(session_id, driver_ordinal, condition_group)
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_player_car_class ON sessions(player_car_class);
   `);
+  const condCols = db.prepare('PRAGMA table_info(session_driver_condition_summaries)').all() as Array<{ name: string }>;
+  if (!condCols.some(c => c.name === 'longest_clean_run')) {
+    db.exec('ALTER TABLE session_driver_condition_summaries ADD COLUMN longest_clean_run INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!condCols.some(c => c.name === 'best_ten_lap_avg')) {
+    db.exec('ALTER TABLE session_driver_condition_summaries ADD COLUMN best_ten_lap_avg REAL');
+  }
 }

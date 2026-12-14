@@ -54,7 +54,7 @@ function insertScaleFixture(db: Database.Database): number {
     recording_name,session_kind,primary_driver_ordinal,is_empty
   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const insertCondition = db.prepare(`INSERT INTO session_driver_condition_summaries VALUES
-    (?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+    (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   db.transaction(() => {
     for (let index = 0; index < SESSION_COUNT; index++) {
       const id = `scale-${String(index).padStart(5, '0')}`;
@@ -72,7 +72,7 @@ function insertScaleFixture(db: Database.Database): number {
       const lapTimes = lapFacts.map(lap => lap.lapTime);
       insertCondition.run(id, 0, 'dry', LAPS_PER_SESSION, lapTimes.reduce((sum, time) => sum + time, 0),
         lapTimes.reduce((sum, time) => sum + time * time, 0), 0, lapTimes[0], 30, 40, 30, 3,
-        lapTimes.slice(0, 3).reduce((sum, time) => sum + time, 0));
+        lapTimes.slice(0, 3).reduce((sum, time) => sum + time, 0), LAPS_PER_SESSION, 100.225);
       const card = JSON.parse(cardFor(index)) as DetailedSession;
       const player = { ...card.playerDriver!, laps: lapFacts };
       const detailed: DetailedSession = { ...card, drivers: [player], playerDriver: player };

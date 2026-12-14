@@ -7,6 +7,7 @@ import { lapConditionGroup } from '../lapConditions.js';
 import { computeConsistencyRating, computeTopNLapAverage, selectCleanLapCandidates } from '../lapComparison.js';
 import { isOnlineSession } from '../leaderboard.js';
 import { isSessionEmpty } from '../sessions/sessionLaps.js';
+import { computeConditionStintMetrics } from '../sessionWins/lapStints.js';
 import { buildSessionAggregate } from './buildSessionAggregate.js';
 
 function projectDriver(session: DetailedSession, driver: DriverData, driverOrdinal: number, playerOrdinal: number): { driver: SessionDriverProjection; laps: SessionLapProjection[]; conditions: SessionConditionProjection[] } {
@@ -32,6 +33,7 @@ function projectDriver(session: DetailedSession, driver: DriverData, driverOrdin
       isRepresentative: !lap.nonRepresentativeReason, isHuman, leaderboardEligible: eligible,
       nonRepresentativeReason: lap.nonRepresentativeReason ?? null };
   });
+  const stints = computeConditionStintMetrics(driverLaps, cleanSet);
   const conditions: SessionConditionProjection[] = (['dry', 'wet'] as const).map(group => {
     const eligible = clean.filter(l => lapConditionGroup(l) === group);
     const times = eligible.map(l => l.lapTime as number).sort((a, b) => a - b);
@@ -40,7 +42,8 @@ function projectDriver(session: DetailedSession, driver: DriverData, driverOrdin
     return { sessionId: session.id, driverOrdinal, conditionGroup: group, cleanCount: times.length,
       cleanTimeSum: times.reduce((a, b) => a + b, 0), cleanTimeSquareSum: times.reduce((a, b) => a + b * b, 0),
       bestLapOrdinal: bestOrdinal(groupBest), bestLapTime: groupBest?.lapTime ?? null, bestS1: min('s1'), bestS2: min('s2'), bestS3: min('s3'),
-      fastestThreeCount: Math.min(3, times.length), fastestThreeTimeSum: times.slice(0, 3).reduce((a, b) => a + b, 0) };
+      fastestThreeCount: Math.min(3, times.length), fastestThreeTimeSum: times.slice(0, 3).reduce((a, b) => a + b, 0),
+      longestCleanRun: stints[group].longestCleanRun, bestTenLapAvg: stints[group].bestTenLapAvg };
   }).filter(group => group.cleanCount > 0);
   const driverName = driver.name ?? '';
   return { driver: { sessionId: session.id, driverOrdinal, driverName, normalizedName: driverName.trim().toLowerCase(),

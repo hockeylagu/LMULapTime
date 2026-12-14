@@ -16,7 +16,8 @@ export function initSessionAggregateSchema(db: Database): void {
     max_top_speed REAL,
     best_lap_time REAL, best_lap_wet INTEGER NOT NULL,
     best_lap_number INTEGER, best_s1 REAL, best_s2 REAL, best_s3 REAL, consistency_score REAL,
-    primary_lap_count INTEGER NOT NULL, primary_valid_lap_count INTEGER NOT NULL
+    primary_lap_count INTEGER NOT NULL, primary_valid_lap_count INTEGER NOT NULL,
+    finish_status TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX IF NOT EXISTS idx_session_facts_recent ON session_summary_facts(timestamp DESC,
     (CASE session_type WHEN 'Race' THEN 3 WHEN 'Qualifying' THEN 2 WHEN 'Practice' THEN 1 ELSE 0 END) DESC);
@@ -24,6 +25,10 @@ export function initSessionAggregateSchema(db: Database): void {
   CREATE INDEX IF NOT EXISTS idx_session_facts_layout ON session_summary_facts(layout_key,car_class,event_timestamp DESC);
   CREATE INDEX IF NOT EXISTS idx_session_facts_pace ON session_summary_facts(car_class,timestamp DESC) WHERE has_player=1 AND best_lap_wet=0 AND best_lap_time>0;
   CREATE INDEX IF NOT EXISTS idx_session_facts_speed ON session_summary_facts(max_top_speed DESC,timestamp ASC) WHERE max_top_speed IS NOT NULL;`);
+  const factCols = db.prepare('PRAGMA table_info(session_summary_facts)').all() as Array<{ name: string }>;
+  if (!factCols.some(c => c.name === 'finish_status')) {
+    db.exec(`ALTER TABLE session_summary_facts ADD COLUMN finish_status TEXT NOT NULL DEFAULT ''`);
+  }
 }
 
 /** A guest's session (`guest`) is stored with no player: it adds no laps, distance, result or best of the driver's. */
@@ -46,6 +51,7 @@ export function persistSessionAggregate(db: Database, session: DetailedSession, 
     best_lap_number: player?.bestLapNumber ?? null, best_s1: player?.bestS1 ?? null,
     best_s2: player?.bestS2 ?? null, best_s3: player?.bestS3 ?? null, consistency_score: player?.consistencyScore ?? null,
     primary_lap_count: guest ? 0 : facts.primaryLapCount, primary_valid_lap_count: guest ? 0 : facts.primaryValidLapCount,
+    finish_status: source?.finishStatus ?? '',
   };
   const columns = Object.keys(values);
   db.prepare(`INSERT INTO session_summary_facts (${columns.join(',')}) VALUES (${columns.map(key => `@${key}`).join(',')})

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import type { LegendPayload } from 'recharts';
-import { DetailedSession, SessionProgressionPoint, ReferenceLaptimesCache } from '../../../shared/types/index.js';
+import { DetailedSession, SessionProgressionPoint, ReferenceLaptimesCache, SessionWins } from '../../../shared/types/index.js';
 import { findReferenceEntry } from '../../../shared/domain/paceCategory.js';
 import { findWeekendSessions, CandidateRelatedSession } from '../../../shared/domain/sessions/weekendSessions.js';
 import type { WeekendSessionLink } from '../../../shared/domain/sessions/weekendSessions.js';
@@ -14,6 +14,7 @@ type SessionDetailResponse = DetailedSession & {
     ready?: boolean;
     relatedSessions: WeekendSessionLink[];
     personalBests: Array<{ driverOrdinal: number; bestLapTime: number | null }>;
+    sessionWins?: SessionWins | null;
   };
 };
 const NO_RELATED: WeekendSessionLink[] = [];
@@ -216,6 +217,12 @@ export function useSessionDetailData({
     }
   };
 
+  // Personal wins belong strictly to the session's player (and never on guest sessions or opponent views).
+  const sessionWins =
+    session && !session.guest && driverOrdinal !== undefined && driverOrdinal === playerOrdinal
+      ? (history?.sessionWins ?? null)
+      : null;
+
   return {
     session,
     loading,
@@ -236,6 +243,7 @@ export function useSessionDetailData({
     activeChartMetric,
     allTimeCategoryTrackPB,
     isCurrentSessionAllTimePB,
+    sessionWins,
     refEntry,
     fuelStrategy,
     relatedSessions,

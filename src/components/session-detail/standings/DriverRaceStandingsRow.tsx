@@ -1,12 +1,14 @@
 import React from 'react';
-import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
+import { DetailedSession, DriverData, SessionWins } from '../../../../shared/types/index.js';
 import { lapClassPositions } from '../../../../shared/domain/lapPlaces.js';
+import { NotableFinish, WinMark, WinPanel } from '../../common/wins/WinPanels.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
 
 export interface DriverRaceStandingsRowProps {
   session: DetailedSession;
   selectedDriver: DriverData;
   isMultiClass: boolean;
+  sessionWins?: SessionWins | null;
 }
 
 const Overall: React.FC<{ position?: number | null; title: string }> = ({ position, title }) =>
@@ -19,7 +21,7 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
  * six figures under the pace figures. Color only where it means something: gold for P1 and laps led,
  * gain and loss for places, loss for incidents and penalties, warn for track limits.
  */
-export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ session, selectedDriver: d, isMultiClass }) => {
+export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ session, selectedDriver: d, isMultiClass, sessionWins }) => {
   const byClass = isMultiClass && Boolean(d.classPosition && d.classPosition > 0);
   const finish = byClass ? d.classPosition : d.position;
   const grid = isMultiClass && d.classGridPosition ? d.classGridPosition : d.gridPosition;
@@ -40,14 +42,28 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
   const peak = classRun ? classRun.peak : d.highestPosition;
   const lapsLed = classRun ? classRun.lapsLed : d.lapsLedCount ?? 0;
 
+  const winResult = sessionWins?.result ?? null;
+  const isRaceWin = winResult?.kind === 'race_win' || winResult?.kind === 'first_race_win';
+  const isNotableFinish = winResult?.kind === 'podium' || winResult?.kind === 'top5';
+  const combinedVictoryPb = Boolean(isRaceWin && sessionWins?.lapPb);
+  const cleanRace = Boolean(sessionWins?.cleanRace);
+
   return (
-    <div className="col-span-2 grid grid-cols-[240px_minmax(0,1fr)] gap-x-6 border-t border-lmu-border/50 pt-3">
-      <SummaryStat
-        label={byClass ? 'Class finish' : 'Finish'}
-        value={finish ? <span className="inline-flex items-baseline gap-2.5"><span className="text-2xl leading-tight font-extrabold">P{finish}</span>{byClass && <Overall position={d.position} title="Overall finish position" />}</span> : '-'}
-        valueClass={finish === 1 ? 'text-lmu-gold' : 'text-white'}
-        title={grid ? `Started P${grid}${isMultiClass ? ' in class' : ''}` : undefined}
-      />
+    <div
+      className={`wins-result ${combinedVictoryPb ? 'col-start-2 row-start-2' : 'col-span-2 grid grid-cols-[240px_minmax(0,1fr)] gap-x-6'} border-t border-lmu-border/50 ${isRaceWin && !combinedVictoryPb ? 'pt-4' : 'pt-3'}`}
+    >
+      {combinedVictoryPb ? null : isRaceWin && winResult ? (
+        <WinPanel result={winResult} />
+      ) : isNotableFinish && winResult ? (
+        <NotableFinish result={winResult} />
+      ) : (
+        <SummaryStat
+          label={byClass ? 'Class finish' : 'Finish'}
+          value={finish ? <span className="inline-flex items-baseline gap-2.5"><span className="text-2xl leading-tight font-extrabold">P{finish}</span>{byClass && <Overall position={d.position} title="Overall finish position" />}</span> : '-'}
+          valueClass={finish === 1 ? 'text-lmu-gold' : 'text-white'}
+          title={grid ? `Started P${grid}${isMultiClass ? ' in class' : ''}` : undefined}
+        />
+      )}
       <div className="grid grid-cols-6 gap-4">
         <SummaryStat
           label={isMultiClass ? 'Class places' : 'Places'}
@@ -62,8 +78,9 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
           label="Incidents"
           value={incidents}
           valueClass={incidents > 0 ? 'text-lmu-loss' : 'text-white'}
-          hint={penalties > 0 ? <span className="text-lmu-loss">{penalties} {penalties === 1 ? 'penalty' : 'penalties'}</span> : 'no penalty'}
+          hint={penalties > 0 ? <span className="text-lmu-loss">{penalties} {penalties === 1 ? 'penalty' : 'penalties'}</span> : cleanRace ? undefined : 'no penalty'}
           title={`Contacts reported by the race log: ${incidents}\nPenalties: ${penalties}`}
+          mark={cleanRace && <WinMark kind="clean" title="No contact, no track limit warning, no penalty">Clean race</WinMark>}
         />
         <SummaryStat
           label="Track limits"

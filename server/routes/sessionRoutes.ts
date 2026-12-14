@@ -54,7 +54,7 @@ export function createSessionRouter(context: ServerContext): Router {
     if (!session) return res.status(404).json({error:'Session not found'});
     attachPitServices(db,session);
     return res.json({...rateSessionDetail(session),liveCaptures:getSessionLiveCaptures(db,session.id),
-      guest:isGuestSession(db,session.id),historyContext:querySessionContext(db,session),revision:revision()});
+      guest:isGuestSession(db,session.id),historyContext:querySessionContext(db,session,loadReferenceLaptimesFromCache()?.entries ?? {}),revision:revision()});
   });
   router.put('/sessions/:id/guest', (req, res) => {
     const guest: unknown = (req.body as { guest?: unknown } | undefined)?.guest;

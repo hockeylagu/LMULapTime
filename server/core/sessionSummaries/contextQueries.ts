@@ -1,10 +1,11 @@
 import type { Database } from 'better-sqlite3';
-import type { DetailedSession } from '../../../shared/types/index.js';
+import type { DetailedSession, ReferenceLaptimeEntry } from '../../../shared/types/index.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 import { findWeekendSessions } from '../../../shared/domain/sessions/weekendSessions.js';
 import { isSessionSummaryReady } from './store.js';
 import { readSessionCards } from './cards.js';
 import { notGuestPlayer } from './guestSessions.js';
+import { querySessionWinsForDetail } from './winsQueries.js';
 
 type PersonalBestScope = { where: string; args: string[] };
 
@@ -67,8 +68,13 @@ export function queryLivePersonalBest(db: Database, playerName: string, layoutKe
   return driver ? queryPersonalBest(db, personalBestScope(layoutKey, '', ''), carClass, driver.driver_id) : null;
 }
 
-export function querySessionContext(db: Database, session: DetailedSession) {
-  if (!isSessionSummaryReady(db)) return { relatedSessions: [], personalBests: [], ready: false };
+export function querySessionContext(
+  db: Database,
+  session: DetailedSession,
+  referenceEntries: Record<string, ReferenceLaptimeEntry> = {}
+) {
+  const sessionWins = querySessionWinsForDetail(db, session, referenceEntries);
+  if (!isSessionSummaryReady(db)) return { relatedSessions: [], personalBests: [], sessionWins, ready: false };
   const scope = sessionScope(db, session);
   const bounds=3.5*60*60*1000;
   const ids=(db.prepare(`SELECT s.id FROM sessions s WHERE ${scope.where} AND s.timestamp BETWEEN ? AND ? ORDER BY s.timestamp DESC,s.id DESC`)
@@ -82,6 +88,6 @@ export function querySessionContext(db: Database, session: DetailedSession) {
   const driverOrdinal = playerOrdinal;
   const result = typeof driverOrdinal === 'number' ? querySessionPersonalBest(db, session, driverOrdinal) : null;
   const personalBests = result ? [{ driverOrdinal, bestLapTime: result.bestLapTime }] : [];
-  return {relatedSessions,personalBests,ready:true};
+  return {relatedSessions,personalBests,sessionWins,ready:true};
 }
 

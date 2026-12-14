@@ -139,6 +139,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             practiceSessionsCount={metrics.practiceSessionsCount} qualifyingSessionsCount={metrics.qualifyingSessionsCount}
             raceSessionsCount={metrics.raceSessionsCount} raceWinsCount={metrics.raceWinsCount}
             racePodiumsCount={metrics.racePodiumsCount} totalPitStops={metrics.totalPitStops}
+            collection={metrics.collection}
+            globalFacts={metrics.globalFacts}
             showMore={isExpanded} setShowMore={toggleExpanded}
           />
         </div>

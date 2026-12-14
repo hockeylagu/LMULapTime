@@ -1,7 +1,7 @@
 import type { LapConditionGroup } from '../domain/lapConditions.js';
 import type { SessionMetadata, DriverData } from './session.js';
 
-export const SESSION_SUMMARY_PROJECTION_VERSION = 6;
+export const SESSION_SUMMARY_PROJECTION_VERSION = 8;
 
 export interface SessionLapProjection {
   sessionId: string; driverOrdinal: number; lapOrdinal: number; lapNumber: number;
@@ -17,6 +17,7 @@ export interface SessionConditionProjection {
   bestLapOrdinal: number | null; bestLapTime: number | null;
   bestS1: number | null; bestS2: number | null; bestS3: number | null;
   fastestThreeCount: number; fastestThreeTimeSum: number;
+  longestCleanRun: number; bestTenLapAvg: number | null;
 }
 
 export interface SessionDriverProjection {

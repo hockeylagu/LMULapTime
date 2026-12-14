@@ -100,7 +100,12 @@ describe('paged session queries', () => {
       upsertSession(db, session, session.filePath, 1, 1);
       expect(querySessionContext(db, session)).toMatchObject({ ready: true, personalBests: [{ driverOrdinal: 0, bestLapTime: 90 }] });
       db.prepare('UPDATE sessions SET projection_revision=projection_revision-1').run();
-      expect(querySessionContext(db, session)).toEqual({ ready: false, relatedSessions: [], personalBests: [] });
+      expect(querySessionContext(db, session)).toMatchObject({
+        ready: false,
+        relatedSessions: [],
+        personalBests: [],
+        sessionWins: { historyReady: false },
+      });
     } finally { db.close(); }
   });
 

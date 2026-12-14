@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
-import { PaceCategory } from '../../../shared/types/index.js';
+import { DashboardCollectionProgress, DashboardGlobalFact, PaceCategory } from '../../../shared/types/index.js';
 import { MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
@@ -29,6 +29,8 @@ export interface DrivingOverviewCardProps {
   raceWinsCount?: number;
   racePodiumsCount?: number;
   totalPitStops?: number;
+  collection?: DashboardCollectionProgress;
+  globalFacts?: DashboardGlobalFact[];
   showMore?: boolean;
   setShowMore?: (val: boolean | ((prev: boolean) => boolean)) => void;
 }
@@ -56,12 +58,57 @@ const Figure: React.FC<{ value: string; label: string }> = ({ value, label }) =>
   </div>
 );
 
+const FACTS_STORAGE_KEY = 'lmu_totals_fact_offset';
+const FEATURED_FACTS_COUNT = 3;
+
+function claimFactRotationOffset(): number {
+  try {
+    const raw = window.sessionStorage.getItem(FACTS_STORAGE_KEY);
+    const current = raw !== null ? Number.parseInt(raw, 10) : 0;
+    const safe = Number.isFinite(current) && current >= 0 ? current : 0;
+    window.sessionStorage.setItem(FACTS_STORAGE_KEY, String(safe + FEATURED_FACTS_COUNT));
+    return safe;
+  } catch {
+    return 0;
+  }
+}
+
+function selectRotatingFacts(facts: readonly DashboardGlobalFact[], offset: number): {
+  featured: DashboardGlobalFact[];
+  remaining: DashboardGlobalFact[];
+} {
+  if (facts.length <= FEATURED_FACTS_COUNT) {
+    return { featured: [...facts], remaining: [] };
+  }
+  const start = offset % facts.length;
+  const featured: DashboardGlobalFact[] = [];
+  const featuredIds = new Set<string>();
+  for (let i = 0; i < FEATURED_FACTS_COUNT; i++) {
+    const fact = facts[(start + i) % facts.length];
+    featured.push(fact);
+    featuredIds.add(fact.id);
+  }
+  const remaining = facts.filter(fact => !featuredIds.has(fact.id));
+  return { featured, remaining };
+}
+
 /** One line of the card, laid out like the runner-up rows of the ranked cards so the four lists line up. */
 const Row: React.FC<{ label: React.ReactNode; title?: string; children: React.ReactNode }> = ({ label, title, children }) => (
   <div className="flex items-center justify-between gap-2 text-xs py-1" title={title}>
     <span className="text-lmu-text-soft truncate min-w-0">{label}</span>
     <span className="font-mono text-[11px] text-lmu-text-soft tabular-nums shrink-0">{children}</span>
   </div>
+);
+
+const renderFactRow = (fact: DashboardGlobalFact) => (
+  <Row
+    key={fact.id}
+    label={<>{fact.label}{fact.sublabel && <span className="text-lmu-muted"> · {fact.sublabel}</span>}</>}
+    title={fact.title}
+  >
+    <span className="font-semibold text-white">{fact.value}</span>
+    {fact.unit && <span className="font-normal text-lmu-muted"> {fact.unit}</span>}
+  </Row>
 );
 
 export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
@@ -84,13 +131,17 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
   raceWinsCount,
   racePodiumsCount,
   totalPitStops,
+  collection,
+  globalFacts,
   showMore = false,
   setShowMore,
 }) => {
+  const [rotationOffset] = useState(claimFactRotationOffset);
   const earth = earthFact(totalDistanceKm);
   const pace = getPaceCategoryStyle(averageBenchmarkPaceCategory);
   const topSpeedTrack = maxTopSpeedTrackVenue ? getCircuitSpecification(maxTopSpeedTrackVenue, maxTopSpeedTrackCourse).shortName : maxTopSpeedTrack;
   const topSpeedTitle = [maxTopSpeedTrack, maxTopSpeedCar].filter(Boolean).join(' · ') || undefined;
+  const rotated = globalFacts && globalFacts.length > 0 ? selectRotatingFacts(globalFacts, rotationOffset) : null;
 
   return (
     <SectionCard compact icon={Calendar} title="Totals" className="h-full flex flex-col">
@@ -105,14 +156,38 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
         </div>
 
         <div className="mt-2 border-t border-lmu-border/60 pt-1.5" data-testid="overview-fun-facts">
-          {earth && <Row label="Around the Earth" title={`${Math.round(totalDistanceKm).toLocaleString()} km against a 40,075 km equator`}>{earth}</Row>}
-          {maxTopSpeed && maxTopSpeed > 0 ? (
-            <Row label={<>Top speed{topSpeedTrack && <span className="text-lmu-muted"> · {topSpeedTrack}</span>}</>} title={topSpeedTitle}>
-              {maxTopSpeed.toFixed(1)} <span className="text-lmu-muted">km/h</span>
-            </Row>
-          ) : null}
+          {rotated ? (
+            rotated.featured.map(renderFactRow)
+          ) : (
+            <>
+              {earth && <Row label="Around the Earth" title={`${Math.round(totalDistanceKm).toLocaleString()} km against a 40,075 km equator`}>{earth}</Row>}
+              {maxTopSpeed && maxTopSpeed > 0 ? (
+                <Row label={<>Top speed{topSpeedTrack && <span className="text-lmu-muted"> · {topSpeedTrack}</span>}</>} title={topSpeedTitle}>
+                  {maxTopSpeed.toFixed(1)} <span className="text-lmu-muted">km/h</span>
+                </Row>
+              ) : null}
+              {collection && (
+                <Row
+                  label="Layouts driven"
+                  title={
+                    collection.untriedLayouts.length > 0
+                      ? `Not driven yet: ${collection.untriedLayouts.slice(0, 6).join(', ')}${collection.untriedLayouts.length > 6 ? `, +${collection.untriedLayouts.length - 6} more` : ''}`
+                      : 'All supported layouts driven'
+                  }
+                >
+                  <span className="font-semibold text-white">
+                    {collection.layoutsDriven} / {collection.layoutsTotal}{' '}
+                    <span className="font-normal text-lmu-muted">
+                      · {collection.classesDriven} / {collection.classesTotal} classes
+                    </span>
+                  </span>
+                </Row>
+              )}
+            </>
+          )}
           {showMore && (
             <div className="max-h-48 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
+              {rotated?.remaining.map(renderFactRow)}
               <Row label="Clean flying laps" title={`${(cleanLaps ?? 0).toLocaleString()} valid laps out of ${totalLaps.toLocaleString()} total laps`}>
                 {(cleanLaps ?? 0).toLocaleString()} ({cleanLapsPercentage ?? 0}%)
               </Row>
