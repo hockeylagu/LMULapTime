@@ -102,4 +102,34 @@ describe('DrivingOverviewCard', () => {
     const topSpeedRow = topSpeedLabel.closest('[title]');
     expect(topSpeedRow).toHaveAttribute('title', 'Circuit de la Sarthe · Ferrari 499P');
   });
+
+  it('keeps featured facts inside the single scroll container when expanded', () => {
+    window.sessionStorage.clear();
+    const globalFacts = [
+      { id: 'fact-1', label: 'Fact One', value: '1' },
+      { id: 'fact-2', label: 'Fact Two', value: '2' },
+      { id: 'fact-3', label: 'Fact Three', value: '3' },
+      { id: 'fact-4', label: 'Fact Four', value: '4' },
+    ];
+
+    render(
+      <DrivingOverviewCard
+        sessionsCount={10}
+        totalLaps={50}
+        totalDistanceKm={200}
+        totalDrivingSeconds={3600}
+        globalFacts={globalFacts}
+        showMore
+        setShowMore={vi.fn()}
+      />
+    );
+
+    const container = screen.getByTestId('overview-fun-facts');
+    expect(container.className).toContain('max-h-48');
+    expect(container.className).toContain('overflow-y-auto');
+    expect(container.querySelector('.overflow-y-auto')).toBeNull();
+    expect(screen.getByText('Fact One').closest('[data-testid="overview-fun-facts"]')).toBe(container);
+    expect(screen.getByText('Fact Four').closest('[data-testid="overview-fun-facts"]')).toBe(container);
+    expect(screen.getByText('Clean flying laps').closest('[data-testid="overview-fun-facts"]')).toBe(container);
+  });
 });

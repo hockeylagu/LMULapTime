@@ -155,7 +155,10 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
           <div className="text-[11px] leading-4 text-lmu-muted">{sessionsCount.toLocaleString()} sessions</div>
         </div>
 
-        <div className="mt-2 border-t border-lmu-border/60 pt-1.5" data-testid="overview-fun-facts">
+        <div
+          className={`mt-2 border-t border-lmu-border/60 pt-1.5 ${showMore ? 'max-h-48 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5' : ''}`}
+          data-testid="overview-fun-facts"
+        >
           {rotated ? (
             rotated.featured.map(renderFactRow)
           ) : (
@@ -186,7 +189,7 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
             </>
           )}
           {showMore && (
-            <div className="max-h-48 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
+            <>
               {rotated?.remaining.map(renderFactRow)}
               <Row label="Clean flying laps" title={`${(cleanLaps ?? 0).toLocaleString()} valid laps out of ${totalLaps.toLocaleString()} total laps`}>
                 {(cleanLaps ?? 0).toLocaleString()} ({cleanLapsPercentage ?? 0}%)
@@ -210,7 +213,7 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
               <Row label="Pit stops" title="Total in-laps and pit stops serviced">
                 {(totalPitStops ?? 0).toLocaleString()}
               </Row>
-            </div>
+            </>
           )}
         </div>
       </div>
