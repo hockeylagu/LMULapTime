@@ -8,7 +8,7 @@ export function normalizeCarClass(carClass?: string | null): string {
     case 'lmp2_elms': case 'lmp2elms': case 'lmp2 (elms)': return 'LMP2_ELMS';
     case 'lmp3': return 'LMP3';
     case 'gte': return 'GTE';
-    case 'innovative': return 'Innovative';
+    case 'innovative': case 'nascar': return 'Innovative';
     default: return value;
   }
 }

@@ -6,6 +6,7 @@ import {
   findReferenceEntry,
 } from '../../shared/domain/paceCategory.js';
 import { normalizeCarClass } from '../../shared/domain/vehicleMapping.js';
+import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { isMainThread } from 'node:worker_threads';
 import { getSessionDatabase } from '../core/db.js';
 import { enrichBenchmarkDiffWithCompactImpact } from './benchmarkImpact.js';
@@ -108,9 +109,30 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
+function referenceKey(trackName: string, carClass: string): string {
+  return `${trackName}_${carClass}`.toLowerCase().replace(/[^a-z0-9_]/g, '');
+}
+
+function indexReferenceRows(rows: Omit<ReferenceLaptimeEntry, 'key'>[]) {
+  const entries: Record<string, ReferenceLaptimeEntry> = {};
+  for (const row of rows) {
+    const carClass = normalizeCarClass(row.carClass);
+    const key = referenceKey(row.trackName, carClass);
+    entries[key] = { ...row, key, carClass };
+  }
+  // A venue-only row (e.g. Paul Ricard) can resolve to the same default layout
+  // as an explicit sheet row. Prefer the latter per class regardless of CSV order.
+  for (const entry of Object.values(entries)) {
+    const { benchmarkName } = getCircuitSpecification(entry.trackName);
+    const named = entries[referenceKey(benchmarkName, entry.carClass)];
+    if (named && named !== entry) delete entries[entry.key];
+  }
+  return entries;
+}
+
 export function parseReferenceCsv(csvText: string): ReferenceLaptimesCache {
   const lines = csvText.split(/\r?\n/);
-  const entries: Record<string, ReferenceLaptimeEntry> = {};
+  const rows: Omit<ReferenceLaptimeEntry, 'key'>[] = [];
 
   for (const line of lines) {
     if (!line.trim()) continue;
@@ -128,17 +150,13 @@ export function parseReferenceCsv(csvText: string): ReferenceLaptimesCache {
     if (!trackName || !target100Sec || target100Str === '~100%' || target100Str === 'calculated:') continue;
 
     const rawClass = cols[16] || (rawKey.replace(trackName, '') || 'General');
-    const carClass = normalizeCarClass(rawClass);
 
     const getTarget = (colIdx: number, multiplier: number) =>
       parseTimeStringToSeconds(cols[colIdx]) || target100Sec * multiplier;
 
-    const entryKey = `${trackName}_${carClass}`.toLowerCase().replace(/[^a-z0-9_]/g, '');
-
-    entries[entryKey] = {
-      key: entryKey,
+    rows.push({
       trackName,
-      carClass,
+      carClass: rawClass,
       patch,
       targets: {
         alienSec: getTarget(4, 1.0),
@@ -152,9 +170,10 @@ export function parseReferenceCsv(csvText: string): ReferenceLaptimesCache {
       },
       fastestCar: cols[12] || undefined,
       recordLaptimeSec: parseTimeStringToSeconds(cols[13]) || undefined,
-    };
+    });
   }
 
+  const entries = indexReferenceRows(rows);
   return {
     lastUpdated: new Date().toISOString(),
     sourceUrl: PUBLISHED_SPREADSHEET_CSV_URL,
@@ -184,7 +203,13 @@ export function loadReferenceLaptimesFromCache(): ReferenceLaptimesCache | null 
     const db = getSessionDatabase();
     const dbCache = db.getReferenceLaptimesCache();
     if (dbCache && dbCache.entriesCount > 0) {
-      cachedData = dbCache;
+      const entries = indexReferenceRows(Object.values(dbCache.entries));
+      const keys = Object.keys(entries);
+      cachedData = { ...dbCache, entries, entriesCount: keys.length };
+      if (keys.length !== dbCache.entriesCount || keys.some(key => dbCache.entries[key]?.carClass !== entries[key].carClass)) {
+        // Reindex older snapshots offline without recording a spreadsheet update.
+        db.saveReferenceLaptimes({ ...cachedData, lastUpdateDiff: undefined });
+      }
       return cachedData;
     }
   } catch (err) {

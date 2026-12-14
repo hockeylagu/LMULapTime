@@ -23,6 +23,28 @@ HeaderRow,Track,Patch,~100%,~100%,101%,102%,103%,104%,105%,106%,107%,Fastest,Rec
 `;
 
   describe('parseReferenceCsv', () => {
+    it('matches NASCAR targets to Innovative on the correct layouts, including rows without a class column', () => {
+      const { entries } = parseReferenceCsv(`Watkins GlenNASCAR,Watkins Glen,1.5+,,1:44.58,,,,,,,,,,,,NASCAR
+Watkins Glen (short)NASCAR,Watkins Glen (short),1.5+,,1:07.68,,,,,,,
+IndianapolisNASCAR,Indianapolis,1.5+,,1:23.53,,,,,,,
+Long BeachNASCAR,Long Beach,1.5+,,1:17.88,,,,,,,
+Road AtlantaNASCAR,Road Atlanta,1.5+,,1:18.03,,,,,,,`);
+      expect(entries.watkinsglen_innovative.carClass).toBe('Innovative');
+      expect(benchmarkTargetSec('watkins_glen_gp', 'Innovative', entries)).toBeCloseTo(104.58);
+      expect(benchmarkTargetSec('watkins_glen_short', 'Innovative', entries)).toBeCloseTo(67.68);
+      expect(benchmarkTargetSec('indianapolis_rc', 'Innovative', entries)).toBeCloseTo(83.53);
+      expect(benchmarkTargetSec('long_beach', 'Innovative', entries)).toBeCloseTo(77.88);
+      expect(benchmarkTargetSec('road_atlanta', 'Innovative', entries)).toBeCloseTo(78.03);
+    });
+
+    it('prefers the named Paul Ricard layout over a duplicate venue target for the same class', () => {
+      const { entries } = parseReferenceCsv(`Paul RicardLMGT3,Paul Ricard,1.4+,,2:03.52,,,,,,,
+Paul Ricard (1A v2)LMGT3,Paul Ricard (1A v2),1.4+,,1:55.52,,,,,,,
+Paul Ricard (1A v2 short)LMGT3,Paul Ricard (1A v2 short),1.4+,,1:45.60,,,,,,,`);
+      expect(benchmarkTargetSec('paul_ricard_1a_v2', 'GT3', entries)).toBeCloseTo(115.52);
+      expect(benchmarkTargetSec('paul_ricard_1a_v2_short', 'GT3', entries)).toBeCloseTo(105.6);
+    });
+
     it('parses valid spreadsheet rows into entries and ignores header rows', () => {
       const cache = parseReferenceCsv(sampleCsv);
       expect(cache.entriesCount).toBe(3);
@@ -127,6 +149,18 @@ HeaderRow,Track,Patch,~100%,~100%,101%,102%,103%,104%,105%,106%,107%,Fastest,Rec
     beforeEach(() => {
       resetSessionDatabaseForTest();
       resetCachedReferenceLaptimes();
+    });
+
+    it('reindexes cached NASCAR rows without changing freshness or creating a benchmark update', () => {
+      const db = getSessionDatabase();
+      const parsed = parseReferenceCsv('SpaNASCAR,Spa,1.5+,,2:10.00,,,,,,,');
+      const legacy = { ...parsed.entries.spa_innovative, key: 'spa_nascar', carClass: 'NASCAR' };
+      db.saveReferenceLaptimes({ ...parsed, entries: { spa_nascar: legacy } });
+      expect(loadReferenceLaptimesFromCache()?.entries).toEqual(parsed.entries);
+      expect(db.getReferenceLaptimesCache()?.lastUpdated).toBe(parsed.lastUpdated);
+      expect(db.getReferenceLaptimeEntry('spa_nascar')).toBeNull();
+      expect(db.getReferenceLaptimeEntry('spa_innovative')?.carClass).toBe('Innovative');
+      expect(db.getBenchmarkDiffHistory()).toEqual([]);
     });
 
     it('loads and saves benchmark data directly to SQLite database', () => {
