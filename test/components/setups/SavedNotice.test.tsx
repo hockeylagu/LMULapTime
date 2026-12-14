@@ -36,9 +36,9 @@ describe('SavedNotice', () => {
     const { calls, onUndone } = renderNotice({ name: 'Spa race', overwrote: false, undo });
     expect(screen.getByTestId('saved-notice')).toHaveTextContent('Saved as Spa race');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(onUndone).toHaveBeenCalledWith(undo));
+    await waitFor(() => expect(screen.queryByTestId('saved-notice')).toBeNull());
+    expect(onUndone).toHaveBeenCalledWith(undo);
     expect(calls).toEqual([{ method: 'DELETE', path: `/api/cars/${CAR}/saved-setups/12`, body: undefined }]);
-    expect(screen.queryByTestId('saved-notice')).toBeNull();
   });
 
   it('confirms an overwrite and undoes it by writing the setup back as it was', async () => {
@@ -46,7 +46,8 @@ describe('SavedNotice', () => {
     const { calls, onUndone } = renderNotice({ name: 'Spa race', overwrote: true, undo: { kind: 'restore', savedId: 4, body } });
     expect(screen.getByTestId('saved-notice')).toHaveTextContent('Changes saved to Spa race');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(onUndone).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId('saved-notice')).toBeNull());
+    expect(onUndone).toHaveBeenCalled();
     expect(calls).toEqual([{ method: 'PUT', path: `/api/cars/${CAR}/saved-setups/4`, body }]);
   });
 
