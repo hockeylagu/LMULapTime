@@ -7,7 +7,7 @@ const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
 
 describe('BoP books', () => {
   it('picks the newest book dated on or before the day', () => {
-    expect(BOP_BOOKS.map(book => book.version)).toEqual(['1.4.1', '1.4.2', '1.4.3', '1.5']);
+    expect(BOP_BOOKS.map(book => book.version)).toEqual(['1.4.1', '1.4.2', '1.4.3', '1.5', '1.5.0.2']);
     expect(bopBookAt(at('2026-08-09'))).toBeNull();
     expect(bopBookAt(Date.parse('2026-08-10T00:00:00Z'))?.version).toBe('1.4.1');
     expect(bopBookAt(at('2026-09-21'))?.version).toBe('1.4.1');
@@ -15,7 +15,14 @@ describe('BoP books', () => {
     expect(bopBookAt(at('2026-10-06'))?.version).toBe('1.4.3');
     expect(bopBookAt(at('2026-12-07'))?.version).toBe('1.4.3');
     expect(bopBookAt(at('2026-12-08'))?.version).toBe('1.5');
-    expect(bopBookAt(at('2027-01-01'))?.version).toBe('1.5');
+    expect(bopBookAt(Date.parse('2026-12-14T23:59:59Z'))?.version).toBe('1.5');
+    expect(bopBookAt(Date.parse('2026-12-15T00:00:00Z'))?.version).toBe('1.5.0.2');
+  });
+
+  it('applies the McLaren stint energy correction only from the December hotfix', () => {
+    const car = 'gt3-mclaren-720s-lmgt3-evo';
+    expect(bopStintEnergyMJ(bopBookAt(at('2026-12-14'))!, 'sarthe_mulsanne', car)).toBe(662);
+    expect(bopStintEnergyMJ(bopBookAt(at('2026-12-15'))!, 'sarthe_mulsanne', car)).toBe(655);
   });
 
   it('gives a car\'s stint energy on a layout, and none for fuel classes, unknown layouts or the two-generation Peugeot', () => {
