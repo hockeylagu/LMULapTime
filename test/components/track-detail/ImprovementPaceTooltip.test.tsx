@@ -84,7 +84,7 @@ describe('ImprovementPaceTooltip component', () => {
     expect(screen.getByText('-0.325s')).toBeInTheDocument();
 
     // click prompt
-    expect(screen.getByText(/Click dot to view session telemetry/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click to open session/i)).toBeInTheDocument();
   });
 
   it('renders top3, optimal gap, and consistency metrics when metric is not bestPr', () => {
