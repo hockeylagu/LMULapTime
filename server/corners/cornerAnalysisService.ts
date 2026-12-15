@@ -3,9 +3,10 @@ import { resolveVehicle } from '../../shared/domain/vehicleMapping.js';
 import { analyzeCorners } from '../../shared/domain/cornerAnalysis/analyzeCorners.js';
 import { cornerFocusTrends, habitFocus, type AnalysedSession } from '../../shared/domain/cornerAnalysis/habitFocus.js';
 import { paceGoal } from '../../shared/domain/cornerAnalysis/paceGoal.js';
-import type { AnalysisDriver, CornerHabitTrend, SessionCornerAnalysis } from '../../shared/types/corners/cornerAnalysis.js';
+import { oneOffMistakes } from '../../shared/domain/cornerAnalysis/oneOffMistakes.js';
+import type { AnalysisDriver, CornerHabitTrend, OneOffIncident, OneOffLap, SessionCornerAnalysis } from '../../shared/types/corners/cornerAnalysis.js';
 import type { HabitFocusScope } from '../core/dbHabitFocusStore.js';
-import type { AnalysisPassRow, AnalysisPassScope, AnalysisSessionRow } from '../core/replay/dbCornerAnalysisStore.js';
+import type { AnalysisPassRow, AnalysisPassScope, AnalysisSessionRow, OneOffScope } from '../core/replay/dbCornerAnalysisStore.js';
 import type { StoredSequenceMap } from '../core/replay/dbSequenceMapStore.js';
 import { layoutPassKey, placeLayout, type TrackLoader } from './cornerPassService.js';
 import { minTrendPasses, type TrendTarget } from './cornerTrends.js';
@@ -18,6 +19,7 @@ export interface CornerAnalysisReader {
   getSequenceMap(layoutKey: string, carClass: string): StoredSequenceMap | null;
   listPlayerAnalysisPasses(scope: AnalysisPassScope): AnalysisPassRow[];
   listReferenceAnalysisPasses(scope: Omit<AnalysisPassScope, 'sessionIds'>, minLaps: number): AnalysisPassRow[];
+  readOneOffLaps(scope: OneOffScope): { laps: OneOffLap[]; incidents: OneOffIncident[] };
   listHabitFocusPins(scope: HabitFocusScope): number[];
 }
 
@@ -82,7 +84,12 @@ function layoutAnalyser(reader: CornerAnalysisReader, layoutKey: string, carClas
   /** The pinned corners of the layout and class, the first pinned first: each pin's turn names the corner that holds it now. */
   const pinnedCorners = (): number[] => [...new Set(reader.listHabitFocusPins({ layoutKey, carClass })
     .flatMap(turnId => analysisCorners.find(corner => corner.turnIds.includes(turnId))?.id ?? []))];
-  return { corners: analysisCorners, hasPasses: (session: AnalysisSessionRow) => ownOf(session) !== undefined, analyse, pinnedCorners };
+  /** The session's big one-off losses, over all the player's racing laps. */
+  const oneOffs = (session: AnalysisSessionRow) => {
+    const { laps, incidents } = reader.readOneOffLaps({ sessionId: session.sessionId, driverOrdinal: session.driverOrdinal, buildPrefix: scope.buildPrefix });
+    return oneOffMistakes(laps, incidents, turns);
+  };
+  return { corners: analysisCorners, hasPasses: (session: AnalysisSessionRow) => ownOf(session) !== undefined, analyse, pinnedCorners, oneOffs };
 }
 
 /**
@@ -117,6 +124,8 @@ export function readSessionCornerAnalysis(
   const { analysis } = analysed[analysed.length - 1];
   return {
     sessionId, layoutKey: session.layoutKey, carClass: session.carClass, car, driverOrdinal: session.driverOrdinal, ...analysis,
+    // Races only: practice laps hold garage trips and restarts with no out-lap flag, a 30 s "loss" at T1 that is not driving.
+    oneOffs: sessionKindOf(session.sessionType) === 'race' ? analyser.oneOffs(session) : [],
     focus: habitFocus(analysed, analyser.corners, analyser.pinnedCorners()),
     goal: paceGoal(targetSecOf(session.layoutKey, session.carClass), truePaceOf(session)),
   };

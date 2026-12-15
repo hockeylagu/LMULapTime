@@ -2,6 +2,7 @@ import { Database as DatabaseType } from 'better-sqlite3';
 import { passFromRow, type CornerPassRow } from './dbCornerPassStore.js';
 import { notGuest } from '../sessionSummaries/guestSessions.js';
 import type { CornerPass } from '../../../shared/types/corners/cornerPasses.js';
+import type { OneOffIncident, OneOffLap } from '../../../shared/types/corners/cornerAnalysis.js';
 import { COUNTS_IN_CORNERS } from '../../../shared/domain/lapRepresentativeness.js';
 
 /** One counted official turn pass of a car of the class at the layout, with its driver and lap. */
@@ -150,3 +151,54 @@ export function listReferenceAnalysisPasses(db: DatabaseType, scope: Omit<Analys
     ${passes(SHORTLIST_LAPS, 'k.pace')}`), { layoutKey, carClass, buildPrefix, minLaps, targets: TARGET_CANDIDATES });
 }
 
+
+/** Which of the player's laps the one-off finder reads: the session's player, through the current turn build. */
+export interface OneOffScope {
+  sessionId: string;
+  driverOrdinal: number;
+  buildPrefix: string;
+}
+
+/**
+ * The player's laps in a session, every one (the one-off finder picks), each with when it entered each turn of the
+ * current build, and the wall hits, car contacts and track-limits reviews the game logged against the player.
+ */
+export function readOneOffLaps(db: DatabaseType, scope: OneOffScope): { laps: OneOffLap[]; incidents: OneOffIncident[] } {
+  const params = { sessionId: scope.sessionId, driverOrdinal: scope.driverOrdinal, buildPrefix: scope.buildPrefix };
+  const entries = db.prepare(`
+    SELECT p.lap_number lapNumber, p.segment turnId, p.entry_ms entryMs
+    FROM session_drivers d
+    JOIN drivers n ON n.driver_id = d.driver_id
+    JOIN session_recordings rec ON rec.session_id = d.session_id
+    JOIN replay_corner_pass_builds b ON b.filename = rec.recording_name AND substr(b.version_key, 1, length($buildPrefix) + 1) = $buildPrefix || '|'
+    JOIN replay_driver_roster r ON r.filename = rec.recording_name AND r.driver_name = n.normalized_name
+    JOIN replay_corner_passes p ON p.filename = rec.recording_name AND p.driver_slot = r.driver_slot
+    WHERE d.session_id = $sessionId AND d.driver_ordinal = $driverOrdinal`).all(params) as Array<{ lapNumber: number; turnId: number; entryMs: number }>;
+  const byLap = new Map<number, OneOffLap['turnEntries']>();
+  for (const entry of entries) {
+    const list = byLap.get(entry.lapNumber) ?? [];
+    list.push({ turnId: entry.turnId, sec: entry.entryMs / 1000 });
+    byLap.set(entry.lapNumber, list);
+  }
+  const laps = (db.prepare(`
+    SELECT lap_number lapNumber, lap_ordinal lapOrdinal, elapsed_seconds startSec, lap_time lapSec, is_pit_stop isPitStop,
+      is_out_lap isOutLap, non_representative_reason reason, condition_group conditionGroup
+    FROM session_laps WHERE session_id = $sessionId AND driver_ordinal = $driverOrdinal AND elapsed_seconds IS NOT NULL AND lap_time > 0
+    ORDER BY lap_ordinal`).all(params) as Array<Record<string, unknown>>).map((row): OneOffLap => ({
+    lapNumber: row.lapNumber as number, lapOrdinal: row.lapOrdinal as number, startSec: row.startSec as number, lapSec: row.lapSec as number,
+    isPitStop: row.isPitStop === 1, isOutLap: row.isOutLap === 1, nonRepresentativeReason: (row.reason as string | null) ?? null,
+    conditionGroup: row.conditionGroup === 'wet' ? 'wet' : 'dry', turnEntries: byLap.get(row.lapNumber as number) ?? [],
+  }));
+  const incidents = (db.prepare(`
+    SELECT elapsed_seconds sec, kind, is_wall_impact wall, force, other_vehicle other FROM session_events
+    WHERE session_id = $sessionId AND driver_ordinal = $driverOrdinal AND elapsed_seconds IS NOT NULL
+      AND (kind = 'trackLimit' OR (kind = 'incident' AND (is_wall_impact = 1 OR other_vehicle IS NOT NULL)))
+    ORDER BY seq`).all(params) as Array<{ sec: number; kind: string; wall: number | null; force: number | null; other: string | null }>)
+    .map((row): OneOffIncident => ({
+      sec: row.sec,
+      type: row.kind === 'trackLimit' ? 'offTrack' : row.wall === 1 ? 'wall' : 'contact',
+      forceN: row.kind === 'trackLimit' ? null : row.force,
+      otherDriver: row.kind === 'incident' && row.wall !== 1 ? row.other : null,
+    }));
+  return { laps, incidents };
+}

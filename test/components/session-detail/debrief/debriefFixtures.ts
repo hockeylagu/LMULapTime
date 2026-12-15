@@ -69,6 +69,12 @@ export const analysis: SessionCornerAnalysis = {
     { lapOrdinal: 3, cornerId: 5, turnId: 2, turnLabel: 'T2', lossSec: 0.3, cause: 'slowExit', line: 'T2 +0.30 s: 5 km/h slower out' },
   ],
   measures: [],
+  oneOffs: [
+    { lapNumber: 20, lapOrdinal: 3, turnIds: [1, 2], turnLabel: 'T1–T2', lossSec: 11.14, cause: 'wall', otherDriver: null },
+    { lapNumber: 9, lapOrdinal: 0, turnIds: [4], turnLabel: 'T4', lossSec: 4.2, cause: 'contact', otherDriver: 'Dan Other' },
+    { lapNumber: 15, lapOrdinal: 2, turnIds: [2], turnLabel: 'T2', lossSec: 3.1, cause: null, otherDriver: null },
+    { lapNumber: 12, lapOrdinal: 1, turnIds: [4], turnLabel: 'T4', lossSec: 2.2, cause: 'offTrack', otherDriver: null },
+  ],
   focus: {
     sessions: 4,
     corners: [

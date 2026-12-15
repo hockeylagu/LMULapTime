@@ -60,11 +60,12 @@ import {
   listCornerTrendPasses, listCornerTrendSessions, type CornerTrendPassRow, type CornerTrendScope, type CornerTrendSessionRow,
 } from './replay/dbCornerTrendStore.js';
 import {
-  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses,
-  type AnalysisPassRow, type AnalysisPassScope, type AnalysisSessionRow,
+  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses, readOneOffLaps,
+  type AnalysisPassRow, type AnalysisPassScope, type AnalysisSessionRow, type OneOffScope,
 } from './replay/dbCornerAnalysisStore.js';
 import type { SequenceMapSummary } from '../../shared/types/corners/sequenceMaps.js';
 import type { CornerPass } from '../../shared/types/corners/cornerPasses.js';
+import type { OneOffIncident, OneOffLap } from '../../shared/types/corners/cornerAnalysis.js';
 import type { StoredReplayFileInfo } from './replay/replayStorageTypes.js';
 import {
   getAllStoredReplayFiles,
@@ -361,6 +362,10 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
 
   public listReferenceAnalysisPasses(scope: Omit<AnalysisPassScope, 'sessionIds'>, minLaps: number): AnalysisPassRow[] {
     return listReferenceAnalysisPasses(this.db, scope, minLaps);
+  }
+
+  public readOneOffLaps(scope: OneOffScope): { laps: OneOffLap[]; incidents: OneOffIncident[] } {
+    return readOneOffLaps(this.db, scope);
   }
 
   // --- Habit focus pins (user state, kept when the cache is cleared) ---

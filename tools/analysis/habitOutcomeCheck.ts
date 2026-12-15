@@ -1,7 +1,7 @@
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import {
-  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses,
+  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses, readOneOffLaps,
   type AnalysisPassRow,
 } from '../../server/core/replay/dbCornerAnalysisStore.js';
 import { getSequenceMap } from '../../server/core/replay/dbSequenceMapStore.js';
@@ -29,6 +29,7 @@ const reader: CornerAnalysisReader = {
   getSequenceMap: (layoutKey, carClass) => getSequenceMap(db, layoutKey, carClass),
   listPlayerAnalysisPasses: scope => listPlayerAnalysisPasses(db, scope),
   listReferenceAnalysisPasses: (scope, minLaps) => listReferenceAnalysisPasses(db, scope, minLaps),
+  readOneOffLaps: scope => readOneOffLaps(db, scope),
   // Pins move the focus, never the habits.
   listHabitFocusPins: () => [],
 };

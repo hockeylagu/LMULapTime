@@ -6,7 +6,7 @@ import {
 } from '../../../server/corners/cornerAnalysisService.js';
 import { addHabitFocusPin, listHabitFocusPins, removeHabitFocusPins } from '../../../server/core/dbHabitFocusStore.js';
 import {
-  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses, TARGET_CANDIDATES,
+  getAnalysisSession, listAnalysisSessions, listPlayerAnalysisPasses, listReferenceAnalysisPasses, readOneOffLaps, TARGET_CANDIDATES,
 } from '../../../server/core/replay/dbCornerAnalysisStore.js';
 import { memoryDatabase } from '../../helpers/memoryDatabase.js';
 import { setGuestSession } from '../../../server/core/sessionSummaries/guestSessions.js';
@@ -70,6 +70,7 @@ const reader = (db: DatabaseType): CornerAnalysisReader => ({
   getSequenceMap: () => null,
   listPlayerAnalysisPasses: scope => listPlayerAnalysisPasses(db, scope),
   listReferenceAnalysisPasses: (scope, minLaps) => listReferenceAnalysisPasses(db, scope, minLaps),
+  readOneOffLaps: scope => readOneOffLaps(db, scope),
   listHabitFocusPins: scope => listHabitFocusPins(db, scope),
 });
 

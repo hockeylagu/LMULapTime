@@ -180,6 +180,49 @@ export interface CornerMistake {
   line: string;
 }
 
+/** One of the player's laps as the one-off finder reads it: its timing and when it entered each turn. */
+export interface OneOffLap {
+  lapNumber: number;
+  lapOrdinal: number;
+  /** When the lap started (s, session time) and how long it took (s). */
+  startSec: number;
+  lapSec: number;
+  isPitStop: boolean;
+  isOutLap: boolean;
+  /** The parser's reason for leaving the lap out of the pace; null for a lap that counts. */
+  nonRepresentativeReason: string | null;
+  conditionGroup: 'dry' | 'wet';
+  /** When the car entered each turn it was measured through (s, session time). */
+  turnEntries: Array<{ turnId: number; sec: number }>;
+}
+
+/** What the game logged against the player: a wall hit, contact with a car, or a track-limits review. */
+export interface OneOffIncident {
+  /** Session time (s). */
+  sec: number;
+  type: 'wall' | 'contact' | 'offTrack';
+  /** Impact force (N); null for a track-limits review. */
+  forceN: number | null;
+  /** The other car's driver in a contact; null otherwise. */
+  otherDriver: string | null;
+}
+
+export type OneOffCause = 'wall' | 'contact' | 'offTrack';
+
+/** A big loss on one lap in one stretch of track, against the driver's own usual there: a spin, an off, a hit. */
+export interface OneOffMistake {
+  lapNumber: number;
+  lapOrdinal: number;
+  /** The turns the loss covers, in track order, and their label ("T1", "T8–T12"). */
+  turnIds: number[];
+  turnLabel: string;
+  lossSec: number;
+  /** What the game logged there, the worst first (a wall hit, then contact, then an off); null when it logged nothing. */
+  cause: OneOffCause | null;
+  /** The other car's driver in a contact; null otherwise. */
+  otherDriver: string | null;
+}
+
 /**
  * The driver a corner is compared with: the layout's target (the best true pace in the class, the same for every
  * session); a corner the target lacks takes the candidates' fastest usual there.
@@ -243,6 +286,8 @@ export interface SessionCornerAnalysis extends CornerAnalysis {
   /** The car's model; null when unknown. */
   car: string | null;
   driverOrdinal: number;
+  /** The session's big one-off losses over all its racing laps, the biggest first (shared/domain/cornerAnalysis/oneOffMistakes.ts). */
+  oneOffs: OneOffMistake[];
   /** The 2 corners to work on next and the progress on them, over the driver's analysed sessions here in the class. */
   focus: HabitFocus;
   /** The session's true pace against the target's and the goal; null without a target. */
