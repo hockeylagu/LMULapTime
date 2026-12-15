@@ -5,7 +5,7 @@ import { hadTraffic } from './raceTraffic.js';
 
 /**
  * A racing lap with traffic must be this much slower than the driver's median racing lap to be
- * excluded as traffic. In multiclass races, 85–93% of racing laps involve passing or being passed
+ * excluded as traffic. In multiclass races, 85â€“93% of racing laps involve passing or being passed
  * by another class; excluding every traffic lap above the median drops the entire slower half of
  * the race even when a pass cost nothing. 0.5% (~0.5s on a 1:45 lap) filters genuine traffic loss
  * while keeping normal laps.
@@ -33,6 +33,19 @@ interface ClassifiableLap {
   conditions?: LapConditions;
   nonRepresentativeReason?: NonRepresentativeReason;
 }
+
+/**
+ * Whether a lap left out of the driver's pace for this reason still counts in the corner analysis
+ * (the corner card, corner habits and trends). Traffic counts: a pass costs a corner or two, not
+ * every corner of the lap ("it's a race, not a hotlap"). A new reason fails to compile here until
+ * it is decided.
+ */
+export const COUNTS_IN_CORNERS: Readonly<Record<NonRepresentativeReason, boolean>> = {
+  contact: false,
+  traffic: true,
+  warmup: false,
+  offPace: false,
+};
 
 export interface LapRepresentativenessOptions {
   /**

@@ -3,6 +3,7 @@ import type { CornerPass, CornerPassLap } from '../../../../shared/types/corners
 import {
   cornerInsightAt, currentPass, indexCornerInsight, lapClockToReplay, lapCounts, lapInsightAt, type BuiltCornerPasses,
 } from '../../../../src/components/replay/cornerCard/cornerInsight.js';
+import { CORNER_EXCLUDED_REASONS } from '../../../../server/core/replay/dbCornerAnalysisStore.js';
 
 // Turn 1 from 100 to 300 m, turn 2 from 300 to 600 m; each lap 100 s, the car in T1 from 10 s into the lap to 14 s.
 const TURNS = [
@@ -46,8 +47,15 @@ describe('lapCounts', () => {
     expect(lapCounts(lap(1, 2))).toBe(true);
     expect(lapCounts(lap(1, 2, { nonRepresentativeReason: 'traffic' }))).toBe(true);
     for (const left of [lap(1, 1), lap(1, 2, { isValid: false }), lap(1, 2, { isPitStop: true }), lap(1, 2, { isOutLap: true }),
-      lap(1, 2, { nonRepresentativeReason: 'contact' }), lap(1, 2, { nonRepresentativeReason: 'offPace' }), undefined]) {
+      lap(1, 2, { nonRepresentativeReason: 'contact' }), lap(1, 2, { nonRepresentativeReason: 'offPace' }),
+      lap(1, 2, { nonRepresentativeReason: 'warmup' }), undefined]) {
       expect(lapCounts(left)).toBe(false);
+    }
+  });
+
+  it('leaves out the same pace reasons as the stored corner analysis', () => {
+    for (const reason of ['contact', 'traffic', 'warmup', 'offPace'] as const) {
+      expect(CORNER_EXCLUDED_REASONS.includes(`'${reason}'`)).toBe(!lapCounts(lap(1, 2, { nonRepresentativeReason: reason })));
     }
   });
 });

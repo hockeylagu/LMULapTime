@@ -2,6 +2,7 @@ import { Database as DatabaseType } from 'better-sqlite3';
 import { passFromRow, type CornerPassRow } from './dbCornerPassStore.js';
 import { notGuest } from '../sessionSummaries/guestSessions.js';
 import type { CornerPass } from '../../../shared/types/corners/cornerPasses.js';
+import { COUNTS_IN_CORNERS } from '../../../shared/domain/lapRepresentativeness.js';
 
 /** One counted official turn pass of a car of the class at the layout, with its driver and lap. */
 export interface AnalysisPassRow {
@@ -67,6 +68,10 @@ export const TARGET_CANDIDATES = 3;
  * Counted laps follow the corner card's `lapCounts` (dry racing laps after the first); a car is its session driver
  * matched by name in the replay's roster. `$driverWhere` picks the cars, `$select` reads the laps (`lap`).
  */
+/** The pace reasons left out of the corner analysis, as an SQL list: fixed names from COUNTS_IN_CORNERS, never input. */
+export const CORNER_EXCLUDED_REASONS = Object.entries(COUNTS_IN_CORNERS)
+  .filter(([, counts]) => !counts).map(([reason]) => `'${reason}'`).join(', ');
+
 const passQuery = (driverWhere: string, select: string) => `
     WITH car AS MATERIALIZED (
       SELECT s.id session_id, d.driver_ordinal, d.is_player, n.name driver_name, v.car_type, rec.recording_name filename, r.driver_slot slot
@@ -84,7 +89,7 @@ const passQuery = (driverWhere: string, select: string) => `
       FROM car c
       JOIN session_laps sl ON sl.session_id = c.session_id AND sl.driver_ordinal = c.driver_ordinal AND sl.lap_number > 1
       WHERE COALESCE(sl.is_valid, 1) = 1 AND COALESCE(sl.is_pit_stop, 0) = 0 AND COALESCE(sl.is_out_lap, 0) = 0
-        AND COALESCE(sl.non_representative_reason, '') NOT IN ('contact', 'offPace') AND COALESCE(sl.condition_group, 'dry') = 'dry'
+        AND COALESCE(sl.non_representative_reason, '') NOT IN (${CORNER_EXCLUDED_REASONS}) AND COALESCE(sl.condition_group, 'dry') = 'dry'
     )
     ${select}`;
 

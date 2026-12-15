@@ -2,6 +2,7 @@ import type {
   CornerPass, CornerPassCar, CornerPassLap, CornerTurn, SessionCornerPasses,
 } from '../../../../shared/types/corners/cornerPasses.js';
 import { computeMetricStat } from '../../../utils/cornerConsistency.js';
+import { COUNTS_IN_CORNERS } from '../../../../shared/domain/lapRepresentativeness.js';
 
 /** A session's corner passes as served (built for the current version). */
 export type BuiltCornerPasses = Extract<SessionCornerPasses, { available: true }>;
@@ -13,12 +14,12 @@ const TRAFFIC_GAP_SEC = 1;
 
 /**
  * Which passes set a car's usual and its class's best: racing laps by the parser's flags, lap 1 left out,
- * and laps left out for contact or off pace; laps tagged for traffic count ("it's a race, not a hotlap"). One rule for
+ * and the pace reasons COUNTS_IN_CORNERS leaves out (traffic counts: "it's a race, not a hotlap"). One rule for
  * every session type. Marks on the strip only explain; the lap-level clean average still leaves traffic laps out.
  */
 export function lapCounts(lap: CornerPassLap | undefined): boolean {
   if (!lap || lap.lapNumber <= 1 || !lap.isValid || lap.isPitStop || lap.isOutLap) return false;
-  return lap.nonRepresentativeReason !== 'contact' && lap.nonRepresentativeReason !== 'offPace';
+  return !lap.nonRepresentativeReason || COUNTS_IN_CORNERS[lap.nonRepresentativeReason];
 }
 
 const passTime = (pass: CornerPass) => pass.exitSec - pass.entrySec;

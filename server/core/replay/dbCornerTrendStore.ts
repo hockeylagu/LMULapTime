@@ -1,6 +1,6 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import type { PassKind } from './dbCornerPassStore.js';
-import { SHORTLIST_LAPS } from './dbCornerAnalysisStore.js';
+import { CORNER_EXCLUDED_REASONS, SHORTLIST_LAPS } from './dbCornerAnalysisStore.js';
 import { notGuest, notGuestPlayer } from '../sessionSummaries/guestSessions.js';
 
 /** The class reference shortlist: the quickest drivers by usual lap time, overall and in each car. */
@@ -100,7 +100,7 @@ export function listCornerTrendPasses(db: DatabaseType, scope: CornerTrendScope)
       FROM car c
       JOIN session_laps sl ON sl.session_id = c.session_id AND sl.driver_ordinal = c.driver_ordinal AND sl.lap_number > 1
       WHERE COALESCE(sl.is_valid, 1) = 1 AND COALESCE(sl.is_pit_stop, 0) = 0 AND COALESCE(sl.is_out_lap, 0) = 0
-        AND COALESCE(sl.non_representative_reason, '') NOT IN ('contact', 'offPace') AND COALESCE(sl.condition_group, 'dry') = 'dry'
+        AND COALESCE(sl.non_representative_reason, '') NOT IN (${CORNER_EXCLUDED_REASONS}) AND COALESCE(sl.condition_group, 'dry') = 'dry'
     ),
     ranked AS (
       SELECT session_id, driver_ordinal, car_type, lap_time,
