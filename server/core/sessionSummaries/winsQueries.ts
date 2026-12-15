@@ -54,6 +54,7 @@ interface FactRow {
   driving_time_seconds: number;
   best_lap_time: number | null;
   best_lap_wet: number;
+  has_wet_laps: number;
 }
 
 interface RivalRow {
@@ -156,7 +157,13 @@ function queryEarlierFacts(
     SELECT f.session_id, f.timestamp, f.time_string, f.session_type, f.session_name,
       f.layout_key, f.car_class, f.car_type, f.position, f.position_gain, f.finish_status,
       f.laps_count, f.max_top_speed, f.driving_time_seconds,
-      f.best_lap_time, f.best_lap_wet
+      f.best_lap_time, f.best_lap_wet,
+      EXISTS (
+        SELECT 1 FROM sessions s
+        JOIN session_driver_condition_summaries c
+          ON c.session_id = s.id AND c.driver_ordinal = s.primary_driver_ordinal
+        WHERE s.id = f.session_id AND c.condition_group = 'wet' AND c.clean_count > 0
+      ) AS has_wet_laps
     FROM session_summary_facts f
     WHERE f.has_player = 1 AND f.session_id != ? AND ${notGuest('f.session_id')}
   `).all(sessionId) as FactRow[];
@@ -235,6 +242,7 @@ function queryEarlierFacts(
       drivingTimeSeconds: row.driving_time_seconds,
       bestLapTime: row.best_lap_time,
       bestLapWet: Boolean(row.best_lap_wet),
+      hasWetLaps: row.has_wet_laps === 1,
       paceCategory: pace?.category ?? null,
       conditions: condBySession.get(row.session_id) ?? [],
     };

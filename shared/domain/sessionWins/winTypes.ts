@@ -82,6 +82,8 @@ export interface HistoricalSessionFact {
   lapsCount: number;
   bestLapTime: number | null;
   bestLapWet: boolean;
+  /** Clean wet laps in any condition group; `conditions` only covers the current layout and class. */
+  hasWetLaps: boolean;
   paceCategory?: PaceCategory | null;
   positionGain?: number | null;
   lapsLedCount?: number | null;

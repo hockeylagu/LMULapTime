@@ -81,7 +81,7 @@ export function collectExtraHighlights(params: {
   // 3a. First wet race finished (career-wide)
   if (finishedRace && current.lapsCount > 0 && isWetSession(current.bestLapWet, current.conditions)) {
     const hadPriorWetRace = priorFinishedRaces.some(
-      item => item.lapsCount > 0 && isWetSession(item.bestLapWet, item.conditions)
+      item => item.lapsCount > 0 && (item.bestLapWet || item.hasWetLaps)
     );
     if (!hadPriorWetRace) {
       out.push({

@@ -94,6 +94,7 @@ function baseEarlier(overrides: Partial<HistoricalSessionFact> = {}): Historical
     lapsCount: 15,
     bestLapTime: 107.526,
     bestLapWet: false,
+    hasWetLaps: false,
     paceCategory: 'Good',
     conditions: [dryCond({ bestLapTime: 107.526, top3Average: 107.9, consistencyScore: 98.0, longestCleanRun: 10, bestTenLapAvg: 108.4 })],
     ...overrides,
@@ -401,5 +402,13 @@ describe('evaluateSessionWins', () => {
     expect(speedAndEndurance.highlights.some(h => h.kind === 'first_wet_race')).toBe(true);
     expect(speedAndEndurance.highlights.some(h => h.kind === 'endurance_milestone' && h.enduranceTierHours === 1)).toBe(true);
     expect(speedAndEndurance.highlights.some(h => h.kind === 'theoretical_pb')).toBe(true);
+
+    // A wet race elsewhere (other layout, dry best lap) already counts as the first.
+    const secondWet = evaluateSessionWins({
+      current: baseCurrent({ bestLapWet: true }),
+      earlier: [baseEarlier({ layoutKey: 'spa', bestLapWet: false, hasWetLaps: true, conditions: [] })],
+      historyReady: true,
+    });
+    expect(secondWet.highlights.some(h => h.kind === 'first_wet_race')).toBe(false);
   });
 });
