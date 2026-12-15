@@ -74,9 +74,8 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
   const loadedDataRevision = useRef<string | null>(null);
   const referenceHandled = useRef<string | null>(null);
 
-  const fetchData = useCallback(async (bumpRevision = true, suppressUnreachableError = false): Promise<boolean> => {
+  const fetchData = useCallback(async (bumpRevision = true, suppressUnreachableError = false, controller = new AbortController()): Promise<boolean> => {
     dataAbort.current?.abort();
-    const controller = new AbortController();
     dataAbort.current = controller;
     try {
       const statusData = await fetchJson<AppStatus>('/api/status', { signal: controller.signal });
@@ -150,8 +149,8 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       const controller = new AbortController();
       scanAbort.current = controller;
       // On initial load, fire /api/status alongside /api/scan/status to eliminate a sequential round-trip.
-      const speculativeStatus = !loaded.current && unreachableSince.current === null
-        ? fetchData(true, true) : null;
+      const statusController = !loaded.current && unreachableSince.current === null ? new AbortController() : null;
+      const speculativeStatus = statusController ? fetchData(true, true, statusController) : null;
       try {
         const scan = await fetchJson<ScanStatus>('/api/scan/status', { signal: controller.signal });
         if (!mounted.current || generation !== pollGeneration.current) return;
@@ -159,7 +158,8 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
         if (!mounted.current || generation !== pollGeneration.current) return;
         if (active || retry) pollTimer.current = setTimeout(() => { void poll(); }, retry ? SERVER_RETRY_MS : 1000);
       } catch (err: unknown) {
-        if (speculativeStatus) dataAbort.current?.abort();
+        // A newer poll may already own dataAbort.current when this scan rejects.
+        statusController?.abort();
         if (!mounted.current || generation !== pollGeneration.current || isAbortError(err)) return;
         // The last progress we saw is out of date once the server stops answering (a restart ends every scan).
         setReplayScanStatus(null);

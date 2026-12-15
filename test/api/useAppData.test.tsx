@@ -40,6 +40,17 @@ describe('app scan freshness', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('loads immediately when Strict Mode cancels the first scan during remount', async () => {
+    fetchMock.mockImplementationOnce(() => reply({ sessionsCount: 1 }))
+      .mockRejectedValueOnce(new DOMException('Scan canceled', 'AbortError'));
+    count = 2;
+    const { result } = renderHook(() => useAppData(), { reactStrictMode: true });
+    await act(async () => {});
+    expect(result.current.loading).toBe(false);
+    expect(result.current.status?.sessionsCount).toBe(2);
+    expect(result.current.error).toBeNull();
+  });
+
   it('restores the detected player name when leaving the demo without a reload', async () => {
     fetchMock.mockImplementation((url: string) => url === '/api/status'
       ? reply({ playerName: 'Jordan Taylor' })
