@@ -369,6 +369,20 @@ describe('ReplayTelemetryService', () => {
     expect(result.trajectory.duckdbAvailable).toBe(false);
   });
 
+  it('reports a lap cut short in the DuckDB file on disk as incomplete', async () => {
+    db.upsertTelemetryMetadata(onDisk(mockDuckFile), session.id);
+    vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
+    vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
+    vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 1, lapTimeSec: 40, startTs: 0, endTs: 40 }]);
+    const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval');
+
+    const result = await request();
+
+    expect(result.fused).toBe(false);
+    expect(result.duckdbUnavailableReason).toContain('DuckDB telemetry is incomplete for this lap');
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it('warns and leaves source as vcr when DuckDbReader throws', async () => {
     const file = onDisk(mockDuckFile);
     db.upsertTelemetryMetadata(file, 'session-456');

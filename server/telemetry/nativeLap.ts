@@ -26,6 +26,12 @@ export function selectNativeLap<T extends { lap: Pick<DuckDbLapSummary, 'lapNumb
   return best;
 }
 
+// The lap carrying the requested number ended more than 0.5 s short of the official time.
+function hasShortLap(candidates: { lap: Pick<DuckDbLapSummary, 'lapNumber' | 'lapTimeSec'> }[], requested: number, seconds?: number): boolean {
+  return seconds !== undefined && seconds > 0
+    && candidates.some(({ lap }) => lap.lapNumber === requested && lap.lapTimeSec < seconds - 0.5);
+}
+
 export async function readNativeLap(
   files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec: number | undefined,
   getCached: (filename: string, lapNumber: number) => Promise<CachedNativeLap | null>,
@@ -43,11 +49,10 @@ export async function readNativeLap(
   const hit = selectNativeLap(cached, lapNumber, lapTimeSec);
   if (hit) return hit;
   if (onDisk.length) return readLapFromFiles(onDisk, lapNumber, lapTimeSec);
-  // Preserve the incomplete-lap diagnostic for a sole archived row.
-  return cached.length === 1 ? 'incomplete' : null;
+  return hasShortLap(cached, lapNumber, lapTimeSec) ? 'incomplete' : null;
 }
 
-async function readLapFromFiles(files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<FoundLap | null> {
+async function readLapFromFiles(files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
   const readers = new Map<string, DuckDbReader>();
   const candidates: { file: TelemetryMetadataRecord; lap: DuckDbLapSummary; reader: DuckDbReader }[] = [];
   try {
@@ -67,7 +72,7 @@ async function readLapFromFiles(files: TelemetryMetadataRecord[], lapNumber: num
       }
     }
     const selected = selectNativeLap(candidates, lapNumber, lapTimeSec);
-    if (!selected) return null;
+    if (!selected) return hasShortLap(candidates, lapNumber, lapTimeSec) ? 'incomplete' : null;
     const { file, reader } = selected;
     const lap = await reader.readLapInterval(selected.lap);
     if (!lap || recordingState(file) !== 'current') return null;
