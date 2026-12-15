@@ -10,6 +10,7 @@ import {
   resetCachedReferenceLaptimes,
 } from '../../../server/benchmarks/referenceLaptimes.js';
 import { getSessionDatabase, resetSessionDatabaseForTest } from '../../../server/core/db.js';
+import { getReferenceLaptimeEntry } from '../../../server/core/dbReferenceLaptimeStore.js';
 import { ReferenceLaptimeEntry } from '../../../shared/types/index.js';
 import { rateDriversPace } from '../../../server/sessions/sessionPaceRating.js';
 import { mockDetailedSession } from '../../components/session-detail/mockSessionDetail.js';
@@ -158,8 +159,8 @@ Paul Ricard (1A v2 short)LMGT3,Paul Ricard (1A v2 short),1.4+,,1:45.60,,,,,,,`);
       db.saveReferenceLaptimes({ ...parsed, entries: { spa_nascar: legacy } });
       expect(loadReferenceLaptimesFromCache()?.entries).toEqual(parsed.entries);
       expect(db.getReferenceLaptimesCache()?.lastUpdated).toBe(parsed.lastUpdated);
-      expect(db.getReferenceLaptimeEntry('spa_nascar')).toBeNull();
-      expect(db.getReferenceLaptimeEntry('spa_innovative')?.carClass).toBe('Innovative');
+      expect(getReferenceLaptimeEntry(db.getDb(), 'spa_nascar')).toBeNull();
+      expect(getReferenceLaptimeEntry(db.getDb(), 'spa_innovative')?.carClass).toBe('Innovative');
       expect(db.getBenchmarkDiffHistory()).toEqual([]);
     });
 
@@ -180,7 +181,7 @@ Paul Ricard (1A v2 short)LMGT3,Paul Ricard (1A v2 short),1.4+,,1:45.60,,,,,,,`);
       expect(retrieved?.entries['bahrainwec_gt3']?.targets.alienSec).toBeCloseTo(118.91);
 
       // Direct lookup from SQLite table
-      const single = db.getReferenceLaptimeEntry('bahrainwec_gt3');
+      const single = getReferenceLaptimeEntry(db.getDb(), 'bahrainwec_gt3');
       expect(single).not.toBeNull();
       expect(single?.trackName).toBe('Bahrain (wec)');
 

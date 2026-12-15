@@ -3,7 +3,7 @@ import { LeaderboardQuery } from '../../shared/domain/leaderboard.js';
 import { describeRival, pinnedTarget, resolveRival } from '../../shared/domain/rivals.js';
 import type { Leaderboard, RivalStatus } from '../../shared/types/leaderboard.js';
 import { loadReferenceLaptimesFromCache } from '../benchmarks/referenceLaptimes.js';
-import type { RivalScope } from '../core/dbRivalStore.js';
+import { applyRivalResolution, getActiveRival, getBeatenRivals, pinRival, type RivalScope } from '../core/dbRivalStore.js';
 import { ServerContext } from '../core/serverContext.js';
 import { queryCompactLeaderboard, queryCompactLeaderboardLayouts, queryCompactPlayerSessionBests } from '../core/sessionSummaries/leaderboardQueries.js';
 import { queryString } from './queryParams.js';
@@ -39,10 +39,10 @@ export function createLeaderboardRouter(context: ServerContext): Router {
   /** Brings the stored rival up to date with the board, and describes the chase. */
   const rivalStatus = (query: LeaderboardQuery, board = boardFor(query)): RivalStatus => {
     const scope = scopeOf(board, query);
-    const db = context.sessionDb;
-    const resolution = resolveRival(board, db.getActiveRival(scope), Date.now());
-    if (resolution.beaten || resolution.retimed || resolution.created) db.applyRivalResolution(scope, resolution);
-    return describeRival(board, db.getActiveRival(scope), db.getBeatenRivals(scope), queryCompactPlayerSessionBests(db.getDb(), query));
+    const db = context.sessionDb.getDb();
+    const resolution = resolveRival(board, getActiveRival(db, scope), Date.now());
+    if (resolution.beaten || resolution.retimed || resolution.created) applyRivalResolution(db, scope, resolution);
+    return describeRival(board, getActiveRival(db, scope), getBeatenRivals(db, scope), queryCompactPlayerSessionBests(db, query));
   };
 
   router.get('/leaderboard/layouts', (_req, res) => {
@@ -69,7 +69,7 @@ export function createLeaderboardRouter(context: ServerContext): Router {
       res.status(400).json({ error: 'Only a driver ahead of you on this board can be your rival' });
       return;
     }
-    context.sessionDb.pinRival(scopeOf(board, query), target);
+    pinRival(context.sessionDb.getDb(), scopeOf(board, query), target);
     res.json(rivalStatus(query, board));
   });
 

@@ -6,7 +6,6 @@ import { fileURLToPath } from 'url';
 import {
   DetailedSession,
   SessionMetadata,
-  ReferenceLaptimeEntry,
   ReferenceLaptimesCache,
   ReferenceBenchmarkDiff,
   BenchmarkDiffSummary,
@@ -43,7 +42,6 @@ import {
   getStoredReplayTrajectory,
   getReplayLapEdges,
   hasValidReplayTrajectoryCache,
-  setTrajectoryDefaults,
 } from './replay/dbReplayTrajectoryStore.js';
 import {
   ReplayLapRow,
@@ -90,17 +88,8 @@ import {
   getIngestErrors,
   IngestErrorEntry,
 } from './dbMetadataStore.js';
-import {
-  RivalScope,
-  applyRivalResolution,
-  getActiveRival,
-  getBeatenRivals,
-  pinRival,
-} from './dbRivalStore.js';
 import { addHabitFocusPin, listHabitFocusPins, removeHabitFocusPins, type HabitFocusScope } from './dbHabitFocusStore.js';
 import type { HabitFocusPin } from '../../shared/types/corners/habitFocus.js';
-import type { RivalTarget } from '../../shared/types/leaderboard.js';
-import type { NewRivalTarget, RivalResolution } from '../../shared/domain/rivals.js';
 import {
   type CachedNativeLap,
   upsertTelemetryMetadata,
@@ -120,8 +109,6 @@ import {
 import {
   saveReferenceLaptimes,
   getReferenceLaptimesCache,
-  getReferenceLaptimeEntry,
-  clearReferenceLaptimes,
   recordBenchmarkDiff,
   getBenchmarkDiffHistory,
   getBenchmarkDiffById,
@@ -151,10 +138,10 @@ import { loadSessions } from './sessionRows/access.js';
 import { readSession } from './sessionRows/reader.js';
 import { classifySessionConditions, reclassifyStoredSessions } from './dbSessionConditions.js';
 import {
-  backfillSessionSummaries, countReadySessionSummaries, isSessionSummaryReady, iterateStoredSessions, projectionState,
+  backfillSessionSummaries, countReadySessionSummaries, isSessionSummaryReady, iterateStoredSessions,
   readCompactSession, type SessionSummaryBackfillBatch,
 } from './sessionSummaries/store.js';
-import type { SessionCard, SessionProjectionState } from '../../shared/types/sessionSummaries.js';
+import type { SessionCard } from '../../shared/types/sessionSummaries.js';
 import {
   SessionXmlSyncParser,
   SessionSyncHost,
@@ -233,24 +220,6 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
 
   public getIngestErrors(): IngestErrorEntry[] {
     return getIngestErrors(this.db);
-  }
-
-  // --- Rivals (user state, kept when the cache is cleared) ---
-
-  public getActiveRival(scope: RivalScope): RivalTarget | null {
-    return getActiveRival(this.db, scope);
-  }
-
-  public getBeatenRivals(scope: RivalScope): RivalTarget[] {
-    return getBeatenRivals(this.db, scope);
-  }
-
-  public applyRivalResolution(scope: RivalScope, resolution: RivalResolution): number | null {
-    return applyRivalResolution(this.db, scope, resolution);
-  }
-
-  public pinRival(scope: RivalScope, target: NewRivalTarget): number {
-    return pinRival(this.db, scope, target);
   }
 
   // --- Replays & Trajectories ---
@@ -412,11 +381,6 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return listCornerTrendPasses(this.db, scope);
   }
 
-  public setReplayTrajectoryDefaults(filename: string, driverSlot: number, defaultLapKey: number | null, resolvedDriverSlot?: number | null): void {
-    setTrajectoryDefaults(this.db, filename, driverSlot, defaultLapKey, resolvedDriverSlot);
-  }
-
-
   /**
    * Replaces a driver's whole lap set in one transaction: a crash never leaves half a set, and laps
    * the new decode no longer has do not linger. The player's decode (isPrimary) also points the
@@ -491,8 +455,6 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getTelemetryFiles(this.db);
   }
 
-  public getTelemetryFilesCount(): number { return getTelemetryFilesCount(this.db); }
-
   public getSessionXmlMtime(sessionId: string, filePath: string): number | undefined {
     return getSessionXmlMtime(this.db, sessionId, filePath);
   }
@@ -549,9 +511,6 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
   }
 
   public getCompactSession(id: string): SessionCard | null { return readCompactSession(this.db, id); }
-
-
-  public getSessionProjectionState(id: string): SessionProjectionState | null { return projectionState(this.db, id); }
 
   public backfillSessionSummaryBatch(batchSize = 10): SessionSummaryBackfillBatch { return backfillSessionSummaries(this.db, batchSize); }
 
@@ -685,14 +644,6 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getReferenceLaptimesCache(this.db, (key) => this.getMetadata(key));
   }
 
-  public getReferenceLaptimeEntry(key: string): ReferenceLaptimeEntry | null {
-    return getReferenceLaptimeEntry(this.db, key);
-  }
-
-  public clearReferenceLaptimes(): void {
-    clearReferenceLaptimes(this.db);
-  }
-
   public getBenchmarkDiffHistory(limit: number = 30): BenchmarkDiffSummary[] {
     return getBenchmarkDiffHistory(this.db, limit);
   }
@@ -719,7 +670,7 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     const count = this.getSessionsCount();
     const lastSyncedAt = this.getMetadata('last_synced_at');
     const replaysCount = this.getReplaysCount();
-    const telemetryFilesCount = this.getTelemetryFilesCount();
+    const telemetryFilesCount = getTelemetryFilesCount(this.db);
 
     const liveTelemetryFilesCount = getAvailableLiveCaptureCount(this.db);
 
