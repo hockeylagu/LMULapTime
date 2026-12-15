@@ -112,7 +112,8 @@ export function collectExtraHighlights(params: {
   if (finishedRace) {
     const totalRaces = priorFinishedRaces.length + 1;
     if ((RACE_MILESTONES as readonly number[]).includes(totalRaces)) {
-      out.push({ priority: 18, highlight: { kind: 'career_milestone', milestoneMetric: 'races', milestoneCount: totalRaces } });
+      // Race and lap counts are fun milestones, shown only when no performance highlight fills the slots.
+      out.push({ priority: 70, highlight: { kind: 'career_milestone', milestoneMetric: 'races', milestoneCount: totalRaces } });
     }
   }
   if (current.lapsCount > 0) {
@@ -120,7 +121,7 @@ export function collectExtraHighlights(params: {
     const totalLaps = priorLaps + current.lapsCount;
     const crossed = LAP_MILESTONES.toReversed().find(tier => priorLaps < tier && totalLaps >= tier);
     if (crossed) {
-      out.push({ priority: 19, highlight: { kind: 'career_milestone', milestoneMetric: 'laps', milestoneCount: crossed } });
+      out.push({ priority: 71, highlight: { kind: 'career_milestone', milestoneMetric: 'laps', milestoneCount: crossed } });
     }
   }
 
@@ -229,7 +230,8 @@ export function collectExtraHighlights(params: {
         const gain = msImprove(curTheo, prevTheo);
         if (gain !== null && prevTheo !== null) {
           out.push({
-            priority: 45,
+            // After a lap PB it mostly repeats that gain: shown only when other highlights leave room.
+            priority: hasLapPb ? 85 : 45,
             highlight: {
               kind: 'theoretical_pb',
               theoreticalTime: curTheo,
@@ -255,7 +257,8 @@ export function collectExtraHighlights(params: {
     }
     if (prevMaxSpeed > 0 && Math.round(current.maxTopSpeed * 10) > Math.round(prevMaxSpeed * 10)) {
       out.push({
-        priority: 55,
+        // Slipstream and setup more than driving: the last highlight shown.
+        priority: 99,
         highlight: {
           kind: 'top_speed_pb',
           topSpeedKmh: Number(current.maxTopSpeed.toFixed(1)),

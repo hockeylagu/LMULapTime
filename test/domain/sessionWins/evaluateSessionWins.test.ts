@@ -411,4 +411,26 @@ describe('evaluateSessionWins', () => {
     });
     expect(secondWet.highlights.some(h => h.kind === 'first_wet_race')).toBe(false);
   });
+
+  it('shows sector and top speed bests last, and repeats of a lap PB after the other highlights', () => {
+    const earlier = [baseEarlier({ maxTopSpeed: 310 })];
+    const withLapPb = evaluateSessionWins({
+      current: baseCurrent({
+        maxTopSpeed: 320,
+        conditions: [dryCond({ bestLapTime: 107.312, bestS1: 33.9, longestCleanRun: 12, bestTenLapAvg: 108.1 })],
+      }),
+      earlier,
+      historyReady: true,
+    });
+    expect(withLapPb.lapPb).not.toBeNull();
+    expect(withLapPb.highlights.map(h => h.kind)).toEqual(['best_stint', 'longest_clean_run', 'theoretical_pb']);
+
+    const lapMilestone = evaluateSessionWins({
+      current: baseCurrent({ bestLapTime: 107.6, maxTopSpeed: 320, conditions: [dryCond({ bestLapTime: 107.6, bestS1: 33.9 })] }),
+      earlier: [baseEarlier({ maxTopSpeed: 310, lapsCount: 990 })],
+      historyReady: true,
+    });
+    expect(lapMilestone.lapPb).toBeNull();
+    expect(lapMilestone.highlights.map(h => h.kind)).toEqual(['theoretical_pb', 'career_milestone', 'sector_pb']);
+  });
 });

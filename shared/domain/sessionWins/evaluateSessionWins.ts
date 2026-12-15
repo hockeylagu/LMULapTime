@@ -499,9 +499,11 @@ export function evaluateSessionWins({ current, earlier, historyReady }: Evaluate
         }
       }
       sectorWins.sort((a, b) => b.gain - a.gain || a.sector - b.sector);
+      // Sector bests come after every other highlight but top speed, and after a lap PB, which they
+      // mostly repeat, after the best possible lap too.
       for (const [idx, sw] of sectorWins.entries()) {
         candidates.push({
-          priority: 60 + idx,
+          priority: (lapPb ? 90 : 80) + idx,
           highlight: {
             kind: 'sector_pb',
             sector: sw.sector,
