@@ -30,8 +30,8 @@ export interface MockSlice {
   standings?: number[];
   /** `cloudCells`: the 16-byte cloud field (two 4-bit cells per byte, 0xff = clear); clear when omitted. */
   weather?: { ambientTemp?: number; rainIntensity?: number; cloudCells?: number[]; cloudDrift?: [number, number]; cloudVariants?: string[]; timeOfDayQuarter?: number };
-  // Extra events appended to the slice as-is (opcode, slot, payload, time offset byte, session code).
-  rawEvents?: Array<{ opcode: number; slot: number; payload: Buffer; timeOffset?: number; sessionCode?: number }>;
+  // Extra events appended to the slice as-is (opcode, slot, payload, time offset byte, session code, route bits).
+  rawEvents?: Array<{ opcode: number; slot: number; payload: Buffer; timeOffset?: number; sessionCode?: number; route?: number }>;
 }
 
 export function createMockVcrBuffer(): Buffer {
@@ -63,9 +63,9 @@ export function createMockVcrBuffer(): Buffer {
 }
 
 /** An event header (docs/VCR_FORMAT.md §3.2): route 0, session code 0 unless given. */
-function vcrEventHeader(opcode: number, size: number, slot: number, sessionCode = 0): Buffer {
+function vcrEventHeader(opcode: number, size: number, slot: number, sessionCode = 0, route = 0): Buffer {
   const header = Buffer.alloc(4);
-  header.writeUInt32LE(((sessionCode << 26) | (opcode << 17) | (size << 8) | (slot & 0xff)) >>> 0, 0);
+  header.writeUInt32LE(((route << 30) | (sessionCode << 26) | (opcode << 17) | (size << 8) | (slot & 0xff)) >>> 0, 0);
   return header;
 }
 
@@ -218,9 +218,8 @@ export function createSliceVcrBuffer(options?: {
       Buffer.from(sl.weather.cloudCells ?? new Array<number>(16).fill(0xff)).copy(wData, 18);
       wData[78] = sl.weather.timeOfDayQuarter ?? 0;
       const temp = sl.weather.ambientTemp ?? 25.0;
-      const rawTemp = Math.round((temp - 5.9) * 8);
-      wData[38] = Math.max(0, Math.min(255, rawTemp));
-      wData[39] = 129;
+      // Ambient temperature: the low 10 bits of UInt32LE 38, K = 247 + n × 0.12512; byte 39 bit 7 as the game writes it.
+      wData.writeUInt16LE(0x8000 | Math.max(0, Math.min(1023, Math.round((temp + 26.15) / 0.12512))), 38);
       const rain = sl.weather.rainIntensity ?? 0;
       for (let ch = 42; ch < 78; ch += 4) {
         wData[ch] = rain;
@@ -231,7 +230,7 @@ export function createSliceVcrBuffer(options?: {
     }
 
     for (const ev of sl.rawEvents ?? []) {
-      sliceBufs.push(vcrEventHeader(ev.opcode, ev.payload.length, ev.slot, ev.sessionCode), Buffer.from([ev.timeOffset ?? 0]), ev.payload);
+      sliceBufs.push(vcrEventHeader(ev.opcode, ev.payload.length, ev.slot, ev.sessionCode, ev.route), Buffer.from([ev.timeOffset ?? 0]), ev.payload);
     }
   }
 

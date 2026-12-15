@@ -8,7 +8,7 @@ import { createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
 const weatherPayload = (ambientRaw: number, rain: number[]): Buffer => {
   const payload = Buffer.alloc(80);
-  payload[38] = ambientRaw;
+  payload[38] = ambientRaw; payload[39] = 1; // bits 8..9 of the 10-bit temperature, as in every replay on disk
   rain.forEach((value, i) => { payload[42 + i * 4] = value; });
   return payload;
 };
@@ -141,6 +141,41 @@ describe('replayWeather - Class 1 Type 10 meteorology decoding', () => {
     expect(meta.ambientTemp).toBe(25);
     expect(meta.maxRainIntensity).toBe(20);
     expect(meta.weatherCondition).toBe('Wet');
+  });
+
+  it('reads the ambient temperature from all 10 bits: a cold day below 5.9 °C', () => {
+    const filePath = path.join(tempDir, 'cold_weather.vcr');
+    const payload = weatherPayload(0, Array<number>(9).fill(0));
+    payload.writeUInt16LE(225, 38); // bits 8..9 = 0: 2 °C
+    fs.writeFileSync(filePath, createSliceVcrBuffer({
+      slices: [
+        { sTime: 10.0, driverSlot: 1, x: 10, y: 0, z: 10, rawEvents: [{ opcode: 138, slot: 255, payload }] },
+        { sTime: 10.1, driverSlot: 1, x: 20, y: 0, z: 20 },
+      ],
+    }));
+
+    expect(parseReplayMetadata(filePath).ambientTemp).toBe(2);
+    expect(extractReplayTrajectory(filePath, { driverSlot: 1 }).ambientTemp).toBe(2);
+  });
+
+  it('reads LMU 1.5 weather packets, whose route bits are 3: matched by opcode alone', () => {
+    const filePath = path.join(tempDir, 'route3_weather.vcr');
+    const payload = weatherPayload(97, Array<number>(9).fill(0));
+    payload.writeFloatLE(12.5, 0); payload[78] = 44; // 11:00
+    Buffer.from([...new Array<number>(8).fill(0x00), ...new Array<number>(8).fill(0xff)]).copy(payload, 18);
+    fs.writeFileSync(filePath, createSliceVcrBuffer({
+      slices: [
+        { sTime: 12.5, driverSlot: 1, x: 10, y: 0, z: 10, rawEvents: [{ opcode: 138, slot: 255, payload, route: 3 }] },
+        { sTime: 12.6, driverSlot: 1, x: 20, y: 0, z: 20 },
+      ],
+    }));
+
+    const meta = parseReplayMetadata(filePath);
+    expect(meta.ambientTemp).toBe(18);
+    expect(meta.weatherCondition).toBe('Dry');
+    expect(meta.cloudCover).toEqual([[12.5, 0.5]]);
+    expect(meta.cloudField).toHaveLength(1);
+    expect(meta.sessionStartMinute).toBe(660);
   });
 
   it('reads the cloud cover from the weather packets: the mean density of the 32 cloud cells, by session time', () => {

@@ -127,13 +127,18 @@ const slot        = header & 0xff;            // car slot, 255 = the whole sessi
 const size        = (header >>> 8) & 0x1ff;   // payload size in bytes (0..511)
 const opcode      = (header >>> 17) & 0x1ff;  // event opcode (0..511), §3.3
 const sessionCode = (header >>> 26) & 0x0f;   // the session type code of §2.2 (10 = race 1)
-const route       = header >>> 30;            // 0..3, set by the sender; not needed to identify the event
+const route       = header >>> 30;            // 0..3, set by the sender; replay playback ignores it
 ```
 
 The byte after the header is the event's **time offset** within its slice: event time = slice time + `n / 4000` s
 (0.25 ms steps; `255` = 63.75 ms or more). Slices are 20 ms apart, so values run `0..79`: poses are at `0`, player
 physics events (opcodes 51, 88) at `10` or `11`, and opcode 143 at multiples of `10` (2.5 ms physics steps). The
 payload starts 5 bytes after the header's first byte and runs for `size` bytes. Car slots are below 105; slot 255 carries session-wide events.
+
+Replay playback selects an event's handler by `opcode` and `slot` alone; `sessionCode` and `route` are read only when
+the game receives events over the network, where an event with route `3` is accepted whatever its session code and any
+other is dropped unless its session code is the current session's. The sender picks the route per event type, so the
+same opcode can carry a different route in replays from another game version (§4.10).
 
 The opcode's top three bits (`opcode >> 6`) group the events. The app's decoder matches events by opcode alone.
 Decoders up to cache v8 named them by `type = opcode & 0x3f` and the raw class `header >>> 29`, which mixes the top
@@ -347,7 +352,7 @@ coded:
 | `9..13` | Surface temperature level, `0` at or below 425 K to `31` at 575 K; `0` in the replays examined |
 
 ### 4.10 Weather (opcode 138, 80 bytes, slot 255)
-About every 1.5–2 s in every session.
+About every 1.5–2 s in every session. LMU 1.5 sends it with route `3` (§3.2); replays from earlier versions have route `0`. The payload is the same.
 
 | Offset | Size | Type | Field |
 | :--- | :--- | :--- | :--- |
@@ -361,7 +366,7 @@ About every 1.5–2 s in every session.
 | `34` | 1 | UInt8 | A fraction `n / 255`; `128` in every replay. Not established. |
 | `35` | 1 | UInt8 | **Wind speed**: m/s = `n / 4` |
 | `36..37` | 2 | UInt16LE | **Wind direction**: radians = `n × 2π / 65535` |
-| UInt32LE `38`, bits `0..9` | 10 bits | | **Ambient temperature**: K = `247 + n × 0.12512` (°C = `n × 0.12512 − 26.15`; with bits 8..9 = `1`, °C = byte 38 `/ 8 + 5.9`) |
+| UInt32LE `38`, bits `0..9` | 10 bits | | **Ambient temperature**: K = `247 + n × 0.12512` (°C = `n × 0.12512 − 26.15`); bits 8..9 are `1` (5.9 to 37.8 °C) in every replay on disk |
 | UInt32LE `38`, bits `10..22` | 13 bits | | **Air pressure**: kPa = `n × 0.031254` (0..256) |
 | UInt32LE `38`, bits `23..31` | 9 bits | | **Humidity**: `n / 511` |
 | `42..77` | 36 | Binary | **Rain**: 9 blocks of 4 bytes, one per cell of a 3 × 3 grid over the track area, each three values `n / 255` (byte 3 unused). The centre block's byte 0 (offset 60) is the rain on the track, `0` = dry. In the replays examined all 9 blocks hold the same value. |

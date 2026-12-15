@@ -14,7 +14,7 @@ import {
   ReplayWeatherEvent,
 } from '../../../shared/types/index.js';
 import { FIRST_SLICE_OFFSET, HEADER_READ_BYTES, STREAM_PREFIX_OFFSET, readReplayContainer } from './replayContainer.js';
-import { detectPlayerName, readReplayMetadata, resolveReplayPrimarySlot } from './replayParser.js';
+import { detectPlayerName, OP_WEATHER, readReplayMetadata, replayAmbientTemp, resolveReplayPrimarySlot } from './replayParser.js';
 import {
   RawTrajectoryPoint,
   VcrTimingEvent,
@@ -27,7 +27,6 @@ import {
 const OP_VIRTUAL_ENERGY = 51;
 const OP_PENALTY_GIVEN = 133;
 const OP_PENALTY_SERVED = 135;
-const OP_WEATHER = 138;
 const OP_CAR_VISUAL_STATE = 143;
 const OP_TYRE_COMPOUNDS = 144;
 const OP_CONTACT = 145;
@@ -358,8 +357,7 @@ export function* extractReplayDriverTrajectories(
               standingsHistory.push({ timeSec: Number(at.toFixed(4)), order });
             }
           } else if (op === OP_WEATHER && sz === 80) {
-            const rawTemp = buf[p + 38];
-            const ambientTempC = Number((rawTemp / 8 + 5.9).toFixed(1));
+            const ambientTempC = replayAmbientTemp(buf, p);
             let maxRainChannel = 0;
             for (let ch = 42; ch < 78; ch += 4) {
               const r = buf[p + ch];

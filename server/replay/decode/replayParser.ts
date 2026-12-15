@@ -81,6 +81,14 @@ export function resolveReplayPrimarySlot(metadata: Pick<ReplayMetadata, 'drivers
   return matches.length === 1 && matches[0].carClass !== SAFETY_CAR_CLASS && typeof matches[0].slot === 'number' && matches[0].slot >= 0 ? matches[0].slot : undefined;
 }
 
+/** The session weather packet (slot 255, 80 bytes; docs/VCR_FORMAT.md §4.10). */
+export const OP_WEATHER = 138;
+
+/** Ambient temperature, °C to one decimal, from the weather packet payload at `at`: the low 10 bits of UInt32LE 38 (§4.10). */
+export function replayAmbientTemp(buf: Buffer, at: number): number {
+  return Number(((buf.readUInt16LE(at + 38) & 0x3ff) * 0.12512 - 26.15).toFixed(1));
+}
+
 /**
  * The replay's weather from every weather packet of its frame stream (and its first sky setup packet), slice by slice: about a
  * second for a long race. Sampling windows of the stream instead missed cloud and rain changes for minutes between them.
@@ -117,8 +125,8 @@ export function scanReplayWeather(fd: number, frameStreamEnd: number): {
     const h = buf.readUInt32LE(p), sz = (h >>> 8) & 0x1ff;
     if ((h & 0xff) !== 255) return;
     if (((h >>> 17) & 0x1ff) === 68 && !cloudVariants && p + 5 + sz <= buf.length) cloudVariants = replayCloudVariants(buf.subarray(p + 5, p + 5 + sz));
-    // Bit 29 only flags a race replay, so the weather packet is matched on its low opcode bits and route.
-    if (sz === 80 && ((h >>> 17) & 0x3f) === 10 && (h >>> 30) === 0) inspectWeatherPacket(buf, p);
+    // Matched by opcode alone (docs/VCR_FORMAT.md §3.2): the route bits are the sender's (0 before LMU 1.5, 3 since).
+    if (sz === 80 && ((h >>> 17) & 0x1ff) === OP_WEATHER) inspectWeatherPacket(buf, p);
   };
 
   // A real weather packet carries the same rain value in all 9 rain slots (bytes 42..74; 58-60 and the centre 60 too).
@@ -127,8 +135,7 @@ export function scanReplayWeather(fd: number, frameStreamEnd: number): {
       if (buf[p + 5 + ch] !== buf[p + 5 + 42]) return;
     }
     if (firstAmbientTemp === undefined) {
-      const rawTemp = buf[p + 5 + 38];
-      firstAmbientTemp = Number((rawTemp / 8 + 5.9).toFixed(1));
+      firstAmbientTemp = replayAmbientTemp(buf, p + 5);
     }
     for (let ch = 42; ch < 78; ch += 4) {
       const r = buf[p + 5 + ch];
