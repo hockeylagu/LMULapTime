@@ -71,8 +71,10 @@ export class ServerContext {
   private heldReplaySync = false;
   private heldTelemetryScan = false;
   private scanBusy = false;
-  /** `scan-started` when any file scan starts; `scan-finished` when none is left (GET /api/events). */
-  public readonly events = new TypedEmitter<{ 'scan-started': []; 'scan-finished': [] }>();
+  private scanStatusTimer: NodeJS.Timeout | null = null;
+  private lastScanStatusPublishedAt = 0;
+  /** `scan-started` / `scan-finished` for scan lifecycle, `scan-status` for live snapshots (`GET /api/events`). */
+  public readonly events = new TypedEmitter<{ 'scan-started': []; 'scan-finished': []; 'scan-status': [ScanStatus] }>();
 
   private readonly replayLinks: SessionReplayLinks;
   private replayScanStatus: ReplayScanStatus = {
@@ -147,10 +149,36 @@ export class ServerContext {
   /** Emits `scan-started` / `scan-finished` when the app goes from idle to busy and back. Called wherever that can change. */
   private publishScanActivity(): void {
     const busy = this.isScanBusy();
+    this.publishScanStatus(true);
     if (busy === this.scanBusy) return;
     this.scanBusy = busy;
     if (busy) this.events.emit('scan-started');
     else this.events.emit('scan-finished');
+  }
+
+  /** Pushes a `ScanStatus` snapshot to connected SSE clients; immediate for state changes, throttled for progress ticks. */
+  private publishScanStatus(immediate = false): void {
+    if (!this.events.hasListeners('scan-status')) return;
+    const now = Date.now();
+    const minIntervalMs = 150;
+    if (immediate || now - this.lastScanStatusPublishedAt >= minIntervalMs) {
+      if (this.scanStatusTimer) {
+        clearTimeout(this.scanStatusTimer);
+        this.scanStatusTimer = null;
+      }
+      this.lastScanStatusPublishedAt = now;
+      this.events.emit('scan-status', this.getScanStatus());
+      return;
+    }
+    if (!this.scanStatusTimer) {
+      this.scanStatusTimer = setTimeout(() => {
+        this.scanStatusTimer = null;
+        if (!this.events.hasListeners('scan-status')) return;
+        this.lastScanStatusPublishedAt = Date.now();
+        this.events.emit('scan-status', this.getScanStatus());
+      }, minIntervalMs - (now - this.lastScanStatusPublishedAt));
+      this.scanStatusTimer.unref();
+    }
   }
 
   public configureDirectories(values: { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; settingsDir?: unknown; playerName?: unknown }): boolean {
@@ -359,7 +387,7 @@ export class ServerContext {
         await this.reconcileSessionReplayLinks();
         return this.sessionDb.getStoredRecordingNames();
       },
-      onReplayState: job => { this.replayJobs.set(job.name, job); },
+      onReplayState: job => { this.replayJobs.set(job.name, job); this.publishScanStatus(true); },
       onReplayStored: async (filename, metadata, filePath) => {
         try {
           const outcome = await refreshReplayCorners(this.sessionDb, filename, metadata);
@@ -390,7 +418,7 @@ export class ServerContext {
         this.runPendingSessionRefresh();
         this.publishScanActivity();
       })();
-    });
+    }, () => this.publishScanStatus());
     this.publishScanActivity();
     return true;
   }
@@ -474,7 +502,7 @@ export class ServerContext {
         else { this.runReplaySyncInBackground(); this.runTelemetryScanInBackground(); }
       }
       this.publishScanActivity();
-    });
+    }, () => this.publishScanStatus());
     this.publishScanActivity();
     return true;
   }
@@ -541,6 +569,7 @@ export class ServerContext {
           this.referenceLaptimeRefreshStatus.running = false;
           this.referenceLaptimeRefreshStatus.checked = true;
           this.referenceLaptimeRefreshStatus.completedAt = new Date().toISOString();
+          this.publishScanStatus(true);
         });
     });
   }

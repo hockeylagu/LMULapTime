@@ -97,7 +97,7 @@ function enqueueLink(message: Extract<LiveCaptureWriteMessage, { type: 'link' }>
 
 const failCatalog = (error: string): void => post({ type: 'failed', operation: 'catalog', error });
 
-function enqueueCatalog(): void {
+function enqueueCatalog(known?: Extract<LiveCaptureWriteMessage, { type: 'catalog' }>['known']): void {
   if (closing) {
     failCatalog('Live capture recording worker is closing');
     return;
@@ -109,7 +109,7 @@ function enqueueCatalog(): void {
   pendingControls++;
   queue = queue.then(async () => {
     try {
-      const result = await store.catalog();
+      const result = await store.catalog(known);
       post({ type: 'catalogued', ...result });
     } catch (error: unknown) {
       failCatalog(errorText(error));
@@ -123,6 +123,6 @@ port.on('message', (message: unknown) => {
   if (!isWorkerMessage<LiveCaptureWriteMessage>(message, ['batch', 'close', 'link', 'catalog'])) return;
   if (message.type === 'close') enqueueClose();
   else if (message.type === 'link') enqueueLink(message);
-  else if (message.type === 'catalog') enqueueCatalog();
+  else if (message.type === 'catalog') enqueueCatalog(message.known);
   else enqueueBatch(message);
 });

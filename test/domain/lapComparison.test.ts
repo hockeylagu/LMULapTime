@@ -50,7 +50,7 @@ describe('lapComparison utility', () => {
       const deltas = computeLapDeltas(baseLap, slowerLap);
       expect(deltas.lapTimeDelta).toBe(0.75);
       expect(deltas.lapTimeDeltaFormatted).toBe('+0.750s');
-      expect(deltas.lapTimeDeltaClass).toContain('text-lmu-loss');
+      expect(deltas.lapTimeDeltaTone).toBe('slower');
       expect(deltas.s1Delta).toBe(0.2);
       expect(deltas.s1DeltaFormatted).toBe('+0.200s');
       expect(deltas.speedDelta).toBe(-4.5);
@@ -72,11 +72,11 @@ describe('lapComparison utility', () => {
       const deltas = computeLapDeltas(baseLap, fasterLap);
       expect(deltas.lapTimeDelta).toBe(-0.7);
       expect(deltas.lapTimeDeltaFormatted).toBe('-0.700s');
-      expect(deltas.lapTimeDeltaClass).toContain('text-lmu-green');
+      expect(deltas.lapTimeDeltaTone).toBe('faster');
       expect(deltas.s1Delta).toBe(-0.3);
       expect(deltas.speedDelta).toBe(4.2);
       expect(deltas.speedDeltaFormatted).toBe('+4.2 km/h');
-      expect(deltas.speedDeltaClass).toContain('text-lmu-cyan');
+      expect(deltas.speedDeltaTone).toBe('faster');
       expect(deltas.isFasterOverall).toBe(true);
     });
 

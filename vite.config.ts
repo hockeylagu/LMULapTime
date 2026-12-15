@@ -25,6 +25,9 @@ export default defineConfig({
       },
     },
   },
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   // LMU_UI_PORT / LMU_API_PORT let a second checkout (a worktree) run beside the main one.
   server: {
     port: Number(process.env.LMU_UI_PORT) || 5173,
@@ -36,9 +39,12 @@ export default defineConfig({
       ignored: [
         '**/.tmp/**',
         '**/.cache/**',
+        '**/assets/**',
+        '**/backups/**',
         '**/coverage/**',
         '**/dist/**',
         '**/docs/**',
+        '**/public/voice/**',
         '**/server/**',
         '**/test/**',
         '**/tools/**',

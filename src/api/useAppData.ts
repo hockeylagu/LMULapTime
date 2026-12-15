@@ -71,9 +71,10 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
   const unreachableSince = useRef<number | null>(null);
   const loaded = useRef(false);
   const loadedKey = useRef<string | null>(null);
+  const loadedDataRevision = useRef<string | null>(null);
   const referenceHandled = useRef<string | null>(null);
 
-  const fetchData = useCallback(async (): Promise<boolean> => {
+  const fetchData = useCallback(async (bumpRevision = true, suppressUnreachableError = false): Promise<boolean> => {
     dataAbort.current?.abort();
     const controller = new AbortController();
     dataAbort.current = controller;
@@ -84,18 +85,60 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       setVehicleLogoSource(nextLogoSource);
       setVehicleOutlineSource(nextLogoSource);
       setStatus(statusData);
-      setRevision(value => value + 1);
+      if (bumpRevision) setRevision(value => value + 1);
       setDataError(null);
       loaded.current = true;
       startTransition(() => setLoading(false));
       return true;
     } catch (err: unknown) {
-      if (mounted.current && !isAbortError(err) && !controller.signal.aborted) {
+      if (mounted.current && !isAbortError(err) && !controller.signal.aborted
+        && !(suppressUnreachableError && serverUnreachable(err))) {
         setDataError(apiErrorMessage(err, 'Unable to refresh session data.'));
       }
       return false;
     }
   }, []);
+
+  const applyScanStatus = useCallback(async (
+    scan: ScanStatus,
+    generation: number,
+    speculativeStatus?: Promise<boolean> | null,
+  ): Promise<{ active: boolean; retry: boolean }> => {
+    pollFailures.current = 0;
+    unreachableSince.current = null;
+    setReplayScanStatus(scan);
+    setStatusError(null);
+    const reference = scan.referenceLaptimes;
+    let referenceRefreshed = false;
+    if (reference?.checked && reference.completedAt && reference.completedAt !== referenceHandled.current) {
+      referenceHandled.current = reference.completedAt;
+      if (reference.refreshed) {
+        referenceRefreshed = true;
+        invalidateReferenceLaptimes();
+      }
+      const updatedCount = reference.diff?.updated.length ?? 0;
+      if (updatedCount > 0 && readSeenReference() !== reference.completedAt) {
+        writeSeenReference(reference.completedAt);
+        setReferenceUpdateCount(updatedCount);
+      }
+    }
+    const key = snapshotKey(scan);
+    const dataChanged = !loaded.current || referenceRefreshed || scan.dataRevision !== loadedDataRevision.current;
+    let retry = false;
+    if (!loaded.current || key !== loadedKey.current) {
+      const success = speculativeStatus ? await speculativeStatus : await fetchData(dataChanged);
+      if (generation !== pollGeneration.current || !mounted.current) return { active: false, retry: false };
+      if (success) {
+        loadedKey.current = key;
+        loadedDataRevision.current = scan.dataRevision ?? null;
+      } else retry = true;
+    }
+    const running = scan.running || scan.sessionScan?.running || scan.telemetryScan?.running ||
+      scan.sessionProjectionBackfill?.running || (reference?.started && !reference.checked);
+    // Work held for a game session waits for its end, which the server announces (scan-started): no polling meanwhile.
+    const active = running || (!scan.heldForLiveSession && (scan.refreshQueued || scan.allComplete === false));
+    return { active, retry };
+  }, [fetchData]);
 
   const startScanPolling = useCallback(() => {
     clearTimeout(pollTimer.current);
@@ -106,37 +149,17 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       if (!mounted.current || generation !== pollGeneration.current) return;
       const controller = new AbortController();
       scanAbort.current = controller;
-      let retry = false;
+      // On initial load, fire /api/status alongside /api/scan/status to eliminate a sequential round-trip.
+      const speculativeStatus = !loaded.current && unreachableSince.current === null
+        ? fetchData(true, true) : null;
       try {
         const scan = await fetchJson<ScanStatus>('/api/scan/status', { signal: controller.signal });
         if (!mounted.current || generation !== pollGeneration.current) return;
-        pollFailures.current = 0;
-        unreachableSince.current = null;
-        setReplayScanStatus(scan);
-        setStatusError(null);
-        const reference = scan.referenceLaptimes;
-        if (reference?.checked && reference.completedAt && reference.completedAt !== referenceHandled.current) {
-          referenceHandled.current = reference.completedAt;
-          if (reference.refreshed) invalidateReferenceLaptimes();
-          const updatedCount = reference.diff?.updated.length ?? 0;
-          if (updatedCount > 0 && readSeenReference() !== reference.completedAt) {
-            writeSeenReference(reference.completedAt);
-            setReferenceUpdateCount(updatedCount);
-          }
-        }
-        const key = snapshotKey(scan);
-        if (!loaded.current || key !== loadedKey.current) {
-          const success = await fetchData();
-          if (generation !== pollGeneration.current || !mounted.current) return;
-          if (success) loadedKey.current = key;
-          else retry = true;
-        }
-        const running = scan.running || scan.sessionScan?.running || scan.telemetryScan?.running ||
-          scan.sessionProjectionBackfill?.running || (reference?.started && !reference.checked);
-        // Work held for a game session waits for its end, which the server announces (scan-started): no polling meanwhile.
-        const active = running || (!scan.heldForLiveSession && (scan.refreshQueued || scan.allComplete === false));
+        const { active, retry } = await applyScanStatus(scan, generation, speculativeStatus);
+        if (!mounted.current || generation !== pollGeneration.current) return;
         if (active || retry) pollTimer.current = setTimeout(() => { void poll(); }, retry ? SERVER_RETRY_MS : 1000);
       } catch (err: unknown) {
+        if (speculativeStatus) dataAbort.current?.abort();
         if (!mounted.current || generation !== pollGeneration.current || isAbortError(err)) return;
         // The last progress we saw is out of date once the server stops answering (a restart ends every scan).
         setReplayScanStatus(null);
@@ -152,7 +175,19 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       }
     };
     void poll();
-  }, [fetchData]);
+  }, [applyScanStatus, fetchData]);
+
+  const handleScanStatusPush = useCallback((scan: ScanStatus) => {
+    if (!mounted.current) return;
+    // Cancel any queued fallback poll; SSE is actively delivering fresh state.
+    clearTimeout(pollTimer.current);
+    const generation = pollGeneration.current;
+    void applyScanStatus(scan, generation).then(({ active, retry }) => {
+      if (!mounted.current || generation !== pollGeneration.current) return;
+      if (retry) pollTimer.current = setTimeout(() => { startScanPolling(); }, SERVER_RETRY_MS);
+      else if (active) pollTimer.current = setTimeout(() => { startScanPolling(); }, 3000);
+    });
+  }, [applyScanStatus, startScanPolling]);
 
   const refresh = useCallback(async (forceRefresh = false): Promise<void> => {
     if (!mounted.current) return;
@@ -170,6 +205,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       if (forceRefresh) await requestDirectoryScan(controller.signal);
       acknowledged = true;
       loadedKey.current = null;
+      loadedDataRevision.current = null;
     } catch (err: unknown) {
       if (mounted.current && !isAbortError(err)) setDataError(apiErrorMessage(err, 'Unable to start the directory refresh.'));
     } finally {
@@ -182,11 +218,12 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
     // oxlint-disable-next-line react/memo-dependencies -- startScanPolling is stable, but react-hooks/exhaustive-deps needs it listed
   }, [startScanPolling]);
 
-  // The server can start a scan by itself (after a session); its events wake the polling that would otherwise be idle.
+  // The server can start a scan by itself (after a session); its events push live status and wake polling if needed.
   useAppEvents({
     onScanStarted: startScanPolling,
     // A scan may have grown a class's sequence map and rebuilt its sequence passes.
     onScanFinished: () => { loadedKey.current = null; sequenceMapsChanged(); startScanPolling(); },
+    onScanStatus: handleScanStatusPush,
     onGameStarted,
     onGameRunning: setGameRunning,
     // A restarted server may have refreshed the benchmarks before the stream was back; the poll compares its snapshot key.

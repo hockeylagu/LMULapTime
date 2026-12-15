@@ -1,6 +1,6 @@
 import React from 'react';
 import { Replace, Target, Trash2 } from 'lucide-react';
-import { computeLapDeltas } from '../../../shared/domain/lapComparison.js';
+import { computeLapDeltas, type DeltaTone } from '../../../shared/domain/lapComparison.js';
 import { ReferenceLaptimeEntry, ComparableLap } from '../../../shared/types/index.js';
 import { formatTime, formatPitStopDuration } from '../../../shared/domain/timing/timeFormat.js';
 import { getPaceCategoryFromPercentage } from '../../../shared/domain/paceCategory.js';
@@ -12,6 +12,13 @@ import { SessionTypeChip } from '../session-list/SessionRowParts.js';
 
 /** A lap's tag without the emoji some stored tags still start with; the card's colour carries the meaning. */
 export const plainTag = (tag?: string) => tag?.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '');
+
+const TIME_DELTA_CLASSES: Record<DeltaTone, string> = {
+  faster: 'text-lmu-green font-bold',
+  slower: 'text-lmu-loss font-medium',
+  equal: 'text-white font-semibold',
+  none: 'text-lmu-muted',
+};
 
 export interface CompareLapCardProps {
   lap: ComparableLap;
@@ -142,7 +149,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
               {formatTime(lap.lapTime)}
             </h4>
             {deltas && !isBaseline && deltas.lapTimeDelta !== null && (
-              <span className={`text-sm font-mono ${deltas.lapTimeDeltaClass}`} data-testid="lap-time-delta">
+              <span className={`text-sm font-mono ${TIME_DELTA_CLASSES[deltas.lapTimeDeltaTone]}`} data-testid="lap-time-delta">
                 {deltas.lapTimeDeltaFormatted}
               </span>
             )}
@@ -176,16 +183,16 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
         {/* Sector Breakdown */}
         <div className="mt-3 space-y-2 text-xs font-mono">
           {([
-            { label: 'S1', time: formatTime(lap.s1), delta: deltas?.s1DeltaFormatted, cls: deltas?.s1DeltaClass },
-            { label: 'S2', time: formatTime(lap.s2), delta: deltas?.s2DeltaFormatted, cls: deltas?.s2DeltaClass },
-            { label: 'S3', time: formatTime(lap.s3), delta: deltas?.s3DeltaFormatted, cls: deltas?.s3DeltaClass },
+            { label: 'S1', time: formatTime(lap.s1), delta: deltas?.s1DeltaFormatted, tone: deltas?.s1DeltaTone },
+            { label: 'S2', time: formatTime(lap.s2), delta: deltas?.s2DeltaFormatted, tone: deltas?.s2DeltaTone },
+            { label: 'S3', time: formatTime(lap.s3), delta: deltas?.s3DeltaFormatted, tone: deltas?.s3DeltaTone },
           ]).map((sector) => (
             <div key={sector.label} className="flex items-center justify-between p-2 rounded-lg bg-lmu-bg/40 border border-lmu-border/40">
               <span className="text-white font-sans font-semibold">{sector.label}</span>
               <div className="flex items-baseline gap-2">
                 <span className="font-bold text-white">{sector.time}</span>
                 {deltas && !isBaseline && (
-                  <span className={`text-[11px] font-bold ${sector.cls}`}>{sector.delta}</span>
+                  <span className={`text-[11px] font-bold ${TIME_DELTA_CLASSES[sector.tone ?? 'none']}`}>{sector.delta}</span>
                 )}
               </div>
             </div>

@@ -249,13 +249,17 @@ export class LiveCaptureRecordingStore {
   public constructor(private readonly directory: string) {}
 
   /** The recording worker sends one message at a time, so the store needs no queue of its own. */
-  public async catalog(): Promise<{ recordings: Array<{ manifest: LiveCaptureManifest; bytes: number }>; errors: Array<{ filename: string; error: string }> }> {
+  public async catalog(known?: readonly { manifest: LiveCaptureManifest; bytes: number }[]): Promise<{ recordings: Array<{ manifest: LiveCaptureManifest; bytes: number }>; errors: Array<{ filename: string; error: string }> }> {
     if (this.closed) throw new Error('Live capture recording store is closed');
     // Catalog is requested only while the recorder is idle. Closing defensively also
     // ensures this worker never holds a writer handle while opening read-only files.
     await this.closeCurrent();
     const recordings: Array<{ manifest: LiveCaptureManifest; bytes: number }> = [];
     const errors: Array<{ filename: string; error: string }> = [];
+    const knownByFilename = new Map<string, { manifest: LiveCaptureManifest; bytes: number }>();
+    if (known) {
+      for (const entry of known) knownByFilename.set(entry.manifest.filename, entry);
+    }
     let entries: fs.Dirent[];
     try {
       entries = await fs.promises.readdir(this.directory, { withFileTypes: true });
@@ -273,6 +277,17 @@ export class LiveCaptureRecordingStore {
         if (path.dirname(target) !== path.resolve(this.directory)) throw new Error('Catalog path escaped its directory');
         const stat = await fs.promises.lstat(target);
         if (stat.isSymbolicLink() || !stat.isFile()) throw new Error('Catalog path is not a regular file');
+        const cached = knownByFilename.get(filename);
+        if (cached && cached.manifest.status !== 'recording'
+          && cached.manifest.schemaVersion === LIVE_CAPTURE_SCHEMA_VERSION
+          && isSupportedLiveCaptureNormalizationVersion(cached.manifest.normalizationVersion)
+          && cached.manifest.filename === filename
+          && resolvedCaptureFilename(cached.manifest) === filename
+          && stat.size === cached.bytes) {
+          const walMissing = await fs.promises.lstat(`${target}.wal`).then(() => false,
+            (error: NodeJS.ErrnoException) => error.code === 'ENOENT');
+          if (walMissing) return { recording: cached };
+        }
         const stored = await this.readCatalogFile(target, filename);
         if (!stored) {
           // The server stopped before the recording's first write committed: the file holds nothing.

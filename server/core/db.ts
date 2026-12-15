@@ -28,13 +28,12 @@ import {
 } from './dbSchema.js';
 import {
   syncReplaysAsyncIterator as runSyncReplaysAsyncIterator,
-  syncReplaysIterator as runSyncReplaysIterator,
-  syncReplaysFromDir as runSyncReplaysFromDir,
   ReplaySyncHost,
   ReplayAsyncSyncOptions,
 } from './replay/dbReplaySync.js';
 import {
   getReplayDriverIngest,
+  getReplayDriverIngestIndex,
   recordReplayDriverIngest,
   ReplayDriverIngest,
   ReplayDriverIngestStatus,
@@ -71,6 +70,8 @@ import type { CornerPass } from '../../shared/types/corners/cornerPasses.js';
 import type { StoredReplayFileInfo } from './replay/replayStorageTypes.js';
 import {
   getAllStoredReplayFiles,
+  getCachedReplayFileIndex,
+  markReplaysSettled,
   getReplayMetadataCache,
   getStoredReplayFileInfo,
   getStoredReplayMetadata,
@@ -79,6 +80,7 @@ import {
   getReplayCacheList,
   reconcileReplayPlayerOwnership,
   refreshReplayMatchingFacts,
+  type CachedReplayFileStat,
 } from './replay/dbReplayMetadataStore.js';
 import {
   getMetadata,
@@ -436,6 +438,18 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getReplayDriverIngest(this.db, filename, driverSlot);
   }
 
+  public getCachedReplayFileIndex(): Map<string, CachedReplayFileStat> {
+    return getCachedReplayFileIndex(this.db);
+  }
+
+  public markReplaysSettled(entries: ReadonlyArray<{ filename: string; settledSig: string }>): void {
+    markReplaysSettled(this.db, entries);
+  }
+
+  public getReplayDriverIngestIndex(): Map<string, Map<number, ReplayDriverIngest>> {
+    return getReplayDriverIngestIndex(this.db);
+  }
+
   public promoteReplayPrimary(filename: string, filePath: string, mtimeMs: number, fileSizeBytes: number, driverSlotKey: number): boolean {
     return promoteReplayPrimary(this.db, { filename, filePath, mtimeMs, fileSizeBytes, driverSlotKey });
   }
@@ -452,32 +466,11 @@ export class SessionDatabase implements ReplaySyncHost, SessionSyncHost {
     return getReplayCacheList(this.db, replaysDir);
   }
 
-  public syncReplaysIterator(
-    replaysDir: string,
-    options: {
-      playerName?: string;
-      shouldStop?: () => boolean;
-    } = {}
-  ): Generator<ReplaySyncProgress, ReplaySyncResult, void> {
-    return runSyncReplaysIterator(this, replaysDir, options);
-  }
-
   public syncReplaysAsyncIterator(
     replaysDir: string,
     options: ReplayAsyncSyncOptions = {}
   ): AsyncGenerator<ReplaySyncProgress, ReplaySyncResult, void> {
     return runSyncReplaysAsyncIterator(this, replaysDir, options);
-  }
-
-  public syncReplaysFromDir(
-    replaysDir: string,
-    options: {
-      playerName?: string;
-      onProgress?: (progress: ReplaySyncProgress) => void;
-      shouldStop?: () => boolean;
-    } = {}
-  ): ReplaySyncResult {
-    return runSyncReplaysFromDir(this, replaysDir, options);
   }
 
   // --- Telemetry Cache ---

@@ -354,12 +354,19 @@ describe('SessionDatabase replay cache', () => {
     expect(other?.replayDateMs).toBe(2000);
   });
 
-  it('returns empty stats and does nothing when replaysDir does not exist', () => {
-    const result = db.syncReplaysFromDir(path.join(tempDir, 'does-not-exist'));
+  const syncReplays = async (replaysDir: string, options: { playerName?: string; shouldStop?: () => boolean } = {}) => {
+    const iterator = db.syncReplaysAsyncIterator(replaysDir, options);
+    let step = await iterator.next();
+    while (!step.done) step = await iterator.next();
+    return step.value;
+  };
+
+  it('returns empty stats and does nothing when replaysDir does not exist', async () => {
+    const result = await syncReplays(path.join(tempDir, 'does-not-exist'));
     expect(result).toEqual(expect.objectContaining({ added: 0, updated: 0, skipped: 0, total: 0 }));
   });
 
-  it('eagerly parses and caches new .Vcr files, then skips unchanged ones on the next sync', () => {
+  it('eagerly parses and caches new .Vcr files, then skips unchanged ones on the next sync', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     fs.writeFileSync(path.join(tempDir, 'Sync_Test_P1.Vcr'), createSliceVcrBuffer({
       slices: [
@@ -368,7 +375,7 @@ describe('SessionDatabase replay cache', () => {
       ],
     }));
 
-    const firstSync = db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    const firstSync = await syncReplays(tempDir, { playerName: 'Player Driver' });
     expect(firstSync.added).toBe(1);
     expect(firstSync.updated).toBe(0);
     expect(firstSync.total).toBe(1);
@@ -380,7 +387,7 @@ describe('SessionDatabase replay cache', () => {
     expect(list[0].trajectoriesCached).toBeGreaterThanOrEqual(1);
 
     // Second sync: file unchanged on disk, so it should be skipped (not re-parsed)
-    const secondSync = db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    const secondSync = await syncReplays(tempDir, { playerName: 'Player Driver' });
     expect(secondSync.added).toBe(0);
     expect(secondSync.updated).toBe(0);
     expect(secondSync.total).toBe(1);
@@ -426,7 +433,7 @@ describe('SessionDatabase replay cache', () => {
     expect(db.getReplayTrajectoryCache(filename, -1, -1, mtimeMs, stat.size)).not.toBeNull();
   });
 
-  it('caches a full-resolution trajectory for every driver in the replay, not just the default one', () => {
+  it('caches a full-resolution trajectory for every driver in the replay, not just the default one', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     fs.writeFileSync(path.join(tempDir, 'Multi_Driver_P1.Vcr'), createSliceVcrBuffer({
       drivers: [
@@ -441,7 +448,7 @@ describe('SessionDatabase replay cache', () => {
       ],
     }));
 
-    db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    await syncReplays(tempDir, { playerName: 'Player Driver' });
 
     const filePath = path.join(tempDir, 'Multi_Driver_P1.Vcr');
     const stat = fs.statSync(filePath);
@@ -470,7 +477,7 @@ describe('SessionDatabase replay cache', () => {
     expect(list[0].trajectoriesCached).toBe(2);
   });
 
-  it('resolves -1 driver and lap lookups without storing duplicate blobs', () => {
+  it('resolves -1 driver and lap lookups without storing duplicate blobs', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     fs.writeFileSync(path.join(tempDir, 'Dedup_P1.Vcr'), createSliceVcrBuffer({
       drivers: [{ name: 'Player Driver', vehicleId: '21_26_AFCO95641716', team: 'Ferrari Team AF', carNumber: '21' }],
@@ -480,7 +487,7 @@ describe('SessionDatabase replay cache', () => {
       ],
     }));
 
-    db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    await syncReplays(tempDir, { playerName: 'Player Driver' });
 
     const filePath = path.join(tempDir, 'Dedup_P1.Vcr');
     const stat = fs.statSync(filePath);
@@ -495,7 +502,7 @@ describe('SessionDatabase replay cache', () => {
     expect(summary?.trajectoriesCached).toBe(1);
   });
 
-  it('fills in missing trajectory cache rows on a later sync even when metadata is already cached', () => {
+  it('fills in missing trajectory cache rows on a later sync even when metadata is already cached', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     const filePath = path.join(tempDir, 'Partial_Cache_P1.Vcr');
     fs.writeFileSync(filePath, createSliceVcrBuffer({
@@ -519,7 +526,7 @@ describe('SessionDatabase replay cache', () => {
     db.upsertReplayMetadataCache('Partial_Cache_P1.Vcr', filePath, mtimeMs, stat.size, metadata);
     expect(db.getReplayCacheList()[0].trajectoriesCached).toBe(0);
 
-    const result = db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    const result = await syncReplays(tempDir, { playerName: 'Player Driver' });
 
     // Metadata was already cached, so this isn't counted as a brand-new "added" replay,
     // but the missing trajectories must still get filled in as an "updated" replay.
@@ -529,7 +536,7 @@ describe('SessionDatabase replay cache', () => {
     expect(db.getReplayTrajectoryCache('Partial_Cache_P1.Vcr', 2, -1, mtimeMs, stat.size)).not.toBeNull();
   });
 
-  it('stops gracefully mid-directory when shouldStop fires, then resumes and finishes on the next sync', () => {
+  it('stops gracefully mid-directory when shouldStop fires, then resumes and finishes on the next sync', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     for (const name of ['Interrupt_A_P1.Vcr', 'Interrupt_B_P1.Vcr', 'Interrupt_C_P1.Vcr']) {
       fs.writeFileSync(path.join(tempDir, name), createSliceVcrBuffer({
@@ -541,24 +548,22 @@ describe('SessionDatabase replay cache', () => {
       }));
     }
 
-    // Stop as soon as the first file has been fully cached, simulating a shutdown signal
-    // arriving mid-scan (the iterator yields multiple times per file, so this is checked
-    // via actual cache state rather than counting yields).
-    const firstRun = db.syncReplaysFromDir(tempDir, {
+    // Stop as soon as the first file has been trajectory-cached, simulating a shutdown signal
+    // arriving mid-scan.
+    const firstRun = await syncReplays(tempDir, {
       playerName: 'Player Driver',
-      shouldStop: () => db.getReplaysCount() >= 1,
+      shouldStop: () => db.getReplayCacheList().some(entry => entry.trajectoriesCached > 0),
     });
 
     expect(firstRun.interrupted).toBe(true);
-    expect(firstRun.added).toBe(1);
-    expect(db.getReplaysCount()).toBe(1);
+    expect(db.getReplayCacheList().filter(entry => entry.trajectoriesCached > 0)).toHaveLength(1);
 
     // Resuming (no shouldStop this time) must not re-do or corrupt the already-cached files,
     // and must finish caching the remaining ones.
-    const secondRun = db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    const secondRun = await syncReplays(tempDir, { playerName: 'Player Driver' });
 
     expect(secondRun.interrupted).toBe(false);
-    expect(secondRun.added).toBe(2);
+    expect(secondRun.updated).toBe(2);
     expect(db.getReplaysCount()).toBe(3);
 
     for (const name of ['Interrupt_A_P1.Vcr', 'Interrupt_B_P1.Vcr', 'Interrupt_C_P1.Vcr']) {
@@ -568,7 +573,7 @@ describe('SessionDatabase replay cache', () => {
     }
   });
 
-  it('eagerly caches every individual lap of a multi-lap replay, not just the best one', () => {
+  it('eagerly caches every individual lap of a multi-lap replay, not just the best one', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
 
     // Build a 2-lap replay using authoritative VCR timing packets (sector 0 = finish line)
@@ -583,7 +588,7 @@ describe('SessionDatabase replay cache', () => {
     ];
     fs.writeFileSync(path.join(tempDir, 'Multi_Lap_P1.Vcr'), createSliceVcrBuffer({ slices }));
 
-    db.syncReplaysFromDir(tempDir, { playerName: 'Player Driver' });
+    await syncReplays(tempDir, { playerName: 'Player Driver' });
 
     const filePath = path.join(tempDir, 'Multi_Lap_P1.Vcr');
     const stat = fs.statSync(filePath);
@@ -603,11 +608,11 @@ describe('SessionDatabase replay cache', () => {
     expect(lap2?.allLapsData).toBeUndefined();
   });
 
-  it('counts invalid replay files as skipped instead of failing the whole sync', () => {
+  it('counts invalid replay files as skipped instead of failing the whole sync', async () => {
     fs.mkdirSync(tempDir, { recursive: true });
     fs.writeFileSync(path.join(tempDir, 'Not_A_Replay.Vcr'), Buffer.from('not a real replay file'));
 
-    const result = db.syncReplaysFromDir(tempDir);
+    const result = await syncReplays(tempDir);
     expect(result.skipped).toBe(1);
     expect(result.added).toBe(0);
     expect(db.getReplaysCount()).toBe(0);

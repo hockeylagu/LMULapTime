@@ -47,7 +47,8 @@ export function startedScanStatus(): ScanRunStatus<never> & { processed: number;
 export function pumpScanInBackground<R>(
   iterator: AsyncIterator<ScanProgress, R, void>,
   status: ScanRunStatus<NoInfer<R>>,
-  onSettled: (outcome: ScanOutcome<R>) => void
+  onSettled: (outcome: ScanOutcome<R>) => void,
+  onProgress?: () => void,
 ): void {
   const settle = (outcome: ScanOutcome<R>): void => {
     if ('result' in outcome) status.result = outcome.result;
@@ -78,6 +79,7 @@ export function pumpScanInBackground<R>(
     status.currentFile = progress.currentFile || null;
     status.currentStage = progress.stage || null;
     status.filePercent = progress.filePercent ?? null;
+    onProgress?.();
     setImmediate(() => { void step(); });
   };
   setImmediate(() => { void step(); });

@@ -92,6 +92,9 @@ export function createLiveRouter(context: ServerContext, live: LiveService,
     };
     const stopStarted = context.events.on('scan-started', () => publish(APP_EVENTS.scanStarted));
     const stopFinished = context.events.on('scan-finished', () => publish(APP_EVENTS.scanFinished));
+    const stopScanStatus = context.events.on('scan-status', status => {
+      try { writeSseEvent(res, APP_EVENTS.scanStatus, status); } catch { /* the connection is closing */ }
+    });
     let running = live.isGameRunning();
     // Whether LMU is running, so a page that was not switched to the dashboard can offer it.
     const publishRunning = (): void => {
@@ -114,6 +117,7 @@ export function createLiveRouter(context: ServerContext, live: LiveService,
       clearInterval(heartbeat);
       stopStarted();
       stopFinished();
+      stopScanStatus();
       stopRunning();
     });
   });

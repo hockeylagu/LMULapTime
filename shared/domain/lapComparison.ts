@@ -58,57 +58,55 @@ export function selectCleanLapCandidates<T extends LapSelectionInput>(
   return validFlying.length >= minimumFlyingLaps ? validFlying : [];
 }
 
+export type DeltaTone = 'faster' | 'slower' | 'equal' | 'none';
+
 export interface LapDeltaResult {
   lapTimeDelta: number | null;
   lapTimeDeltaFormatted: string;
-  lapTimeDeltaClass: string;
+  lapTimeDeltaTone: DeltaTone;
   s1Delta: number | null;
   s1DeltaFormatted: string;
-  s1DeltaClass: string;
+  s1DeltaTone: DeltaTone;
   s2Delta: number | null;
   s2DeltaFormatted: string;
-  s2DeltaClass: string;
+  s2DeltaTone: DeltaTone;
   s3Delta: number | null;
   s3DeltaFormatted: string;
-  s3DeltaClass: string;
+  s3DeltaTone: DeltaTone;
   speedDelta: number | null;
   speedDeltaFormatted: string;
-  speedDeltaClass: string;
+  speedDeltaTone: DeltaTone;
   isFasterOverall: boolean | null;
 }
 
 // Delta helper for time (in seconds)
-const computeTimeDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
+const computeTimeDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined): { delta: number | null; formatted: string; tone: DeltaTone } => {
   if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
-    return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
+    return { delta: null, formatted: '--', tone: 'none' };
   }
   const delta = parseFloat((targetVal - baseVal).toFixed(3));
   if (Math.abs(delta) < 0.0005) {
-    return { delta: 0, formatted: '±0.000s', deltaClass: 'text-white font-semibold' };
+    return { delta: 0, formatted: '±0.000s', tone: 'equal' };
   }
   if (delta < 0) {
-    // Faster than baseline (motorsport purple or green)
-    return { delta, formatted: `${delta.toFixed(3)}s`, deltaClass: 'text-lmu-green font-bold' };
+    return { delta, formatted: `${delta.toFixed(3)}s`, tone: 'faster' };
   }
-  // Slower than baseline (red / orange / yellow)
-  return { delta, formatted: `+${delta.toFixed(3)}s`, deltaClass: 'text-lmu-loss font-medium' };
+  return { delta, formatted: `+${delta.toFixed(3)}s`, tone: 'slower' };
 };
 
 // Delta helper for speed (in km/h)
-const computeSpeedDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined) => {
+const computeSpeedDelta = (baseVal: number | null | undefined, targetVal: number | null | undefined): { delta: number | null; formatted: string; tone: DeltaTone } => {
   if (baseVal === null || baseVal === undefined || targetVal === null || targetVal === undefined) {
-    return { delta: null, formatted: '--', deltaClass: 'text-lmu-muted' };
+    return { delta: null, formatted: '--', tone: 'none' };
   }
   const delta = parseFloat((targetVal - baseVal).toFixed(1));
   if (Math.abs(delta) < 0.05) {
-    return { delta: 0, formatted: '±0.0 km/h', deltaClass: 'text-white font-semibold' };
+    return { delta: 0, formatted: '±0.0 km/h', tone: 'equal' };
   }
   if (delta > 0) {
-    // Higher top speed
-    return { delta, formatted: `+${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-cyan font-bold' };
+    return { delta, formatted: `+${delta.toFixed(1)} km/h`, tone: 'faster' };
   }
-  // Lower top speed
-  return { delta, formatted: `${delta.toFixed(1)} km/h`, deltaClass: 'text-lmu-loss font-medium' };
+  return { delta, formatted: `${delta.toFixed(1)} km/h`, tone: 'slower' };
 };
 
 /**
@@ -129,19 +127,19 @@ export function computeLapDeltas(baseline: ComparableLap, target: ComparableLap)
   return {
     lapTimeDelta: lapRes.delta,
     lapTimeDeltaFormatted: lapRes.formatted,
-    lapTimeDeltaClass: lapRes.deltaClass,
+    lapTimeDeltaTone: lapRes.tone,
     s1Delta: s1Res.delta,
     s1DeltaFormatted: s1Res.formatted,
-    s1DeltaClass: s1Res.deltaClass,
+    s1DeltaTone: s1Res.tone,
     s2Delta: s2Res.delta,
     s2DeltaFormatted: s2Res.formatted,
-    s2DeltaClass: s2Res.deltaClass,
+    s2DeltaTone: s2Res.tone,
     s3Delta: s3Res.delta,
     s3DeltaFormatted: s3Res.formatted,
-    s3DeltaClass: s3Res.deltaClass,
+    s3DeltaTone: s3Res.tone,
     speedDelta: spdRes.delta,
     speedDeltaFormatted: spdRes.formatted,
-    speedDeltaClass: spdRes.deltaClass,
+    speedDeltaTone: spdRes.tone,
     isFasterOverall,
   };
 }

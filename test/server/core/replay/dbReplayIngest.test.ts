@@ -162,7 +162,14 @@ describe('replay ingest', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    it('skips the pace car by vehicle class even in a regular slot on repeated scans', () => {
+    const runSync = async (playerName = 'Player Driver') => {
+      const iterator = db.syncReplaysAsyncIterator(dir, { playerName });
+      let step = await iterator.next();
+      while (!step.done) step = await iterator.next();
+      return step.value;
+    };
+
+    it('skips the pace car by vehicle class even in a regular slot on repeated scans', async () => {
       fs.writeFileSync(path.join(dir, name), createSliceVcrBuffer({
         drivers: [
           {name: 'Player Driver', vehicleId: '21_26_AFCO95641716', team: 'A', carNumber: '21'},
@@ -175,7 +182,7 @@ describe('replay ingest', () => {
           {sTime: 1, driverSlot: 2, x: 15, y: 0, z: 10},
         ],
       }));
-      for (let i = 0; i < 2; i++) db.syncReplaysFromDir(dir, {playerName: 'Player Driver'});
+      for (let i = 0; i < 2; i++) await runSync();
       expect(db.getStoredReplayTrajectory(name, 1, -1)).not.toBeNull();
       expect(db.getReplayDriverIngest(name, 2)).toBeNull();
     });
@@ -185,33 +192,33 @@ describe('replay ingest', () => {
       return { mtimeMs: Math.floor(stat.mtimeMs), fileSizeBytes: stat.size };
     };
 
-    it('does not decode again a driver that failed MAX_DECODE_ATTEMPTS times for this file and parser version', () => {
+    it('does not decode again a driver that failed MAX_DECODE_ATTEMPTS times for this file and parser version', async () => {
       const { mtimeMs, fileSizeBytes } = fileVersion();
       for (let i = 0; i < MAX_DECODE_ATTEMPTS; i++) db.recordReplayDriverIngest(name, 2, mtimeMs, fileSizeBytes, 'failed', 'bad stream');
 
-      db.syncReplaysFromDir(dir, { playerName: 'Player Driver' });
+      await runSync();
 
       expect(db.getStoredReplayTrajectory(name, 2, -1)).toBeNull();
       expect(db.getReplayDriverIngest(name, 2)).toMatchObject({ status: 'failed', error: 'bad stream' });
       expect(db.getStoredReplayTrajectory(name, 1, -1)).not.toBeNull();
     });
 
-    it('decodes an interrupted driver again (a worker that exited with the server)', () => {
+    it('decodes an interrupted driver again (a worker that exited with the server)', async () => {
       const { mtimeMs, fileSizeBytes } = fileVersion();
       db.recordReplayDriverIngest(name, 2, mtimeMs, fileSizeBytes, 'interrupted', 'Replay trajectory worker exited with code 1 before returning a result');
 
-      db.syncReplaysFromDir(dir, { playerName: 'Player Driver' });
+      await runSync();
 
       expect(db.getStoredReplayTrajectory(name, 2, -1)).not.toBeNull();
       expect(db.getReplayDriverIngest(name, 2)).toMatchObject({ status: 'stored', attempts: 1 });
     });
 
-    it('leaves a driver alone once its decode was interrupted MAX_DECODE_ATTEMPTS times', () => {
+    it('leaves a driver alone once its decode was interrupted MAX_DECODE_ATTEMPTS times', async () => {
       const { mtimeMs, fileSizeBytes } = fileVersion();
       for (let i = 0; i < MAX_DECODE_ATTEMPTS; i++) db.recordReplayDriverIngest(name, 2, mtimeMs, fileSizeBytes, 'interrupted', 'out of memory');
       expect(db.getReplayDriverIngest(name, 2)?.attempts).toBe(MAX_DECODE_ATTEMPTS);
 
-      db.syncReplaysFromDir(dir, { playerName: 'Player Driver' });
+      await runSync();
 
       expect(db.getStoredReplayTrajectory(name, 2, -1)).toBeNull();
       expect(db.getStoredReplayTrajectory(name, 1, -1)).not.toBeNull();
@@ -226,13 +233,13 @@ describe('replay ingest', () => {
       expect(db.getReplayDriverIngest(name, 2)?.attempts).toBe(1);
     });
 
-    it('tries a failed driver again once the parser version changes', () => {
+    it('tries a failed driver again once the parser version changes', async () => {
       const { mtimeMs, fileSizeBytes } = fileVersion();
       db.recordReplayDriverIngest(name, 2, mtimeMs, fileSizeBytes, 'failed', 'bad stream');
       (db as unknown as { db: { prepare(sql: string): { run(): void } } }).db
         .prepare("UPDATE replay_ingest_drivers SET parser_version = 'v4'").run();
 
-      db.syncReplaysFromDir(dir, { playerName: 'Player Driver' });
+      await runSync();
 
       expect(db.getStoredReplayTrajectory(name, 2, -1)).not.toBeNull();
       expect(db.getReplayDriverIngest(name, 2)?.status).toBe('stored');

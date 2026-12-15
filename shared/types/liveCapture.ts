@@ -90,7 +90,7 @@ export interface LiveCaptureCatalogEntry {
 }
 
 export type LiveCaptureWriteMessage = LiveCaptureBatch | { type: 'close' }
-  | { type: 'catalog' }
+  | { type: 'catalog'; known?: LiveCaptureCatalogEntry[] }
   | { type: 'link'; filename: string; recordingId: string; sessionId: string | null; gameVersion: string | null };
 export type LiveCaptureWriteResult =
   | { type: 'persisted'; sequence: number; manifest: LiveCaptureManifest; bytes: number; recycledSamples?: ArrayBuffer }

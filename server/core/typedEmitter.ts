@@ -11,6 +11,10 @@ export class TypedEmitter<Events extends { [K in keyof Events]: unknown[] }> {
     return () => { set.delete(stored); };
   }
 
+  public hasListeners(event: keyof Events): boolean {
+    return (this.listeners.get(event)?.size ?? 0) > 0;
+  }
+
   public emit<K extends keyof Events>(event: K, ...args: Events[K]): void {
     // Copies the collection because the loop body mutates it.
     for (const listener of Array.from(this.listeners.get(event) ?? [])) {

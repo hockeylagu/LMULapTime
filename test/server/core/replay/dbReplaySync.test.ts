@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { SessionDatabase } from '../../../../server/core/db.js';
+import { REPLAY_CACHE_VERSION } from '../../../../server/core/dbCache.js';
 import type { ReplayIngestJob } from '../../../../shared/types/index.js';
 import { createSliceVcrBuffer } from '../../../utils/mockVcr.js';
 
@@ -23,14 +24,21 @@ describe('Replay startup sync pipeline', () => {
     // Every item uses up a whole time slice, so the loop turns after each one.
     let clock = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => clock += 1000);
-    for (const filename of ['a.Vcr', 'b.Vcr', 'c.Vcr']) fs.writeFileSync(path.join(dir, filename), 'cached');
-    let discovered = 0;
+    const cachedIndex = new Map<string, { filePath: string; mtimeMs: number; fileSizeBytes: number; parserVersion: string }>();
+    for (const filename of ['a.Vcr', 'b.Vcr', 'c.Vcr']) {
+      const filePath = path.join(dir, filename);
+      fs.writeFileSync(filePath, 'cached');
+      const stat = fs.statSync(filePath);
+      cachedIndex.set(filename, { filePath, mtimeMs: Math.floor(stat.mtimeMs), fileSizeBytes: stat.size, parserVersion: REPLAY_CACHE_VERSION });
+    }
+    vi.spyOn(db, 'getCachedReplayFileIndex').mockReturnValue(cachedIndex);
+    let loaded = 0;
     let verified = 0;
-    const discoveryTurns: number[] = [];
+    const loadTurns: number[] = [];
     const verificationTurns: number[] = [];
     vi.spyOn(db, 'getReplayMetadataCache').mockImplementation((filename, mtimeMs, fileSizeBytes, filePath) => {
-      discovered++;
-      setImmediate(() => discoveryTurns.push(discovered));
+      loaded++;
+      setImmediate(() => loadTurns.push(loaded));
       return { filename, filePath: filePath!, mtimeMs, fileSizeBytes, timeSliceCount: 0,
         totalEvents: 0, durationSec: 0, drivers: [{ slot: 1, name: 'Other' }] };
     });
@@ -38,17 +46,16 @@ describe('Replay startup sync pipeline', () => {
       playerName: 'Player',
       onMetadataReady: () => new Set(['a.Vcr', 'b.Vcr', 'c.Vcr']),
     });
-    vi.spyOn(db, 'hasValidReplayTrajectoryCache').mockReturnValue(true);
-    vi.spyOn(db, 'getReplayDriverIngest').mockImplementation(() => {
+    vi.spyOn(db, 'hasValidReplayTrajectoryCache').mockImplementation(() => {
       verified++;
       setImmediate(() => verificationTurns.push(verified));
-      return null;
+      return true;
     });
     let step = await iterator.next();
     while (!step.done) step = await iterator.next();
-    expect(discoveryTurns).toEqual([1, 2, 3]);
+    expect(loadTurns).toEqual([1, 2, 3]);
     expect(step.value).toMatchObject({ added: 0, updated: 0 });
-    expect(verificationTurns).toEqual([2, 2, 4, 4, 6, 6]);
+    expect(verificationTurns).toEqual([1, 2, 3]);
   });
 
   it('retries a failed replay decode on Refresh without changing its source file', async () => {
@@ -182,7 +189,9 @@ describe('Replay startup sync pipeline', () => {
     write('older1.Vcr', new Date('2026-09-01T12:00:00Z'));
 
     // Cache older1
-    db.syncReplaysFromDir(dir, { playerName: 'Player' });
+    const first = db.syncReplaysAsyncIterator(dir, { playerName: 'Player' });
+    let firstStep = await first.next();
+    while (!firstStep.done) firstStep = await first.next();
 
     // Now add a 2nd replay (newest)
     write('newest.Vcr', new Date('2026-10-06T12:00:00Z'));

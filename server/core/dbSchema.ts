@@ -209,7 +209,8 @@ export function initDbSchema(db: DatabaseType): void {
       updated_at INTEGER NOT NULL,
       matching_json TEXT,
       recording_start_ms INTEGER,
-      matching_version INTEGER NOT NULL DEFAULT 0
+      matching_version INTEGER NOT NULL DEFAULT 0,
+      settled_sig TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_replay_matching_end ON replay_metadata(file_mtime_ms);
     CREATE INDEX IF NOT EXISTS idx_replay_matching_start ON replay_metadata(recording_start_ms);
@@ -596,6 +597,7 @@ export function initDbSchema(db: DatabaseType): void {
   initSessionSummarySchema(db);
   const replayColumns = db.prepare('PRAGMA table_info(replay_metadata)').all() as Array<{ name: string }>;
   if (!replayColumns.some(column => column.name === 'roster_version')) db.exec('ALTER TABLE replay_metadata ADD COLUMN roster_version INTEGER NOT NULL DEFAULT 0');
+  if (!replayColumns.some(column => column.name === 'settled_sig')) db.exec('ALTER TABLE replay_metadata ADD COLUMN settled_sig TEXT');
   const radioColumns = db.prepare('PRAGMA table_info(live_radio_calls)').all() as Array<{ name: string }>;
   if (!radioColumns.some(column => column.name === 'sent_game_time')) db.exec('ALTER TABLE live_radio_calls ADD COLUMN sent_game_time REAL');
   initSessionRowsSchema(db);

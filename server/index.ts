@@ -122,7 +122,12 @@ async function refreshLiveCaptureLinks(discover = false): Promise<void> {
   if (liveService.isSessionLoaded()) return;
   if (captureRefresh) return captureRefresh;
   captureRefresh = (async () => {
-    if (discover) await liveCapture.discover();
+    if (discover) {
+      const known = getLiveCaptureIndexRows(sessionDb.getDb())
+        .filter(entry => entry.available)
+        .map(entry => ({ manifest: entry.manifest, bytes: entry.bytes }));
+      await liveCapture.discover(known);
+    }
     if (liveService.isSessionLoaded()) return;
     const result = await reconcileLiveCaptures(sessionDb.getDb(), captureDirectory);
     if (result.changed) sessionDb.markSessionDataChanged();

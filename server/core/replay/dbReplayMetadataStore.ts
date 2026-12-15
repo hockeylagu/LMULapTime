@@ -62,6 +62,41 @@ export function reconcileReplayPlayerOwnership(db: DatabaseType, playerName: str
   return true;
 }
 
+export interface CachedReplayFileStat {
+  filePath: string;
+  mtimeMs: number;
+  fileSizeBytes: number;
+  parserVersion: string;
+  settledSig?: string | null;
+}
+
+/** Lightweight index of cached replay file stats without reading or decompressing metadata_br blobs. */
+export function getCachedReplayFileIndex(db: DatabaseType): Map<string, CachedReplayFileStat> {
+  const rows = db.prepare(
+    'SELECT filename, file_path, file_mtime_ms, file_size_bytes, parser_version, settled_sig FROM replay_metadata'
+  ).all() as Array<{ filename: string; file_path: string; file_mtime_ms: number; file_size_bytes: number; parser_version: string; settled_sig: string | null }>;
+  const index = new Map<string, CachedReplayFileStat>();
+  for (const row of rows) {
+    index.set(row.filename, {
+      filePath: row.file_path,
+      mtimeMs: row.file_mtime_ms,
+      fileSizeBytes: row.file_size_bytes,
+      parserVersion: row.parser_version,
+      settledSig: row.settled_sig,
+    });
+  }
+  return index;
+}
+
+/** Records settled sync signatures in one transaction so subsequent warm scans skip decompressing metadata_br. */
+export function markReplaysSettled(db: DatabaseType, entries: ReadonlyArray<{ filename: string; settledSig: string }>): void {
+  if (entries.length === 0) return;
+  const update = db.prepare('UPDATE replay_metadata SET settled_sig = ? WHERE filename = ?');
+  db.transaction(() => {
+    for (const entry of entries) update.run(entry.settledSig, entry.filename);
+  })();
+}
+
 export function getReplayMetadataCache(db: DatabaseType, filename: string, mtimeMs: number, fileSizeBytes: number, filePath?: string, playerName?: string): ReplayMetadata | null {
   const row = db.prepare(
     'SELECT file_path, file_mtime_ms, file_size_bytes, parser_version, metadata_br FROM replay_metadata WHERE filename = ?'
@@ -124,6 +159,7 @@ export function upsertReplayMetadataCache(db: DatabaseType, filename: string, fi
       file_size_bytes = excluded.file_size_bytes,
       parser_version = excluded.parser_version,
       metadata_br = excluded.metadata_br,
+      settled_sig = NULL,
       updated_at = excluded.updated_at
   `).run({
     filename,

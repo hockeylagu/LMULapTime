@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { APP_EVENTS, LIVE_HEARTBEAT_MS } from '../../shared/types/live.js';
+import type { ScanStatus } from '../../shared/types/index.js';
 
 /** Allow two missed heartbeats before discarding the last game status and reconnecting. */
 export const APP_EVENT_SILENCE_MS = LIVE_HEARTBEAT_MS * 2.5;
@@ -12,6 +13,8 @@ export interface AppEventHandlers {
   onScanStarted: () => void;
   /** Every step of a scan finished. */
   onScanFinished: () => void;
+  /** Live `ScanStatus` snapshot pushed during scans (avoids waiting for the 1 s poll). */
+  onScanStatus?: (status: ScanStatus) => void;
   /** LMU started and the page should switch to the live dashboard (the server checked the setting). */
   onGameStarted?: () => void;
   /** Whether LMU is running: on connect, then whenever it starts or closes. */
@@ -31,6 +34,16 @@ function readGameStatus(data: unknown): { running: boolean; autoOpen: boolean } 
   }
 }
 
+function readScanStatus(data: unknown): ScanStatus | null {
+  try {
+    const parsed: unknown = typeof data === 'string' ? JSON.parse(data) : null;
+    if (typeof parsed !== 'object' || parsed === null || !('running' in parsed) || typeof parsed.running !== 'boolean') return null;
+    return parsed as ScanStatus;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Whether this page load has had its first game status. Auto-open answers only that one: the app is unmounted on the
  * live page, and coming back to it must not switch straight back to the dashboard.
@@ -41,6 +54,7 @@ let pageLoadStatusSeen = false;
 export function useAppEvents(handlers: AppEventHandlers, enabled: boolean): void {
   const scanStarted = useEffectEvent(() => handlers.onScanStarted());
   const scanFinished = useEffectEvent(() => handlers.onScanFinished());
+  const scanStatus = useEffectEvent((status: ScanStatus) => handlers.onScanStatus?.(status));
   const gameStarted = useEffectEvent(() => handlers.onGameStarted?.());
   const gameRunning = useEffectEvent((running: boolean) => handlers.onGameRunning?.(running));
 
@@ -77,6 +91,11 @@ export function useAppEvents(handlers: AppEventHandlers, enabled: boolean): void
       source.addEventListener(APP_EVENTS.heartbeat, heard);
       source.addEventListener(APP_EVENTS.scanStarted, () => { heard(); scanStarted(); });
       source.addEventListener(APP_EVENTS.scanFinished, () => { heard(); scanFinished(); });
+      source.addEventListener(APP_EVENTS.scanStatus, (event: MessageEvent) => {
+        heard();
+        const status = readScanStatus(event.data);
+        if (status) scanStatus(status);
+      });
       source.addEventListener(APP_EVENTS.gameStarted, () => { heard(); gameStarted(); });
       source.addEventListener(APP_EVENTS.gameRunning, (event: MessageEvent) => {
         heard();

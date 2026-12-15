@@ -5,11 +5,12 @@ import type { ReplayIngestJob } from '../../../shared/types/index.js';
 import path from 'path';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../../shared/types/index.js';
 import { ReplaySyncProgress, ReplaySyncResult } from '../dbSchema.js';
-import { effectiveReplayPlayerName, parseReplayMetadata, resolveReplayPrimarySlot } from '../../replay/decode/replayParser.js';
-import { extractReplayTrajectory } from '../../replay/decode/replayTrajectory.js';
+import { effectiveReplayPlayerName, resolveReplayPrimarySlot } from '../../replay/decode/replayParser.js';
 import { storeReplayDriversInWorker } from '../../replay/worker/replayTrajectoryWorkerClient.js';
 import { isReplayDriverSettled, ReplayDriverIngest, ReplayDriverIngestStatus, replayErrorMessage, replayFailureStatus, settledReplayFailure } from './dbReplayIngestStore.js';
-import { ReplayDecodeError, decodeOrThrow } from '../../replay/decode/replayDecodeError.js';
+import type { CachedReplayFileStat } from './dbReplayMetadataStore.js';
+import { REPLAY_CACHE_VERSION } from '../dbCache.js';
+import { ReplayDecodeError } from '../../replay/decode/replayDecodeError.js';
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import { startYieldSlice } from '../yieldSlice.js';
 
@@ -41,21 +42,30 @@ export interface ReplaySyncHost {
   promoteReplayPrimary(filename: string, filePath: string, mtimeMs: number, fileSizeBytes: number, driverSlotKey: number): boolean;
   getReplayTrajectoryCache(filename: string, driverSlot: number, lapKey: number, mtimeMs: number, fileSizeBytes: number, filePath?: string): ReplayTrajectoryData | null;
   recordReplayDriverIngest(filename: string, driverSlot: number, mtimeMs: number, fileSizeBytes: number, status: ReplayDriverIngestStatus, error?: string | null): void;
+  getCachedReplayFileIndex?(): Map<string, CachedReplayFileStat>;
+  markReplaysSettled?(entries: ReadonlyArray<{ filename: string; settledSig: string }>): void;
+  getReplayDriverIngestIndex?(): Map<string, Map<number, ReplayDriverIngest>>;
 }
+
+function replaySettledSignature(mtimeMs: number, fileSizeBytes: number, filePath: string, playerName?: string): string {
+  return `${mtimeMs}:${fileSizeBytes}:${REPLAY_CACHE_VERSION}:${effectiveReplayPlayerName(filePath, playerName) ?? ''}`;
+}
+
+type ReplayDecodeCheckHost = Pick<ReplaySyncHost, 'getReplayDriverIngest' | 'hasValidReplayTrajectoryCache'>;
 
 /**
  * Whether a driver still has to be decoded for this file version: not when this build already stored it
  * or it failed too often (see isReplayDriverSettled; retried after a parser version change or an explicit
  * retry), nor when compatible rows are already stored. Slot -1 stands for the primary alias.
  */
-function driverNeedsDecode(host: ReplaySyncHost, filename: string, driverSlot: number, mtimeMs: number, fileSizeBytes: number, filePath: string, retryFailed = false): boolean {
+function driverNeedsDecode(host: ReplayDecodeCheckHost, filename: string, driverSlot: number, mtimeMs: number, fileSizeBytes: number, filePath: string, retryFailed = false): boolean {
   const previous = host.getReplayDriverIngest(filename, driverSlot);
   if (isReplayDriverSettled(previous, mtimeMs, fileSizeBytes) && !(retryFailed && previous?.status !== 'stored')) return false;
   return !host.hasValidReplayTrajectoryCache(filename, driverSlot, -1, mtimeMs, fileSizeBytes, filePath);
 }
 
 /** An alias for another player must not settle this player's work or block cached-driver promotion. */
-function primaryNeedsDecode(host: ReplaySyncHost, filename: string, slot: number, mtimeMs: number, fileSizeBytes: number, filePath: string, retryFailed = false): boolean {
+function primaryNeedsDecode(host: ReplayDecodeCheckHost, filename: string, slot: number, mtimeMs: number, fileSizeBytes: number, filePath: string, retryFailed = false): boolean {
   if (host.hasValidReplayTrajectoryCache(filename, -1, -1, mtimeMs, fileSizeBytes, filePath, slot)) return false;
   const attempt = host.getReplayDriverIngest(filename, slot);
   return retryFailed || !isReplayDriverSettled(attempt, mtimeMs, fileSizeBytes) || attempt?.status === 'stored';
@@ -63,7 +73,7 @@ function primaryNeedsDecode(host: ReplaySyncHost, filename: string, slot: number
 
 /** Whether the player's decode or any driver of this replay still has to be decoded for this file version (see driverNeedsDecode). */
 function replayNeedsDecode(
-  host: ReplaySyncHost,
+  host: ReplayDecodeCheckHost,
   file: { filename: string; filePath: string; mtimeMs: number; fileSizeBytes: number; metadata: ReplayMetadata },
   retryFailed = false,
   playerName?: string,
@@ -81,7 +91,7 @@ function replayNeedsDecode(
 }
 
 /** The error of the first driver of this replay that failed too often to be tried again, or null. */
-function settledReplayError(host: ReplaySyncHost, filename: string, filePath: string, metadata: ReplayMetadata, mtimeMs: number, fileSizeBytes: number, playerName?: string): string | null {
+function settledReplayError(host: ReplayDecodeCheckHost, filename: string, filePath: string, metadata: ReplayMetadata, mtimeMs: number, fileSizeBytes: number, playerName?: string): string | null {
   return [...(resolveReplayPrimarySlot(metadata, effectiveReplayPlayerName(filePath, playerName)) !== undefined ? [-1] : []), ...metadata.drivers.flatMap(driver => driver.carClass !== SAFETY_CAR_CLASS && typeof driver.slot === 'number' ? [driver.slot] : [])]
     .map(slot => settledReplayFailure(host.getReplayDriverIngest(filename, slot), mtimeMs, fileSizeBytes))
     .find(error => error !== null) ?? null;
@@ -92,151 +102,6 @@ export function recordDriverFailure(host: Pick<ReplaySyncHost, 'recordIngestErro
   const message = replayErrorMessage(error);
   host.recordIngestError('vcr', filePath, message);
   host.recordReplayDriverIngest(filename, driverSlot, mtimeMs, fileSizeBytes, replayFailureStatus(error), message);
-}
-
-/**
- * Same work as `syncReplaysFromDir`, but as a generator that yields progress after every
- * unit of expensive synchronous work (each file, and each per-driver trajectory extraction
- * within a file) instead of running the whole directory in one blocking call. The server
- * drives this with `setImmediate` between `.next()` calls so a large replay library doesn't
- * starve the event loop and make the HTTP server unresponsive for the whole scan.
- */
-export function* syncReplaysIterator(
-  host: ReplaySyncHost,
-  replaysDir: string,
-  options: {
-    playerName?: string;
-    shouldStop?: () => boolean;
-  } = {}
-): Generator<ReplaySyncProgress, ReplaySyncResult, void> {
-  const lastSyncedAt = host.getMetadata('replays_last_synced_at') || new Date().toISOString();
-  if (!fs.existsSync(replaysDir)) {
-    return { added: 0, updated: 0, skipped: 0, total: host.getReplaysCount(), lastSyncedAt, interrupted: false };
-  }
-
-  const files = fs.readdirSync(replaysDir).filter(f => f.toLowerCase().endsWith('.vcr'));
-  let added = 0;
-  let updated = 0;
-  let skipped = 0;
-  let interrupted = false;
-  let processedCount = 0;
-
-  // Only replays with metadata to read or drivers to decode count in the progress.
-  const pending = files.filter(f => {
-    const filePath = path.join(replaysDir, f);
-    try {
-      const stat = fs.statSync(filePath);
-      const mtimeMs = Math.floor(stat.mtimeMs);
-      const metadata = host.getReplayMetadataCache(f, mtimeMs, stat.size, filePath);
-      return !metadata || replayNeedsDecode(host, { filename: f, filePath, mtimeMs, fileSizeBytes: stat.size, metadata }, false, options.playerName);
-    } catch {
-      return true; // reported by the loop below
-    }
-  });
-
-  for (let i = 0; i < pending.length; i++) {
-    if (options.shouldStop?.()) {
-      interrupted = true;
-      break;
-    }
-    const f = pending[i];
-    yield { processed: i, total: pending.length, currentFile: f, stage: 'Verifying container and metadata', filePercent: 5 };
-    const filePath = path.join(replaysDir, f);
-    try {
-      const stat = fs.statSync(filePath);
-      const mtimeMs = Math.floor(stat.mtimeMs);
-      const fileSizeBytes = stat.size;
-
-      let metadata = host.getReplayMetadataCache(f, mtimeMs, fileSizeBytes, filePath);
-      const isNewMetadata = !metadata;
-      if (!metadata) {
-        try {
-          metadata = parseReplayMetadata(filePath, { playerName: options.playerName });
-        } catch (err) {
-          host.recordIngestError('vcr', filePath, err);
-          skipped++; // invalid or currently-active recording file
-          continue;
-        }
-        host.upsertReplayMetadataCache(f, filePath, mtimeMs, fileSizeBytes, metadata);
-        host.clearIngestError('vcr', filePath);
-      }
-
-      let anyTrajectoryNewlyCached = false;
-
-      const playerName = effectiveReplayPlayerName(filePath, options.playerName);
-      const primarySlot = resolveReplayPrimarySlot(metadata, playerName);
-      let defaultDriverSlot: number | undefined;
-      if (primarySlot !== undefined && primaryNeedsDecode(host, f, primarySlot, mtimeMs, fileSizeBytes, filePath)) {
-        try {
-          if (host.promoteReplayPrimary(f, filePath, mtimeMs, fileSizeBytes, primarySlot)) {
-            defaultDriverSlot = primarySlot;
-            anyTrajectoryNewlyCached = true;
-          } else {
-            const trajectory = decodeOrThrow(() => extractReplayTrajectory(filePath, {
-              driverSlot: primarySlot,
-              playerName,
-              maxPoints: 0,
-              allLaps: true,
-            }));
-            defaultDriverSlot = primarySlot;
-            host.replaceReplayDriverLaps(f, filePath, mtimeMs, fileSizeBytes, primarySlot, trajectory, true);
-            anyTrajectoryNewlyCached = true;
-            const totalLaps = trajectory.allLapsData?.length || trajectory.laps?.length || 1;
-            console.log(`[SQLite Cache] [7/7] Cached ${totalLaps} laps for primary driver (${trajectory.driverName || 'Player'}) in ${f}`);
-          }
-        } catch (err) {
-          recordDriverFailure(host, f, filePath, -1, mtimeMs, fileSizeBytes, err);
-        }
-        yield { processed: i, total: pending.length, currentFile: f, stage: 'Completed primary driver', filePercent: 100 };
-      }
-
-      for (const driver of metadata.drivers) {
-        if (options.shouldStop?.()) {
-          interrupted = true;
-          break;
-        }
-        if (driver.carClass === SAFETY_CAR_CLASS || typeof driver.slot !== 'number' || driver.slot === defaultDriverSlot) continue;
-        if (!driverNeedsDecode(host, f, driver.slot, mtimeMs, fileSizeBytes, filePath)) continue;
-        try {
-          const driverTrajectory = decodeOrThrow(() => extractReplayTrajectory(filePath, {
-            driverSlot: driver.slot,
-            playerName,
-            maxPoints: 0,
-            allLaps: true,
-          }));
-          host.replaceReplayDriverLaps(f, filePath, mtimeMs, fileSizeBytes, driver.slot, driverTrajectory, false);
-          anyTrajectoryNewlyCached = true;
-          const totalLaps = driverTrajectory.allLapsData?.length || driverTrajectory.laps?.length || 1;
-          console.log(`[SQLite Cache] [7/7] Cached ${totalLaps} laps for driver slot ${driver.slot} (${driver.name}) in ${f}`);
-        } catch (err) {
-          recordDriverFailure(host, f, filePath, driver.slot, mtimeMs, fileSizeBytes, err);
-        }
-        yield { processed: i, total: pending.length, currentFile: f, stage: `Cached driver ${driver.name}`, filePercent: 100 };
-      }
-
-      if (isNewMetadata) {
-        added++;
-      } else if (anyTrajectoryNewlyCached) {
-        updated++;
-      }
-    } catch (err) {
-      host.recordIngestError('vcr', filePath, err);
-      console.error(`Error caching replay file ${filePath}:`, err);
-    } finally {
-      processedCount = i + 1;
-    }
-    if (interrupted) break;
-  }
-
-  if (pending.length > 0) {
-    yield { processed: processedCount, total: pending.length, currentFile: '' };
-  }
-
-  const nowIso = new Date().toISOString();
-  host.setMetadata('replays_last_synced_at', nowIso);
-  host.setMetadata('replays_dir', replaysDir);
-
-  return { added, updated, skipped, total: host.getReplaysCount(), lastSyncedAt: nowIso, interrupted };
 }
 
 /**
@@ -261,12 +126,13 @@ export async function* syncReplaysAsyncIterator(
   let processedCount = 0;
 
   // Discover every recording first, so all XML sessions can be linked before a slow decode.
-  const discovered: Array<{ filename: string; filePath: string; mtimeMs: number; fileSizeBytes: number; metadata: ReplayMetadata; isNewMetadata: boolean }> = [];
+  const discovered: Array<{ filename: string; filePath: string; mtimeMs: number; fileSizeBytes: number; metadata?: ReplayMetadata; settledSig?: string | null; isNewMetadata: boolean }> = [];
   const filesToParse: Array<{ filename: string; filePath: string; mtimeMs: number; fileSizeBytes: number }> = [];
 
   // Stat calls are cheap and run on the libuv thread pool, which bounds how many are in flight.
   const stats = await Promise.all(files.map(filename =>
     fs.promises.stat(path.join(replaysDir, filename)).then(stat => ({ stat }), (error: unknown) => ({ error }))));
+  const cachedFileIndex = host.getCachedReplayFileIndex?.();
   const sliceUsed = startYieldSlice();
   for (const [index, filename] of files.entries()) {
     const filePath = path.join(replaysDir, filename);
@@ -276,11 +142,21 @@ export async function* syncReplaysAsyncIterator(
       const { stat } = result;
       const mtimeMs = Math.floor(stat.mtimeMs);
       const fileSizeBytes = stat.size;
-      const metadata = host.getReplayMetadataCache(filename, mtimeMs, fileSizeBytes, filePath);
-      if (metadata) {
-        discovered.push({ filename, filePath, mtimeMs, fileSizeBytes, metadata, isNewMetadata: false });
+      if (cachedFileIndex) {
+        const cached = cachedFileIndex.get(filename);
+        if (cached && cached.mtimeMs === mtimeMs && cached.fileSizeBytes === fileSizeBytes
+          && cached.parserVersion === REPLAY_CACHE_VERSION && cached.filePath === filePath) {
+          discovered.push({ filename, filePath, mtimeMs, fileSizeBytes, settledSig: cached.settledSig ?? null, isNewMetadata: false });
+        } else {
+          filesToParse.push({ filename, filePath, mtimeMs, fileSizeBytes });
+        }
       } else {
-        filesToParse.push({ filename, filePath, mtimeMs, fileSizeBytes });
+        const metadata = host.getReplayMetadataCache(filename, mtimeMs, fileSizeBytes, filePath);
+        if (metadata) {
+          discovered.push({ filename, filePath, mtimeMs, fileSizeBytes, metadata, isNewMetadata: false });
+        } else {
+          filesToParse.push({ filename, filePath, mtimeMs, fileSizeBytes });
+        }
       }
     } catch (error: unknown) {
       host.recordIngestError('vcr', filePath, error);
@@ -319,25 +195,52 @@ export async function* syncReplaysAsyncIterator(
   // Newest first: the replay of the session just driven is ready before older ones are retried.
   const candidates = (associated ? discovered.filter(file => associated.has(file.filename)) : discovered)
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
-  const queue: typeof candidates = [];
+  // Publish newly linked replays as queued immediately — before checking older cached candidates —
+  // so the UI transitions directly into the loading/queued state without an intermittent ready flash.
+  for (const file of candidates) {
+    if (file.isNewMetadata) options.onReplayState?.({ name: file.filename, status: 'queued' });
+  }
+  const ingestIndex = host.getReplayDriverIngestIndex?.();
+  const lookupHost: ReplayDecodeCheckHost = ingestIndex ? {
+    getReplayDriverIngest: (filename, driverSlot) => ingestIndex.get(filename)?.get(driverSlot) ?? null,
+    hasValidReplayTrajectoryCache: (filename, driverSlot, lapKey, mtimeMs, fileSizeBytes, filePath, expectedDriverSlot) =>
+      host.hasValidReplayTrajectoryCache(filename, driverSlot, lapKey, mtimeMs, fileSizeBytes, filePath, expectedDriverSlot),
+  } : host;
+  const queue: Array<{ filename: string; filePath: string; mtimeMs: number; fileSizeBytes: number; metadata: ReplayMetadata; isNewMetadata: boolean }> = [];
+  const newlySettled: Array<{ filename: string; settledSig: string }> = [];
   // A warm library can contain thousands of driver cache checks. The scan pump only yields when
   // this generator publishes progress, and cached replays deliberately stay out of decode totals.
   for (const file of candidates) {
-    if (replayNeedsDecode(host, file, options.retryFailed, options.playerName)) {
-      queue.push(file);
+    const expectedSig = replaySettledSignature(file.mtimeMs, file.fileSizeBytes, file.filePath, options.playerName);
+    if (!options.retryFailed && !file.isNewMetadata && file.settledSig === expectedSig) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Gives HTTP and SSE a turn once a slice of cache checks is used up.
+      if (sliceUsed()) await yieldToEventLoop();
+      continue;
+    }
+    const metadata = file.metadata ?? host.getReplayMetadataCache(file.filename, file.mtimeMs, file.fileSizeBytes, file.filePath);
+    if (!metadata) continue;
+    const resolved = { ...file, metadata };
+    if (replayNeedsDecode(lookupHost, resolved, options.retryFailed, options.playerName)) {
+      queue.push(resolved);
+      if (!file.isNewMetadata) options.onReplayState?.({ name: file.filename, status: 'queued' });
     } else {
       // Settled failures still report Refresh to retry, without increasing the decode count.
-      const error = settledReplayError(host, file.filename, file.filePath, file.metadata, file.mtimeMs, file.fileSizeBytes, options.playerName);
+      const error = settledReplayError(lookupHost, file.filename, file.filePath, metadata, file.mtimeMs, file.fileSizeBytes, options.playerName);
       if (error) {
         options.onReplayState?.({ name: file.filename, status: 'failed', error,
           playable: host.hasValidReplayTrajectoryCache(file.filename, -1, -1, file.mtimeMs, file.fileSizeBytes, file.filePath) });
+      } else {
+        newlySettled.push({ filename: file.filename, settledSig: expectedSig });
+        if (file.isNewMetadata) {
+          options.onReplayState?.({ name: file.filename, status: 'ready',
+            playable: host.hasValidReplayTrajectoryCache(file.filename, -1, -1, file.mtimeMs, file.fileSizeBytes, file.filePath) });
+        }
       }
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- Gives HTTP and SSE a turn once a slice of cache checks is used up.
     if (sliceUsed()) await yieldToEventLoop();
   }
 
-  for (const file of queue) options.onReplayState?.({ name: file.filename, status: 'queued' });
   for (let index = 0; index < queue.length; index++) {
     if (options.shouldStop?.()) {
       interrupted = true;
@@ -410,6 +313,9 @@ export async function* syncReplaysAsyncIterator(
     } finally {
       processedCount = index + 1;
       const jobError = settledReplayError(host, filename, filePath, metadata, mtimeMs, fileSizeBytes, options.playerName) ?? undefined;
+      if (!jobError && !interrupted && !retrying) {
+        newlySettled.push({ filename, settledSig: replaySettledSignature(mtimeMs, fileSizeBytes, filePath, options.playerName) });
+      }
       options.onReplayState?.({
         name: filename,
         status: jobError ? 'failed' : interrupted || retrying ? 'queued' : 'ready',
@@ -423,26 +329,9 @@ export async function* syncReplaysAsyncIterator(
   if (queue.length > 0) {
     yield { processed: processedCount, total: queue.length, currentFile: '' };
   }
+  if (newlySettled.length > 0) host.markReplaysSettled?.(newlySettled);
   const nowIso = new Date().toISOString();
   host.setMetadata('replays_last_synced_at', nowIso);
   host.setMetadata('replays_dir', replaysDir);
   return { added, updated, skipped, total: host.getReplaysCount(), lastSyncedAt: nowIso, interrupted };
-}
-
-export function syncReplaysFromDir(
-  host: ReplaySyncHost,
-  replaysDir: string,
-  options: {
-    playerName?: string;
-    onProgress?: (progress: ReplaySyncProgress) => void;
-    shouldStop?: () => boolean;
-  } = {}
-): ReplaySyncResult {
-  const iterator = syncReplaysIterator(host, replaysDir, options);
-  let step = iterator.next();
-  while (!step.done) {
-    options.onProgress?.(step.value);
-    step = iterator.next();
-  }
-  return step.value;
 }

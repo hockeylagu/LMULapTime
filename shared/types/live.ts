@@ -247,6 +247,8 @@ export const APP_EVENTS = {
   scanStarted: 'scan-started',
   /** `{ at: number }`: every scan step finished; the app reloads its data. */
   scanFinished: 'scan-finished',
+  /** `ScanStatus`: live scan progress and replay job transitions pushed immediately to connected pages. */
+  scanStatus: 'scan-status',
   /** `{ at: number }`: LMU started, and the auto-open setting is on with no dashboard page connected: the page goes to `/live`. */
   gameStarted: 'game-started',
   /** `{ running: boolean }`: whether LMU is running, sent on connect and whenever it starts or closes. */

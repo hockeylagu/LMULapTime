@@ -36,6 +36,33 @@ export function getReplayDriverIngest(db: DatabaseType, filename: string, driver
   return { mtimeMs: row.file_mtime_ms, fileSizeBytes: row.file_size_bytes, parserVersion: row.parser_version, status: row.status, error: row.error, attempts: row.attempts };
 }
 
+/** Bulk-loads all ingest rows for the current parser version in one query for warm replay syncs. */
+export function getReplayDriverIngestIndex(db: DatabaseType): Map<string, Map<number, ReplayDriverIngest>> {
+  const rows = db.prepare(
+    'SELECT filename, driver_slot, file_mtime_ms, file_size_bytes, parser_version, status, error, attempts FROM replay_ingest_drivers WHERE parser_version = ?'
+  ).all(REPLAY_CACHE_VERSION) as Array<{
+    filename: string; driver_slot: number; file_mtime_ms: number; file_size_bytes: number;
+    parser_version: string; status: ReplayDriverIngestStatus; error: string | null; attempts: number;
+  }>;
+  const byFile = new Map<string, Map<number, ReplayDriverIngest>>();
+  for (const row of rows) {
+    let slots = byFile.get(row.filename);
+    if (!slots) {
+      slots = new Map<number, ReplayDriverIngest>();
+      byFile.set(row.filename, slots);
+    }
+    slots.set(row.driver_slot, {
+      mtimeMs: row.file_mtime_ms,
+      fileSizeBytes: row.file_size_bytes,
+      parserVersion: row.parser_version,
+      status: row.status,
+      error: row.error,
+      attempts: row.attempts,
+    });
+  }
+  return byFile;
+}
+
 /**
  * Records this build's outcome of decoding one driver of a replay file version. The same outcome for
  * the same file and parser version counts one more attempt; any other outcome starts again at one.

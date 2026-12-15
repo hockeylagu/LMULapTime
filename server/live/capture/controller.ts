@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
+import { isSupportedLiveCaptureNormalizationVersion } from './channels.js';
 import type { LiveScoringReading } from '../../../shared/domain/live/liveLifecycle.js';
 import type { LiveSnapshot } from '../../../shared/types/live.js';
 import {
@@ -25,6 +27,49 @@ const MAX_OBSERVATION_BYTES = 256_000;
 const FLUSH_MS = 1000;
 /** How long a possible resume waits for navigation to name the layout before recording a new file. */
 const RECOVERY_LAYOUT_WAIT_MS = 10_000;
+
+const MAX_FAST_CATALOG_FILES = 10_000;
+
+/**
+ * Pure read-only directory/stat verification against already-indexed SQLite rows.
+ * Returns the sorted catalog when every `.live.duckdb` file on disk matches a finalized known entry with no `.wal`,
+ * or `null` when any file is new, changed, or needs DuckDB inspection in the worker.
+ */
+async function tryFastCatalog(
+  directory: string,
+  known: readonly LiveCaptureCatalogEntry[],
+): Promise<LiveCaptureCatalogEntry[] | null> {
+  const knownByFilename = new Map<string, LiveCaptureCatalogEntry>();
+  for (const entry of known) knownByFilename.set(entry.manifest.filename, entry);
+  let entries: fs.Dirent[];
+  try { entries = await fs.promises.readdir(directory, { withFileTypes: true }); }
+  catch { return null; }
+  const candidates = entries.filter(entry => entry.name.toLowerCase().endsWith('.live.duckdb'));
+  if (candidates.length > MAX_FAST_CATALOG_FILES) return null;
+  const resolvedDir = path.resolve(directory);
+  const checked = await Promise.all(candidates.map(async entry => {
+    const filename = entry.name;
+    const cached = knownByFilename.get(filename);
+    if (!cached || cached.manifest.status === 'recording'
+      || cached.manifest.schemaVersion !== LIVE_CAPTURE_SCHEMA_VERSION
+      || !isSupportedLiveCaptureNormalizationVersion(cached.manifest.normalizationVersion)
+      || cached.manifest.filename !== filename
+      || resolvedCaptureFilename(cached.manifest) !== filename) return null;
+    const target = path.resolve(directory, filename);
+    if (path.dirname(target) !== resolvedDir) return null;
+    try {
+      const stat = await fs.promises.lstat(target);
+      if (stat.isSymbolicLink() || !stat.isFile() || stat.size !== cached.bytes) return null;
+      const walMissing = await fs.promises.lstat(`${target}.wal`).then(() => false,
+        (error: NodeJS.ErrnoException) => error.code === 'ENOENT');
+      return walMissing ? cached : null;
+    } catch { return null; }
+  }));
+  if (checked.some(item => item === null)) return null;
+  const recordings = checked as LiveCaptureCatalogEntry[];
+  recordings.sort((left, right) => left.manifest.startedAt - right.manifest.startedAt || left.manifest.recordingId.localeCompare(right.manifest.recordingId));
+  return recordings;
+}
 
 export type CaptureWorker = Pick<Worker, 'postMessage' | 'on' | 'unref' | 'terminate'>;
 export interface LiveCaptureControllerOptions {
@@ -71,6 +116,7 @@ export class LiveCaptureController {
   private catalogPromise: Promise<void> | null = null;
   private catalogResolve: (() => void) | null = null;
   private catalogSent = false;
+  private catalogKnown: LiveCaptureCatalogEntry[] | undefined;
 
   public constructor(private readonly options: LiveCaptureControllerOptions) {
     this.directory = path.resolve(options.directory);
@@ -231,11 +277,36 @@ export class LiveCaptureController {
   }
 
   /** Rebuild the compact source index from app-owned files, outside a loaded game session. */
-  public discover(): Promise<void> {
+  public discover(known?: readonly LiveCaptureCatalogEntry[]): Promise<void> {
     if (this.stopped || this.manifest) return Promise.resolve();
     if (this.catalogPromise) return this.catalogPromise;
     this.error = null;
+    this.catalogKnown = known ? [...known] : undefined;
     this.catalogPromise = new Promise<void>(resolve => { this.catalogResolve = resolve; });
+    if (!this.worker && !this.options.createWorker && this.catalogKnown) {
+      const snapshot = this.catalogKnown;
+      void tryFastCatalog(this.directory, snapshot).then(recordings => {
+        if (!this.catalogPromise) return;
+        if (recordings && !this.stopped && !this.manifest && !this.worker) {
+          for (const { manifest } of recordings) {
+            this.linked.set(manifest.recordingId, JSON.stringify([manifest.sessionId, manifest.gameVersion]));
+            const link = this.links.get(manifest.recordingId);
+            if (link) link.filename = manifest.filename;
+          }
+          try { this.options.onCatalog?.(recordings, []); }
+          catch (error) { this.error = `Recording catalog: ${error instanceof Error ? error.message : String(error)}`; }
+          this.catalogResolve?.();
+          this.catalogResolve = null;
+          this.catalogPromise = null;
+          this.catalogSent = false;
+          this.catalogKnown = undefined;
+          this.pumpLinks();
+          return;
+        }
+        this.pumpLinks();
+      });
+      return this.catalogPromise;
+    }
     this.pumpLinks();
     return this.catalogPromise;
   }
@@ -350,6 +421,7 @@ export class LiveCaptureController {
         this.closeIfIdle(worker);
       } else if (message.type === 'catalogued') {
         for (const { manifest } of message.recordings) {
+          this.linked.set(manifest.recordingId, JSON.stringify([manifest.sessionId, manifest.gameVersion]));
           const link = this.links.get(manifest.recordingId);
           if (link) link.filename = manifest.filename;
         }
@@ -359,6 +431,7 @@ export class LiveCaptureController {
         this.catalogResolve = null;
         this.catalogPromise = null;
         this.catalogSent = false;
+        this.catalogKnown = undefined;
         this.pumpLinks();
         this.closeIfIdle(worker);
       } else if (message.type === 'failed') {
@@ -451,7 +524,7 @@ export class LiveCaptureController {
       if (!this.catalogSent) {
         this.ensureWorker();
         this.catalogSent = true;
-        this.worker?.postMessage({ type: 'catalog' });
+        this.worker?.postMessage(this.catalogKnown ? { type: 'catalog', known: this.catalogKnown } : { type: 'catalog' });
       }
       return;
     }
