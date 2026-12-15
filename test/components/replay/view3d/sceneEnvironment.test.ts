@@ -36,7 +36,7 @@ const afternoon = {date: '2023-06-10', sessions: [{id: 'race' as const, localTim
 const venue = (daylight: SceneVenue['daylight'] = afternoon, position: [number, number, number] = [0, 0, 0]): SceneVenue => {
   const night = testLayoutNight();
   night.scenes = [{...night.scenes[0], date: daylight.date, latitudeDeg: daylight.latitudeDeg, longitudeDeg: daylight.longitudeDeg, timezoneHours: daylight.utcOffsetHours, utcOffsetHours: daylight.utcOffsetHours}];
-  return {daylight, sky: testSky(), environmentProbe: {position}, shading: testShading(), night};
+  return {daylight, sky: testSky(), environmentProbe: {position}, irradianceProbes: [], shading: testShading(), night};
 };
 /** The environment at the venue's published race sun. */
 const environmentAt = (scene: Scene, renderer: WebGLRenderer, at: SceneVenue, origin = new Vector3()) => addSceneEnvironment(scene, renderer, at, origin, 'chase', null, sceneSun(at, origin.y));
@@ -200,6 +200,55 @@ it("captures the venue at the package's probe without the cars, twice, and light
     expect(sceneryReflectionUniforms.surface_reflectionReady.value).toBe(1);
   } finally { environment.dispose(); }
   expect(scene.environment).toBeNull();
+});
+
+it("captures the local probes the camera is within range of and blends them with the venue's by the camera's place", () => {
+  const render = vi.fn<(scene: Scene, camera: Camera) => void>(), scene = new Scene(), renderer = {toneMapping: 0, toneMappingExposure: 0, ...fakeRenderer(), render} as unknown as WebGLRenderer;
+  const faces: string[] = [];
+  render.mockImplementation((root, camera) => { if (root === scene && camera.parent instanceof CubeCamera) faces.push(camera.parent.position.toArray().join()); });
+  const blends = () => render.mock.calls.filter(([root, camera]) => root !== scene && camera.parent instanceof CubeCamera).length;
+  // One local probe at LMU (50, 2, 0), its volume the box (40..60, 0..10, -10..10), weighing to 100 m from it.
+  const positions = [40, 0, -10, 60, 0, -10, 60, 10, -10, 40, 10, -10, 40, 0, 10, 60, 0, 10, 60, 10, 10, 40, 10, 10];
+  const triangles = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2];
+  const at = {...venue(), irradianceProbes: [{name: 'IRRAD_0', position: [50, 2, 0] as [number, number, number], rangeM: 100, volumes: [{name: 'IRRAD_VOL_0', positions, triangles}]}]};
+  const view = new PerspectiveCamera(48, 1.5, 0.5, 15000), place = (x: number) => { view.position.set(x, 5, 0); view.updateMatrixWorld(); };
+  const environment = environmentAt(scene, renderer, at);
+  environment.setCamera(view);
+  try {
+    // Inside the volume at load: the venue's probe, then the local one, each two passes of six faces.
+    place(50); const cubemaps = probe.cubemaps;
+    environment.captureVenue();
+    expect(faces).toEqual([...Array<string>(12).fill('0,0,0'), ...Array<string>(12).fill('50,2,0')]);
+    expect(probe.cubemaps - cubemaps).toBe(4); expect(blends()).toBe(0); // Each shown alone: prefiltered as captured.
+    expect(environment.stepCapture()).toBe('idle');
+    // Far from the volume the venue's probe lights the scene alone; 40 m out the local one weighs 0.6: a blend of the two.
+    place(1000); environment.update(); expect(probe.cubemaps - cubemaps).toBe(5); expect(blends()).toBe(0);
+    place(100); environment.update(); expect(probe.cubemaps - cubemaps).toBe(6); expect(blends()).toBe(6);
+    // A small move does not blend again.
+    place(100.3); environment.update(); expect(probe.cubemaps - cubemaps).toBe(6);
+  } finally { environment.dispose(); }
+});
+
+it('captures a local probe once the camera comes within its range, after the frames', () => {
+  const render = vi.fn<(scene: Scene, camera: Camera) => void>(), scene = new Scene(), renderer = {toneMapping: 0, toneMappingExposure: 0, ...fakeRenderer(), render} as unknown as WebGLRenderer;
+  const faces: string[] = [];
+  render.mockImplementation((root, camera) => { if (root === scene && camera.parent instanceof CubeCamera) faces.push(camera.parent.position.toArray().join()); });
+  const positions = [40, 0, -10, 60, 0, -10, 60, 10, -10, 40, 10, -10, 40, 0, 10, 60, 0, 10, 60, 10, 10, 40, 10, 10];
+  const triangles = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2];
+  const at = {...venue(), irradianceProbes: [{name: 'IRRAD_0', position: [50, 2, 0] as [number, number, number], rangeM: 100, volumes: [{name: 'IRRAD_VOL_0', positions, triangles}]}]};
+  const view = new PerspectiveCamera(48, 1.5, 0.5, 15000);
+  const environment = environmentAt(scene, renderer, at);
+  environment.setCamera(view);
+  try {
+    view.position.set(1000, 5, 0); view.updateMatrixWorld();
+    environment.captureVenue(); environment.update();
+    expect(faces).toHaveLength(12); expect(environment.stepCapture()).toBe('idle'); // Out of range: the venue's probe only.
+    view.position.set(50, 5, 0); view.updateMatrixWorld(); environment.update();
+    const shown = scene.environment;
+    expect([environment.stepCapture(), environment.stepCapture(), environment.stepCapture()]).toEqual(['stepped', 'stepped', 'captured']);
+    expect(faces.slice(12)).toEqual(Array<string>(12).fill('50,2,0')); expect(environment.stepCapture()).toBe('idle');
+    expect(scene.environment).not.toBe(shown);
+  } finally { environment.dispose(); }
 });
 
 it('captures the venue with the clouds the moment shows, as the game\'s probe sees them', () => {

@@ -14,6 +14,7 @@ import { createCloudLayer } from './atmosphere/cloudLayer.js';
 import { GAME_LIGHT_UNIT, sunRadiance } from './atmosphere/sunSamples.js';
 import { nightMoment, nightPlace, type NightMoment } from './night/nightMoment.js';
 import { convolveReflection, type ReflectionCubes } from './reflectionCube.js';
+import { createCubeBlend, probeInfluences, probeWeights } from './irradianceProbes.js';
 import { integrationTexture, setSceneryReflection } from './scenery/materials/sceneryReflection.js';
 import { setPass, setScene } from './shaders/sceneBlock.js';
 import { ENVIRONMENT_FACE_PX, sceneEnvironmentMap, sceneLight } from './shaders/sceneLight.js';
@@ -26,6 +27,8 @@ const GROUND_ALBEDO = 0.2;
  * captures (no game file sets it); the first environment takes it too.
  */
 const VENUE_PROBE_FAR_M = 3000;
+/** How far the camera moves before the probes' weights are worked out again, and the share change that blends the environment again. */
+const WEIGH_MOVE_M = 0.5, SHOWN_WEIGHT_STEP = 0.02;
 /** Without a replay clock: a published sun below the horizon lights the scene from the horizon. */
 const MIN_SUN_ELEVATION_DEG = 0;
 
@@ -75,8 +78,9 @@ export interface SceneEnvironment {
    */
   setShadowCascades(set: ShadowCascadeSet, own: CarCamera['shadow']): void;
   /**
-   * Captures the loaded scenery at the venue's probe (cars hidden, no emission) as the scene's environment: a first capture lit by
-   * the sun (the moon at night), then one lit by the first, so shaded faces get the light the venue bounces. Call once the scenery around it is resident.
+   * Captures the loaded scenery at the venue's probe and at the local probes the camera is within range of (cars hidden, no
+   * emission), the scene's environment their blend (irradianceProbes.ts): each a first capture lit by the sun (the moon at night),
+   * then one lit by the first, so shaded faces get the light the venue bounces. Call once the scenery around the camera is resident.
    */
   captureVenue(): void;
   /**
@@ -86,10 +90,11 @@ export interface SceneEnvironment {
    */
   setSun(sun: SceneSun): void;
   /**
-   * After a frame, steps the venue capture a new sun asked for: faces until `until` (`performance.now()` time), one at least, each
-   * pass prefiltered after its sixth, then the convolution in a step of its own, which shows the new light. The whole capture in one
-   * frame (two passes of six faces) took 45-59 ms (Road Atlanta race, 2026-12-06). A `busy` frame (`shadowsRedrawn`) waits. 'idle'
-   * with no capture due, 'captured' when this step showed it.
+   * After a frame, steps the capture that is due: the venue's probe a new sun asked for, else a local probe the camera came within
+   * range of (or one a new sun left stale), the nearest first. Faces until `until` (`performance.now()` time), one at least, the first
+   * pass prefiltered after its sixth, then a step of its own that shows the new light (the venue's with its reflection convolved).
+   * The whole capture in one frame (two passes of six faces) took 45-59 ms (Road Atlanta race, 2026-12-06). A `busy` frame
+   * (`shadowsRedrawn`) waits. 'idle' with no capture due, 'captured' when this step showed one.
    */
   stepCapture(until?: number, busy?: boolean): 'idle' | 'stepped' | 'captured';
   /**
@@ -114,8 +119,8 @@ export interface SceneEnvironment {
   dispose(): void;
 }
 
-/** The layout values the environment reads: its daylight, the package's sky and where the venue's environment is captured. */
-export type SceneVenue = Pick<SceneryLayout, 'daylight' | 'sky' | 'environmentProbe' | 'shading' | 'night'>;
+/** The layout values the environment reads: its daylight, the package's sky and where the venue's environment and local probes are captured. */
+export type SceneVenue = Pick<SceneryLayout, 'daylight' | 'sky' | 'environmentProbe' | 'irradianceProbes' | 'shading' | 'night'>;
 
 /**
  * The weather of a replay moment: the cloud coverage and how much of the sun's light passes the clouds seen from `eye`, from the
@@ -209,7 +214,18 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   environmentScene.add(environmentSky, reflectedGround);
   // One generator for this environment and the venue's captures: a new one links its prefilter programs again.
   const generator = new PMREMGenerator(renderer);
-  let firstEnvironment: WebGLRenderTarget | null = null, venueProbe: WebGLRenderTarget | null = null, venueCube: WebGLCubeRenderTarget | null = null, reflection: ReflectionCubes | null = null;
+  let firstEnvironment: WebGLRenderTarget | null = null, reflection: ReflectionCubes | null = null;
+  // The capture points: 0 the venue's global probe, then the local probes with an influence volume.
+  const [probeX, probeY, probeZ] = venue.environmentProbe.position, influences = probeInfluences(venue.irradianceProbes, origin);
+  const probeAt = [new Vector3(...nativeToScene({x: probeX, y: probeY, z: probeZ}, origin)), ...influences.map(influence => influence.at)];
+  /** Each probe's last capture (its second pass's cube), and whether a new sun came since it was drawn. */
+  const captured: (WebGLCubeRenderTarget | null)[] = probeAt.map(() => null), stale = probeAt.map(() => false);
+  /** Each probe's weight from the camera (the global one's first), where they were worked out, and the weights the environment shows. */
+  let weights = [1, ...influences.map(() => 0)], shownShares: number[] | null = null;
+  const weighedAt = new Vector3(Infinity, Infinity, Infinity), eye = new Vector3();
+  // The blend of the probes, prefiltered into one environment the lit programs keep reading (`fromCubemap` reuses it).
+  const blend = createCubeBlend(ENVIRONMENT_FACE_PX);
+  let irradiance: WebGLCubeRenderTarget | null = null;
   const integration = integrationTexture(venue.shading.integrationMap);
   setSceneryReflection(venue.shading, null, integration);
   // The exposure pass applies the camera profile's tone curve (autoExposure.ts): nothing else tone-maps.
@@ -278,7 +294,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       if (clouds.sheets !== shownSheets) cloudLayer.place(clouds.sheets);
     }
     shownSheets = clouds.sheets;
-    if (!venueProbe && environments) {
+    if (!captured[0] && environments) {
       firstEnvironment?.dispose();
       firstEnvironment = generator.fromScene(environmentScene, 0, 0.1, SKY_RADIUS_M, {size: ENVIRONMENT_FACE_PX});
       scene.environment = firstEnvironment.texture;
@@ -290,21 +306,54 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   // its own before it renders (the environment at zero intensity included, while the venue's first capture is taken).
   const applyLight = sceneLight(scene, sun);
   scene.onBeforeRender = () => { applyHaze(); applyLight(); };
-  const [probeX, probeY, probeZ] = venue.environmentProbe.position;
-  const probeAt = new Vector3(...nativeToScene({x: probeX, y: probeY, z: probeZ}, origin));
   /**
-   * The venue capture under way: its cube and camera, its pass (0 lit by the sun alone, 1 by the first pass's light too), the next
-   * face (6: both passes drawn, the convolution due), each pass's prefiltered light, and whether the light changed since it began.
+   * The capture under way: its probe, cube and camera, its pass (0 lit by the sun alone, 1 by the first pass's light too), the next
+   * face, the first pass's prefiltered light, whether both passes are drawn and whether the light changed since it began.
    */
-  let capture: {cube: WebGLCubeRenderTarget; camera: CubeCamera; pass: number; face: number; bounce: WebGLRenderTarget | null; probe: WebGLRenderTarget | null; again: boolean} | null = null;
-  const dropCapture = () => { if (capture) { capture.cube.dispose(); capture.bounce?.dispose(); capture.probe?.dispose(); capture = null; } };
-  const startCapture = () => {
+  let capture: {probe: number; cube: WebGLCubeRenderTarget; camera: CubeCamera; pass: number; face: number; bounce: WebGLRenderTarget | null; done: boolean; again: boolean} | null = null;
+  const dropCapture = () => { if (capture) { capture.cube.dispose(); capture.bounce?.dispose(); capture = null; } };
+  const startCapture = (probe: number) => {
     dropCapture();
     // The cube keeps its mips: the reflection convolution reads them.
     const cube = new WebGLCubeRenderTarget(ENVIRONMENT_FACE_PX, {type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter}), camera = new CubeCamera(0.5, VENUE_PROBE_FAR_M, cube);
     if (camera.coordinateSystem !== renderer.coordinateSystem) { camera.coordinateSystem = renderer.coordinateSystem; camera.updateCoordinateSystem(); }
-    camera.position.copy(probeAt); camera.updateMatrixWorld();
-    capture = {cube, camera, pass: 0, face: 0, bounce: null, probe: null, again: false};
+    camera.position.copy(probeAt[probe]); camera.updateMatrixWorld();
+    capture = {probe, cube, camera, pass: 0, face: 0, bounce: null, done: false, again: false};
+  };
+  /** The probes' weights from where the camera is, once it moved (the volumes' distances are not worth a frame each). */
+  const weigh = () => {
+    if (!view || view.getWorldPosition(eye).distanceTo(weighedAt) < WEIGH_MOVE_M) return;
+    weighedAt.copy(eye);
+    const {local, global} = probeWeights(influences, eye);
+    weights = [global, ...local];
+  };
+  /** The probe the scenery's reflection is convolved from (-1: none yet). */
+  let reflected = -1;
+  /**
+   * Shows the probes' blend as the scene's environment: a local probe not captured yet leaves its share to the global one. Again only
+   * when a share moved by SHOWN_WEIGHT_STEP (or `force`, a probe captured anew: `renewed`): each blend is drawn and prefiltered. The
+   * scenery reflects the probe with the largest share, convolved again when that changes or is captured anew.
+   */
+  const showIrradiance = (force: boolean, renewed?: number) => {
+    const global = captured[0];
+    if (!global) return;
+    const shares = weights.map((weight, i) => (i > 0 && captured[i] ? weight : 0));
+    shares[0] = 1 - shares.reduce((sum, share) => sum + share, 0);
+    if (!force && shownShares && shares.every((share, i) => Math.abs(share - shownShares![i]) < SHOWN_WEIGHT_STEP)) return;
+    shownShares = shares;
+    const dominant = shares.indexOf(Math.max(...shares));
+    if (dominant !== reflected || dominant === renewed) {
+      reflection = convolveReflection(renderer, captured[dominant]!, venue.shading.convolution.kernels, reflection ?? undefined); reflected = dominant;
+      setSceneryReflection(venue.shading, reflection.convolved, integration);
+    }
+    const used = shares.flatMap((share, i) => (share > 0 ? [{share, cube: captured[i]!.texture}] : []));
+    const single = used.find(({share}) => share > 1 - 1e-3);
+    if (single) irradiance = generator.fromCubemap(single.cube, irradiance);
+    else {
+      blend.blend(renderer, {cubes: used.map(({cube}) => cube), weights: used.map(({share}) => share)});
+      irradiance = generator.fromCubemap(blend.target.texture, irradiance);
+    }
+    scene.environment = irradiance.texture;
   };
   /**
    * Draws the capture's next faces until `until` (`performance.now()` time), one at least, as the game's probe sees the venue, and
@@ -337,32 +386,40 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       renderer.setRenderTarget(previous);
     }
   };
-  /** One step of the capture under way: faces (each pass prefiltered after its sixth), or the convolution and the new light shown. */
+  /** One step of the capture under way: faces (the first pass prefiltered after its sixth), or the new light shown. */
   const stepCapture = (current: NonNullable<typeof capture>, until: number): 'stepped' | 'captured' => {
-    if (current.probe) {
-      capture = null;
-      reflection?.dispose(); venueCube?.dispose(); current.bounce?.dispose();
-      reflection = convolveReflection(renderer, current.cube, venue.shading.convolution.kernels); venueCube = current.cube;
-      setSceneryReflection(venue.shading, reflection.convolved, integration);
-      scene.environment = current.probe.texture; venueProbe?.dispose(); venueProbe = current.probe;
+    if (current.done) {
+      capture = null; current.bounce?.dispose();
+      captured[current.probe]?.dispose(); captured[current.probe] = current.cube;
       // The light changed while this capture was drawn: its later faces saw the new light, the earlier ones not.
-      if (current.again) startCapture();
+      stale[current.probe] = current.again;
+      showIrradiance(true, current.probe);
       return 'captured';
     }
     drawFaces(current, until);
     if (current.face === 6) {
-      const prefiltered = generator.fromCubemap(current.cube.texture);
-      if (current.pass === 0) { current.bounce = prefiltered; current.pass = 1; current.face = 0; } else current.probe = prefiltered;
+      // More bounces change nothing visible (the game's probe is recursive): 4 and 6 passes scored as 2 on every reference shot (2026-12-15).
+      if (current.pass === 0) { current.bounce = generator.fromCubemap(current.cube.texture); current.pass = 1; current.face = 0; } else current.done = true;
     }
     return 'stepped';
+  };
+  /** The capture due: the venue's probe when a new sun left it stale, else the heaviest local probe in range not captured or stale. */
+  const due = (): number | null => {
+    if (stale[0]) return 0;
+    let next: number | null = null;
+    for (let i = 1; i < probeAt.length; i++) if (weights[i] > 0 && (!captured[i] || stale[i]) && (next === null || weights[i] > weights[next])) next = i;
+    return next;
   };
   const captureVenue = () => {
     // The scene's world matrices update once per frame, not per render (sceneShell), and the capture may come before the first
     // frame: without this, the sun's light has no direction yet and the probe sees the venue unlit by it.
     scene.updateMatrixWorld();
-    startCapture();
-    // All at once: with no time limit, a step draws a pass's six faces; the third step convolves and shows the light.
-    for (let current = capture; current && stepCapture(current, Infinity) !== 'captured'; current = capture);
+    weigh();
+    // All at once: with no time limit, a step draws a pass's six faces; the third step shows the light.
+    for (const probe of [0, ...probeAt.flatMap((_, i) => (i > 0 && weights[i] > 0 ? [i] : []))]) {
+      startCapture(probe);
+      for (let current = capture; current && stepCapture(current, Infinity) !== 'captured'; current = capture);
+    }
   };
   return {
     setCamera(camera) { view = camera; },
@@ -378,18 +435,24 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     captureVenue,
     setSun(next) {
       light(next);
-      if (!venueProbe) return;
+      if (!captured[0]) return;
+      // Every capture is due again, the venue's first; one under way takes another once it shows.
+      captured.forEach((cube, i) => { stale[i] = cube !== null; });
       if (capture) capture.again = true;
-      else startCapture();
     },
     stepCapture(until = Infinity, busy = false) {
-      if (!capture) return 'idle';
-      return busy ? 'stepped' : stepCapture(capture, until);
+      if (!capture) {
+        const next = captured[0] ? due() : null;
+        if (next === null) return 'idle';
+        startCapture(next);
+      }
+      return busy ? 'stepped' : stepCapture(capture!, until);
     },
     setSunVisibility(next) { light(next, false); },
     get shadowsRedrawn() { return cascades.pass.redrewStatic; },
     update(casters = []) {
       if (!view) return false;
+      weigh(); showIrradiance(false);
       cloudLayer?.order(view.getWorldPosition(heading));
       view.getWorldDirection(heading); haze(Math.atan2(heading.z, heading.x), fog.color, skyHaze());
       const set = cascades, drawing = set.pass.update(view, dynamic, casters);
@@ -402,7 +465,8 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       scene.remove(sun, sun.target); sun.dispose();
       // The composed programs' environment too: the next shell's warm-up would bind the disposed one.
       dropCapture();
-      scene.environment = null; sceneEnvironmentMap.value = null; generator.dispose(); firstEnvironment?.dispose(); venueProbe?.dispose(); reflection?.dispose(); venueCube?.dispose();
+      scene.environment = null; sceneEnvironmentMap.value = null; generator.dispose(); firstEnvironment?.dispose(); reflection?.dispose();
+      captured.forEach(cube => cube?.dispose()); irradiance?.dispose(); blend.dispose();
       setSceneryReflection(venue.shading, null, integration); integration.dispose(); reflectedGround.geometry.dispose(); reflectedGround.material.dispose();
       sky.geometry.dispose(); sky.material.dispose();
       if (cloudLayer) { scene.remove(cloudLayer.group); cloudLayer.dispose(); }

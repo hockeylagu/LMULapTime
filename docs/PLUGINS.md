@@ -147,7 +147,8 @@ The scenery catalog is `{ chunking, streaming, textures, layouts }`. `chunking` 
 `freeCameraRadiusM`) are shared by every layout; `textures` is the table of distinct texture files (`sha256`, `byteLength`, `width`,
 `height`, `levels`, `format`, `srgb`, `gpuBytes`, optional `start`). A layout row holds `layoutKey`, `sourceGeometryRevision`,
 `routeLengthM`, `pitLaneLengthM`, `shadowRangeM`, `environmentProbe` (`position`: where the venue's light is captured, LMU local
-metres), `daylight` (required: `date`, `sessions` race, qualify, practice1 and practice2 in that order with `localTime` `HH:MM`,
+metres), `irradianceProbes` (the scene's local probes: `name`, `position`, `rangeM` and their influence `volumes` as closed meshes;
+the 3D view lights the scene by one blend of them and the venue's, by the game's rule from the camera, `irradianceProbes.ts`), `daylight` (required: `date`, `sessions` race, qualify, practice1 and practice2 in that order with `localTime` `HH:MM`,
 `sunElevationDeg` and optional `sunBearingDeg`, `airPollution`, the haze weights and height scalars, location), one `horizon` chunk,
 `sectors` (main chunks ordered by lap range, then pit chunks), `textures`, references (`texture` index, optional `maxPx`) into the
 table, and `materials`: per material key, its `vertices`, `indices`, `primitives` and `draws` summed over the layout's chunks. A chunk
