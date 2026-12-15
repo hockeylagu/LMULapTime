@@ -1,15 +1,16 @@
 import { Agent } from 'node:http';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [tailwindcss(), react()],
   // Workers build on their own: their timing share is the same advisory as the app build's (below).
   worker: { format: 'es', rolldownOptions: { checks: { bundlerTimings: false } } },
   build: {
     chunkSizeWarningLimit: 1200,
     rolldownOptions: {
-      // Tailwind's single PostCSS transform dominates a short build; its timing share is
+      // Tailwind's transform dominates a short build; its timing share is
       // an informational advisory, not a correctness failure. Profile build time separately.
       checks: { bundlerTimings: false },
       output: {

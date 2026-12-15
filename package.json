@@ -53,7 +53,7 @@
     "three-mesh-bvh": "0.9.18"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
@@ -71,7 +71,6 @@
     "happy-dom": "^21.0.3",
     "oxlint": "^1.89.0",
     "oxlint-tsgolint": "^7.0.2004",
-    "postcss": "^8.5.28",
     "supertest": "^7.3.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
