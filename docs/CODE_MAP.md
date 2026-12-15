@@ -136,7 +136,7 @@ Results XML ──> LmuParser ──> dbSessionSync ──> Normalized SQLite Ro
      class ranks via `shared/domain/lapPlaces.ts`.
    - `debrief/` (`SessionDebriefSection.tsx`): `DrivingHabitsCard.tsx` (`useDrivingHabits.ts`,
      `drivingHabits.ts`, `habitText.ts`; corner analysis, section 3; `FocusCornerMap.tsx` draws the focus corners, pinned at
-     the advice turn from `LayoutCorners.turns`, on the outline through `centerlineStation` of `replay/map/scene/GpsCornerLayer.tsx`), `SessionStrategyCard.tsx` +
+     the advice turn from `LayoutCorners.turns`, on the outline through `centerlineStation` of `replay/map/scene/GpsCornerLayer.tsx`; shared pieces in `debriefParts.tsx`), `DebriefMistakes.tsx` (a race's big mistakes, collapsed), `SessionStrategyCard.tsx` +
      `StrategyPlanVsActual.tsx` (`GET /api/sessions/:id/strategy`, `server/sessions/sessionStrategy.ts`,
      `shared/domain/strategy/sessionStrategy.ts`; read from native DuckDB, never stored),
      `SessionRadioCard.tsx` (`GET /api/sessions/:id/radio`), `SessionSetupBlock.tsx` (the side pane's Setup block where no
@@ -426,8 +426,7 @@ Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemet
 - Directories over 20 files (not linted): `test/utils/` (21). At 20: `src/components/settings/`,
   `view3d/scenery/materials/`, `shared/types/`, `shared/domain/live/`, `src/utils/`, `replay/telemetry/`.
 - Components near 300 lines: `ReplayInspectorModalBody.tsx` (299), `ReplayInspectorContent.tsx` (289),
-  `ReplayInspectorSidebar.tsx` (283), `TelemetryPresetModal.tsx` (273), `GpsSceneMarkers.tsx` (272),
-  `DrivingHabitsCard.tsx` (277).
+  `ReplayInspectorSidebar.tsx` (283), `TelemetryPresetModal.tsx` (273), `GpsSceneMarkers.tsx` (272).
 
 ### Settled, not smells (do not re-flag)
 - **Corner sequences (2026-11-19)**: no guard for an empty fresh map in a recheck; a pass-worker run with no

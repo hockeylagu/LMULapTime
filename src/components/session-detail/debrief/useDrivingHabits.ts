@@ -34,13 +34,12 @@ export function useDrivingHabits(session: DetailedSession, driverName: string, h
   useEffect(() => {
     if (!hasReplay) return;
     const controller = new AbortController();
-    const lapNumberOf = (driverOrdinal: number) => (lapOrdinal: number) => session.drivers[driverOrdinal]?.laps[lapOrdinal]?.lapNumber ?? null;
     void (async () => {
       try {
         const analysis = await fetchSessionCornerAnalysis(session.id, controller.signal);
         const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
         if (controller.signal.aborted) return;
-        const habits = drivingHabits(analysis, driverName, cornerNumbering(layout), lapNumberOf(analysis.driverOrdinal));
+        const habits = drivingHabits(analysis, driverName, cornerNumbering(layout));
         setLoaded({ key, state: { status: 'ready', habits, layoutKey: analysis.layoutKey, layout } });
       } catch (error: unknown) {
         if (isAbortError(error) || controller.signal.aborted) return;

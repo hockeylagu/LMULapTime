@@ -3,12 +3,11 @@ import { cornerNumbering, drivingHabits } from '../../../../src/components/sessi
 import { habitGapText } from '../../../../src/components/session-detail/debrief/habitText.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
 import type { PaceGoal } from '../../../../shared/types/corners/habitFocus.js';
-import { analysis, layout, ME, session } from './debriefFixtures.js';
+import { analysis, layout, ME } from './debriefFixtures.js';
 
-const lapNumberOf = (lapOrdinal: number) => session.drivers[0].laps[lapOrdinal]?.lapNumber ?? null;
 const numbers = cornerNumbering(layout as unknown as LayoutCorners);
 const params = (link: string | null | undefined) => Object.fromEntries(new URLSearchParams((link ?? '').split('?')[1]));
-const habitsOf = (changes: Partial<typeof analysis> = {}) => drivingHabits({ ...analysis, ...changes }, ME, numbers, lapNumberOf);
+const habitsOf = (changes: Partial<typeof analysis> = {}) => drivingHabits({ ...analysis, ...changes }, ME, numbers);
 
 describe('drivingHabits', () => {
   it('numbers corners from the start of the lap like the lap view', () => {
@@ -114,16 +113,19 @@ describe('drivingHabits', () => {
     expect(habitsOf({ goal: null }).goal).toBeNull();
   });
 
-  it('keeps the biggest one-off the driver caused and compares that lap to their usual there', () => {
-    const { mistake } = habitsOf();
-    // T4's 0.60 s was traffic: not theirs to fix.
-    expect(mistake).toMatchObject({ lapNumber: 20, turnLabel: 'T2', lossSec: 0.3, cause: { label: 'a slow exit' } });
-    expect(mistake?.cause?.explanation).toBe('At least 5 km/h slower on the way out than on your usual lap.');
-    expect(params(mistake?.link)).toMatchObject({ lapOrdinal: '3', baselineDriverOrdinal: '0', baselineLapOrdinal: '2', compareDriver: ME, corner: '2' });
+  it('lists the 3 biggest one-offs with what the game logged, each lap against the usual through its corner', () => {
+    const { oneOffs } = habitsOf();
+    expect(oneOffs.map(item => [item.lapNumber, item.turnLabel, item.lossSec, item.cause?.label ?? null])).toEqual([
+      [20, 'T1–T2', 11.14, 'hit the wall'], [9, 'T4', 4.2, 'contact with Dan Other'], [15, 'T2', 3.1, null],
+    ]);
+    expect(oneOffs[0].cause?.explanation).toBe('A wall hit of at least 300 N.');
+    expect(params(oneOffs[0].link)).toMatchObject({ lapOrdinal: '3', baselineDriverOrdinal: '0', baselineLapOrdinal: '2', compareDriver: ME, corner: '2' });
+    expect(params(oneOffs[1].link)).toMatchObject({ lapOrdinal: '0', baselineLapOrdinal: '1', corner: '3' });
+    // Lap 15 is the usual lap through T1–T2 itself: nothing to compare it with.
+    expect(oneOffs[2].link).toBeNull();
   });
 
-  it('opens no comparison for a mistake on the usual lap itself', () => {
-    const { mistake } = habitsOf({ mistakes: [analysis.mistakes[2]] });
-    expect(mistake?.link).toBeNull();
+  it('lists no one-off when the session had none', () => {
+    expect(habitsOf({ oneOffs: [] }).oneOffs).toEqual([]);
   });
 });

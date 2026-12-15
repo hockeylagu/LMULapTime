@@ -6,7 +6,8 @@ import { useRequest } from '../../../api/useRequest.js';
 import { SessionStrategyCard } from './SessionStrategyCard.js';
 import { SessionRadioCard } from './SessionRadioCard.js';
 import { SessionSetupBlock } from './SessionSetupBlock.js';
-import { OneOffMistake, DrivingHabitsCard } from './DrivingHabitsCard.js';
+import { DrivingHabitsCard } from './DrivingHabitsCard.js';
+import { DebriefMistakes } from './DebriefMistakes.js';
 import { useDrivingHabits } from './useDrivingHabits.js';
 import { ViewSetupButton } from '../setup/SessionSetupDialog.js';
 import { sessionRaceReplayPath } from '../sessionDetailHelpers.js';
@@ -26,12 +27,12 @@ function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: 
   // The radio log exists only for sessions recorded live.
   const radio = useRequest(session.liveCaptures?.length ? session.id : null, fetchSessionRadio);
   const hasRadio = (radio.data?.length ?? 0) > 0 || radio.error !== null;
-  const mistake = state.status === 'ready' ? state.habits.mistake : null;
+  const oneOffs = state.status === 'ready' ? state.habits.oneOffs : [];
   // Without a Race strategy block (qualifying, practice, a race with no strategy) the setup has a block of its own;
   // a race waits for its strategy first, so the button never moves from one block to the other.
   const hasSetupBlock = !hasStrategy && !strategy.loading && setupButton !== null;
   const hasFirst = hasStrategy || hasSetupBlock;
-  const hasSidePane = hasFirst || hasRadio || mistake !== null;
+  const hasSidePane = hasFirst || hasRadio || oneOffs.length > 0;
 
   return (
     <SectionCard
@@ -55,7 +56,7 @@ function PlayerDebrief({ session, driver }: { session: DetailedSession; driver: 
                   : undefined} />
               </div>
             )}
-            {mistake && <div className={hasFirst || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><OneOffMistake mistake={mistake} /></div>}
+            {oneOffs.length > 0 && <div className={hasFirst || hasRadio ? 'mt-4 border-t border-lmu-border/60 pt-4' : undefined}><DebriefMistakes mistakes={oneOffs} /></div>}
           </aside>
         )}
       </div>

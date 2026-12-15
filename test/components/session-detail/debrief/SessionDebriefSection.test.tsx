@@ -65,11 +65,19 @@ describe('SessionDebriefSection', () => {
     expect(left).toHaveTextContent('Brake point at T7: 12 m early → 2 m early');
     expect(left).not.toHaveTextContent(/fixed/);
 
-    // Traffic is left out: the biggest one-off the driver caused.
-    expect(screen.getByTitle(/slower on the way out than on your usual lap/)).toHaveTextContent('a slow exit');
-    const mistake = within(screen.getByRole('complementary')).getByRole('region', { name: 'One-off' });
-    expect(mistake).toHaveTextContent('T2 · a slow exit · +0.30 s vs. your usual');
-    expect(within(mistake).getByRole('link', { name: 'Replay lap 20' })).toHaveAttribute('href', expect.stringContaining('corner=2'));
+    // The 3 biggest mistakes in one line, where and what they cost together; Details lists each.
+    const mistakes = within(screen.getByRole('complementary')).getByRole('region', { name: 'Mistakes' });
+    expect(mistakes).toHaveTextContent('Mistakes+18.4 sT4, T2, T1–T2Details');
+    expect(within(mistakes).queryByRole('list')).toBeNull();
+    fireEvent.click(within(mistakes).getByRole('button', { name: 'Show the mistakes' }));
+    expect(within(mistakes).getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      'Lap 20 · T1–T2 · hit the wall+11.1 s',
+      'Lap 9 · T4 · contact with Dan Other+4.2 s',
+      'Lap 15 · T2+3.1 s',
+    ]);
+    expect(within(mistakes).getByRole('link', { name: 'Lap 20' })).toHaveAttribute('href', expect.stringContaining('corner=2'));
+    fireEvent.click(within(mistakes).getByRole('button', { name: 'Hide the mistakes' }));
+    expect(within(mistakes).queryByRole('list')).toBeNull();
     // No recording for this race: no strategy block.
     await vi.waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/strategy'))).toHaveLength(1));
     expect(screen.queryByRole('heading', { name: 'Race strategy' })).toBeNull();
@@ -124,7 +132,7 @@ describe('SessionDebriefSection', () => {
   });
 
   it('distinguishes missing history from a clean analysis with no recurring habit', async () => {
-    mockWatchServer(200, { ...analysis, focus: { sessions: 1, corners: [], progress: [] }, habits: [], unexplained: [], carDifferences: [], mistakes: [] });
+    mockWatchServer(200, { ...analysis, focus: { sessions: 1, corners: [], progress: [] }, habits: [], unexplained: [], carDifferences: [], mistakes: [], oneOffs: [] });
     renderSection({ session: { ...session, sessionType: 'Practice' }, selectedDriver: me });
     expect(await screen.findByText('No recurring driving habit identified.')).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();

@@ -1,4 +1,4 @@
-import type { CornerHabit, HabitAction, HabitActionType, HabitCauseType, HabitRule, MistakeCause } from '../../../../shared/types/corners/cornerAnalysis.js';
+import type { CornerHabit, HabitAction, HabitActionType, HabitCauseType, HabitRule, MistakeCause, OneOffCause, OneOffMistake } from '../../../../shared/types/corners/cornerAnalysis.js';
 import type { GapUnit } from '../../../../shared/types/corners/habitFocus.js';
 import {
   BRAKE_GAP_MAX_M, LIFT_CORNER_BRAKE, LIFT_REFERENCE_BRAKE, POINT_GAP_M, SPEED_GAP_KMH,
@@ -6,6 +6,7 @@ import {
 import {
   EARLY_BRAKE_MISTAKE_M, LIFT_MISTAKE_SEC, LOCKUP_ABS_SEC, SLOW_MISTAKE_KMH, TRAFFIC_SEC,
 } from '../../../../shared/domain/cornerAnalysis/analyzeCorners.js';
+import { CAR_CONTACT_N, ONE_OFF_MIN_SEC, ONE_OFF_SURE_SEC, WALL_IMPACT_N } from '../../../../shared/domain/cornerAnalysis/oneOffMistakes.js';
 
 export const HABIT_LABELS: Record<HabitRule, string> = {
   brakesWhereLift: 'Braking for a lift',
@@ -103,3 +104,22 @@ export const MISTAKE_EXPLANATIONS: Record<Exclude<MistakeCause, null>, string> =
   slowMiddle: `At least ${SLOW_MISTAKE_KMH} km/h slower at the slowest point than on your usual lap.`,
   slowExit: `At least ${SLOW_MISTAKE_KMH} km/h slower on the way out than on your usual lap.`,
 };
+
+/** What happened where a one-off lost its time (shared/domain/cornerAnalysis/oneOffMistakes.ts), in words. */
+export function oneOffCauseLabel(mistake: Pick<OneOffMistake, 'cause' | 'otherDriver'>): string | null {
+  switch (mistake.cause) {
+    case 'wall': return 'hit the wall';
+    case 'contact': return mistake.otherDriver ? `contact with ${mistake.otherDriver}` : 'contact with a car';
+    case 'offTrack': return 'off track';
+    case null: return null;
+  }
+}
+
+export const ONE_OFF_EXPLANATIONS: Record<OneOffCause, string> = {
+  wall: `A wall hit of at least ${WALL_IMPACT_N} N.`,
+  contact: `Contact of at least ${CAR_CONTACT_N} N with another car, whoever caused it.`,
+  offTrack: 'A track-limits review: an off or a cut.',
+};
+
+/** What the one-off list holds, for its heading's tooltip. */
+export const ONE_OFF_EXPLANATION = `A stretch of one lap losing at least ${ONE_OFF_SURE_SEC} s against your usual there, or at least ${ONE_OFF_MIN_SEC} s with a wall hit, contact or an off there. Every racing lap counts, the ones left out of your pace too.`;

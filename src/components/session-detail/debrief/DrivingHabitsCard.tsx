@@ -1,44 +1,16 @@
 import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Flag, History, Loader2, Pin, Target, Zap, type LucideIcon } from 'lucide-react';
-import { Link } from 'react-router';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { ArrowRight, ChevronDown, Flag, History, Loader2, Pin, Target } from 'lucide-react';
+import { SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { costChangeTone, CostSparkline, formatCostSec } from '../../common/CostSparkline.js';
 import { SlippingTag } from '../../common/HabitTags.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
 import { Term } from '../../common/Term.js';
 import type { DrivingHabitsState } from './useDrivingHabits.js';
-import type { DebriefFocus, DebriefGoal, DebriefMistake, DrivingHabits, DebriefProgress } from './drivingHabits.js';
+import type { DebriefFocus, DebriefGoal, DrivingHabits, DebriefProgress } from './drivingHabits.js';
 import { HABIT_EXPLANATIONS, HABIT_LABELS } from './habitText.js';
+import { readout, RowLink, SectionHeading, TelemetryLink, toggleClass } from './debriefParts.js';
 import { FocusCornerMap } from './FocusCornerMap.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
-
-const readout = 'font-mono text-xs font-bold tabular-nums whitespace-nowrap';
-/** An inline link (DESIGN.md, Buttons): soft text with a 12px icon, white and underlined on hover. */
-const actionClass = `inline-flex w-fit items-center gap-1 rounded text-xs font-semibold text-lmu-text-soft underline-offset-2 hover:text-white hover:underline cursor-pointer ${FOCUS_RING}`;
-const toggleClass = `inline-flex items-center gap-0.5 rounded text-xs text-lmu-muted hover:text-lmu-text cursor-pointer ${FOCUS_RING}`;
-
-function TelemetryLink({ to, children }: { to: string; children: string }) {
-  return <Link to={to} className={actionClass}>{children}<ArrowUpRight aria-hidden="true" className="size-3" /></Link>;
-}
-
-/** A row's text that opens its corner in telemetry: one link per row, no repeated action line. */
-function RowLink({ to, title, label, children }: { to: string | null; title: string; label?: string; children: string }) {
-  if (!to) return children;
-  return (
-    <Link to={to} title={title} aria-label={label} className={`group inline-flex items-baseline gap-1 rounded underline-offset-2 hover:underline ${FOCUS_RING}`}>
-      {children}<ArrowUpRight aria-hidden="true" className="size-3.5 self-center text-lmu-muted group-hover:text-white" />
-    </Link>
-  );
-}
-
-/** A section's heading (Title, 14px): its icon is neutral unless it carries a signal, gain the graduated corners, loss a one-off. */
-function SectionHeading({ id, icon: Icon, tone, children }: { id: string; icon: LucideIcon; tone: string; children: string }) {
-  return (
-    <h3 id={id} className="flex items-center gap-1.5 text-sm font-semibold text-white">
-      <Icon aria-hidden="true" className={`size-4 ${tone}`} />{children}
-    </h3>
-  );
-}
 
 /** Where the session stands against the next pace level, reusing PaceBadge to repeat the app's pace language. */
 function GoalLine({ goal }: { goal: DebriefGoal }) {
@@ -240,18 +212,6 @@ function FocusLists({ habits, onUnpin, layoutKey, layout }: { habits: DrivingHab
         </section>
       )}
     </>
-  );
-}
-
-export function OneOffMistake({ mistake }: { mistake: DebriefMistake }) {
-  return (
-    <section aria-labelledby="debrief-one-off" className="space-y-1">
-      <SectionHeading id="debrief-one-off" icon={Zap} tone="text-lmu-loss">One-off</SectionHeading>
-      <p className="text-xs text-lmu-text-soft">
-        {mistake.turnLabel}{mistake.cause && <> · <Term explanation={mistake.cause.explanation}>{mistake.cause.label}</Term></>} · <span className="font-mono font-semibold tabular-nums text-lmu-text">+{mistake.lossSec.toFixed(2)} s</span> vs. your usual
-      </p>
-      {mistake.link && <TelemetryLink to={mistake.link}>{mistake.lapNumber === null ? 'Replay this lap' : `Replay lap ${mistake.lapNumber}`}</TelemetryLink>}
-    </section>
   );
 }
 

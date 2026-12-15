@@ -2,9 +2,8 @@ import type { CornerHabit, HabitActionType, HabitRule, SessionCornerAnalysis } f
 import type { FocusProgress, HabitFocusPin, PaceGoal } from '../../../../shared/types/corners/habitFocus.js';
 import type { PaceCategory } from '../../../../shared/types/reference.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
-import { MISTAKE_LINES } from '../../../../shared/domain/cornerAnalysis/analyzeCorners.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { CAUSE_EXPLANATIONS, habitGapLabel, habitGapText, habitSpeedLine, habitTriedTitle, habitTryLine, habitTryTitle, MISTAKE_EXPLANATIONS } from './habitText.js';
+import { CAUSE_EXPLANATIONS, habitGapLabel, habitGapText, habitSpeedLine, habitTriedTitle, habitTryLine, habitTryTitle, ONE_OFF_EXPLANATIONS, oneOffCauseLabel } from './habitText.js';
 import { sessionRefLabel } from '../../track-detail/corner-trends/cornerHabitText.js';
 import { buildTelemetryComparePath, type TelemetryLapRef } from '../../../utils/telemetryCompareLink.js';
 
@@ -65,10 +64,13 @@ export interface DebriefFocus {
   link: string | null;
 }
 
+/** The one-offs the debrief lists, the biggest first. */
+export const MAX_ONE_OFFS = 3;
+
 export interface DebriefMistake {
-  lapNumber: number | null;
+  lapNumber: number;
   turnLabel: string;
-  /** Why the lap lost time, and what that measured; null when nothing measured stands out. */
+  /** What happened there (a wall hit, contact, an off), and what that means; null when nothing was recorded. */
   cause: { label: string; explanation: string } | null;
   lossSec: number;
   link: string | null;
@@ -102,8 +104,8 @@ export interface DrivingHabits {
   hasReference: boolean;
   /** What a pin or an unpin names beside the turn. */
   pinScope: Omit<HabitFocusPin, 'turnId'>;
-  /** The biggest one-off loss the driver caused (traffic is not theirs to fix). */
-  mistake: DebriefMistake | null;
+  /** The session's biggest one-off losses (a spin, an off, a hit), at most MAX_ONE_OFFS, the biggest first. */
+  oneOffs: DebriefMistake[];
 }
 
 /** The 2D lap view at a corner (its number in the lap view, by start position), with a comparison lap. */
@@ -157,7 +159,6 @@ export function drivingHabits(
   analysis: SessionCornerAnalysis,
   driverName: string,
   cornerNumberOf: (cornerId: number) => number | null,
-  lapNumberOf: (lapOrdinal: number) => number | null,
 ): DrivingHabits {
   const corners = new Map(analysis.corners.map(corner => [corner.id, corner]));
   const own = (lapOrdinal: number): TelemetryLapRef => ({
@@ -211,9 +212,18 @@ export function drivingHabits(
     };
   });
 
-  const biggest = analysis.mistakes.filter(item => item.cause !== 'traffic').reduce<(typeof analysis.mistakes)[number] | null>((best, item) =>
-    best === null || item.lossSec > best.lossSec ? item : best, null);
-  const baseline = biggest ? corners.get(biggest.cornerId)?.usualLapOrdinal : null;
+  const oneOffs = analysis.oneOffs.slice(0, MAX_ONE_OFFS).map((item): DebriefMistake => {
+    const corner = analysis.corners.find(entry => entry.turnIds.includes(item.turnIds[0]));
+    const baseline = corner?.usualLapOrdinal ?? null;
+    const label = oneOffCauseLabel(item);
+    return {
+      lapNumber: item.lapNumber,
+      turnLabel: item.turnLabel,
+      cause: label !== null && item.cause !== null ? { label, explanation: ONE_OFF_EXPLANATIONS[item.cause] } : null,
+      lossSec: item.lossSec,
+      link: corner && baseline !== null && baseline !== item.lapOrdinal ? watchLink(own(item.lapOrdinal), own(baseline), cornerNumberOf(corner.id)) : null,
+    };
+  });
   return {
     earlierSessions: analysis.focus.sessions - 1,
     goal: analysis.goal && watchGoal(analysis.goal),
@@ -221,13 +231,6 @@ export function drivingHabits(
     focus,
     hasReference: analysis.corners.some(corner => corner.reference !== null),
     pinScope: { layoutKey: analysis.layoutKey, carClass: analysis.carClass },
-    mistake: biggest && {
-      lapNumber: lapNumberOf(biggest.lapOrdinal),
-      turnLabel: biggest.turnLabel,
-      cause: biggest.cause && { label: MISTAKE_LINES[biggest.cause], explanation: MISTAKE_EXPLANATIONS[biggest.cause] },
-      lossSec: biggest.lossSec,
-      link: baseline != null && baseline !== biggest.lapOrdinal
-        ? watchLink(own(biggest.lapOrdinal), own(baseline), cornerNumberOf(biggest.cornerId)) : null,
-    },
+    oneOffs,
   };
 }
