@@ -1,12 +1,140 @@
 @import "tailwindcss" source("../src");
 @source "../index.html";
-@config "../tailwind.config.js";
 
 /*
+ * Colors say what they mean, not which hue they are (DESIGN.md, Colors). Signal and data families share four steps:
+ * `soft` (secondary text on dark), the bare name (primary text, icons, lines), `strong` (fills and borders, usually
+ * with an opacity modifier), `deep` (tinted wells) and `faded` (the base hue at low chroma, for unselected filters: still
+ * 4.5:1 on lmu-bg, unlike an opacity fade). The hue values are Tailwind v4's own, so a role renders exactly as the hue it
+ * replaced; retune a role here, never in a component.
+ *
  * Motion (DESIGN.md, Motion): state and continuity only. Overlays arrive in 150 ms; nothing loops unless work is
  * running (spinners, skeletons, the scan in progress).
  */
 @theme {
+  /* The faces LMU's own platform renders (Windows): named first so a bare `monospace` never triggers the
+   * browsers' 13px generic-monospace quirk; system-ui stands in for Segoe UI off Windows. */
+  --font-sans: 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Consolas', monospace;
+
+  /* Surfaces, from recessed to raised */
+  --color-lmu-deep: #060910;
+  --color-lmu-dark: #080A0F;
+  --color-lmu-badge: #070C18;
+  --color-lmu-surface: #080C14;
+  --color-lmu-strip: #0A0E17;
+  --color-lmu-bg: #0B0E14;
+  --color-lmu-card: #151A23;
+  --color-lmu-cardHover: #1A202C;
+  --color-lmu-raised: oklch(27.9% 0.041 260.031);
+
+  /* Rules and borders */
+  --color-lmu-border: #232A36;
+  --color-lmu-rule: oklch(37.2% 0.044 257.287);
+  --color-lmu-rule-strong: oklch(44.6% 0.043 257.281);
+
+  /* Text tiers: every tier passes 4.5:1 on lmu-bg and lmu-card */
+  --color-lmu-text: #F8F9FA;
+  --color-lmu-text-soft: oklch(86.9% 0.022 252.894);
+  --color-lmu-muted: #8D99AE;
+  --color-lmu-faint: #7F8BA1;
+
+  /* Brand: the fill carries white text at 4.5:1; red text on dark uses accent-text.
+   * soft and deep (Tailwind red 300 and 950) build the race chip, the same tint as the qualifying one. */
+  --color-lmu-accent: #DC3441;
+  --color-lmu-accent-text: #FF4D55;
+  --color-lmu-accent-soft: oklch(80.8% 0.114 19.571);
+  --color-lmu-accent-deep: oklch(25.8% 0.092 26.042);
+
+  /* Sectors 1, 2, 3 (SECTOR_COLORS) */
+  --color-lmu-gold: #FFB703;
+  --color-lmu-blue: #219EBC;
+  --color-lmu-cyan: #8ECAE6;
+  --color-lmu-green: #2A9D8F;
+
+  /* Lap records: personal best takes precedence over the session best */
+  --color-lmu-personal-best: #FFB703;
+  --color-lmu-session-best-soft: oklch(86% 0.06 246.489047);
+  --color-lmu-session-best: oklch(76.412151% 0.11091167 246.489047);
+  --color-lmu-session-best-strong: oklch(65% 0.11 246.489047);
+  --color-lmu-session-best-deep: oklch(28% 0.035 246.489047);
+  --color-lmu-session-best-faded: oklch(62% 0.06 246.489047);
+
+  /* Signals: one fixed meaning each */
+  --color-lmu-gain-soft: oklch(84.5% 0.143 164.978);
+  --color-lmu-gain: oklch(76.5% 0.177 163.223);
+  --color-lmu-gain-strong: oklch(69.6% 0.17 162.48);
+  --color-lmu-gain-deep: oklch(26.2% 0.051 172.552);
+  --color-lmu-gain-faded: oklch(62% 0.06 163.223);
+
+  --color-lmu-loss-soft: oklch(81% 0.117 11.638);
+  --color-lmu-loss: oklch(71.2% 0.194 13.428);
+  --color-lmu-loss-strong: oklch(64.5% 0.246 16.439);
+  --color-lmu-loss-deep: oklch(27.1% 0.105 12.094);
+  --color-lmu-loss-faded: oklch(62% 0.06 13.428);
+
+  --color-lmu-warn-soft: oklch(87.9% 0.169 91.605);
+  --color-lmu-warn: oklch(82.8% 0.189 84.429);
+  --color-lmu-warn-strong: oklch(76.9% 0.188 70.08);
+  --color-lmu-warn-deep: oklch(27.9% 0.077 45.635);
+  --color-lmu-warn-faded: oklch(62% 0.06 84.429);
+
+  --color-lmu-info-soft: oklch(82.8% 0.111 230.318);
+  --color-lmu-info: oklch(74.6% 0.16 232.661);
+  --color-lmu-info-strong: oklch(68.5% 0.169 237.323);
+  --color-lmu-info-deep: oklch(29.3% 0.066 243.157);
+  --color-lmu-info-faded: oklch(62% 0.06 232.661);
+
+  /* Data categories: channels, pace categories, car classes, conditions */
+  --color-lmu-aqua-soft: oklch(86.5% 0.127 207.078);
+  --color-lmu-aqua: oklch(78.9% 0.154 211.53);
+  --color-lmu-aqua-strong: oklch(71.5% 0.143 215.221);
+  --color-lmu-aqua-deep: oklch(30.2% 0.056 229.695);
+  --color-lmu-aqua-faded: oklch(62% 0.06 211.53);
+
+  --color-lmu-azure-soft: oklch(80.9% 0.105 251.813);
+  --color-lmu-azure: oklch(70.7% 0.165 254.624);
+  --color-lmu-azure-strong: oklch(62.3% 0.214 259.815);
+  --color-lmu-azure-deep: oklch(28.2% 0.091 267.935);
+  --color-lmu-azure-faded: oklch(62% 0.06 254.624);
+
+  --color-lmu-indigo-soft: oklch(78.5% 0.115 274.713);
+  --color-lmu-indigo: oklch(67.3% 0.182 276.935);
+  --color-lmu-indigo-strong: oklch(58.5% 0.233 277.117);
+  --color-lmu-indigo-deep: oklch(25.7% 0.09 281.288);
+  --color-lmu-indigo-faded: oklch(62% 0.06 276.935);
+
+  --color-lmu-violet-soft: oklch(81.1% 0.111 293.571);
+  --color-lmu-violet: oklch(70.2% 0.183 293.541);
+  --color-lmu-violet-strong: oklch(60.6% 0.25 292.717);
+  --color-lmu-violet-deep: oklch(28.3% 0.141 291.089);
+  --color-lmu-violet-faded: oklch(62% 0.06 293.541);
+
+  --color-lmu-purple-soft: oklch(82.7% 0.119 306.383);
+  --color-lmu-purple: oklch(71.4% 0.203 305.504);
+  --color-lmu-purple-strong: oklch(62.7% 0.265 303.9);
+  --color-lmu-purple-deep: oklch(29.1% 0.149 302.717);
+  --color-lmu-purple-faded: oklch(62% 0.06 305.504);
+
+  --color-lmu-orange-soft: oklch(83.7% 0.128 66.29);
+  --color-lmu-orange: oklch(75% 0.183 55.934);
+  --color-lmu-orange-strong: oklch(70.5% 0.213 47.604);
+  --color-lmu-orange-deep: oklch(26.6% 0.079 36.259);
+  --color-lmu-orange-faded: oklch(62% 0.06 55.934);
+
+  --color-lmu-teal-soft: oklch(85.5% 0.138 181.071);
+  --color-lmu-teal: oklch(77.7% 0.152 181.912);
+  --color-lmu-teal-strong: oklch(70.4% 0.14 182.503);
+  --color-lmu-teal-deep: oklch(27.7% 0.046 192.524);
+  --color-lmu-teal-faded: oklch(62% 0.06 181.912);
+
+  /* The Innovative class, gray as in the game; achromatic, so its faded step stays gray too */
+  --color-lmu-gray-soft: oklch(87% 0 0);
+  --color-lmu-gray: oklch(70.8% 0 0);
+  --color-lmu-gray-strong: oklch(55.6% 0 0);
+  --color-lmu-gray-deep: oklch(14.5% 0 0);
+  --color-lmu-gray-faded: oklch(62% 0 0);
+
   --shadow-marker-lift: 0 2px 10px color-mix(in srgb, var(--color-black) 85%, transparent);
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-pop-in: pop-in 150ms ease-out;
@@ -47,7 +175,7 @@
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: theme('colors.lmu.border') theme('colors.lmu.bg');
+  scrollbar-color: var(--color-lmu-border) var(--color-lmu-bg);
 }
 
 .custom-scrollbar::-webkit-scrollbar {

@@ -396,7 +396,7 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 - **Navigation link**: `Link` with a concrete `to`; custom clicks via `src/utils/linkClick.ts`.
 - **Dynamics channel**: ISO 8855 (positive left), converted once at ingest (`replayTrajectory.ts`,
   `duckdbReader.ts`); handling calibration `shared/domain/vehicles/handling.ts` → `computeUnderOversteer`.
-- **Colours**: `lmu-*` roles (`tailwind.config.js`); chart colours `src/utils/themeColors.ts`.
+- **Colours**: `lmu-*` roles (`src/index.css` `@theme`); chart colours `src/utils/themeColors.ts`.
 
 Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemetry}`, synthetic VCR
 `test/utils/mockVcr.ts`. Other docs: [docs index](README.md).

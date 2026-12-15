@@ -1,6 +1,6 @@
 /**
  * Central theme color definitions for Le Mans Ultimate (LMU) Lap Time Analyzer.
- * Synchronized with Tailwind CSS theme configuration (tailwind.config.js).
+ * Synchronized with Tailwind CSS theme tokens (src/index.css @theme).
  */
 
 export const LMU_COLORS = {
