@@ -25,10 +25,29 @@ export function numberedTurnNames(layoutKey: string, turns: readonly PlacedTurn[
 
 /**
  * A sequence's turns for its title: the familiar names before the range, "Lesmo 1, Lesmo 2 (T6–T7)"; the range alone
- * where none is named, the labels already are the names (Le Mans), or the names were given before (`except`).
+ * where none is named, the labels already are the names (Le Mans), or the names were given before (`except`). Named
+ * turns of no number among numbered ones stand on their own, in lap order: "Inner Loop, Carousel (T5)", never a range
+ * from a name to a number ("Carousel (Inner Loop–T5)").
  */
 export function sequenceTurnsText(layoutKey: string, turns: readonly PlacedTurn[], ids: readonly number[], except: readonly string[] = []): string {
-  const range = sequenceLabel(turns, ids);
+  const placed = ids.flatMap(id => turns.find(turn => turn.id === id) ?? []);
+  const mixed = placed.some(turn => turn.number !== undefined) && placed.some(turn => turn.number === undefined && turn.name);
+  if (!mixed) return namedRange(layoutKey, turns, ids, except);
+  // Runs of numbered turns, each with its names and range, between the named turns of no number.
+  const parts: (PlacedTurn | number[])[] = [];
+  for (const turn of placed) {
+    const last = parts.at(-1);
+    if (turn.number === undefined && turn.name) parts.push(turn);
+    else if (Array.isArray(last)) last.push(turn.id);
+    else parts.push([turn.id]);
+  }
+  return parts.map(part => (Array.isArray(part) ? namedRange(layoutKey, turns, part, except) : turnName(part))).join(', ');
+}
+
+// A bend of neither number nor name ("km 1.1") never ends a range of numbered turns: "Chapel (T14)", not "(km 1.1–T14)".
+function namedRange(layoutKey: string, turns: readonly PlacedTurn[], ids: readonly number[], except: readonly string[]): string {
+  const numbered = ids.filter(id => turns.find(turn => turn.id === id)?.number !== undefined);
+  const range = sequenceLabel(turns, numbered.length ? numbered : ids);
   const names = numberedTurnNames(layoutKey, turns, ids).filter(name => !except.includes(name));
   return names.length ? `${names.join(', ')} (${range})` : range;
 }

@@ -85,10 +85,13 @@ function sequenceTurns(plan: PlacedLayout, carClass: string, map: StoredSequence
     const turns = sequenceTurnsText(plan.layoutKey, plan.turns, named);
     // Bends sharing one name (Le Mans' Porsche Curves, Monza's Variante Ascari) name it once.
     const exitText = sequenceTurnsText(plan.layoutKey, plan.turns, sequence.exitTurnIds, numberedTurnNames(plan.layoutKey, plan.turns, named));
-    const exits = !exitText ? '' : exitText === turns ? ', flat on the exit' : `, then ${exitText} flat on the exit`;
+    // The name holds every turn of the corner, the bends taken flat after it too: an advice can point at any of them, so
+    // its turn is always in the name ("Campus / Paul Frère, Blanchimont (T14–T17)"). The hover says which are flat.
+    const exits = !exitText ? '' : exitText === turns ? '. Its last bend is taken flat' : `. ${exitText} after it is taken flat`;
+    const name = sequenceTurnsText(plan.layoutKey, plan.turns, sequence.turnIds);
     return [{
       id: segment.id, label: `SQ${index + 1}`, apexM: sequence.minM, startM: segment.startM, endM: segment.endM,
-      title: `${turns}${exits}: from where the speed drops for it to where it drops for the next corner`, name: `${turns}${exits}`,
+      title: `${name}: from where the speed drops for ${turns} to where it drops for the next corner${exits}`, name,
       sequence: { carClass, turnIds: sequence.turnIds },
     }];
   });

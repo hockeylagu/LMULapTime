@@ -86,10 +86,11 @@ describe('readSessionCornerPasses', () => {
     });
     const served = readSessionCornerPasses(sequences(`${square.versionKey}|GT3:${map.mapKey}|LMP2:none`), 'a.Vcr', CARS, { kind: 'sequences', loadTrack });
     if (!served.available) throw new Error(served.reason);
-    // One sequence, across the line back to its own start; its exit turn is held but not in its name.
+    // One sequence, across the line back to its own start; its name holds its exit turn too, the hover says it is flat.
     expect(served.turns).toEqual([expect.objectContaining({ id: first.id, startM: 20, endM: 20 + square.lengthM, apexM: 60,
       label: 'SQ1', sequence: { carClass: 'GT3', turnIds: [first.id, second.id] } })]);
-    expect(served.turns[0].title).toMatch(new RegExp(`^${turnName(first)}, then ${turnName(second)} flat on the exit`));
+    expect(served.turns[0].name).toBe(`${turnName(first)}–${turnName(second)}`);
+    expect(served.turns[0].title).toMatch(new RegExp(`^${turnName(first)}–${turnName(second)}: from where the speed drops for ${turnName(first)} .*\\. ${turnName(second)} after it is taken flat$`));
     // One car's: its own class's sequences only (the LMP2 car has no map, so none).
     const lmp2 = readSessionCornerPasses(sequences(`${square.versionKey}|GT3:${map.mapKey}|LMP2:none`), 'a.Vcr', CARS, { slot: 4, kind: 'sequences', loadTrack });
     expect(lmp2).toEqual({ available: false, reason: "The car's class has no corner map on this track yet." });

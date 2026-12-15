@@ -30,4 +30,13 @@ describe('sequenceTurnsText', () => {
     expect(sequenceTurnsText('sarthe_full', turns, [0, 1])).toBe('Tertre Rouge–Porsche Curves');
     expect(sequenceTurnsText('sarthe_full', turns, [])).toBe('');
   });
+
+  it('names a turn of no number on its own among numbered ones, never as an end of a range', () => {
+    const turns = [placed(0, { name: 'Inner Loop' }), placed(1, { number: 5 }), placed(2, { number: 2 }), placed(3, { number: 3 })];
+    expect(sequenceTurnsText('portimao_wec', turns, [0, 1])).toBe('Inner Loop, T5');
+    expect(sequenceTurnsText('portimao_wec', turns, [2, 3, 0, 1])).toBe('T2–T3, Inner Loop, T5');
+    // A bend of neither stays out of the range.
+    const bend = [placed(0, {}), placed(1, { number: 14 })];
+    expect(sequenceTurnsText('portimao_wec', bend, [0, 1])).toBe('T14');
+  });
 });
