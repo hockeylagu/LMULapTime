@@ -170,6 +170,20 @@ describe('SessionDebriefSection', () => {
     expect(radio.getAllByRole('button')).toHaveLength(1);
   });
 
+  it('shows "No habit named here this session." for a pinned corner without a habit instead of repeating its name', async () => {
+    const [first] = analysis.focus.corners;
+    mockWatchServer(200, {
+      ...analysis,
+      focus: { ...analysis.focus, corners: [{ ...first, pinned: true, habit: null, costSec: null }], progress: [] },
+    });
+    renderSection({ session, selectedDriver: me });
+    const [row] = within(await screen.findByRole('region', { name: 'Focus next session' })).getAllByTestId('debrief-focus-row');
+    expect(row).toHaveTextContent('T1–T2');
+    expect(row).toHaveTextContent('No habit named here this session.');
+    expect(row).not.toHaveTextContent(/T1–T2.*T1–T2/);
+    expect(within(row).getByRole('link', { name: 'T1–T2' })).toBeInTheDocument();
+  });
+
   it('shows nothing for another driver than the player', () => {
     const { container } = renderSection({ session, selectedDriver: { ...me, driverOrdinal: 3 } });
     expect(container).toBeEmptyDOMElement();

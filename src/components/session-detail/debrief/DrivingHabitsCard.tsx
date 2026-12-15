@@ -97,7 +97,7 @@ function FocusRow({ item, progress, onUnpin, onPoint }: {
       onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(item.cornerId)} onBlur={() => onPoint(null)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="flex items-baseline gap-x-1.5 text-sm font-semibold text-white">
-          <RowLink to={item.link} title="Compare in telemetry" label={`${item.name}: ${item.line}`}>{item.name}</RowLink>
+          <RowLink to={item.link} title="Compare in telemetry" label={item.rule ? `${item.name}: ${item.line}` : undefined}>{item.name}</RowLink>
         </p>
         {progress ? (
           <CostTrend item={progress} nowOnly />
@@ -108,16 +108,20 @@ function FocusRow({ item, progress, onUnpin, onPoint }: {
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-        <span className="text-lmu-text" title={item.tryTitle}>
-          {item.doLine}
-          {target && (
-            <>
-              <span aria-hidden="true" className="text-lmu-muted"> → </span>
-              {`${target.measure} `}<span className="font-mono tabular-nums">{target.kmh} km/h</span>
-              <span className="text-lmu-muted">{` (you ${target.ownKmh})`}</span>
-            </>
-          )}
-        </span>
+        {item.doLine ? (
+          <span className="text-lmu-text" title={item.tryTitle}>
+            {item.doLine}
+            {target && (
+              <>
+                <span aria-hidden="true" className="text-lmu-muted"> → </span>
+                {`${target.measure} `}<span className="font-mono tabular-nums">{target.kmh} km/h</span>
+                <span className="text-lmu-muted">{` (you ${target.ownKmh})`}</span>
+              </>
+            )}
+          </span>
+        ) : (
+          <span className="text-lmu-muted">{item.detail}</span>
+        )}
         {item.slipping && <SlippingTag />}
         {item.pinned && (
           <span className="inline-flex items-center gap-1 text-lmu-text-soft"><Pin aria-hidden="true" className="size-3 self-center" />Your pick

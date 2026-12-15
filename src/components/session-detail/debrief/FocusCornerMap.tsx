@@ -15,6 +15,7 @@ const PADDING = 130;
 /** How far outside the apex a corner's label sits, and the label's size (viewBox units). */
 const BADGE_OFFSET = 90;
 const BADGE_HEIGHT = 86;
+const BADGE_GAP = 12;
 const CHAR_WIDTH = 38;
 /** The shortest exit drawn past the slowest point (m): a corner's stretch runs on to the next braking, the straight included. */
 const MIN_EXIT_M = 60;
@@ -65,11 +66,45 @@ export function focusCornerShapes(geometry: TrackBoundaryGeometry, layout: Layou
       sy: clamp(mark.apex.sy + mark.outside.sy * reach, BADGE_HEIGHT / 2, VIEWBOX - BADGE_HEIGHT / 2) };
     return [{ cornerId: item.cornerId, label, spanD, pin: mark.apex, badge }];
   });
-  return { outlineD, corners };
+  return { outlineD, corners: separateBadges(corners) };
 }
 
 const badgeWidth = (label: string) => label.length * CHAR_WIDTH + 36;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Push overlapping badge boxes apart along their smaller overlap axis, keeping each whole inside the frame. */
+function separateBadges(corners: DrawnCorner[]): DrawnCorner[] {
+  const placed = corners.map(corner => ({ ...corner, badge: { ...corner.badge } }));
+  const halfH = BADGE_HEIGHT / 2;
+  for (let i = 0; i < placed.length; i++) {
+    for (let j = i + 1; j < placed.length; j++) {
+      const a = placed[i], b = placed[j];
+      const halfA = badgeWidth(a.label) / 2, halfB = badgeWidth(b.label) / 2;
+      const minDx = halfA + halfB + BADGE_GAP, minDy = BADGE_HEIGHT + BADGE_GAP;
+      const dx = b.badge.sx - a.badge.sx, dy = b.badge.sy - a.badge.sy;
+      if (Math.abs(dx) >= minDx || Math.abs(dy) >= minDy) continue;
+      const overlapX = minDx - Math.abs(dx), overlapY = minDy - Math.abs(dy);
+      if (overlapX < overlapY) {
+        const dir = dx !== 0 ? Math.sign(dx) : Math.sign(b.pin.sx - a.pin.sx) || 1;
+        const nextA = clamp(a.badge.sx - dir * (overlapX / 2), halfA, VIEWBOX - halfA);
+        const movedA = Math.abs(nextA - a.badge.sx);
+        const nextB = clamp(b.badge.sx + dir * (overlapX - movedA), halfB, VIEWBOX - halfB);
+        const movedB = Math.abs(nextB - b.badge.sx);
+        a.badge.sx = clamp(nextA - dir * Math.max(0, overlapX - movedA - movedB), halfA, VIEWBOX - halfA);
+        b.badge.sx = nextB;
+      } else {
+        const dir = dy !== 0 ? Math.sign(dy) : Math.sign(b.pin.sy - a.pin.sy) || 1;
+        const nextA = clamp(a.badge.sy - dir * (overlapY / 2), halfH, VIEWBOX - halfH);
+        const movedA = Math.abs(nextA - a.badge.sy);
+        const nextB = clamp(b.badge.sy + dir * (overlapY - movedA), halfH, VIEWBOX - halfH);
+        const movedB = Math.abs(nextB - b.badge.sy);
+        a.badge.sy = clamp(nextA - dir * Math.max(0, overlapY - movedA - movedB), halfH, VIEWBOX - halfH);
+        b.badge.sy = nextB;
+      }
+    }
+  }
+  return placed;
+}
 
 /**
  * The circuit with the focus corners drawn and marked with their turns; nothing without the layout's geometry. The
@@ -83,11 +118,15 @@ export function FocusCornerMap({ layoutKey, layout, focus, active }: {
   const shapes = useMemo(() => (trackGeometry ? focusCornerShapes(trackGeometry, layout, focus) : null), [trackGeometry, layout, focus]);
   if (!shapes?.corners.length) return null;
   const label = `Focus corners on the circuit: ${focus.map(item => item.name).join(', ')}`;
+  // Paint the active corner last so its stretch and tag stay on top when the two sit close.
+  const ordered = active === null
+    ? shapes.corners
+    : [...shapes.corners.filter(corner => corner.cornerId !== active), ...shapes.corners.filter(corner => corner.cornerId === active)];
   return (
     <svg viewBox={`0 0 ${VIEWBOX} ${VIEWBOX}`} role="img" aria-label={label} data-testid="debrief-focus-map"
       className="size-36 shrink-0" preserveAspectRatio="xMidYMid meet">
       <path d={shapes.outlineD} fill="none" className="stroke-lmu-faint" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
-      {shapes.corners.map(corner => (
+      {ordered.map(corner => (
         <g key={corner.cornerId} data-testid="focus-map-corner" data-active={corner.cornerId === active || undefined}
           className={`transition-opacity ${active !== null && corner.cornerId !== active ? 'opacity-30' : ''}`}>
           <path d={corner.spanD} fill="none" className={corner.cornerId === active ? 'stroke-lmu-text' : 'stroke-lmu-text-soft'} strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" />

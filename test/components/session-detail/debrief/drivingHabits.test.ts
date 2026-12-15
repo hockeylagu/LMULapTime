@@ -53,9 +53,18 @@ describe('drivingHabits', () => {
       corners: [{ ...analysis.corners[0], reference: null }],
       focus: { ...analysis.focus, corners: [{ ...corner, pinned: true, habit: null, costSec: null }, { ...corner, cornerId: 77 }] },
     });
-    expect(habits.focus[0]).toMatchObject({ line: 'T1–T2', rule: null, detail: 'No habit named here this session.', doLine: 'T1–T2', causes: [], share: null, costSec: null, link: null });
+    expect(habits.focus[0]).toMatchObject({ line: 'T1–T2', rule: null, detail: 'No habit named here this session.', doLine: null, speedTarget: null, causes: [], share: null, costSec: null, link: null });
     expect(habits.focus[1]).toMatchObject({ link: null });
     expect(habits.hasReference).toBe(false);
+  });
+
+  it('keeps speed targets on actionless speed habits and words brakeShorter with "for"', () => {
+    const [first] = analysis.focus.corners;
+    const noAction = { ...first, habit: { ...first.habit!, action: null } };
+    const shorter = { ...first, cornerId: 4, habit: { ...first.habit!, action: { type: 'brakeShorter' as const, gap: 0.4, line: 'Come off the brake 0.4 s sooner' } } };
+    const habits = habitsOf({ focus: { ...analysis.focus, corners: [noAction, shorter] } });
+    expect(habits.focus[0]).toMatchObject({ doLine: 'Carry 4 km/h more through T2', speedTarget: { measure: 'min', kmh: 100, ownKmh: 96 } });
+    expect(habits.focus[1]).toMatchObject({ doLine: 'Come off the brake 0.4 s sooner for T2', speedTarget: { measure: 'min', kmh: 100, ownKmh: 96 } });
   });
 
   it('shows the gap and the cost then against now, and whether the last try worked', () => {

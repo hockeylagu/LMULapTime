@@ -52,4 +52,29 @@ describe('focusCornerShapes', () => {
     // Labelled by its turn as the advice names it; with no advice, by the corner's first turn.
     expect([t3.label, t4.label, at(null).label]).toEqual(['T3', 'T4', 'T3']);
   });
+
+  it('separates overlapping badges when two focus corners sit close together, keeping both inside the frame', () => {
+    const closeLayout: LayoutCorners = {
+      kind: 'sequences', startStationM: 0, lengthM: 400,
+      turns: [{ id: 1, label: 'T1', apexM: 98 }, { id: 2, label: 'T2', apexM: 102 }],
+      corners: [
+        { id: 1, label: 'SQ1', title: 'T1', name: 'T1', startM: 50, apexM: 98, endM: 101 },
+        { id: 2, label: 'SQ2', title: 'T2', name: 'T2', startM: 101, apexM: 102, endM: 200 },
+      ],
+    };
+    const shapes = focusCornerShapes(geometry, closeLayout, [
+      { cornerId: 1, name: 'T1', turnId: 1 },
+      { cornerId: 2, name: 'T2', turnId: 2 },
+    ])!;
+    const [a, b] = shapes.corners;
+    const separatedX = Math.abs(b.badge.sx - a.badge.sx) >= 112 + 12 - 0.1;
+    const separatedY = Math.abs(b.badge.sy - a.badge.sy) >= 86 + 12 - 0.1;
+    expect(separatedX || separatedY).toBe(true);
+    for (const corner of [a, b]) {
+      expect(corner.badge.sx).toBeGreaterThanOrEqual(56);
+      expect(corner.badge.sx).toBeLessThanOrEqual(800 - 56);
+      expect(corner.badge.sy).toBeGreaterThanOrEqual(43);
+      expect(corner.badge.sy).toBeLessThanOrEqual(800 - 43);
+    }
+  });
 });

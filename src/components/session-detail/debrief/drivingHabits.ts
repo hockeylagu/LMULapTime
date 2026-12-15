@@ -47,11 +47,11 @@ export interface DebriefFocus {
   diagnosis: string | null;
   /** The speeds to hit and the kind of loss; says so when no habit is named. */
   detail: string;
-  /** What to do there, the one line to take into the car: the try with its turn ("Turn in 5 m earlier for T1"), else the headline. */
-  doLine: string;
+  /** What to do there, the one line to take into the car: the try with its turn ("Turn in 5 m earlier for T1"), else the headline; null without a habit. */
+  doLine: string | null;
   /**
    * The speed the action is for ("→ min 165 km/h, you 142": the minimum speed, the exit's for a slow exit, at the turn the
-   * title names); null when the line already is the speed advice or none is measured.
+   * title names); null when none is measured.
    */
   speedTarget: { measure: 'min' | 'exit'; kmh: number; ownKmh: number } | null;
   /** The metres behind a try said in words, for its tooltip. */
@@ -143,15 +143,11 @@ export function focusDiagnosis(habit: CornerHabit): string | null {
  * at, which in a sequence is often not the first (47% of 693 focus sequences, 2026-12-14).
  */
 const TRY_AT: Record<HabitActionType, string> = {
-  lift: 'into', brakeLater: 'into', brakeShorter: 'into', turnInEarlier: 'for', reachInside: 'of',
+  lift: 'into', brakeLater: 'into', brakeShorter: 'for', turnInEarlier: 'for', reachInside: 'of',
 };
 
-/** A brake point or a lift says no speed: the speed it is for goes with it, as it goes with a try. */
-const NOT_SPEED_ADVICE: ReadonlySet<HabitRule> = new Set(['brakeEarly', 'brakesWhereLift']);
-
 /** The speed an action is for: the exit's for a slow exit, else the minimum's. */
-function speedTarget(habit: CornerHabit, tryLine: string | null): DebriefFocus['speedTarget'] {
-  if (!tryLine && !(habit.rule && NOT_SPEED_ADVICE.has(habit.rule))) return null;
+function speedTarget(habit: CornerHabit): DebriefFocus['speedTarget'] {
   const { minKmh, targetMinKmh, exitKmh, targetExitKmh } = habit.speeds;
   const [own, target] = habit.rule === 'exitSpeed' ? [exitKmh, targetExitKmh] : [minKmh, targetMinKmh];
   return own !== null && target !== null ? { measure: habit.rule === 'exitSpeed' ? 'exit' : 'min', kmh: Math.round(target), ownKmh: Math.round(own) } : null;
@@ -182,8 +178,8 @@ export function drivingHabits(
       speedLine: habitSpeedLine(habit),
       diagnosis: habit ? focusDiagnosis(habit) : null,
       detail: habit?.detail ?? 'No habit named here this session.',
-      doLine: habit?.action && tryLine ? `${tryLine} ${TRY_AT[habit.action.type]} ${habit.turnLabel}` : line,
-      speedTarget: habit ? speedTarget(habit, tryLine) : null,
+      doLine: habit ? (habit.action && tryLine ? `${tryLine} ${TRY_AT[habit.action.type]} ${habit.turnLabel}` : line) : null,
+      speedTarget: habit ? speedTarget(habit) : null,
       tryTitle: habit ? habitTryTitle(habit.action) : undefined,
       causes: habit?.causes.map(cause => ({ line: cause.line, explanation: CAUSE_EXPLANATIONS[cause.type] })) ?? [],
       costSec: item.costSec,

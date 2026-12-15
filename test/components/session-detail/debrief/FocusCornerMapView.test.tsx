@@ -24,10 +24,16 @@ const focus = [{ cornerId: 1, name: 'T1', turnId: 1 }, { cornerId: 3, name: 'T3'
 const corners = () => screen.getAllByTestId('focus-map-corner');
 
 describe('FocusCornerMap', () => {
-  it('brings out the corner whose row title is pointed at and fades the other', () => {
+  it('brings out the corner whose row title is pointed at, paints it on top, and fades the other', () => {
     const { rerender } = render(<FocusCornerMap layoutKey="square" layout={layout} focus={focus} active={null} />);
     expect(corners().map(corner => corner.getAttribute('class'))).toEqual(['transition-opacity ', 'transition-opacity ']);
     rerender(<FocusCornerMap layoutKey="square" layout={layout} focus={focus} active={3} />);
     expect(corners().map(corner => [corner.dataset.active ?? null, corner.classList.contains('opacity-30')])).toEqual([[null, true], ['true', false]]);
+    // Highlighting the first corner paints it last so its stretch and tag stay on top.
+    rerender(<FocusCornerMap layoutKey="square" layout={layout} focus={focus} active={1} />);
+    expect(corners().map(corner => [corner.textContent, corner.dataset.active ?? null, corner.classList.contains('opacity-30')])).toEqual([
+      ['T3', null, true],
+      ['T1', 'true', false],
+    ]);
   });
 });
