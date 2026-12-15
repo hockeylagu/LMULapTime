@@ -5,6 +5,7 @@ import { DetailedSession } from '../../shared/types/index.js';
 import { SyncResult, SessionSyncProgress } from './dbSchema.js';
 import type { ReplayFileEntry } from '../sessions/sessionXmlTypes.js';
 import type { ReplayMatchTarget } from '../sessions/replayMatching.js';
+import { startYieldSlice } from './yieldSlice.js';
 
 /** Bumping this re-parses every stored session from its XML. */
 export const DB_PARSER_VERSION = '2.28_pace_classification';
@@ -86,6 +87,7 @@ export function *syncSessionsIterator(
 
   const parsedIds = new Set<string>();
   const pendingInserts: { session: DetailedSession; filePath: string; mtimeMs: number; fileSizeBytes: number }[] = [];
+  const sliceUsed = startYieldSlice();
 
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
@@ -95,7 +97,9 @@ export function *syncSessionsIterator(
       const cached = cachedPaths.has(normalizedPath);
 
       if (!reparseAll && cached && !unread.has(normalizedPath)) {
-        yield { processed: i + 1, total: files.length, currentFile: f, stage: 'Checking XML session log' };
+        if (sliceUsed()) {
+          yield { processed: i + 1, total: files.length, currentFile: f, stage: 'Checking XML session log' };
+        }
         continue;
       }
 
