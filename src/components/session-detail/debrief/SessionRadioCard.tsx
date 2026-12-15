@@ -50,7 +50,7 @@ export function SessionRadioCard({ state, replayPath }: { state: RequestState<Se
         </div>
       )}
       {open && calls.length > 0 && (
-        <ol className="space-y-1.5">
+        <ol className="max-h-80 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
           {calls.map(call => {
             const note = OUTCOME_NOTES[call.outcome];
             const textClass = radioCallWasSent(call.outcome) ? (call.priority === 1 ? 'font-semibold text-white' : 'text-lmu-text-soft') : 'text-lmu-muted';
