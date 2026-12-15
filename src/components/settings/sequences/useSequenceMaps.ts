@@ -1,33 +1,33 @@
 import { useEffect, useState } from 'react';
 import { apiErrorMessage } from '../../../api/apiClient.js';
-import { fetchSequenceMaps, regenerateSequenceMap, sequenceMapsChanged } from '../../../api/cornerApi.js';
+import { fetchSequenceMaps, regenerateSequenceMaps, sequenceMapsChanged } from '../../../api/cornerApi.js';
 import { useRequest } from '../../../api/useRequest.js';
 import type { SettingsFeedback } from '../SettingsPanel.js';
 
-/** How often the list is read again while a map regenerates. */
+/** How often the list is read again while maps rebuild. */
 const POLL_MS = 2000;
 
-/** The sequence maps, reloaded while one regenerates, and the action that starts it. */
+/** The sequence maps, reloaded while maps rebuild, and the action that rebuilds one or several (one after another). */
 export function useSequenceMaps() {
   const maps = useRequest({}, (_request, signal) => fetchSequenceMaps(signal), { keepPrevious: true });
   const [feedback, setFeedback] = useState<SettingsFeedback | null>(null);
   const regenerating = maps.data?.regenerating ?? null;
   const { reload } = maps;
-  // The map last seen regenerating: once the list no longer names it, it is done (or failed).
-  const [watching, setWatching] = useState<string | null>(null);
-  // Regenerations finished on this page, to tell the views their maps may have changed.
+  // How many maps the rebuild under way was asked for; 0 when none runs. Once the list names none, it is done (or failed).
+  const [asked, setAsked] = useState(0);
+  // Rebuilds finished on this page, to tell the views their maps may have changed.
   const [finished, setFinished] = useState(0);
-  if (regenerating && regenerating !== watching) setWatching(regenerating);
-  if (!regenerating && watching && maps.data && !maps.loading) {
-    const failed = maps.data.failed?.map === watching ? maps.data.failed : null;
-    setWatching(null);
+  if (!regenerating && asked > 0 && maps.data && !maps.loading) {
+    const failed = maps.data.failed;
+    setAsked(0);
     setFinished(count => count + 1);
     setFeedback(failed
-      ? { tone: 'error', text: `The map could not be regenerated: ${failed.error}` }
-      : { tone: 'ok', text: "Map regenerated, and its layout's sequence times rebuilt" });
+      ? { tone: 'error', text: `The map could not be rebuilt: ${failed.error}` }
+      : asked === 1 ? { tone: 'ok', text: 'Map rebuilt, and the corner times of every replay on its track with it' }
+      : { tone: 'ok', text: `${asked} maps rebuilt, and the corner times of every replay on their tracks with them` });
   }
 
-  // The lap view and the corner card read the new map's corners and passes from now on.
+  // The lap view and the corner card read the new maps' corners and passes from now on.
   useEffect(() => {
     if (finished > 0) sequenceMapsChanged();
   }, [finished]);
@@ -36,16 +36,20 @@ export function useSequenceMaps() {
     if (!regenerating) return;
     const timer = setTimeout(reload, POLL_MS);
     return () => clearTimeout(timer);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each new list starts the next poll while the map regenerates
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- each new list starts the next poll while maps rebuild
   }, [regenerating, maps.data, reload]);
 
-  const regenerate = async (layoutKey: string, carClass: string) => {
+  /** Rebuilds the maps ("layoutKey|carClass") one after another. */
+  const regenerate = async (keys: readonly string[]) => {
     setFeedback(null);
     try {
-      const started = await regenerateSequenceMap(layoutKey, carClass);
-      setWatching(started.regenerating);
+      await regenerateSequenceMaps(keys.map(key => {
+        const [layoutKey, carClass] = key.split('|');
+        return { layoutKey, carClass };
+      }));
+      setAsked(keys.length);
     } catch (error) {
-      setFeedback({ tone: 'error', text: apiErrorMessage(error, 'Could not regenerate the map') });
+      setFeedback({ tone: 'error', text: apiErrorMessage(error, 'Could not rebuild the map') });
     }
     reload();
   };

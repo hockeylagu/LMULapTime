@@ -157,7 +157,10 @@ for (const [key, candidates] of [...groups].sort(([a], [b]) => a.localeCompare(b
         + `<circle cx="${sx}" cy="${sy}" r="6" fill="#fff"/>`
         + `<text x="${Number(lx) > 900 ? Number(lx) - 8 : Number(lx) + 8}" y="${Number(ly) - 8}" text-anchor="${Number(lx) > 900 ? 'end' : 'start'}" fill="#e2e8f0" font-size="15" font-family="sans-serif">${sequences[i].label}</text>`;
     });
-    const apexes = turns.map(turn => { const [x, y] = xy(at(turn.apexM)).split(','); return `<circle cx="${x}" cy="${y}" r="3" fill="#94a3b8"/>`; });
+    const apexes = turns.map(turn => {
+      const [x, y] = xy(at(turn.apexM)).split(',');
+      return `<circle cx="${x}" cy="${y}" r="3" fill="#94a3b8"/><text x="${Number(x) + 5}" y="${Number(y) + 16}" fill="#94a3b8" font-size="12" font-family="sans-serif">${turnName(turn)}</text>`;
+    });
     const [fx, fy] = xy(at(0)).split(',');
     fs.writeFileSync(path.join(svgDir, `${layoutKey}-${carClass}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200">`
       + `<rect width="1200" height="1200" fill="#0f172a"/><text x="20" y="32" fill="#e2e8f0" font-size="22" font-family="sans-serif">${layoutKey} ${carClass}: ${map.sequences.length} sequences from ${mapInput.length} laps (white dot = start)</text>`

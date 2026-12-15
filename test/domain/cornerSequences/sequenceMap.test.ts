@@ -59,6 +59,31 @@ describe('buildSequenceMap', () => {
     expect(map.sequences.map(sequence => sequence.turnIds)).toEqual([[3], [2, 1]]);
   });
 
+  it('splits two turns braked for as hard again, however little speed came back between them', () => {
+    // Road Atlanta: 72 km/h lost into turn 1, 22 back up the hill (31%: a chicane's share), then 65 lost braking for
+    // turn 3 past the flat crest of turn 2. Two braking zones; turn 2 goes with turn 3.
+    const turns = [{ id: 1, apexM: 100 }, { id: 2, apexM: 400 }, { id: 3, apexM: 460 }];
+    const roadAtlanta = lap([['max', 20, 250], ['min', 100, 178], ['max', 390, 200], ['min', 470, 135], ['max', 750, 250]]);
+    const map = buildSequenceMap(turns, [roadAtlanta, roadAtlanta, roadAtlanta], LENGTH);
+    expect(map.joinVotes[0]).toBe(0);
+    expect(startsOf([roadAtlanta], turns)).toEqual([
+      { turnIds: [2, 3], startM: 390, minM: 470 },
+      { turnIds: [1], startM: 20, minM: 100 },
+    ]);
+  });
+
+  it('counts a speed peak just past the second apex, reached still gaining speed', () => {
+    // Le Mans' Dunlop Curve: the speed climbs past its apex (400) to 230 at 410, then drops for the next corner. Read up
+    // to the apex alone, nothing came back and turn 1 would hold every turn to the next brake.
+    const turns = [{ id: 1, apexM: 100 }, { id: 2, apexM: 400 }, { id: 3, apexM: 460 }];
+    const pastApex = lap([['max', 20, 250], ['min', 100, 178], ['max', 410, 230], ['min', 470, 200], ['max', 750, 250]]);
+    expect(buildSequenceMap(turns, [pastApex], LENGTH).recovered[0]).toBeCloseTo(52 / 72, 2);
+    expect(startsOf([pastApex], turns).map(sequence => [sequence.turnIds, sequence.startM])).toEqual([[[3], 410], [[1, 2], 20]]);
+    // 60 m past the apex is the next corner's own peak: one corner up to it.
+    const farPast = lap([['max', 20, 250], ['min', 100, 178], ['max', 460, 230], ['min', 470, 200], ['max', 750, 250]]);
+    expect(buildSequenceMap(turns, [farPast], LENGTH).recovered[0]).toBe(0);
+  });
+
   it('gives a run no lap slows for to the sequence before it, as exit turns', () => {
     // The speed comes back after turn 1 (two corners), but never drops for turn 2: it has no start of its own.
     const turns = [{ id: 1, apexM: 100 }, { id: 2, apexM: 300 }];

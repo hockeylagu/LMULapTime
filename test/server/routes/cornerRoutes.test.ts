@@ -43,11 +43,11 @@ describe('corner sequence routes', () => {
     const server = app();
     expect((await request(server).get('/api/corner-sequences/maps')).body).toEqual({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }], regenerating: null, failed: null });
 
-    const started = await request(server).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp', carClass: 'GT3' });
+    const started = await request(server).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }] });
     expect(started.status).toBe(202);
     expect(service.refreshSequenceMaps).toHaveBeenCalledWith(expect.anything(), 'spa_gp', ['GT3'], { remap: true });
     expect(regeneratingOf(await request(server).get('/api/corner-sequences/maps'))).toBe('spa_gp|GT3');
-    expect((await request(server).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp', carClass: 'GT3' })).status).toBe(409);
+    expect((await request(server).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }] })).status).toBe(409);
 
     finish();
     await vi.waitFor(async () => expect(regeneratingOf(await request(server).get('/api/corner-sequences/maps'))).toBeNull());
@@ -58,14 +58,33 @@ describe('corner sequence routes', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     service.refreshSequenceMaps.mockRejectedValueOnce(new Error('a lap is no longer stored'));
     const server = app();
-    await request(server).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp', carClass: 'GT3' });
+    await request(server).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }] });
     const failedOf = async () => (await request(server).get('/api/corner-sequences/maps')).body as { failed: unknown };
     await vi.waitFor(async () => expect((await failedOf()).failed).toEqual({ map: 'spa_gp|GT3', error: 'a lap is no longer stored' }));
     expect(logged).toHaveBeenCalled();
     service.refreshSequenceMaps.mockResolvedValueOnce([]);
-    await request(server).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp', carClass: 'GT3' });
+    await request(server).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }] });
     expect((await failedOf()).failed).toBeNull();
     logged.mockRestore();
+  });
+
+  it('rebuilds several maps one after another, naming the one under way', async () => {
+    const finishes: Array<() => void> = [];
+    service.refreshSequenceMaps.mockImplementation(() => new Promise<string[]>(resolve => { finishes.push(() => resolve([])); }));
+    service.refreshLayoutSequencePasses.mockResolvedValue(undefined);
+    const server = app();
+    const regenerating = async () => regeneratingOf(await request(server).get('/api/corner-sequences/maps'));
+    const started = await request(server).post('/api/corner-sequences/maps/regenerate')
+      .send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }, { layoutKey: 'spa_gp', carClass: 'LMP2' }] });
+    expect(started.status).toBe(202);
+    expect(await regenerating()).toBe('spa_gp|GT3');
+    finishes[0]();
+    await vi.waitFor(async () => expect(await regenerating()).toBe('spa_gp|LMP2'));
+    finishes[1]();
+    await vi.waitFor(async () => expect(await regenerating()).toBeNull());
+    expect(service.refreshSequenceMaps).toHaveBeenNthCalledWith(1, expect.anything(), 'spa_gp', ['GT3'], { remap: true });
+    expect(service.refreshSequenceMaps).toHaveBeenNthCalledWith(2, expect.anything(), 'spa_gp', ['LMP2'], { remap: true });
+    service.refreshSequenceMaps.mockReset();
   });
 
   it("serves a layout's corners for a class, from its stored map", async () => {
@@ -132,9 +151,12 @@ describe('corner sequence routes', () => {
   });
 
   it('refuses a missing map, a bad request and a regenerate during a replay scan', async () => {
-    expect((await request(app()).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'monza_gp', carClass: 'GT3' })).status).toBe(404);
-    expect((await request(app()).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp' })).status).toBe(400);
-    const busy = await request(app(true)).post('/api/corner-sequences/maps/regenerate').send({ layoutKey: 'spa_gp', carClass: 'GT3' });
+    // A list naming one map that does not exist starts none.
+    expect((await request(app()).post('/api/corner-sequences/maps/regenerate')
+      .send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }, { layoutKey: 'monza_gp', carClass: 'GT3' }] })).status).toBe(404);
+    expect((await request(app()).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp' }] })).status).toBe(400);
+    expect((await request(app()).post('/api/corner-sequences/maps/regenerate').send({ maps: [] })).status).toBe(400);
+    const busy = await request(app(true)).post('/api/corner-sequences/maps/regenerate').send({ maps: [{ layoutKey: 'spa_gp', carClass: 'GT3' }] });
     expect(busy.status).toBe(409);
     expect(busy.body).toEqual({ error: 'Wait for the replay scan to finish' });
   });

@@ -592,7 +592,7 @@ Modals (Rules & Config, circuit information) mount on the body with `animate-fad
 
 ### Circuit names
 - **Short name everywhere:** any text that names a circuit layout shows its short name ("Bahrain Outer", "Le Mans", "Portimão"): cards, tables, lists, dropdown options and their chosen value, chips, chart tooltips and legends, session, lap, replay and comparison headers, notes, sentences, `aria-label`s and the tab title. Lists and dropdowns ordered by circuit sort by the short name, and search finds a circuit by it.
-- **Full name in one place:** the circuit's own page. The track header shows the full name with the short name on the line under it, and the circuit info modal lists the short name among its facts.
+- **Full name in one place:** the circuit's own page. The track header shows the full name beside the circuit info button (no subtitle line), and the circuit info modal lists the short name among its facts.
 - **Hover:** an element showing a short name carries the full name in its `title`; one whose `title` is already a sentence keeps the full name in it. Hover text anywhere else uses the short name.
 - **Not circuit names:** benchmark sheet names shown as data in Settings, file names and paths, URL paths and query values (links keep the full name), the game's own track name on the live bar until the layout is identified, official corner names, and anything the server stores.
 - **Mods:** a track the definitions do not know reads as its display name, and its page shows no short-name line or fact.

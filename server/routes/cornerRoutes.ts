@@ -83,30 +83,40 @@ export function createCornerRouter(context: ServerContext): Router {
     res.json({ pinned: false });
   });
 
+  // One map or several (Settings' "Rebuild all"), rebuilt one after another; a failure stops the rest.
   router.post('/corner-sequences/maps/regenerate', (req, res) => {
-    const { layoutKey, carClass } = (req.body ?? {}) as { layoutKey?: unknown; carClass?: unknown };
-    if (typeof layoutKey !== 'string' || typeof carClass !== 'string') return res.status(400).json({ error: 'layoutKey and carClass are required' });
-    if (!context.sessionDb.getSequenceMap(layoutKey, carClass)) return res.status(404).json({ error: `No sequence map for ${layoutKey} ${carClass}` });
+    const { maps } = (req.body ?? {}) as { maps?: unknown };
+    const requested = Array.isArray(maps) ? maps as Array<{ layoutKey?: unknown; carClass?: unknown }> : [];
+    if (requested.length === 0 || requested.some(({ layoutKey, carClass }) => typeof layoutKey !== 'string' || typeof carClass !== 'string')) {
+      return res.status(400).json({ error: 'maps of layoutKey and carClass are required' });
+    }
+    const queue = requested as Array<{ layoutKey: string; carClass: string }>;
+    const missing = queue.find(({ layoutKey, carClass }) => !context.sessionDb.getSequenceMap(layoutKey, carClass));
+    if (missing) return res.status(404).json({ error: `No sequence map for ${missing.layoutKey} ${missing.carClass}` });
     if (regenerating) return res.status(409).json({ error: 'Another map is regenerating' });
     // Ingestion builds the same rows: a map changing under it would leave them on the old map.
     if (context.getReplayScanStatus().running) return res.status(409).json({ error: 'Wait for the replay scan to finish' });
-    const map = `${layoutKey}|${carClass}`;
-    regenerating = map;
+    regenerating = `${queue[0].layoutKey}|${queue[0].carClass}`;
     failed = null;
     res.status(202).json({ regenerating });
     void (async () => {
-      try {
-        // Queued with ingestion's corner work, so a scan started meanwhile never builds on a map being replaced.
-        await queueCornerWork(async () => {
-          await refreshSequenceMaps(context.sessionDb, layoutKey, [carClass], { remap: true });
-          await refreshLayoutSequencePasses(context.sessionDb, layoutKey);
-        });
-      } catch (error) {
-        console.error(`Sequence map ${layoutKey} ${carClass} failed to regenerate:`, error);
-        failed = { map, error: error instanceof Error ? error.message : String(error) };
-      } finally {
-        regenerating = null;
+      for (const { layoutKey, carClass } of queue) {
+        const map = `${layoutKey}|${carClass}`;
+        regenerating = map;
+        try {
+          // Queued with ingestion's corner work, so a scan started meanwhile never builds on a map being replaced.
+          // oxlint-disable-next-line eslint/no-await-in-loop -- One map at a time, as a single rebuild runs.
+          await queueCornerWork(async () => {
+            await refreshSequenceMaps(context.sessionDb, layoutKey, [carClass], { remap: true });
+            await refreshLayoutSequencePasses(context.sessionDb, layoutKey);
+          });
+        } catch (error) {
+          console.error(`Sequence map ${layoutKey} ${carClass} failed to regenerate:`, error);
+          failed = { map, error: error instanceof Error ? error.message : String(error) };
+          break;
+        }
       }
+      regenerating = null;
     })();
   });
 

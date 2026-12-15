@@ -627,9 +627,10 @@ describe('TrackDetail component', () => {
     const infoBtn = screen.getByTitle('View circuit info for Spa');
     fireEvent.click(infoBtn);
 
-    expect(screen.getByRole('dialog', { name: /Circuit Information/i })).toBeInTheDocument();
-    expect(screen.getByText('20 Turns')).toBeInTheDocument();
-    expect(screen.getByText(/Belgium/i)).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: /Circuit Information/i });
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText('20 Turns')).toBeInTheDocument();
+    expect(within(dialog).getByText(/Belgium/i)).toBeInTheDocument();
 
     const closeBtn = screen.getByTitle('Close');
     fireEvent.click(closeBtn);

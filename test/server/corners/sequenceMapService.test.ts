@@ -155,9 +155,9 @@ describe('compareSequenceMaps', () => {
     const map = (startBack: number, join: boolean) => buildSequenceMap(sequenceTurns, [lap(startBack, join), lap(startBack, join), lap(startBack, join)], LAYOUT.lengthM);
     const stored = { ...map(30, false), sequences: map(30, false).sequences.map(sequence => ({ ...sequence, check: null })) };
     expect(compareSequenceMaps(stored, map(30, false), layoutTurns)).toEqual({ agrees: true, detail: '' });
-    expect(compareSequenceMaps(stored, map(45, false), layoutTurns).detail).toMatch(/: start 15 m earlier/);
+    expect(compareSequenceMaps(stored, map(45, false), layoutTurns).detail).toMatch(/ would start 15 m earlier/);
     const joined = compareSequenceMaps(stored, map(30, true), layoutTurns);
     expect(joined.agrees).toBe(false);
-    expect(joined.detail).toMatch(/: now /);
+    expect(joined.detail).toMatch(/ would be /);
   });
 });

@@ -48,8 +48,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     id: 'corner-sequences',
     title: 'Corner Sequences',
     icon: Spline,
-    description: 'How corners are grouped per track and class, how the latest fastest laps agree, and regenerating a map',
-    keywords: ['corner', 'corners', 'sequence', 'sequences', 'map', 'chicane', 'esses', 'turns', 'regenerate', 'remap', 'check', 'flagged'],
+    description: 'How corners are grouped per track and class, whether newer fast laps would change a map, and rebuilding it',
+    keywords: ['corner', 'corners', 'sequence', 'sequences', 'map', 'chicane', 'esses', 'turns', 'regenerate', 'rebuild', 'remap', 'check', 'flagged'],
   },
   {
     id: 'folder-paths',

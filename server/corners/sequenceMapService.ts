@@ -168,17 +168,17 @@ async function recheckSequenceMap(
   store.recordSequenceMapCheck(layoutKey, carClass, compareSequenceMaps(stored, fresh, context.layout.turns), laps.map(lapRef));
 }
 
-/** Whether a fresh map agrees with the stored one, and in words what differs ("T5–T6: now T5 + T6", "T1: start 18 m later"). */
+/** Whether a fresh map agrees with the stored one, and in words what it would change ("T5–T6 would be T5 + T6", "T1 would start 18 m later"). */
 export function compareSequenceMaps(stored: Pick<StoredSequenceMap, 'sequences' | 'lengthM'>, fresh: SequenceMap, turns: readonly PlacedTurn[]):
   { agrees: boolean; detail: string } {
   const differences = checkSequenceMap({ ...fresh, sequences: stored.sequences, lengthM: stored.lengthM }, fresh).flatMap(item => {
     const label = sequenceLabel(turns, item.turnIds);
     if (!item.sameGrouping) {
       const now = fresh.sequences.filter(sequence => sequence.turnIds.some(id => item.turnIds.includes(id)));
-      return [`${label}: now ${now.map(sequence => sequenceLabel(turns, sequence.turnIds)).join(' + ')}`];
+      return [`${label} would be ${now.map(sequence => sequenceLabel(turns, sequence.turnIds)).join(' + ')}`];
     }
     const offset = item.startOffsetM ?? 0;
-    return Math.abs(offset) > SEQUENCE_START_TOLERANCE_M ? [`${label}: start ${Math.round(Math.abs(offset))} m ${offset > 0 ? 'later' : 'earlier'}`] : [];
+    return Math.abs(offset) > SEQUENCE_START_TOLERANCE_M ? [`${label} would start ${Math.round(Math.abs(offset))} m ${offset > 0 ? 'later' : 'earlier'}`] : [];
   });
   return { agrees: differences.length === 0, detail: differences.join('; ') };
 }

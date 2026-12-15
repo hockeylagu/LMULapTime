@@ -67,9 +67,9 @@ export function sequenceMapsChanged(): void {
   mapListeners.forEach(forget => forget());
 }
 
-/** Rebuilds a map from the class's fastest laps now, then its layout's sequence passes (in the background). */
-export function regenerateSequenceMap(layoutKey: string, carClass: string): Promise<{ regenerating: string }> {
-  return postJson('/api/corner-sequences/maps/regenerate', { layoutKey, carClass });
+/** Rebuilds maps from their class's fastest laps now, one after another, each then its layout's sequence passes (in the background). */
+export function regenerateSequenceMaps(maps: ReadonlyArray<{ layoutKey: string; carClass: string }>): Promise<{ regenerating: string }> {
+  return postJson('/api/corner-sequences/maps/regenerate', { maps });
 }
 
 /** Makes the corner holding the turn a focus until unpinned; refused ("Unpin one first") when 2 are pinned. */

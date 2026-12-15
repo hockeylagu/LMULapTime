@@ -1,7 +1,7 @@
 import type { SpeedTurningPoint } from './speedTurningPoints.js';
 
 /** Bumped when the map rule changes: every map is rebuilt from its laps. */
-export const SEQUENCE_MAP_VERSION = 5;
+export const SEQUENCE_MAP_VERSION = 6;
 
 /** A turn as the map reads it: its id and apex, metres from the start line. */
 export interface SequenceTurn {
@@ -50,6 +50,22 @@ const EXIT_TURN_M = 150;
  */
 const JOIN_RECOVERED_SHARE = 1 / 3;
 
+/**
+ * A speed peak this little past the second turn's apex, reached still gaining speed from the first, is the brake for
+ * the turn after it: it counts as regained between the two (Le Mans' Dunlop Curve, braked for the Dunlop Chicane).
+ * Counting the speed at the apex instead split chicanes and esses (measured 2026-12-14: 27 of 56 maps regrouped).
+ */
+const FLAT_APEX_PEAK_M = 50;
+
+/**
+ * Braking again from a peak between two turns by at least this share of the speed lost into the first makes them two
+ * braking zones, however little came back: Road Atlanta's T1 regains a third of its 70 km/h before a 70 km/h brake for
+ * T3, which split or joined on the laps' vote. A chicane's second brake is small (Spa's Bus Stop: about 15 of 180 km/h).
+ * Measured 2026-12-14 with FLAT_APEX_PEAK_M over 56 maps: 18 regroup, 11 move a boundary more than 30 m, all accepted
+ * by the driver; sequences apart from the driver's own laps 23 -> 17.
+ */
+const BRAKE_AGAIN_SHARE = 0.5;
+
 const mod = (value: number, lengthM: number) => ((value % lengthM) + lengthM) % lengthM;
 /** Metres from `from` forward to `to` on the lap (0..lengthM). */
 const ahead = (from: number, to: number, lengthM: number) => mod(to - from, lengthM);
@@ -65,19 +81,28 @@ function median(values: number[]): number {
  * speed peaks between their apexes (0 without a peak: one corner; 1 when it all comes back). A chicane regains little
  * (Spa's Bus Stop: about 15 of 180 km/h); a lift between two corners comes after the speed came back (Raidillon).
  * The points are taken in track order up to the second apex, so a pair across the start line reads the dip at the
- * lap's end.
+ * lap's end. A peak just past the second apex counts when the speed was still climbing to it (FLAT_APEX_PEAK_M); a peak
+ * braked from again as hard as BRAKE_AGAIN_SHARE of the first loss counts as all of it back.
  */
 function recoveredBetween(lap: SequenceLap, fromM: number, toM: number, lengthM: number): number {
   const span = ahead(fromM, toM, lengthM);
   // Track order ending at the second apex: the first apex sits at lengthM - span.
   const placed = lap.points.map(point => ({ ...point, at: ahead(toM, mod(point.distM, lengthM), lengthM) || lengthM }))
     .sort((a, b) => a.at - b.at);
+  // Still gaining speed at the second apex and braking just past it (Road Atlanta's T2 crest before T3): that peak counts.
+  const before = placed.findLast(point => point.at < lengthM);
+  const after = placed[0];
+  if (before?.type === 'min' && after?.type === 'max' && after.at <= FLAT_APEX_PEAK_M) placed.push({ ...after, at: lengthM - 1e-6 });
   return Math.max(0, ...placed.map((peak, i) => {
     if (peak.type !== 'max' || peak.at <= lengthM - span || peak.at >= lengthM) return 0;
     const dipIndex = placed.slice(0, i).findLastIndex(point => point.type === 'min');
     const approach = dipIndex > 0 ? placed.slice(0, dipIndex).findLast(point => point.type === 'max') : undefined;
     if (dipIndex < 0 || !approach || approach.speedKmh <= placed[dipIndex].speedKmh) return 1;
-    return (peak.speedKmh - placed[dipIndex].speedKmh) / (approach.speedKmh - placed[dipIndex].speedKmh);
+    const lost = approach.speedKmh - placed[dipIndex].speedKmh;
+    // The dip it brakes into next: before the second apex, else past it (the start of the track order).
+    const nextDip = placed.slice(i + 1).find(point => point.type === 'min' && point.at < lengthM) ?? placed.find(point => point.type === 'min');
+    if (nextDip && peak.speedKmh - nextDip.speedKmh >= lost * BRAKE_AGAIN_SHARE) return 1;
+    return (peak.speedKmh - placed[dipIndex].speedKmh) / lost;
   }));
 }
 

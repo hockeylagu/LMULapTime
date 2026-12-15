@@ -196,7 +196,7 @@ describe('TrackCircuitLayout', () => {
     await screen.findByTestId(/track-circuit-layout/);
   });
 
-  it('shows the full name as the heading and the short name under it, for a defined layout only', () => {
+  it('shows the full name as the heading with the circuit info button and no subtitle line', () => {
     const props = {
       onBack: vi.fn(),
       selectedClass: 'All',
@@ -206,17 +206,10 @@ describe('TrackCircuitLayout', () => {
       availableCarTypes: [],
     };
     const { rerender } = render(<TrackDetailHeader trackName="Circuit de la Sarthe" {...props} />);
-    const short = screen.getByTitle('Short name used everywhere else in the app');
-    expect(short).toHaveTextContent('Le Mans');
-    expect(short).toHaveClass('text-lmu-text-soft', 'font-semibold');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Circuit de la Sarthe');
     expect(screen.getByRole('button', { name: 'View circuit info for Le Mans' })).toBeInTheDocument();
-
-    rerender(<TrackDetailHeader trackName="Mod Ring" {...props} />);
     expect(screen.queryByTitle('Short name used everywhere else in the app')).not.toBeInTheDocument();
-    expect(screen.getByText(/Benchmark Target Lap Times/)).toBeInTheDocument();
 
-    // A mod whose fallback name differs from the page's name (its course is not in it) still shows no short-name line.
     rerender(<TrackDetailHeader trackName="Mod Ring" trackCourse="Club Loop" {...props} />);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mod Ring');
     expect(screen.queryByTitle('Short name used everywhere else in the app')).not.toBeInTheDocument();
