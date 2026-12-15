@@ -103,7 +103,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
     });
 
     // Change primary lap to Lap 3
-    const primarySelect = screen.getByLabelText(/Select Lap/i) as HTMLSelectElement;
+    const primarySelect = screen.getByLabelText<HTMLSelectElement>(/Select Lap/i);
     chooseValue(primarySelect, '3');
 
     // Baseline should still request Lap 2 and compare mode must remain active.

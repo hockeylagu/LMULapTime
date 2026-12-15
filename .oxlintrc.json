@@ -35,6 +35,7 @@
     "react/no-array-index-key": "off", // Index keys mark positions (gradient stops, ticks, fixed columns, report text); filtered lists key by data.
     "react/react-in-jsx-scope": "off", // React 19's automatic JSX runtime needs no React import.
     "typescript/no-unsafe-type-assertion": "off", // Casts are deliberate at decode and parse boundaries and in test fixtures (user, 2026-11-29).
+    "typescript/no-unsafe-class-instance-assignment": "off", // Three.js shader uniform literals and test double casts are deliberate; matches no-unsafe-type-assertion.
     "unicorn/no-array-sort": "off", // Sorting a locally built array in place is deliberate: toSorted() would copy it (user, 2026-11-29).
     "typescript/consistent-return": "off", // An effect's early bare return beside a cleanup return is the React idiom (user, 2026-11-29).
     "unicorn/require-post-message-target-origin": "off", // Our postMessage calls go to workers and ports, which take no target origin.

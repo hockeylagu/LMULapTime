@@ -52,7 +52,7 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
     () => AVAILABLE_TELEMETRY_CHANNELS.filter(
       c => !currentPreset?.channels.includes(c.id)
     ),
-    [currentPreset?.channels]
+    [currentPreset]
   );
 
   if (!isOpen) return null;

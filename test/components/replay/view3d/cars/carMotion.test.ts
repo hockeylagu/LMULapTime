@@ -22,11 +22,11 @@ describe('createCarMotion', () => {
     expect(source).toHaveBeenCalledOnce();
     const built = ground.mock.calls.length;
     expect(built).toBeGreaterThan(0);
-    void motion.lights; // Reading again builds nothing more.
+    expect(motion.lights).toBeDefined(); // Reading again builds nothing more.
     expect(ground).toHaveBeenCalledTimes(built);
     motion.refreshHeights(); motion.refreshHeights();
     expect(ground).toHaveBeenCalledTimes(built);
-    void motion.wheels;
+    expect(motion.wheels).not.toBeNull();
     expect(ground.mock.calls.length).toBeGreaterThan(built);
   });
 
@@ -34,12 +34,12 @@ describe('createCarMotion', () => {
     const car = makeCar('#38bdf8', false, rigModel()), envelope = car.getObjectByName('body-envelope')!, restY = envelope.position.y;
     const motion = createCarMotion(car, () => 0.4);
     motion.setTrack(lap(), lap);
-    void motion.wheels;
+    expect(motion.wheels).not.toBeNull();
     const fitted = envelope.position.y;
     expect(fitted).not.toBeCloseTo(restY);
     motion.update({x: 0, y: 0, z: 0, yaw: 0, orientation: new Quaternion(), index: 0, fraction: 0.5});
     motion.setTrack(lap(), lap);
-    void motion.wheels;
+    expect(motion.wheels).not.toBeNull();
     // Fitted again from the rest height, not on top of the first fit.
     expect(envelope.position.y).toBeCloseTo(fitted);
   });

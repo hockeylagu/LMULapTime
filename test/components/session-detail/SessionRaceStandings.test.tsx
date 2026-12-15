@@ -75,7 +75,7 @@ describe('SessionRaceStandings', () => {
       } else {
         expect(within(position).queryByText(`(P${driver.position})`)).not.toBeInTheDocument();
       }
-      expect(row).toHaveAccessibleName(expect.stringContaining(`P${driver.classPosition} in ${driver.carClass}`));
+      expect(row).toHaveAccessibleName(new RegExp(`P${driver.classPosition} in ${driver.carClass}`));
     }
   });
   it('shows the places gained within the class beside a class position', () => {

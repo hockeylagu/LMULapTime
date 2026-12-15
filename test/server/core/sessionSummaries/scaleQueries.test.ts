@@ -134,7 +134,7 @@ describe('session query scale fixture', () => {
     expect(totalStorageBytes).toBeGreaterThan(sourceBytes);
     // Cards read driver rows by their key, never by scanning the table; the comparison walks laps through the key too.
     expect(cardDriversPlan.some(detail => detail.includes('PRIMARY KEY'))).toBe(true);
-    expect(comparePlan.some(detail => /^SCAN (d|l|session_drivers|session_laps)/.test(detail))).toBe(false);
+    expect(comparePlan.some(detail => /^SCAN (d|l|session_drivers|session_laps)\b/.test(detail))).toBe(false);
     db.close();
   });
 });

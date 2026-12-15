@@ -148,9 +148,9 @@ export function Select<T extends SelectValue>({
     if (key === 'Tab') setOpen(false);
   };
 
-  let index = -1;
+  const positionByOption = new Map(flat.map((option, position) => [option, position]));
   const row = (option: SelectOption<T>) => {
-    const position = ++index;
+    const position = positionByOption.get(option) ?? -1;
     const isSelected = position === selectedIndex;
     return <div key={String(option.value)} id={`${baseId}-${position}`} data-value={String(option.value)} role="option" aria-selected={isSelected} aria-disabled={option.disabled || undefined}
       title={option.title} className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${position === active ? 'bg-lmu-raised text-white' : ''} ${option.disabled ? 'text-lmu-faint hover:bg-transparent hover:text-lmu-faint cursor-not-allowed' : 'cursor-pointer'}`}

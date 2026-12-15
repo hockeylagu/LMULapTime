@@ -97,7 +97,7 @@ describe('Settings folder paths as people paste them', () => {
     render(<Settings status={status} onUpdatePaths={vi.fn()} />);
     await settled();
 
-    const replays = screen.getByLabelText('Replays') as HTMLInputElement;
+    const replays = screen.getByLabelText<HTMLInputElement>('Replays');
     fireEvent.change(replays, { target: { value: 'D:\\Nope\\' } });
     fireEvent.click(rescan());
 

@@ -190,32 +190,34 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
   }, [applyScanStatus, startScanPolling]);
 
   const refresh = useCallback(async (forceRefresh = false): Promise<void> => {
-    if (!mounted.current) return;
-    setIsRefreshing(true);
-    // Supersede an in-flight poll before triggering a refresh; old responses cannot win.
-    const generation = ++pollGeneration.current;
-    refreshAbort.current?.abort();
-    const controller = new AbortController();
-    refreshAbort.current = controller;
-    let acknowledged = false;
-    clearTimeout(pollTimer.current);
-    scanAbort.current?.abort();
-    dataAbort.current?.abort();
-    try {
-      if (forceRefresh) await requestDirectoryScan(controller.signal);
-      acknowledged = true;
-      loadedKey.current = null;
-      loadedDataRevision.current = null;
-    } catch (err: unknown) {
-      if (mounted.current && !isAbortError(err)) setDataError(apiErrorMessage(err, 'Unable to start the directory refresh.'));
-    } finally {
-      if (mounted.current && generation === pollGeneration.current) {
-        setIsRefreshing(false);
-        if (acknowledged) startScanPolling();
-        else pollTimer.current = setTimeout(() => { void refresh(forceRefresh); }, SERVER_RETRY_MS);
+    const attempt = async (): Promise<void> => {
+      if (!mounted.current) return;
+      setIsRefreshing(true);
+      // Supersede an in-flight poll before triggering a refresh; old responses cannot win.
+      const generation = ++pollGeneration.current;
+      refreshAbort.current?.abort();
+      const controller = new AbortController();
+      refreshAbort.current = controller;
+      let acknowledged = false;
+      clearTimeout(pollTimer.current);
+      scanAbort.current?.abort();
+      dataAbort.current?.abort();
+      try {
+        if (forceRefresh) await requestDirectoryScan(controller.signal);
+        acknowledged = true;
+        loadedKey.current = null;
+        loadedDataRevision.current = null;
+      } catch (err: unknown) {
+        if (mounted.current && !isAbortError(err)) setDataError(apiErrorMessage(err, 'Unable to start the directory refresh.'));
+      } finally {
+        if (mounted.current && generation === pollGeneration.current) {
+          setIsRefreshing(false);
+          if (acknowledged) startScanPolling();
+          else pollTimer.current = setTimeout(() => { void attempt(); }, SERVER_RETRY_MS);
+        }
       }
-    }
-    // oxlint-disable-next-line react/memo-dependencies -- startScanPolling is stable, but react-hooks/exhaustive-deps needs it listed
+    };
+    await attempt();
   }, [startScanPolling]);
 
   // The server can start a scan by itself (after a session); its events push live status and wake polling if needed.

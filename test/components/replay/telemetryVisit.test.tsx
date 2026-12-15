@@ -19,7 +19,7 @@ describe('TelemetryVisit', () => {
 
   it('starts a new visit on an entry it has not seen, and a race opened first leaves the page on Back', () => {
     at(2, 'lap');
-    void new TelemetryVisit(false);
+    expect(new TelemetryVisit(false).entryIdx).toBe(2);
     at(5, 'elsewhere');
     const fresh = new TelemetryVisit(true);
     expect([fresh.entryIdx, fresh.raceFromLap]).toEqual([5, false]);

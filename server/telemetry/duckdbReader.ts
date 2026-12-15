@@ -542,11 +542,17 @@ export class DuckDbReader {
     const settingTables = {tcMap: 'TCLevel', tcCut: 'TCCut', tcSlip: 'TCSlipAngle', absMap: 'ABSLevel', engineMixture: 'FuelMixtureMap', brakeBiasRear: 'Brake Bias Rear'} as const;
     const settingEvents = Object.fromEntries(await Promise.all(Object.entries(settingTables).map(async ([key, table]) =>
       [key, (await this.hasTable(table)) && (await this.hasColumn(table, 'ts')) ? await fetchEventChannel(table, 1) : []] as const)));
+    const [hasOilTemp, hasWaterTemp, hasSteerTorque, hasFfb] = await Promise.all([
+      this.hasTable('Engine Oil Temp'),
+      this.hasTable('Engine Water Temp'),
+      this.hasTable(STEERING_TORQUE_TABLE),
+      this.hasTable(FFB_OUTPUT_TABLE),
+    ]);
     const [oilTempData, waterTempData, steerTorqueData, ffbData, metadata] = await Promise.all([
-      fetchContinuousChannel<{ value: number }>((await this.hasTable('Engine Oil Temp')) ? 'Engine Oil Temp' : null, 'value', 7),
-      fetchContinuousChannel<{ value: number }>((await this.hasTable('Engine Water Temp')) ? 'Engine Water Temp' : null, 'value', 7),
-      fetchContinuousChannel<{ value: number }>((await this.hasTable(STEERING_TORQUE_TABLE)) ? STEERING_TORQUE_TABLE : null, 'value'),
-      fetchContinuousChannel<{ value: number }>((await this.hasTable(FFB_OUTPUT_TABLE)) ? FFB_OUTPUT_TABLE : null, 'value'),
+      fetchContinuousChannel<{ value: number }>(hasOilTemp ? 'Engine Oil Temp' : null, 'value', 7),
+      fetchContinuousChannel<{ value: number }>(hasWaterTemp ? 'Engine Water Temp' : null, 'value', 7),
+      fetchContinuousChannel<{ value: number }>(hasSteerTorque ? STEERING_TORQUE_TABLE : null, 'value'),
+      fetchContinuousChannel<{ value: number }>(hasFfb ? FFB_OUTPUT_TABLE : null, 'value'),
       this.getMetadata(),
     ]);
     /** A setting's value at `ts`: its last event at or before it (none before the first). */
