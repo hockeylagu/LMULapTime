@@ -134,7 +134,7 @@ describe('analyzeCorners', () => {
     const [habit] = analysis.habits;
     // Said as what is seen: nothing measured at the exit is a thing to do.
     expect(habit).toMatchObject({ turnLabel: 'T2', half: 'out', rule: 'exitSpeed', gap: 5, confidence: 1, line: 'Losing 5 km/h out of T2', kind: 'exitOnly', action: null });
-    expect(habit.detail).toBe('Exit 145 km/h, target 150 km/h · apex 95 km/h, target 90 km/h · no action is measured for a slower exit alone');
+    expect(habit.detail).toBe('Exit 145 km/h, target 150 km/h · min 95 km/h, target 90 km/h · no action is measured for a slower exit alone');
     expect(isExitOnly(habit)).toBe(true);
     // Tied on pace, the lower driver ordinal of the session: the choice never depends on the order given.
     const tied = [driver('Bobby', 4), driver('Cy', 4)];
@@ -164,7 +164,7 @@ describe('analyzeCorners', () => {
     const lift = atT1({ toApex: 2.2, peakBrake: 0.4 }, { brakeM: null, peakBrake: 0 });
     expect(lift.habits).toHaveLength(1);
     expect(lift.habits[0]).toMatchObject({ rule: 'brakesWhereLift', gap: 40, line: "Lift, don't brake, into T1", action: { type: 'lift', line: 'Lift instead of braking' } });
-    expect(lift.habits[0].detail).toBe('You brake up to 40 %, target 0 % · apex 90 km/h, target 90 km/h');
+    expect(lift.habits[0].detail).toBe('You brake up to 40 %, target 0 % · min 90 km/h, target 90 km/h');
   });
 
   it('names the kind of loss under a lower minimum speed and offers the largest action of that kind', () => {
@@ -176,7 +176,7 @@ describe('analyzeCorners', () => {
       action: { type: 'reachInside', gap: 2, line: 'Get much closer to the inside at the apex' },
       // What else can be tried, for a try that gives no gain.
       otherActions: [{ type: 'turnInEarlier', gap: 6, line: 'Turn in 6 m earlier' }],
-      detail: 'Apex 85 km/h, target 90 km/h · tighter arc (80 m radius against 90 m)',
+      detail: 'Min 85 km/h, target 90 km/h · tighter arc (80 m radius against 90 m)',
     });
     expect(tighter.measures[0].actions).toMatchObject({ turnInEarlier: 6, reachInside: 2 });
     // Turning right, the inside is the other way: the same road positions read mirrored.
@@ -208,7 +208,7 @@ describe('analyzeCorners', () => {
 
     // No arc measured: the kind is unknown, the pedal actions still stand.
     const unknown = atT1({ toApex: 2.2, min: 85, brakeSec: 1.5 });
-    expect(unknown.habits[0]).toMatchObject({ rule: 'overSlowing', kind: null, arc: null, action: { type: 'brakeShorter' }, detail: 'Apex 85 km/h, target 90 km/h' });
+    expect(unknown.habits[0]).toMatchObject({ rule: 'overSlowing', kind: null, arc: null, action: { type: 'brakeShorter' }, detail: 'Min 85 km/h, target 90 km/h' });
     // Arcs on opposite sides compare nothing.
     expect(atT1({ toApex: 2.2, min: 85, arc: 80 }, { arc: -89.7 }).habits[0]).toMatchObject({ kind: null, arc: null });
     // Nothing worth trying: no action, and the row still carries the speed to hit.

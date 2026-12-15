@@ -24,7 +24,7 @@ describe('loadLapPairDebrief', () => {
   it("ranks your class's corners from its map, by their names", async () => {
     const yours = { sessionId: 'a', driverOrdinal: 0, lapOrdinal: 1 }, theirs = { sessionId: 'b', driverOrdinal: 2, lapOrdinal: 3 };
     api.fetchSessionTelemetry.mockImplementation((sessionId: string) => Promise.resolve(lap(sessionId === 'a' ? 1 : 0, 'GT3')));
-    const corners: LayoutCorners = { kind: 'sequences', startStationM: 0, lengthM: 1000, corners: [
+    const corners: LayoutCorners = { kind: 'sequences', startStationM: 0, lengthM: 1000, turns: [], corners: [
       { id: 1, label: 'T1–T2', title: 'T1–T2 sequence', apexM: 200, startM: 100, endM: 600 },
       { id: 3, label: 'T3', title: 'T3 sequence', apexM: 800, startM: 600, endM: 1100 },
     ] };

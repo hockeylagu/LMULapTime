@@ -7,7 +7,7 @@ import type { TrackBoundaryGeometry } from '../../../../../shared/types/trackGeo
 import { loadLayoutCorners } from '../../../../api/cornerApi.js';
 import { LMU_COLORS, MAP_COLORS } from '../../../../utils/themeColors.js';
 
-type Point = { sx: number; sy: number };
+export type Point = { sx: number; sy: number };
 /** Badge offset from the centre line, outside the bend (viewBox units before markerScale). */
 const BADGE_OFFSET = 24;
 /** Half the chord used to tell a bend's outside (metres). */
@@ -29,21 +29,24 @@ export interface CornerTick { id: number; at: Point; normal: Point }
 /** A corner along the centre line: its label, its apex and where its segment starts, metres from the start line. */
 export interface LineCorner { id: number; label: string; title: string; filled?: boolean; apexM: number; startM: number }
 
+/** Where a distance from the start line falls on the projected centre line: the point and the direction of travel there. */
+export type CenterlineStation = (fromStartM: number) => { point: Point; along: Point };
+
 /**
- * Corners projected on the map's centre line: a badge outside each apex and a tick at each segment's start (none at the
- * start line). `centerSvg` is the centre line projected point for point; `startStationM` puts the start line on it.
+ * The projected centre line by distance from the start line; null for a line too short or not projected point for
+ * point. `startStationM` puts the start line on the centre line.
  */
-export function projectLineCorners(centerline: ReadonlyArray<readonly [number, number]>, centerSvg: readonly Point[],
-  startStationM: number, lengthM: number, corners: readonly LineCorner[]): { marks: CornerMark[]; ticks: CornerTick[] } {
+export function centerlineStation(centerline: ReadonlyArray<readonly [number, number]>, centerSvg: readonly Point[],
+  startStationM: number, lengthM: number): CenterlineStation | null {
   const count = centerline.length;
-  if (count < 3 || centerSvg.length !== count || !corners.length || !(lengthM > 0)) return { marks: [], ticks: [] };
+  if (count < 3 || centerSvg.length !== count || !(lengthM > 0)) return null;
   const cumulative = new Float64Array(count + 1);
   for (let i = 1; i <= count; i++) {
     const a = centerline[i - 1], b = centerline[i % count];
     cumulative[i] = cumulative[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]);
   }
   // The projection is affine, so interpolating projected points is the projection of the interpolated point.
-  const at = (fromStartM: number): { point: Point; along: Point } => {
+  return (fromStartM) => {
     const s = (((startStationM + fromStartM) % lengthM) + lengthM) % lengthM;
     let lo = 0, hi = count;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (cumulative[mid] <= s) lo = mid; else hi = mid; }
@@ -52,6 +55,16 @@ export function projectLineCorners(centerline: ReadonlyArray<readonly [number, n
     const dx = b.sx - a.sx, dy = b.sy - a.sy, length = Math.hypot(dx, dy) || 1;
     return { point: { sx: a.sx + dx * f, sy: a.sy + dy * f }, along: { sx: dx / length, sy: dy / length } };
   };
+}
+
+/**
+ * Corners projected on the map's centre line: a badge outside each apex and a tick at each segment's start (none at the
+ * start line). `centerSvg` is the centre line projected point for point; `startStationM` puts the start line on it.
+ */
+export function projectLineCorners(centerline: ReadonlyArray<readonly [number, number]>, centerSvg: readonly Point[],
+  startStationM: number, lengthM: number, corners: readonly LineCorner[]): { marks: CornerMark[]; ticks: CornerTick[] } {
+  const at = corners.length ? centerlineStation(centerline, centerSvg, startStationM, lengthM) : null;
+  if (!at) return { marks: [], ticks: [] };
   const marks = corners.map((corner): CornerMark => {
     const apex = at(corner.apexM).point;
     const before = at(corner.apexM - OUTSIDE_CHORD_M).point, after = at(corner.apexM + OUTSIDE_CHORD_M).point;

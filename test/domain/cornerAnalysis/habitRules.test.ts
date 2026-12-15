@@ -25,10 +25,10 @@ describe('habitDetail', () => {
   const target = { minKmh: 89, exitKmh: 145 } as TurnUsual;
 
   it('never says "no action is measured" under a brake point headline, which is its own action', () => {
-    expect(habitDetail('brakeEarly', own, target, 'exitOnly', null)).toBe('Apex 90 km/h, target 89 km/h');
-    expect(habitDetail('brakeEarly', own, target, 'tighterArc', null)).toBe('Apex 90 km/h, target 89 km/h · tighter arc');
+    expect(habitDetail('brakeEarly', own, target, 'exitOnly', null)).toBe('Min 90 km/h, target 89 km/h');
+    expect(habitDetail('brakeEarly', own, target, 'tighterArc', null)).toBe('Min 90 km/h, target 89 km/h · tighter arc');
     expect(habitDetail('exitSpeed', own, target, 'exitOnly', null))
-      .toBe('Exit 140 km/h, target 145 km/h · apex 90 km/h, target 89 km/h · no action is measured for a slower exit alone');
+      .toBe('Exit 140 km/h, target 145 km/h · min 90 km/h, target 89 km/h · no action is measured for a slower exit alone');
   });
 });
 

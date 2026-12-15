@@ -266,10 +266,11 @@ export const lossKindText = (kind: Exclude<LossKind, 'exitOnly'>, arc: TurnArc |
  * action (the brake point, the lift) never reads "no action is measured" under it, whatever the turn's kind.
  */
 export function habitDetail(rule: HabitRule, own: TurnUsual, reference: TurnUsual, kind: LossKind | null, arc: TurnArc | null): string {
-  const apex = `apex ${kmh(own.minKmh)}, target ${kmh(reference.minKmh)}`;
-  const head = rule === 'exitSpeed' ? `Exit ${kmh(own.exitKmh)}, target ${kmh(reference.exitKmh)} · ${apex}`
-    : rule === 'brakesWhereLift' ? `You brake up to ${percent(own.peakBrake)}, target ${percent(reference.peakBrake)} · ${apex}`
-      : `A${apex.slice(1)}`;
+  // The minimum speed, never "apex": a chicane has no one apex.
+  const min = `${kmh(own.minKmh)}, target ${kmh(reference.minKmh)}`;
+  const head = rule === 'exitSpeed' ? `Exit ${kmh(own.exitKmh)}, target ${kmh(reference.exitKmh)} · min ${min}`
+    : rule === 'brakesWhereLift' ? `You brake up to ${percent(own.peakBrake)}, target ${percent(reference.peakBrake)} · min ${min}`
+      : `Min ${min}`;
   return kind && rule !== 'brakesWhereLift' && !(kind === 'exitOnly' && rule === 'brakeEarly') ? `${head} · ${KIND_TEXT[kind](arc)}` : head;
 }
 

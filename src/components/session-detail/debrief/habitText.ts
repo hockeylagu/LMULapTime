@@ -28,14 +28,13 @@ const pair = (label: string, own: number | null, target: number | null) =>
   (own !== null && target !== null ? `${label} ${Math.round(own)} → ${Math.round(target)} km/h` : null);
 
 /**
- * The speeds to hit under a habit ("Apex 95 → 100 km/h · Exit 148 → 154 km/h"), the driver's then the target's: the
- * apex, then the exit when it is slower too, as the result of the apex; a slow exit with the apex level leads with the
- * exit. Null without measured speeds.
+ * The speeds to hit under a habit ("Min 95 → 100 km/h · Exit 148 → 154 km/h"), the driver's then the target's: the
+ * minimum, then the exit when it is slower too, as its result; a slow exit with the minimum level leads with the exit. Null without measured speeds.
  */
 export function habitSpeedLine(habit: Pick<CornerHabit, 'rule' | 'speeds'> | null): string | null {
   if (!habit) return null;
   const { minKmh, targetMinKmh, exitKmh, targetExitKmh } = habit.speeds;
-  const apex = pair('Apex', minKmh, targetMinKmh);
+  const apex = pair('Min', minKmh, targetMinKmh);
   const exitSlower = exitKmh !== null && targetExitKmh !== null && targetExitKmh - exitKmh >= SPEED_GAP_KMH;
   const exit = habit.rule === 'exitSpeed' || exitSlower ? pair('Exit', exitKmh, targetExitKmh) : null;
   return (habit.rule === 'exitSpeed' ? [exit, apex] : [apex, exit]).filter(Boolean).join(' · ') || null;

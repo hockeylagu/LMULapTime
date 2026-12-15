@@ -1,5 +1,5 @@
 import { describeTurn } from '../../shared/domain/circuitTurns/turnLabel.js';
-import { numberedTurnNames, sequenceTurnsText } from '../../shared/domain/cornerSequences/sequenceLabel.js';
+import { numberedTurnNames, sequenceTurnsText, turnName } from '../../shared/domain/cornerSequences/sequenceLabel.js';
 import type { LapConditions, NonRepresentativeReason } from '../../shared/types/index.js';
 import type {
   CornerPass, CornerPassCar, CornerPassContact, CornerPassLap, CornerTurn, LayoutCorners, SessionCornerPasses,
@@ -128,6 +128,7 @@ export function placedLayoutCorners(
       startStationM: layout.startStationM,
       lengthM: layout.lengthM,
       corners: map ? sequenceTurns(layout, carClass, map) : officialTurns(layout),
+      turns: layout.turns.map(turn => ({ id: turn.id, label: turnName(turn), apexM: turn.apexM })),
     },
   };
 }

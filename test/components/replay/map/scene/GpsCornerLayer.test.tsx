@@ -52,7 +52,7 @@ describe('official turns on the map', () => {
   });
 
   it('draws the class\'s sequences from the layout corners: a badge per sequence and a tick at each start', async () => {
-    vi.mocked(loadLayoutCorners).mockResolvedValue({ kind: 'sequences', startStationM: 0, lengthM: 1000, corners: [
+    vi.mocked(loadLayoutCorners).mockResolvedValue({ kind: 'sequences', startStationM: 0, lengthM: 1000, turns: [], corners: [
       { id: 1, label: 'SQ1', title: 'T1–T2', apexM: 120, startM: 0, endM: 400, sequence: { carClass: 'GT3', turnIds: [1, 2] } },
       { id: 3, label: 'SQ2', title: 'T3', apexM: 600, startM: 400, endM: 1000, sequence: { carClass: 'GT3', turnIds: [3] } },
     ] });

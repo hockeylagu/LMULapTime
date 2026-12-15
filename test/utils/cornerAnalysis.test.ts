@@ -585,7 +585,7 @@ describe("computeLapSegmentComparisons on the layout's corners", () => {
     x: i * 10, y: 0, z: 0, speedKmh, throttle: 0, brake: 0, steerYaw: 0, timeSec: i * 0.3, stationM: (300 + i * 10) % 1000,
   }));
   const corners: LayoutCorners = {
-    kind: 'sequences', startStationM: 300, lengthM: 1000, corners: [
+    kind: 'sequences', startStationM: 300, lengthM: 1000, turns: [], corners: [
       // The second runs across the start line back to the first's start, its slowest point before the line.
       { id: 3, label: 'T3', title: 'T3 sequence', apexM: 950, startM: 300, endM: 1100 },
       { id: 1, label: 'T1–T2', title: 'T1–T2 sequence', apexM: 200, startM: 100, endM: 300 },

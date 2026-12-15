@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DetailedSession } from '../../../../shared/types/index.js';
+import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
 import { ApiError, apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { fetchSessionCornerAnalysis, loadLayoutCorners, onSequenceMapsChanged, unpinHabitFocus } from '../../../api/cornerApi.js';
 import { useSessionDataContext } from '../../../api/sessionDataContext.js';
@@ -9,7 +10,7 @@ export type DrivingHabitsState =
   | { status: 'loading' }
   | { status: 'unavailable'; message: string }
   | { status: 'error'; message: string }
-  | { status: 'ready'; habits: DrivingHabits };
+  | { status: 'ready'; habits: DrivingHabits; layoutKey: string; layout: LayoutCorners | null };
 
 const LOADING: DrivingHabitsState = { status: 'loading' };
 
@@ -40,7 +41,7 @@ export function useDrivingHabits(session: DetailedSession, driverName: string, h
         const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
         if (controller.signal.aborted) return;
         const habits = drivingHabits(analysis, driverName, cornerNumbering(layout), lapNumberOf(analysis.driverOrdinal));
-        setLoaded({ key, state: { status: 'ready', habits } });
+        setLoaded({ key, state: { status: 'ready', habits, layoutKey: analysis.layoutKey, layout } });
       } catch (error: unknown) {
         if (isAbortError(error) || controller.signal.aborted) return;
         setLoaded({ key, state: error instanceof ApiError && error.status === 404

@@ -135,7 +135,8 @@ Results XML ──> LmuParser ──> dbSessionSync ──> Normalized SQLite Ro
    - `table/`: `SessionLapTableRow.tsx`, `SessionLapDetailsRow.tsx`, `lapDetailSections.ts`, `pitStopText.ts`;
      class ranks via `shared/domain/lapPlaces.ts`.
    - `debrief/` (`SessionDebriefSection.tsx`): `DrivingHabitsCard.tsx` (`useDrivingHabits.ts`,
-     `drivingHabits.ts`, `habitText.ts`; corner analysis, section 3), `SessionStrategyCard.tsx` +
+     `drivingHabits.ts`, `habitText.ts`; corner analysis, section 3; `FocusCornerMap.tsx` draws the focus corners, pinned at
+     the advice turn from `LayoutCorners.turns`, on the outline through `centerlineStation` of `replay/map/scene/GpsCornerLayer.tsx`), `SessionStrategyCard.tsx` +
      `StrategyPlanVsActual.tsx` (`GET /api/sessions/:id/strategy`, `server/sessions/sessionStrategy.ts`,
      `shared/domain/strategy/sessionStrategy.ts`; read from native DuckDB, never stored),
      `SessionRadioCard.tsx` (`GET /api/sessions/:id/radio`), `SessionSetupBlock.tsx` (the side pane's Setup block where no
@@ -409,8 +410,8 @@ Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemet
   overall results (`SessionRaceStandings.tsx`, `SessionRaceStandingsRow.tsx`).
 - **Keyboard navigation**: focus containment and Escape restoration for session detail dialogs and the
   fullscreen replay map (`SessionRulesModal.tsx`, `useMapFullscreenFocus.ts`, `ReplayShortcutHelp.tsx`).
-- **Focus speed cue**: `habitSpeedLine` (`debrief/habitText.ts`) reads "Apex 91 → 89 km/h" even where the
-  driver is already quicker, under a "Brake later" headline.
+- **Focus speed cue**: a focus row's speed target (`speedTarget`, `debrief/drivingHabits.ts`) reads "→ min 89 km/h
+  (you 91)" even where the driver is already quicker, under a "Brake later" headline.
 - **Goal sentence not shown**: `DebriefGoal.line` (`debrief/drivingHabits.ts`) is built and tested, but the
   card draws the goal from `level`, `next` and `title`.
 - **Corner comparison apex sampling**: `computeLapSegmentComparisons` reads the baseline's minimum speed at the
@@ -426,7 +427,7 @@ Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemet
   `view3d/scenery/materials/`, `shared/types/`, `shared/domain/live/`, `src/utils/`, `replay/telemetry/`.
 - Components near 300 lines: `ReplayInspectorModalBody.tsx` (299), `ReplayInspectorContent.tsx` (289),
   `ReplayInspectorSidebar.tsx` (283), `TelemetryPresetModal.tsx` (273), `GpsSceneMarkers.tsx` (272),
-  `DrivingHabitsCard.tsx` (272).
+  `DrivingHabitsCard.tsx` (277).
 
 ### Settled, not smells (do not re-flag)
 - **Corner sequences (2026-11-19)**: no guard for an empty fresh map in a recheck; a pass-worker run with no

@@ -21,19 +21,24 @@ describe('drivingHabits', () => {
     const habits = habitsOf({ corners: [{ ...analysis.corners[0], reference: fallback }, ...analysis.corners.slice(1)] });
     expect(habits.focus.map(row => [row.line, row.rule, row.costSec, row.share, row.pinned, row.slipping])).toEqual([
       ['Carry 4 km/h more through T2', 'overSlowing', 0.2, 1, false, false],
-      ['Brake 10 m later', 'brakeEarly', 0.1, 0.75, true, true],
+      ['Brake 10 m later into T4', 'brakeEarly', 0.1, 0.75, true, true],
     ]);
     // The speeds to hit and the kind of loss, the one thing to try, and what else was measured.
     expect(habits.focus[0]).toMatchObject({
-      name: 'T1–T2', speedLine: 'Apex 96 → 100 km/h', diagnosis: 'tighter arc (80 m radius against 87 m)',
-      detail: 'Apex 96 km/h, target 100 km/h · tighter arc (80 m radius against 87 m)', tryLine: 'Get closer to the inside at the apex',
+      name: 'T1–T2', turnId: 2, speedLine: 'Min 96 → 100 km/h', diagnosis: 'tighter arc (80 m radius against 87 m)',
+      detail: 'Min 96 km/h, target 100 km/h · tighter arc (80 m radius against 87 m)', doLine: 'Get closer to the inside at the apex of T2',
       tryTitle: 'The target is 1.2 m closer to the inside at the apex than you', pinTurnId: 1,
     });
     expect(habits.focus[0].causes.map(cause => cause.line)).toEqual(['braking 0.4 s longer', '0.2 s more coasting']);
     expect(habits.focus[0].causes[0].explanation).toContain('brake pedal');
     expect(habits.focus[0].causes[1].explanation).toContain('off both pedals');
     // A brake point is its own advice: not said twice.
-    expect(habits.focus[1]).toMatchObject({ tryLine: null, tryTitle: undefined, causes: [], pinTurnId: 4 });
+    expect(habits.focus[1]).toMatchObject({ doLine: 'Brake 10 m later into T4', tryTitle: undefined, causes: [], pinTurnId: 4 });
+    // The title is the corner as measured; the map pins the turn the advice is at, and the advice says that turn.
+    expect(habits.focus.map(row => [row.name, row.turnId, row.line, row.doLine, row.speedTarget])).toEqual([
+      ['T1–T2', 2, 'Carry 4 km/h more through T2', 'Get closer to the inside at the apex of T2', { measure: 'min', kmh: 100, ownKmh: 96 }],
+      ['T4', 4, 'Brake 10 m later into T4', 'Brake 10 m later into T4', { measure: 'min', kmh: 100, ownKmh: 96 }],
+    ]);
     expect(params(habits.focus[0].link)).toEqual({
       sessionId: 'R1', driverOrdinal: '0', lapOrdinal: '2', baselineSessionId: 'D1', baselineDriverOrdinal: '2', baselineLapOrdinal: '6',
       compareDriver: 'Dee Reference', corner: '2', view: '2d',
@@ -48,14 +53,13 @@ describe('drivingHabits', () => {
       corners: [{ ...analysis.corners[0], reference: null }],
       focus: { ...analysis.focus, corners: [{ ...corner, pinned: true, habit: null, costSec: null }, { ...corner, cornerId: 77 }] },
     });
-    expect(habits.focus[0]).toMatchObject({ line: 'T1–T2', rule: null, detail: 'No habit named here this session.', tryLine: null, causes: [], share: null, costSec: null, link: null });
+    expect(habits.focus[0]).toMatchObject({ line: 'T1–T2', rule: null, detail: 'No habit named here this session.', doLine: 'T1–T2', causes: [], share: null, costSec: null, link: null });
     expect(habits.focus[1]).toMatchObject({ link: null });
     expect(habits.hasReference).toBe(false);
   });
 
   it('shows the gap and the cost then against now, and whether the last try worked', () => {
     const habits = habitsOf();
-    expect(habits.sessions).toBe(4);
     expect(habits.earlierSessions).toBe(3);
     expect(habits.progress.map(row => [row.name, row.state, row.costThenSec, row.costNowSec, row.gap, row.tried?.line ?? null])).toEqual([
       ['T1–T2', 'focus', 0.31, 0.2, 'Minimum speed at T2: 7 km/h under → 4 km/h under', 'Last try: you got a little closer to the inside at the apex at T2 · the corner is 0.06 s quicker'],
@@ -70,7 +74,7 @@ describe('drivingHabits', () => {
     expect(habits.progress[1].link).toBeNull();
     // A try the cost did not follow is said as plainly.
     const [row] = analysis.focus.progress;
-    const missed = habitsOf({ focus: { ...analysis.focus, sessions: 9, progress: [{ ...row, tried: { ...row.tried!, costChangeSec: 0.01, worked: false } }] } });
+    const missed = habitsOf({ focus: { ...analysis.focus, progress: [{ ...row, tried: { ...row.tried!, costChangeSec: 0.01, worked: false } }] } });
     expect(missed.progress[0].tried).toEqual({
       worked: false, title: 'Your usual moved 0.8 m closer to the inside at the apex',
       line: 'Last try: you got a little closer to the inside at the apex at T2 · no gain in the corner yet',
@@ -78,8 +82,6 @@ describe('drivingHabits', () => {
     // A try counted in metres or seconds says its number in the line: no tooltip.
     const braked = habitsOf({ focus: { ...analysis.focus, progress: [{ ...row, tried: { ...row.tried!, action: 'brakeLater', did: 'braked 8 m later', moved: 8 } }] } });
     expect(braked.progress[0].tried).toMatchObject({ title: undefined, line: 'Last try: you braked 8 m later at T2 · the corner is 0.06 s quicker' });
-    // The progress reads the last 5 sessions at most.
-    expect(missed.sessions).toBe(5);
   });
 
   it('words a gap on either side of the target', () => {

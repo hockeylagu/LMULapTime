@@ -21,7 +21,7 @@ export interface TrackCircuitLayoutProps {
 const VIEWBOX_SIZE = 800;
 const PADDING = 45;
 
-function getActiveBounds(geometry: TrackBoundaryGeometry): TrackBoundaryGeometry['bounds'] {
+export function getActiveBounds(geometry: TrackBoundaryGeometry): TrackBoundaryGeometry['bounds'] {
   const points = geometry.centerline.length > 0
     ? geometry.centerline
     : geometry.leftBoundary.length > 0

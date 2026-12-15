@@ -23,7 +23,7 @@ export interface CornerConclusion {
     /** "Turn in 5 m earlier"; null when the headline is the action or none is measured. */
     tryLine: string | null;
     tryTitle: string | undefined;
-    /** "Apex 96 → 100 km/h": the driver's, then the target's. */
+    /** "Min 96 → 100 km/h": the driver's, then the target's. */
     speedCue: string | null;
     /** The kind of loss ("tighter arc (34 m radius against 42 m)"). */
     diagnosis: string | null;

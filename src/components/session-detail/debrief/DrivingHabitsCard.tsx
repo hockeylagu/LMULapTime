@@ -9,6 +9,8 @@ import { Term } from '../../common/Term.js';
 import type { DrivingHabitsState } from './useDrivingHabits.js';
 import type { DebriefFocus, DebriefGoal, DebriefMistake, DrivingHabits, DebriefProgress } from './drivingHabits.js';
 import { HABIT_EXPLANATIONS, HABIT_LABELS } from './habitText.js';
+import { FocusCornerMap } from './FocusCornerMap.js';
+import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
 
 const readout = 'font-mono text-xs font-bold tabular-nums whitespace-nowrap';
 /** An inline link (DESIGN.md, Buttons): soft text with a 12px icon, white and underlined on hover. */
@@ -66,14 +68,15 @@ function GoalLine({ goal }: { goal: DebriefGoal }) {
  * A corner's cost last session against this one, with the last sessions' costs as a line: only the end dot wears the
  * colour of that same change, so it agrees with "Last try"; the readout stays white.
  */
-function CostTrend({ item }: { item: DebriefProgress }) {
+function CostTrend({ item, nowOnly = false }: { item: DebriefProgress; nowOnly?: boolean }) {
   const tone = costChangeTone(item.costNowSec - item.costThenSec);
   const line = item.costs.length > 2 ? ` The line shows the last ${item.costs.length} sessions here.` : '';
+  const then = `${formatCostSec(item.costThenSec)} → ${formatCostSec(item.costNowSec)} s/lap`;
   return (
     <span className="inline-flex items-center gap-2">
       <CostSparkline costs={item.costs} tone={tone} testId="debrief-sparkline" />
-      <span className={`${readout} text-white`} title={`Time lost to the target through the corner: ${item.sinceLabel}, then this session.${line}`}>
-        {`${formatCostSec(item.costThenSec)} → ${formatCostSec(item.costNowSec)} s/lap`}
+      <span className={`${readout} text-white`} title={`Time lost to the target through the corner: ${item.sinceLabel}, then this session${nowOnly ? ` (${then})` : ''}.${line}`}>
+        {nowOnly ? `${formatCostSec(item.costNowSec)} s/lap` : then}
       </span>
     </span>
   );
@@ -81,21 +84,23 @@ function CostTrend({ item }: { item: DebriefProgress }) {
 
 type Unpin = ((turnId: number) => void) | null;
 
-/** One unified focus corner: advice + trend sparkline on top, Try + apex speed below, diagnostics tucked in Details. */
-function FocusRow({ item, progress, onUnpin }: { item: DebriefFocus; progress: DebriefProgress | null; onUnpin: Unpin }) {
+/** One focus corner in two lines: where and what it costs, then what to do and the speed it is for; diagnostics in Details. */
+function FocusRow({ item, progress, onUnpin, onPoint }: {
+  item: DebriefFocus; progress: DebriefProgress | null; onUnpin: Unpin; onPoint: (cornerId: number | null) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
-  const hasDetails = Boolean(item.diagnosis || item.causes.length > 0 || item.rule || progress?.gap);
-  const summary = item.speedLine ?? (!item.rule ? item.detail : null);
-  const showCornerPrefix = item.rule !== null;
+  const hasDetails = Boolean(item.diagnosis || item.causes.length > 0 || item.rule || progress?.gap || item.speedLine);
+  const target = item.speedTarget;
   return (
-    <li className="space-y-1 py-2.5" data-testid="debrief-focus-row">
+    // Pointing anywhere in the corner's row, its details too, highlights its stretch on the map.
+    <li className="space-y-1 py-2.5" data-testid="debrief-focus-row" onMouseEnter={() => onPoint(item.cornerId)}
+      onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(item.cornerId)} onBlur={() => onPoint(null)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold text-white">
-          {showCornerPrefix && <span className="text-lmu-text-soft">{item.name} ·</span>}
-          <RowLink to={item.link} title="Compare in telemetry" label={showCornerPrefix ? `${item.name}: ${item.line}` : undefined}>{item.line}</RowLink>
+        <p className="flex items-baseline gap-x-1.5 text-sm font-semibold text-white">
+          <RowLink to={item.link} title="Compare in telemetry" label={`${item.name}: ${item.line}`}>{item.name}</RowLink>
         </p>
         {progress ? (
-          <CostTrend item={progress} />
+          <CostTrend item={progress} nowOnly />
         ) : (
           <span className={`${readout} text-white`} title="Your usual time lost to the target through the whole corner">
             {item.costSec === null ? '—' : `${item.costSec >= 0 ? '+' : '−'}${Math.abs(item.costSec).toFixed(2)} s/lap`}
@@ -103,20 +108,21 @@ function FocusRow({ item, progress, onUnpin }: { item: DebriefFocus; progress: D
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-        {item.tryLine && (
-          <span className="text-lmu-text" title={item.tryTitle}>
-            <span className="font-semibold text-lmu-warn">Try:</span> {item.tryLine}
-          </span>
-        )}
-        {item.tryLine && summary && <span aria-hidden="true" className="text-lmu-muted">·</span>}
-        {summary && <span className="font-mono tabular-nums text-lmu-text-soft">{summary}</span>}
-        {item.slipping && <><span aria-hidden="true" className="text-lmu-muted">·</span><SlippingTag /></>}
+        <span className="text-lmu-text" title={item.tryTitle}>
+          {item.doLine}
+          {target && (
+            <>
+              <span aria-hidden="true" className="text-lmu-muted"> → </span>
+              {`${target.measure} `}<span className="font-mono tabular-nums">{target.kmh} km/h</span>
+              <span className="text-lmu-muted">{` (you ${target.ownKmh})`}</span>
+            </>
+          )}
+        </span>
+        {item.slipping && <SlippingTag />}
         {item.pinned && (
-          <>
-            {(item.tryLine || summary || item.slipping) && <span aria-hidden="true" className="text-lmu-muted">·</span>}
-            <span className="inline-flex items-center gap-1 text-lmu-text-soft"><Pin aria-hidden="true" className="size-3 self-center" />Your pick</span>
+          <span className="inline-flex items-center gap-1 text-lmu-text-soft"><Pin aria-hidden="true" className="size-3 self-center" />Your pick
             {onUnpin && <button type="button" onClick={() => onUnpin(item.pinTurnId)} aria-label={`Unpin ${item.name}`} className={toggleClass}>Unpin</button>}
-          </>
+          </span>
         )}
         {hasDetails && (
           <button type="button" aria-expanded={expanded} aria-label={`${expanded ? 'Hide details' : 'Details'} for ${item.name}`} onClick={() => setExpanded(open => !open)} className={`${toggleClass} ml-auto`}>
@@ -138,6 +144,9 @@ function FocusRow({ item, progress, onUnpin }: { item: DebriefFocus; progress: D
               <Term explanation={HABIT_EXPLANATIONS[item.rule]}>{HABIT_LABELS[item.rule]}</Term>
               {item.share !== null && <span className="text-lmu-muted">{` — showed on ${Math.round(item.share * 100)}% of your clean laps`}</span>}
             </p>
+          )}
+          {item.speedLine && (
+            <p className="text-lmu-text-soft"><span className="text-lmu-muted">Speeds, you → target: </span><span className="font-mono tabular-nums">{item.speedLine}</span></p>
           )}
           {item.diagnosis && (
             <p className="text-lmu-text-soft">
@@ -173,24 +182,25 @@ function FocusRow({ item, progress, onUnpin }: { item: DebriefFocus; progress: D
   );
 }
 
-function FocusLists({ habits, onUnpin }: { habits: DrivingHabits; onUnpin: Unpin }) {
+function FocusLists({ habits, onUnpin, layoutKey, layout }: { habits: DrivingHabits; onUnpin: Unpin; layoutKey: string; layout: LayoutCorners | null }) {
   const { focus, progress, earlierSessions } = habits;
   const progressByCorner = new Map(progress.map(item => [item.cornerId, item]));
   const left = progress.filter(item => item.state === 'left');
+  const [pointed, setPointed] = useState<number | null>(null);
   return (
     <>
       {habits.goal && <GoalLine goal={habits.goal} />}
       <section aria-labelledby="debrief-next-session" className={`space-y-1 ${habits.goal ? 'border-t border-lmu-border pt-3' : ''}`}>
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <SectionHeading id="debrief-next-session" icon={Target} tone="text-lmu-muted">Focus next session</SectionHeading>
-          {earlierSessions > 0 && <p className="text-xs text-lmu-muted">last {habits.sessions} sessions here</p>}
-        </div>
+        <SectionHeading id="debrief-next-session" icon={Target} tone="text-lmu-muted">Focus next session</SectionHeading>
         {focus.length ? (
-          <ol className="divide-y divide-lmu-border/60">
-            {focus.map(item => (
-              <FocusRow key={item.cornerId} item={item} progress={progressByCorner.get(item.cornerId) ?? null} onUnpin={onUnpin} />
-            ))}
-          </ol>
+          <div className="flex items-start gap-4">
+            {layout && <FocusCornerMap layoutKey={layoutKey} layout={layout} focus={focus} active={pointed} />}
+            <ol className="min-w-0 flex-1 divide-y divide-lmu-border/60">
+              {focus.map(item => (
+                <FocusRow key={item.cornerId} item={item} progress={progressByCorner.get(item.cornerId) ?? null} onUnpin={onUnpin} onPoint={setPointed} />
+              ))}
+            </ol>
+          </div>
         ) : (
           <p className="py-1 text-sm text-lmu-muted" role="status">
             {habits.hasReference ? 'No recurring driving habit identified.' : 'No comparable reference for these laps.'}
@@ -261,7 +271,7 @@ export function DrivingHabitsCard({ state, retry, onUnpin }: DrivingHabitsCardPr
           <button type="button" onClick={retry} className={SECONDARY_BUTTON}>Retry corner analysis</button>
         </div>
       )}
-      {state.status === 'ready' && <FocusLists habits={state.habits} onUnpin={onUnpin} />}
+      {state.status === 'ready' && <FocusLists habits={state.habits} onUnpin={onUnpin} layoutKey={state.layoutKey} layout={state.layout} />}
     </section>
   );
 }

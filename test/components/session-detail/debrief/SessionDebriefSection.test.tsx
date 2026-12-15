@@ -22,15 +22,16 @@ describe('SessionDebriefSection', () => {
     expect(goal).toHaveTextContent(/^GoodCompetitive·0\.76 sto find$/);
     expect(goal).toHaveAttribute('title', expect.stringContaining('102.3% of the benchmark target of this layout and class, 1:35.000: Good. Competitive starts at 101.5%'));
 
-    expect(next).toHaveTextContent('Focus next sessionlast 4 sessions here');
+    expect(next).not.toHaveTextContent('sessions here');
     const items = within(next).getAllByTestId('debrief-focus-row');
     expect(items).toHaveLength(2);
-    // Focus row 0 has merged progress: sparkline + cost trend + Try + compact apex speed + Last try.
-    expect(items[0]).toHaveTextContent('T1–T2 ·Carry 4 km/h more through T2');
+    // Focus row 0: its number and name, the cost now (then on hover), the one thing to do with the speed it is for, Last try.
+    expect(items[0]).toHaveTextContent(/^T1–T2/);
+    expect(items[0]).toHaveTextContent('Get closer to the inside at the apex of T2 → min 100 km/h (you 96)');
     expect(within(items[0]).getByTestId('debrief-sparkline')).toHaveAttribute('aria-label', 'Cost trend: 0.31 → 0.27 → 0.24 → 0.20 s/lap');
-    expect(items[0]).toHaveTextContent('0.31 → 0.20 s/lap');
-    expect(within(items[0]).getByTitle('The target is 1.2 m closer to the inside at the apex than you')).toHaveTextContent('Try: Get closer to the inside at the apex');
-    expect(items[0]).toHaveTextContent('Apex 96 → 100 km/h');
+    expect(within(items[0]).getByTitle(/\(0\.31 → 0\.20 s\/lap\)/)).toHaveTextContent(/^0\.20 s\/lap$/);
+    expect(within(items[0]).getByTitle('The target is 1.2 m closer to the inside at the apex than you')).toHaveTextContent(/^Get closer to the inside at the apex/);
+    expect(items[0]).not.toHaveTextContent(/Try:|Min 96/);
     expect(within(items[0]).getByTitle('Your usual moved 0.8 m closer to the inside at the apex'))
       .toHaveTextContent('Last try: you got a little closer to the inside at the apex at T2 · the corner is 0.06 s quicker');
     // Diagnostics are hidden by default until Details is expanded.
@@ -38,6 +39,7 @@ describe('SessionDebriefSection', () => {
     expect(items[0]).not.toHaveTextContent('Other differences vs target:');
     fireEvent.click(within(items[0]).getByRole('button', { name: /^Details for / }));
     const details = within(items[0]).getByTestId('debrief-focus-details');
+    expect(details).toHaveTextContent('Speeds, you → target: Min 96 → 100 km/h');
     expect(details).toHaveTextContent('Why vs target: tighter arc (80 m radius against 87 m)');
     expect(details).toHaveTextContent('Progress since Oct 21 Practice: Minimum speed at T2: 7 km/h under → 4 km/h under');
     expect(details).toHaveTextContent('Other differences vs target: braking 0.4 s longer · 0.2 s more coasting');
@@ -49,9 +51,9 @@ describe('SessionDebriefSection', () => {
     expect(screen.queryByText(/Bob Quick/)).toBeNull();
     expect(items[0]).not.toHaveTextContent(/Slipping|Your pick/);
 
-    // Focus row 1 has no earlier progress yet: single-turn corner names the corner once, with cost, pin control and slipping tag.
-    expect(items[1]).toHaveTextContent('T4 ·Brake 10 m later');
-    expect(items[1]).not.toHaveTextContent('into T4');
+    // Focus row 1 has no earlier progress yet: the advice says its turn as a sentence does, with cost, pin control and slipping tag.
+    expect(items[1]).toHaveTextContent(/^T4/);
+    expect(items[1]).toHaveTextContent('Brake 10 m later into T4 → min 100 km/h (you 96)');
     expect(within(items[1]).getByTitle('Your usual time lost to the target through the whole corner')).toHaveTextContent('+0.10 s/lap');
     expect(items[1]).not.toHaveTextContent('Try:');
     expect(items[1]).toHaveTextContent(/Slipping.*Your pick.*Unpin/);
@@ -118,7 +120,7 @@ describe('SessionDebriefSection', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Session summaries are rebuilding');
     mockWatchServer();
     fireEvent.click(screen.getByRole('button', { name: 'Retry corner analysis' }));
-    expect(await screen.findByText('Brake 10 m later')).toBeInTheDocument();
+    expect(await screen.findByText(/^Brake 10 m later/)).toBeInTheDocument();
   });
 
   it('distinguishes missing history from a clean analysis with no recurring habit', async () => {

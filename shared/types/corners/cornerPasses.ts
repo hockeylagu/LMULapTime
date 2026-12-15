@@ -83,6 +83,15 @@ export interface LayoutCorners {
   startStationM: number;
   lengthM: number;
   corners: CornerTurn[];
+  /** The layout's official turns, labelled as a habit names them ("T1", "km 0.9"): where in a sequence its advice points. */
+  turns: LayoutTurn[];
+}
+
+/** An official turn of the layout, by its slowest point (m from the start line). */
+export interface LayoutTurn {
+  id: number;
+  label: string;
+  apexM: number;
 }
 
 /** A car of the replay, for naming the traffic a pass met. */
