@@ -148,7 +148,7 @@ describe('SessionLapTable traffic', () => {
     );
 
     // The status column only carries icons; the reason is in the icon's tooltip.
-    expect(screen.getByText('Traffic').closest('[title]')?.getAttribute('title')).toBe('Slower than your median lap while in multiclass traffic: left out of the average and consistency');
+    expect(screen.getByText('Traffic').closest('[title]')?.getAttribute('title')).toBe('More than 0.5% slower than your median lap while in multiclass traffic: left out of the average and consistency');
     expect(screen.queryByTestId('lap-details-2')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Show what happened on lap 1' })).not.toBeInTheDocument();
 

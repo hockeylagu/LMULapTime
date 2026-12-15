@@ -89,17 +89,19 @@ describe('markNonRepresentativeLaps', () => {
     expect(laps.some(l => l.nonRepresentativeReason)).toBe(false);
   });
 
-  it('marks a slow lap spent in traffic, and keeps a fast one', () => {
-    const laps = lapsFrom([100, 100, 100, 100, 100.6, 99.8, 100.4]);
+  it('marks a lap more than 0.5% off the median in traffic, and keeps fast or barely-off traffic laps', () => {
+    const laps = lapsFrom([100, 100, 100, 100, 100.6, 99.8, 100.4, 100.6]);
     laps[4].traffic = trafficWith({ passed: [gt3] });
     laps[5].traffic = trafficWith({ passed: [gt3] });
-    laps[6].traffic = trafficWith({ following: true });
+    laps[6].traffic = trafficWith({ passedBy: [gt3] });
+    laps[7].traffic = trafficWith({ following: true });
 
     markNonRepresentativeLaps(laps);
 
     expect(laps[4].nonRepresentativeReason).toBe('traffic');
     expect(laps[5].nonRepresentativeReason).toBeUndefined();
-    expect(laps[6].nonRepresentativeReason).toBe('traffic');
+    expect(laps[6].nonRepresentativeReason).toBeUndefined();
+    expect(laps[7].nonRepresentativeReason).toBe('traffic');
   });
 
   it('calls a slow lap with contact contact even when there was traffic too', () => {
@@ -127,6 +129,55 @@ describe('markNonRepresentativeLaps', () => {
     markNonRepresentativeLaps(laps);
 
     expect(laps[4].nonRepresentativeReason).toBeUndefined();
+  });
+
+  it('computes the reference median without contact laps so crashes do not inflate the pace baseline', () => {
+    // 3 clean laps at 100.0 + 3 slow contact laps at 110.0: all-laps median would be 105.0,
+    // hiding a 102.5 off-pace lap; non-contact median is 100.0, so 102.5 is caught as offPace.
+    const laps = lapsFrom([115, 100, 100, 100, 110, 110, 110, 102.5]);
+    const incidents = [on(5, contact), on(6, contact), on(7, contact)];
+
+    markNonRepresentativeLaps(laps, incidents);
+
+    expect(laps[4].nonRepresentativeReason).toBe('contact');
+    expect(laps[7].nonRepresentativeReason).toBe('offPace');
+  });
+
+  it('marks the first flying lap of a cold-tyre qualifying stint as warmup when a later lap is faster', () => {
+    // Short 2-flying-lap qualifying stint (L1 out-lap, L2 warmup 106.59, L3 push 103.83).
+    const shortStint = lapsFrom([null, 106.59, 103.83]);
+    shortStint[0].isValid = false;
+    markNonRepresentativeLaps(shortStint, [], { coldTyreWarmup: true });
+    expect(shortStint[1].nonRepresentativeReason).toBe('warmup');
+    expect(shortStint[2].nonRepresentativeReason).toBeUndefined();
+
+    // Multi-stint qualifying: L2 and L6 (after pit + out-lap) are both warmup laps.
+    const multiStint = lapsFrom([null, 105.5, 103.8, 103.9, 120, 115, 105.2, 103.7]);
+    multiStint[0].isValid = false;
+    multiStint[4].isPitStop = true;
+    multiStint[5].isOutLap = true;
+    markNonRepresentativeLaps(multiStint, [], { coldTyreWarmup: true });
+    expect(multiStint[1].nonRepresentativeReason).toBe('warmup');
+    expect(multiStint[6].nonRepresentativeReason).toBe('warmup');
+    expect(multiStint[2].nonRepresentativeReason).toBeUndefined();
+    expect(multiStint[7].nonRepresentativeReason).toBeUndefined();
+  });
+
+  it('keeps a cold-tyre first flying lap when it is the fastest or only flying lap, and keeps contact as contact', () => {
+    const fastestFirst = lapsFrom([null, 103.5, 104.2]);
+    fastestFirst[0].isValid = false;
+    markNonRepresentativeLaps(fastestFirst, [], { coldTyreWarmup: true });
+    expect(fastestFirst[1].nonRepresentativeReason).toBeUndefined();
+
+    const onlyLap = lapsFrom([null, 106.0]);
+    onlyLap[0].isValid = false;
+    markNonRepresentativeLaps(onlyLap, [], { coldTyreWarmup: true });
+    expect(onlyLap[1].nonRepresentativeReason).toBeUndefined();
+
+    const contactOnL2 = lapsFrom([null, 106.5, 103.8, 103.9, 103.7]);
+    contactOnL2[0].isValid = false;
+    markNonRepresentativeLaps(contactOnL2, [on(2, contact)], { coldTyreWarmup: true });
+    expect(contactOnL2[1].nonRepresentativeReason).toBe('contact');
   });
 });
 

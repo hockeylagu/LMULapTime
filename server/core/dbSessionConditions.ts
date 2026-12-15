@@ -1,7 +1,7 @@
 import { Database as DatabaseType } from 'better-sqlite3';
 import { DetailedSession } from '../../shared/types/index.js';
 import { getReplayConditions } from './replay/dbReplayLapStore.js';
-import { classifySessionLaps } from '../sessions/sessionLapClassification.js';
+import { classifySessionLaps, hasColdTyreWarmup } from '../sessions/sessionLapClassification.js';
 import { replayWeatherCondition, type RainOverLap } from '../../shared/domain/lapConditions.js';
 import type { ReplayConditionFact } from '../replay/decode/replayFacts.js';
 import { readSession } from './sessionRows/reader.js';
@@ -61,7 +61,9 @@ function applyStoredReplayWeather(session: DetailedSession, spans: ReplayConditi
  */
 export function classifySessionConditions(db: DatabaseType, session: DetailedSession, cache?: RainSpansByReplay): void {
   const spans = rainSpansFor(db, session.matchingReplayFile?.name, cache);
-  classifySessionLaps(session.drivers ?? [], rainOverLapFromSpans(spans));
+  classifySessionLaps(session.drivers ?? [], rainOverLapFromSpans(spans), {
+    coldTyreWarmup: hasColdTyreWarmup(session.sessionType, session.settings?.tireWarmers),
+  });
   applyStoredReplayWeather(session, spans);
   if (session.playerDriver) {
     const player = session.drivers?.find(d => d.isPlayer) ?? session.drivers?.find(d => d.name === session.playerDriver?.name);

@@ -1,14 +1,17 @@
 import type { LapTraffic, NonRepresentativeReason, TrafficCar, TrafficSpell } from '../../shared/types/index.js';
-import { OFF_PACE_RATIO } from '../../shared/domain/lapRepresentativeness.js';
+import { OFF_PACE_RATIO, TRAFFIC_RATIO } from '../../shared/domain/lapRepresentativeness.js';
 import { FOLLOW_GAP_SEC } from '../../shared/domain/raceTraffic.js';
 
-const offPacePercent = Math.round((OFF_PACE_RATIO - 1) * 100);
+const formatRatioPercent = (ratio: number) => `${Number(((ratio - 1) * 100).toFixed(2))}%`;
+const trafficPercent = formatRatioPercent(TRAFFIC_RATIO);
+const offPacePercent = formatRatioPercent(OFF_PACE_RATIO);
 
 /** The badge text and explanation for each reason a lap is left out of the driver's pace. */
 export const NON_REPRESENTATIVE_LABELS: Record<NonRepresentativeReason, { label: string; title: string }> = {
   contact: { label: 'Contact', title: 'Slower than your median lap, with contact or damage' },
-  traffic: { label: 'Traffic', title: 'Slower than your median lap, spent overtaking, being overtaken or following a car' },
-  offPace: { label: 'Off pace', title: `More than ${offPacePercent}% slower than your median lap` },
+  traffic: { label: 'Traffic', title: `More than ${trafficPercent} slower than your median lap, spent overtaking, being overtaken or following a car` },
+  warmup: { label: 'Warm-up', title: 'First flying lap on cold tyres (no tyre warmers)' },
+  offPace: { label: 'Off pace', title: `More than ${offPacePercent} slower than your median lap` },
 };
 
 /**
@@ -119,7 +122,7 @@ function joinWords(words: string[]): string {
 export function describeNonRepresentative(reason: NonRepresentativeReason, traffic: LapTraffic | undefined): string {
   if (reason !== 'traffic') return NON_REPRESENTATIVE_LABELS[reason].title;
   const activities = [...new Set(lapTrafficSituations(traffic).map(({ kind }) => KIND_LABELS[kind].activity))];
-  return activities.length > 0 ? `Slower than your median lap while ${joinWords(activities)}` : NON_REPRESENTATIVE_LABELS.traffic.title;
+  return activities.length > 0 ? `More than ${trafficPercent} slower than your median lap while ${joinWords(activities)}` : NON_REPRESENTATIVE_LABELS.traffic.title;
 }
 
 /** A traffic spell from the replay in words, e.g. "Attacking Vinicius Ares" or "Behind Rui Paiva (GT3)". */

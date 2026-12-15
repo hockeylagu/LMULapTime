@@ -13,8 +13,8 @@ export interface TireWear {
   avg: number; // 4-wheel average wear % remaining (0-100)
 }
 
-/** Why a racing lap does not show the driver's pace: contact or damage, overtaking or following, or far off their median lap. */
-export type NonRepresentativeReason = 'contact' | 'traffic' | 'offPace';
+/** Why a racing lap does not show the driver's pace: contact or damage, overtaking or following, cold-tyre warmup, or far off their median lap. */
+export type NonRepresentativeReason = 'contact' | 'traffic' | 'warmup' | 'offPace';
 
 /**
  * What set a lap apart from dry running (shared/domain/lapConditions.ts). Absent on a dry lap: dry

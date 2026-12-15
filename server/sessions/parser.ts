@@ -26,7 +26,7 @@ import { parseStreamEvents } from './sessionXmlStream.js';
 import { applyLapTiming } from './sessionLapTiming.js';
 import { isRacingLap } from '../../shared/domain/lapComparison.js';
 import { annotateLapTraffic, isNonRaceSession } from '../../shared/domain/raceTraffic.js';
-import { classifySessionLaps } from './sessionLapClassification.js';
+import { classifySessionLaps, hasColdTyreWarmup } from './sessionLapClassification.js';
 import { findMatchingReplay, type ReplayMatchTarget } from './replayMatching.js';
 
 const xmlParser = new XMLParser({
@@ -257,12 +257,9 @@ export class LmuParser {
         parseStreamEvents(streamNode, drivers);
       }
 
-      // With contacts and the cars met on track attached to their laps, tag the wet laps and mark
-      // the laps that do not show the driver's pace. Rain comes later, with the linked replay's
-      // conditions (server/core/dbSessionConditions.ts). Traffic is a race's: qualifying is private
-      // in LMU (each driver runs alone) and practice is no fight, so neither has any (positions still do).
+      // Traffic is a race's: qualifying is private in LMU (each driver runs alone) and practice is
+      // no fight, so neither has any (positions still do).
       if (!isNonRaceSession(sessionType)) annotateLapTraffic(drivers);
-      classifySessionLaps(drivers);
 
       // Multiplayer XML marks remote humans too. The unique configured identity selects the
       // local driver; a single source flag can identify a player when no exact name is available.
@@ -387,6 +384,11 @@ export class LmuParser {
         raceTimeMinutes: parseNum(rawRaceTime),
         vehiclesAllowed: rawVehiclesAllowed ? String(rawVehiclesAllowed) : undefined,
       } : undefined;
+
+      // With contacts, traffic and session settings (e.g. tire warmers) attached, tag wet laps and
+      // mark non-representative laps. Rain comes later, with the linked replay's conditions
+      // (server/core/dbSessionConditions.ts).
+      classifySessionLaps(drivers, undefined, { coldTyreWarmup: hasColdTyreWarmup(sessionType, settings?.tireWarmers) });
 
       const id = filename.replace(/\.xml$/i, '');
 

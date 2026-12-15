@@ -56,7 +56,7 @@ describe('describeNonRepresentative', () => {
   it('names what the driver was doing on a traffic lap', () => {
     expect(describeNonRepresentative('traffic', traffic({
       passed: [car('A', 'Hyper')], passedBy: [car('B', 'GT3')], ahead: { car: car('C', 'GT3'), gapSec: 0.5 }, following: true,
-    }))).toBe('Slower than your median lap while attacking, following a car and in multiclass traffic');
+    }))).toBe('More than 0.5% slower than your median lap while attacking, following a car and in multiclass traffic');
     expect(describeNonRepresentative('traffic', undefined)).toBe(NON_REPRESENTATIVE_LABELS.traffic.title);
     expect(describeNonRepresentative('contact', undefined)).toBe(NON_REPRESENTATIVE_LABELS.contact.title);
   });
@@ -79,8 +79,10 @@ describe('describeTrafficSpell', () => {
 });
 
 describe('NON_REPRESENTATIVE_LABELS', () => {
-  it('states the off-pace cutoff the parser uses', () => {
+  it('states the traffic and off-pace cutoffs the parser uses', () => {
     expect(NON_REPRESENTATIVE_LABELS.offPace.title).toBe('More than 2% slower than your median lap');
+    expect(NON_REPRESENTATIVE_LABELS.traffic.title).toBe('More than 0.5% slower than your median lap, spent overtaking, being overtaken or following a car');
     expect(NON_REPRESENTATIVE_LABELS.traffic.label).toBe('Traffic');
+    expect(NON_REPRESENTATIVE_LABELS.warmup.label).toBe('Warm-up');
   });
 });

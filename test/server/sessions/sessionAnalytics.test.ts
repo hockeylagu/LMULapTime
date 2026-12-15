@@ -115,7 +115,7 @@ describe('sessionAnalytics server module', () => {
       expect(progression[1].avgLapTime).toBe(120.0);
       expect(progression[1].top3Average).toBe(120.0);
       expect(progression[1].theoreticalGap).toBe(0);
-      expect(progression[1].consistencyScore).toBe(100);
+      expect(progression[1].consistencyScore).toBeNull();
     });
 
     it('excludes pit stops, out-laps, and start laps from cleanLapsCount while preserving totalLapsCount and bestLapTime', () => {

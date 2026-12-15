@@ -44,7 +44,7 @@ describe('session summary projection', () => {
 
     const loneStartNumberedLap = [lap(1, 90)];
     const projectedSingle = buildSessionSummaryProjection({ ...session, drivers: [{ ...driver, laps: loneStartNumberedLap }] }, 1).drivers[0];
-    expect(projectedSingle).toMatchObject({ cleanLapsCount: 1, avgLapTime: 90, top3Average: 90, consistencyScore: 100 });
+    expect(projectedSingle).toMatchObject({ cleanLapsCount: 1, avgLapTime: 90, top3Average: 90, consistencyScore: null });
   });
 
   it('preserves primary-driver ordinal identity and the no-lap progression fallback', () => {

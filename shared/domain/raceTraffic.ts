@@ -145,9 +145,11 @@ export function annotateLapTraffic(drivers: TrafficDriver[]): void {
         ahead,
         behind,
         following: ahead !== null && ahead.gapSec <= FOLLOW_GAP_SEC
-          && aheadAtFinish !== null && aheadAtFinish.gapSec <= FOLLOW_GAP_SEC,
+          && aheadAtFinish !== null && aheadAtFinish.gapSec <= FOLLOW_GAP_SEC
+          && ahead.car.name === aheadAtFinish.car.name,
         pressured: behind !== null && behind.gapSec <= FOLLOW_GAP_SEC
-          && behindAtFinish !== null && behindAtFinish.gapSec <= FOLLOW_GAP_SEC,
+          && behindAtFinish !== null && behindAtFinish.gapSec <= FOLLOW_GAP_SEC
+          && behind.car.name === behindAtFinish.car.name,
         passed,
         passedBy,
       };

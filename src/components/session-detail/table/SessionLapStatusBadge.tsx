@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  AlertTriangle, Ban, CarFront, CircleAlert, Clock, CloudRain, Droplets, Flag, LogOut, ShieldAlert, ShieldCheck, Snail, Users, Wrench,
+  AlertTriangle, Ban, CarFront, CircleAlert, Clock, CloudRain, Droplets, Flag, LogOut, ShieldAlert, ShieldCheck, Snail, Thermometer, Users, Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { LapData, NonRepresentativeReason } from '../../../../shared/types/index.js';
@@ -43,6 +43,7 @@ function StatusIcon({ icon: Icon, label, title, className, count }: StatusIconPr
 const REASON_ICONS: Record<NonRepresentativeReason, LucideIcon> = {
   traffic: Users,
   contact: CarFront,
+  warmup: Thermometer,
   offPace: Snail,
 };
 

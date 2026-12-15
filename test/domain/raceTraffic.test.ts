@@ -86,6 +86,19 @@ describe('annotateLapTraffic', () => {
     expect(lap(me, 2)?.pressured).toBe(false); // 0.6 s at the start, 2 s at the finish
   });
 
+  it('does not mark following or pressured when different cars are within a second at each end', () => {
+    const me = driver('Me', 'GT3', [100, 200, 300]);
+    const hyperA = driver('Hyper A', 'Hyper', [99.5, 190, 280]);
+    const hyperB = driver('Hyper B', 'Hyper', [108, 199.5, 290]);
+    const hyperC = driver('Hyper C', 'Hyper', [100.5, 192, 282]);
+    const hyperD = driver('Hyper D', 'Hyper', [110, 200.5, 292]);
+
+    annotateLapTraffic([me, hyperA, hyperB, hyperC, hyperD]);
+
+    expect(lap(me, 1)?.following).toBe(false);
+    expect(lap(me, 1)?.pressured).toBe(false);
+  });
+
   it('does not call a car on its way into, in or out of the pits an overtake', () => {
     // Each car is on the road ahead when one of Me's laps starts and crosses the line after it ends.
     const me = driver('Me', 'Hyper', [100, 200, 300, 400, 500]);

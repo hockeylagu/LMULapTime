@@ -1,7 +1,11 @@
 import type { DriverData } from '../../shared/types/index.js';
 import { annotateLapConditions, RainOverLap } from '../../shared/domain/lapConditions.js';
-import { markNonRepresentativeLaps } from '../../shared/domain/lapRepresentativeness.js';
+import { markNonRepresentativeLaps, type LapRepresentativenessOptions } from '../../shared/domain/lapRepresentativeness.js';
 import { computeAverageLapTime } from './sessionAnalytics.js';
+
+/** Qualifying without tyre warmers opens each stint with a cold-tyre warmup lap. */
+export const hasColdTyreWarmup = (sessionType: string | undefined, tireWarmers: boolean | undefined): boolean =>
+  sessionType === 'Qualifying' && tireWarmers === false;
 
 type ClassifiedDriver = Pick<DriverData, 'laps' | 'incidents' | 'avgLapTime' | 'bestLapNumber' | 'bestLapTime'
   | 'bestLapPaceCategory' | 'bestLapPacePercentage' | 'bestLapWet'>;
@@ -30,10 +34,14 @@ function markBestLapConditions(driver: ClassifiedDriver): void {
  * its replay or the replay's conditions are stored. Same rule both times: views and analytics only
  * read the result.
  */
-export function classifySessionLaps(drivers: ClassifiedDriver[], rainOverLap?: RainOverLap): void {
+export function classifySessionLaps(
+  drivers: ClassifiedDriver[],
+  rainOverLap?: RainOverLap,
+  options?: LapRepresentativenessOptions
+): void {
   for (const driver of drivers) {
     annotateLapConditions(driver.laps, rainOverLap);
-    markNonRepresentativeLaps(driver.laps, driver.incidents);
+    markNonRepresentativeLaps(driver.laps, driver.incidents, options);
     driver.avgLapTime = computeAverageLapTime(driver.laps);
     markBestLapConditions(driver);
   }

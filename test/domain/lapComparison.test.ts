@@ -184,10 +184,10 @@ describe('lapComparison utility', () => {
   });
 
   describe('computeConsistencyRating', () => {
-    it('returns 100% and 0 stdDev for a single lap', () => {
+    it('returns null consistency and stdDev for a single lap while keeping its average', () => {
       const res = computeConsistencyRating([{ lapNumber: 1, lapTime: 120.0, isValid: true }]);
-      expect(res.consistencyScore).toBe(100);
-      expect(res.stdDev).toBe(0);
+      expect(res.consistencyScore).toBeNull();
+      expect(res.stdDev).toBeNull();
       expect(res.avgLapTime).toBe(120.0);
       expect(res.sampleCount).toBe(1);
     });
@@ -198,8 +198,8 @@ describe('lapComparison utility', () => {
         { lapNumber: 2, lapTime: 120.0, isValid: true }, // Clean flying lap
       ];
       const res = computeConsistencyRating(laps);
-      expect(res.consistencyScore).toBe(100);
-      expect(res.stdDev).toBe(0);
+      expect(res.consistencyScore).toBeNull();
+      expect(res.stdDev).toBeNull();
       expect(res.avgLapTime).toBe(120.0);
       expect(res.sampleCount).toBe(1);
     });

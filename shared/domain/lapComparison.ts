@@ -268,7 +268,7 @@ export function computeConsistencyRating(
   const { squares, count, total } = spreadWithinGroups(measured);
 
   if (count <= 1) {
-    return { consistencyScore: 100, avgLapTime, stdDev: 0, sampleCount: candidates.length, ...(conditionGroups ? { conditionGroups } : {}) };
+    return { consistencyScore: null, avgLapTime, stdDev: null, sampleCount: candidates.length, ...(conditionGroups ? { conditionGroups } : {}) };
   }
 
   const stdDev = Math.sqrt(squares / count);
