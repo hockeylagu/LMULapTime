@@ -95,8 +95,8 @@ what**. Keep it current (section 9).
   strength change).
 
 ### Background work
-- `server/core/serverContext.ts` (`ServerContext`) owns scans (`backgroundScan.ts`), the telemetry catalog and
-  replay links; `setLiveSessionLoaded` holds scans during a live session.
+- `server/core/serverContext.ts` (`ServerContext`) owns scans (`backgroundScan.ts`), live-session holding, and SSE scan status;
+  `server/core/ingest/sessionReconciler.ts` (`SessionReconciler`) owns replay link reconciliation, DuckDB telemetry ownership, and benchmark diff impact enrichment.
 - Workers: `server/core/ingest/fileIngestWorker*.ts` (XML + replay metadata), replay decode, corner passes,
   race poses. Clients filter with `isWorkerMessage` (`server/core/workerThreads.ts`). Corner passes and
   poses use `runWorkerJob` to finish on reply. Live reads use `runWorkerOnce` to wait for handle release.

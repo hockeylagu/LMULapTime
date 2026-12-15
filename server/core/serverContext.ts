@@ -2,35 +2,19 @@ import { formatCacheSyncLog } from './cacheSyncLog.js';
 import fs from 'fs';
 import { randomUUID } from 'node:crypto';
 import { FileIngestWorker } from './ingest/fileIngestWorkerClient.js';
+import { SessionReconciler } from './ingest/sessionReconciler.js';
 import type { ReplayIngestJob } from '../../shared/types/index.js';
 import path from 'path';
 import { LmuParser } from '../sessions/parser.js';
-import type { ReplayFileEntry } from '../sessions/sessionXmlTypes.js';
-
-import { SessionReplayLinks } from '../sessions/sessionReplayLinks.js';
 import { DetailedSession, ReferenceBenchmarkDiff, ReferenceLaptimeRefreshStatus, ReplayScanStatus, ScanStatus, SessionScanStatus } from '../../shared/types/index.js';
 
 import { SessionDatabase } from './db.js';
-import {
-  decideTelemetryLinks, TELEMETRY_LINK_RULE, TelemetryLinks, telemetryCandidateWindow, telemetryFileChunks, type TelemetryLinkInput,
-} from '../telemetry/telemetryLinks.js';
-import type { TelemetrySessionCandidate } from '../telemetry/telemetryMatcher.js';
-import type { TelemetryLink } from './dbTelemetryStore.js';
 import { TelemetryCatalog } from '../telemetry/telemetryCatalog.js';
 import { ReplayRecordingService } from '../replay/replayRecordingService.js';
 import { pumpScanInBackground, startedScanStatus } from './backgroundScan.js';
 import { TypedEmitter } from './typedEmitter.js';
-import { replaceCachedLastUpdateDiff } from '../benchmarks/referenceLaptimes.js';
-import { BENCHMARK_IMPACT_RULE, enrichBenchmarkDiffWithCompactImpact } from '../benchmarks/benchmarkImpact.js';
-import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
-import { startYieldSlice } from './yieldSlice.js';
 import { refreshReplayCorners } from '../corners/sequenceMapService.js';
 import { refreshReplayRoadWater } from '../replay/roadWaterBuild.js';
-
-/** When the replay links were last reconciled (cache_metadata): later changes are the next candidates. */
-const REPLAY_LINKS_RECONCILED_AT = 'replay_links_reconciled_at';
-const REPLAY_LINKS_RULE_VERSION = 'replay_links_rule_version';
-const REPLAY_LINKS_RULE = 'exact-layout-type-time-v2';
 
 export interface ServerContextOptions {
   resultsDir: string;
@@ -56,10 +40,6 @@ export class ServerContext {
   private pendingPostSessionDiscovery = false;
   // A replay sync asked for while the replay links were being reconciled.
   private pendingReplaySync = false;
-  private sessionReplayReconciliationRunning = false;
-  private telemetryOwnershipReconciliationRunning = false;
-  private sessionReplayReconciliation: Promise<void> | null = null;
-  private telemetryOwnershipReconciliation: Promise<void> | null = null;
   private projectionBackfillStarted = false;
   private sessionProjectionBackfill = { running: false, processed: 0, total: 0, failed: 0, currentSessionId: null as string | null, startedAt: null as string | null, finishedAt: null as string | null, error: null as string | null };
   // A manual refresh asked the next replay sync to try again the replays that failed MAX_DECODE_ATTEMPTS times.
@@ -76,7 +56,7 @@ export class ServerContext {
   /** `scan-started` / `scan-finished` for scan lifecycle, `scan-status` for live snapshots (`GET /api/events`). */
   public readonly events = new TypedEmitter<{ 'scan-started': []; 'scan-finished': []; 'scan-status': [ScanStatus] }>();
 
-  private readonly replayLinks: SessionReplayLinks;
+  private readonly reconciler: SessionReconciler;
   private replayScanStatus: ReplayScanStatus = {
     running: false,
     processed: 0,
@@ -114,9 +94,9 @@ export class ServerContext {
     this.currentTelemetryDir = options.telemetryDir;
     this.currentSettingsDir = options.settingsDir;
     this.parser = options.parser;
-    this.replayLinks = new SessionReplayLinks(options.sessionDb);
+    this.reconciler = new SessionReconciler(options.sessionDb);
     options.sessionDb.reconcileReplayPlayerOwnership(this.parser.configuredPlayerName);
-    this.configureReplayLookup();
+    this.reconciler.configureReplayLookup(this.parser);
   }
 
   public get sessionDb(): SessionDatabase { return this.options.sessionDb; }
@@ -204,84 +184,19 @@ export class ServerContext {
       this.parser.configuredPlayerName = values.playerName.trim();
     }
     this.sessionDb.reconcileReplayPlayerOwnership(this.parser.configuredPlayerName);
-    this.configureReplayLookup();
+    this.reconciler.configureReplayLookup(this.parser);
     return true;
   }
 
   public hasActiveFileScan(): boolean {
     return this.sessionScanStatus.running || this.replayScanStatus.running || this.telemetryCatalog.getScanStatus().running ||
-      this.sessionReplayReconciliationRunning || this.telemetryOwnershipReconciliationRunning;
-  }
-
-  private configureReplayLookup(): void {
-    this.parser.setReplayLookup(target => this.sessionDb.getReplayMatchingEntries(target));
+      this.reconciler.isReconciling;
   }
 
   public get serverInstanceId(): string { return this.instanceId; }
 
-  private replayByName() {
-    return { get: (name: string) => this.sessionDb.getReplayMatchingEntry(name) };
-  }
-
-  /**
-   * Links the replays and decides the DuckDB owners of `sessions`, then stores each one's main
-   * file on its row (applySessionTelemetry), so reads never consult the telemetry catalog.
-   */
   public enrichSessionsWithTelemetry(sessions: DetailedSession[]): void {
-    try {
-      this.configureReplayLookup();
-      this.replayLinks.linkSessions(sessions, this.parser, this.replayByName());
-      this.resetTelemetryLinksIfRuleChanged();
-      const catalog = { files: this.sessionDb.getTelemetryFiles(), stored: this.sessionDb.getTelemetryMetadata() };
-      this.storeNewTelemetryLinks(sessions, this.sessionDb.getReplayMatchingEntries(), catalog);
-      for (const session of sessions) this.applySessionTelemetry(session);
-    } catch (error) {
-      console.warn('[Telemetry Matcher] Error enriching sessions with DuckDB telemetry:', error);
-    }
-  }
-
-  /** Sets the session's main DuckDB file from the stored ownership, and stores it when it changed. */
-  private applySessionTelemetry(session: DetailedSession): void {
-    const filename = TelemetryLinks.load(this.sessionDb, session.id).forSession(session);
-    if (filename) session.duckdbFilename = filename;
-    else delete session.duckdbFilename;
-    this.sessionDb.updateSessionTelemetryFile(session.id, filename);
-  }
-
-  /** Persist the main file for an owner without hydrating its laps, events, or driver history. */
-  private applySessionTelemetryById(sessionId: string): void {
-    const filename = TelemetryLinks.load(this.sessionDb, sessionId).forSession({ id: sessionId });
-    this.sessionDb.updateSessionTelemetryFile(sessionId, filename);
-  }
-
-  private resetTelemetryLinksIfRuleChanged(): void {
-    if (this.sessionDb.resetTelemetryLinksForRule(TELEMETRY_LINK_RULE)) {
-      console.log('[Telemetry Matcher] Stored telemetry matches cleared to be decided again: each file goes to the session it was recorded in');
-    }
-  }
-
-  /**
-   * Decides the DuckDB matches of `catalog.files` that have none yet and stores them. Matches are
-   * decided once: a stored match is only read afterwards. `catalog.stored` is updated in place so
-   * later decisions in the same run see the ownership just committed.
-   */
-  private storeNewTelemetryLinks(sessions: TelemetrySessionCandidate[], replays: ReplayFileEntry[],
-    catalog: Pick<TelemetryLinkInput, 'files' | 'stored'>, replayOwnerByName?: ReadonlyMap<string, string>): TelemetryLink[] {
-    const links = decideTelemetryLinks({
-      sessionEndMs: session => this.replayLinks.xmlMtime(session),
-      ...catalog,
-      sessions,
-      replays,
-      replayOwnerByName,
-      loadReplayMetadata: replayName => this.sessionDb.getStoredReplayMetadata(replayName),
-    });
-    this.sessionDb.linkTelemetryFiles(links, catalog.files);
-    const storedByName = new Map(catalog.stored.map(row => [row.filename, row] as const));
-    for (const link of links) {
-      const row = storedByName.get(link.filename);
-      if (row) { row.matchedSessionId = link.sessionId; row.matchedReplayFilename = link.replayName; }
-    }
-    return links;
+    this.reconciler.enrichSessionsWithTelemetry(sessions, this.parser);
   }
 
   public requestSessionRefresh(forceReparse = false): void {
@@ -330,47 +245,19 @@ export class ServerContext {
     setImmediate(runBatch);
   }
 
-  /**
-   * Links and re-checks the replay links of the sessions a scan could have changed: rows written
-   * and replays stored since the last reconciliation (dbReconciliationStore), ten at a time. The
-   * first run after an upgrade or a cache clear has no stamp and checks every session once.
-   */
   public reconcileSessionReplayLinks(): Promise<void> {
-    if (this.sessionReplayReconciliation) return this.sessionReplayReconciliation;
-    this.sessionReplayReconciliationRunning = true;
-    const task = (async () => {
-      const startedAt = Date.now();
-      const priorRule = this.sessionDb.getMetadata(REPLAY_LINKS_RULE_VERSION);
-      const since = priorRule === REPLAY_LINKS_RULE
-        ? Number(this.sessionDb.getMetadata(REPLAY_LINKS_RECONCILED_AT) ?? 0) : 0;
-      this.configureReplayLookup();
-      const replaysByName = this.replayByName();
-      const ids = this.sessionDb.getReplayReconciliationCandidateIds(since);
-      const sliceUsed = startYieldSlice();
-      for (let i = 0; i < ids.length; i += 10) {
-        this.replayLinks.linkSessions(this.sessionDb.getSessionsByIds(ids.slice(i, i + 10)), this.parser, replaysByName);
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Gives HTTP and SSE a turn once a slice of session links is used up.
-        if (sliceUsed()) await yieldToEventLoop();
-      }
-      // Rows written during this run carry a later stamp and are checked again next time.
-      this.sessionDb.setMetadata(REPLAY_LINKS_RECONCILED_AT, String(startedAt));
-      this.sessionDb.setMetadata(REPLAY_LINKS_RULE_VERSION, REPLAY_LINKS_RULE);
-    })().finally(() => {
-      this.sessionReplayReconciliationRunning = false;
-      this.sessionReplayReconciliation = null;
+    return this.reconciler.reconcileSessionReplayLinks(this.parser, () => {
       if (this.pendingReplaySync) {
         this.pendingReplaySync = false;
         this.runReplaySyncInBackground();
       }
     });
-    this.sessionReplayReconciliation = task;
-    return task;
   }
 
   public runReplaySyncInBackground(): boolean {
     if (this.liveSessionLoaded) return this.holdForLiveSession('replay');
     if (this.replayScanStatus.running) return false;
-    if (this.sessionReplayReconciliationRunning) {
+    if (this.reconciler.isReplayReconciling) {
       // Runs when the reconciliation ends: a session scan finishing meanwhile must not lose it.
       this.pendingReplaySync = true;
       return false;
@@ -523,7 +410,7 @@ export class ServerContext {
       console.log(formatCacheSyncLog('telemetry DuckDB files', telemetryDir, {
         total: count, added: result?.added ?? 0, updated: result?.updated ?? 0,
       }));
-      await this.reconcileTelemetryOwnership();
+      await this.reconciler.reconcileTelemetryOwnership();
     }).catch((error: unknown) => {
       // The catalog records the failure as an ingest error.
       console.warn('[SQLite Cache] Telemetry scan warning:', error);
@@ -574,67 +461,8 @@ export class ServerContext {
     });
   }
 
-  /**
-   * Decides the owners of DuckDB files that have none, from the sessions and replays recorded
-   * around each file (indexed time windows), never from the whole history. Files are taken in
-   * time order, in small chunks loaded with every candidate their files could belong to; then the
-   * sessions that gained files store their main file. A file without a recording time has no
-   * window and stays unattached.
-   */
-  private reconcileTelemetryOwnership(): Promise<void> {
-    if (this.telemetryOwnershipReconciliation) return this.telemetryOwnershipReconciliation;
-    this.telemetryOwnershipReconciliationRunning = true;
-    const task = (async () => {
-      this.resetTelemetryLinksIfRuleChanged();
-      const catalog = { files: this.sessionDb.getTelemetryFiles(), stored: this.sessionDb.getTelemetryMetadata() };
-      const claimed = new Set(catalog.stored.filter(row => row.matchedSessionId || row.matchedReplayFilename).map(row => row.filename));
-      const pending = catalog.files.filter(file => !claimed.has(file.filename) && file.timestampEpochMs > 0)
-        .sort((a, b) => a.timestampEpochMs - b.timestampEpochMs);
-      const owners = new Set<string>();
-      const sliceUsed = startYieldSlice();
-      for (const chunk of telemetryFileChunks(pending)) {
-        const window = telemetryCandidateWindow(chunk[0].timestampEpochMs, chunk[chunk.length - 1].timestampEpochMs);
-        const sessions = this.sessionDb.getTelemetrySessionCandidatesStartingBetween(window.sessionsFromMs, window.sessionsToMs);
-        const replays = this.sessionDb.getReplayMatchingEntriesOverlapping(window.replaysFromMs, window.replaysToMs);
-        const links = this.storeNewTelemetryLinks(sessions, replays, { files: chunk, stored: catalog.stored },
-          this.sessionDb.getRecordingOwners(replays.map(replay => replay.name)));
-        for (const link of links) if (link.sessionId) owners.add(link.sessionId);
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Gives HTTP and SSE a turn once a slice of telemetry links is used up.
-        if (sliceUsed()) await yieldToEventLoop();
-      }
-      // Rows stored before the attachment was persisted on them.
-      for (const id of this.sessionDb.getTelemetryOwnersWithoutFile()) owners.add(id);
-      for (const id of owners) {
-        this.applySessionTelemetryById(id);
-        // oxlint-disable-next-line eslint/no-await-in-loop -- Gives HTTP and SSE a turn once a slice of session updates is used up.
-        if (sliceUsed()) await yieldToEventLoop();
-      }
-    })().finally(() => {
-      this.telemetryOwnershipReconciliationRunning = false;
-      this.telemetryOwnershipReconciliation = null;
-    });
-    this.telemetryOwnershipReconciliation = task;
-    return task;
-  }
-
-  /**
-   * Recomputes the effect on your laps of stored benchmark updates counted with an older rule
-   * (BENCHMARK_IMPACT_RULE), in the history row, its metadata copy and the in-memory latest update.
-   */
   public refreshBenchmarkDiffImpacts(): void {
-    try {
-      const ids = this.sessionDb.getBenchmarkDiffIdsWithImpactRuleOtherThan(BENCHMARK_IMPACT_RULE);
-      if (ids.length === 0) return;
-      for (const id of ids) {
-        const diff = this.sessionDb.getBenchmarkDiffById(id);
-        if (!diff) continue;
-        const enriched = { ...enrichBenchmarkDiffWithCompactImpact(diff, this.sessionDb.getDb()), id };
-        this.sessionDb.updateBenchmarkDiffImpact(id, enriched);
-        replaceCachedLastUpdateDiff(enriched);
-      }
-    } catch (error: unknown) {
-      console.warn('[Benchmark Impact] Unable to recompute stored update impacts:', error);
-    }
+    this.reconciler.refreshBenchmarkDiffImpacts();
   }
 
   public getReplayScanStatus(): ReplayScanStatus { return this.replayScanStatus; }
@@ -642,8 +470,7 @@ export class ServerContext {
   public getScanStatus(): ScanStatus {
     const telemetryScan = this.telemetryCatalog.getScanStatus();
     const allComplete = !this.pendingSessionRefresh && !this.replayScanStatus.running && !this.sessionScanStatus.running &&
-      !telemetryScan.running && !this.sessionProjectionBackfill.running && !this.sessionReplayReconciliationRunning &&
-      !this.telemetryOwnershipReconciliationRunning;
+      !telemetryScan.running && !this.sessionProjectionBackfill.running && !this.reconciler.isReconciling;
     const allCached =
       allComplete && ![...this.replayJobs.values()].some(job => job.status === 'failed') && !this.replayScanStatus.error && !this.sessionScanStatus.error && !telemetryScan.error &&
       (this.replayScanStatus.result?.added === 0 && this.replayScanStatus.result?.updated === 0) &&
