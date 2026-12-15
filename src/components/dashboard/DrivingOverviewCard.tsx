@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { DashboardCollectionProgress, DashboardGlobalFact, PaceCategory } from '../../../shared/types/index.js';
@@ -61,15 +61,22 @@ const Figure: React.FC<{ value: string; label: string }> = ({ value, label }) =>
 const FACTS_STORAGE_KEY = 'lmu_totals_fact_offset';
 const FEATURED_FACTS_COUNT = 3;
 
-function claimFactRotationOffset(): number {
+function readFactRotationOffset(): number {
   try {
     const raw = window.sessionStorage.getItem(FACTS_STORAGE_KEY);
     const current = raw !== null ? Number.parseInt(raw, 10) : 0;
-    const safe = Number.isFinite(current) && current >= 0 ? current : 0;
-    window.sessionStorage.setItem(FACTS_STORAGE_KEY, String(safe + FEATURED_FACTS_COUNT));
-    return safe;
+    return Number.isFinite(current) && current >= 0 ? current : 0;
   } catch {
     return 0;
+  }
+}
+
+// Writes an absolute value, so StrictMode's repeated effect advances the rotation once.
+function storeNextFactRotationOffset(offset: number): void {
+  try {
+    window.sessionStorage.setItem(FACTS_STORAGE_KEY, String(offset + FEATURED_FACTS_COUNT));
+  } catch {
+    // Storage unavailable: the rotation stays put.
   }
 }
 
@@ -136,7 +143,8 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
   showMore = false,
   setShowMore,
 }) => {
-  const [rotationOffset] = useState(claimFactRotationOffset);
+  const [rotationOffset] = useState(readFactRotationOffset);
+  useEffect(() => { storeNextFactRotationOffset(rotationOffset); }, [rotationOffset]);
   const earth = earthFact(totalDistanceKm);
   const pace = getPaceCategoryStyle(averageBenchmarkPaceCategory);
   const topSpeedTrack = maxTopSpeedTrackVenue ? getCircuitSpecification(maxTopSpeedTrackVenue, maxTopSpeedTrackCourse).shortName : maxTopSpeedTrack;
