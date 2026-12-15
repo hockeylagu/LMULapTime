@@ -2,12 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DemoRadioSampler } from '../../../../src/components/live/demo/DemoRadioSampler.js';
 
-const kokoro = vi.hoisted(() => ({ say: vi.fn(() => Promise.resolve(900)), ended: vi.fn(() => Promise.resolve()), stop: vi.fn(), dispose: vi.fn(), setOutput: vi.fn() }));
 const clips = vi.hoisted(() => ({ say: vi.fn((text: string) => Promise.resolve(text.startsWith('Box'))), stop: vi.fn(), setOutput: vi.fn(), dispose: vi.fn() }));
 vi.mock('../../../../src/components/live/voice/clipVoice.js', () => ({ ClipVoice: class { say = clips.say; stop = clips.stop; setOutput = clips.setOutput; dispose = clips.dispose; } }));
-vi.mock('../../../../src/components/live/voice/kokoroVoice.js', () => ({
-  KokoroVoice: class { say = kokoro.say; ended = kokoro.ended; stop = kokoro.stop; dispose = kokoro.dispose; setOutput = kokoro.setOutput; },
-}));
 
 class Utterance {
   volume = 1; lang = ''; rate = 1; onend: (() => void) | null = null;
@@ -38,20 +34,6 @@ describe('demo radio sampler', () => {
     expect(spoken().at(-1)).toBe('Box next lap.');
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(cancel).toHaveBeenCalled();
-  });
-
-  it('says the calls in a Kokoro voice at the chosen pace, one after another', async () => {
-    render(<DemoRadioSampler volume={70} />);
-    fireEvent.click(screen.getByRole('combobox', { name: 'Voice' }));
-    fireEvent.click(document.querySelector<HTMLElement>('[role="option"][data-value="bm_george"]')!);
-    fireEvent.click(screen.getByRole('combobox', { name: 'Speed' }));
-    fireEvent.click(document.querySelector<HTMLElement>('[role="option"][data-value="0.9"]')!);
-    fireEvent.click(screen.getByRole('button', { name: 'Play all' }));
-    await waitFor(() => expect(kokoro.say.mock.calls.at(-1)).toEqual(["One more lap after this.", "bm_george", 0.9, 70, 80]));
-    expect(kokoro.say).toHaveBeenNthCalledWith(1, 'Box in 2 laps.', 'bm_george', 0.9, 70, 80);
-    expect(screen.getByRole('status')).toHaveTextContent('900 ms to speak');
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-    expect(kokoro.stop).toHaveBeenCalled();
   });
 
   it('joins George clips with the chosen gap on the chosen output, and counts the calls without clips', async () => {

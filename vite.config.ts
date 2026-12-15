@@ -9,6 +9,8 @@ export default defineConfig({
   worker: { format: 'es', rolldownOptions: { checks: { bundlerTimings: false } } },
   build: {
     chunkSizeWarningLimit: 1200,
+    // Skips gzipping the 21 MB ONNX WASM and worker bundles just to print a terminal column.
+    reportCompressedSize: false,
     rolldownOptions: {
       // Tailwind's transform dominates a short build; its timing share is
       // an informational advisory, not a correctness failure. Profile build time separately.
