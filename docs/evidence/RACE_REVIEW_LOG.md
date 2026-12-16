@@ -3,6 +3,39 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
+## 2026-12-15 — LMP3, Fuji Chicane (Ginetta G61-LT-P325 Evo)
+
+**Session**: qualifying `62Q1`, race `2026_12_15_22_14_07-91R1` (20 min, dry, LMP3 only, 20 cars, grid 4 → 2, 13 laps).
+No stop. Capture `ae643cc7` (verified), replay and native DuckDB linked. Model version 31.
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | OK: fuel median +0.4 % (11 of 11 eligible), none under −2 % |
+| 2 | Laps | OK: 13 planned, 13 run; the total held from the green to the flag (no change) |
+| 3 | Start load | OK by choice: 1.39 laps at the flag against a 0.46 reserve; the app's part 0.43 lap (need 28.4 → 29, garage rate 2.07 against 2.049 raced), loaded 30 (0.49 lap the driver's) |
+| 4 | Formation lap | OK: 0.46 L = 0.23 lap |
+| 5 | Stops | n/a: no stop |
+| 6 | Tyre wear | n/a: no wear model for this car here yet (0 model laps) |
+| 7 | Incidents | None: two short FR lockups, start wheelspin |
+| 8 | Weather | n/a: dry |
+| 9 | Data | OK: verified, forecasts measured from lap 2, the garage had race length, pole pace (97.76) and measured use |
+| 10 | Forecast bias | n/a: first Ginetta race here (+0.4 %) |
+| 11 | Result | 4 → 2 on lap 1, held to the flag (gap behind 1.2 → 12.4 s) |
+| 12 | Traffic | OK: none flagged; gaps 1.7 s or more from lap 2 |
+| 13 | Driving | Best 96.363 (PB here, was 96.451) against the class best 95.690 (+0.67 s), theoretical 96.199, consistency 99.4; qualifying 96.568 against the pole 95.743 (+0.83 s). Takeaway: laps 9 and 13 (+1.5 and +1.8 s on the best) |
+| 14 | App output | Not opened |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change | OK: the 12-10 scheduler reset held (the grid call logged at 46.0 s, this run's clock); the clear hold could not act (no on-track incident call) |
+| 17 | Radio | OK: 9 calls, all spoken, no burst: "Formation lap in 10 seconds." on getting in (18 s left), formation, green, sector 2 yellow and green, 10 and 5 minutes, leader's last lap, last lap |
+
+**Findings**: nothing to fix. The flag's 0.43 lap over the reserve from the app is the known garage rounding plus
++1 % garage rate (watch list).
+
+**Changed**: nothing.
+
+**Watch list**: carried from 12-10 unchanged, plus: garage use per lap +1.0 % at Fuji 12-15 (practice/qualifying 2.07
+against 2.049 raced), the same sign as the earlier races on that item.
+
 ## 2026-12-10 — Innovative, Daytona (Chevrolet Camaro ZL1)
 
 **Session**: qualifying `69Q1`, race `2026_12_10_14_56_43-39R1` ("One Stint Sprint", 40 min, dry, Hypercar and Innovative,
