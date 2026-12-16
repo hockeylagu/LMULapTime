@@ -111,17 +111,13 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
     expect(link).toHaveAttribute('href', expect.stringContaining(`/track/${encodeURIComponent('Bahrain International Circuit (Outer Circuit)')}`));
   });
 
-  it('keeps an event name under the circuit and drops a label that only repeats it', async () => {
-    const outer = { ...mockDetailedSession, trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', trackLengthMeters: 3543 };
-    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...outer, trackEvent: 'Bahrain Outer Circuit' }) });
-    const repeated = render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
-    await screen.findByRole('link', { name: 'Bahrain Outer' });
-    expect(screen.queryByText('Bahrain Outer Circuit')).not.toBeInTheDocument();
-    repeated.unmount();
-
-    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({ ...outer, trackEvent: '8 Hours of Bahrain' }) });
+  it('shows no event name under the circuit', async () => {
+    (global.fetch as Mock).mockResolvedValue({ ok: true, json: () => Promise.resolve({
+      ...mockDetailedSession, trackVenue: 'Bahrain International Circuit', trackCourse: 'Outer Circuit', trackLengthMeters: 3543,
+      trackEvent: '8 Hours of Bahrain' }) });
     render(<SessionDetail sessionId="sess123" onBack={vi.fn()} />);
-    expect(await screen.findByText('8 Hours of Bahrain')).toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Bahrain Outer' });
+    expect(screen.queryByText('8 Hours of Bahrain')).not.toBeInTheDocument();
   });
 
   it('keeps race-only metrics out of practice when optional race fields are absent', async () => {

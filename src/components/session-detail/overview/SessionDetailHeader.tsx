@@ -87,15 +87,15 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
   const hasConditions = hasSessionConditions(session.matchingReplayFile);
   const hasDuckDb = Boolean(session.duckdbFilename);
 
-  // The course and event lines often just repeat the circuit (its display name, or a label that starts with the
-  // short name, "Bahrain Outer Circuit"); keep only what adds to it ("6 Hours of Fuji").
+  // The course line often just repeats the circuit (its display name, or a label that starts with the
+  // short name, "Bahrain Outer Circuit"); keep it only when it adds to it. The event name ("6 Hours of Fuji") is not shown.
   const trackName = getDisplayTrackName(session.trackVenue, session.trackCourse);
   const { shortName } = getCircuitSpecification(session.trackVenue, session.trackCourse, null, null, null, session.trackLengthMeters);
   const trackParams = new URLSearchParams({ track: trackName });
   if (session.playerDriver?.carClass) trackParams.set('carClass', session.playerDriver.carClass);
-  const subtitle = [...new Set([session.trackCourse, session.trackEvent].filter((t): t is string => Boolean(t)))]
-    .filter((part) => !squash(trackName).includes(squash(part)) && !squash(part).startsWith(squash(shortName)))
-    .join(' • ');
+  const course = session.trackCourse;
+  const subtitle = course && !squash(trackName).includes(squash(course)) && !squash(course).startsWith(squash(shortName))
+    ? course : null;
 
   return (
     <>
