@@ -432,7 +432,8 @@ export function useCompareLapsData({
     comparedLaps,
     chartData,
     page,
-    pageCount: Math.max(1, Math.ceil((apiData.total ?? apiData.laps.length) / (apiData.pageSize ?? 50))),
+    pageSize: apiData.pageSize ?? 50,
+    total: apiData.total ?? apiData.laps.length,
     changePage,
     pickerLaps: [...apiData.laps, ...locatorLaps.filter((lap) => !apiData.laps.some((item) => item.id === lap.id))],
   };

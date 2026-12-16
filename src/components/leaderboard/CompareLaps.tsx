@@ -18,6 +18,7 @@ import type { TelemetryLapRef } from '../../utils/telemetryCompareLink.js';
 import { EMPTY_ARRAY } from '../../utils/emptyDefaults.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
+import { TablePagination } from '../common/table/TablePagination.js';
 
 export interface CompareLapsProps {
   availableTracks?: string[];
@@ -236,12 +237,10 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
         />
       )}
 
-      {data.pageCount > 1 && (
-        <nav aria-label="Compare lap pages" className="flex items-center justify-center gap-3 text-xs text-lmu-muted">
-          <button type="button" disabled={data.page <= 1} onClick={() => data.changePage(data.page - 1)} className="px-3 py-1.5 rounded-lg border border-lmu-border disabled:opacity-40">Previous</button>
-          <span>Page {data.page} of {data.pageCount}</span>
-          <button type="button" disabled={data.page >= data.pageCount} onClick={() => data.changePage(data.page + 1)} className="px-3 py-1.5 rounded-lg border border-lmu-border disabled:opacity-40">Next</button>
-        </nav>
+      {data.total > data.pageSize && (
+        <TablePagination page={data.page} pageCount={Math.ceil(data.total / data.pageSize)} start={(data.page - 1) * data.pageSize}
+          end={Math.min(data.total, data.page * data.pageSize)} total={data.total} noun="laps" label="Compare lap pages"
+          onPageChange={data.changePage} disabled={data.loading} />
       )}
 
       {debriefPair && (
