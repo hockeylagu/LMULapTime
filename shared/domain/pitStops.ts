@@ -1,4 +1,5 @@
 import type { LapData, PitService } from '../types/index.js';
+import { median, roundTo } from './numbers.js';
 
 /** Replay pit event codes (docs/VCR_FORMAT.md, Pit Stop & Garage Workflow). */
 const ENTERED_PIT_LANE = 34;
@@ -73,13 +74,6 @@ export function serviceSeconds(stop: PitStopTimes): number | null {
     : null;
 }
 
-export function median(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
 /** The usual time in the box of a class: the median of its other stops, or null below MIN_CLASS_STOPS. */
 export function classMedianService(otherServices: number[]): number | null {
   return otherServices.length >= MIN_CLASS_STOPS ? median(otherServices) : null;
@@ -114,7 +108,6 @@ export function stopEnergy(points: EnergyPoint[], stop: PitStopTimes): StopEnerg
   return { from: before.virtualEnergy, to: peak, refillSec: Math.max(0, reached.timeSec - start) };
 }
 
-const round1 = (value: number) => Math.round(value * 10) / 10;
 
 /** The time the car crossed the timing line inside the pit lane (a lap starting in it), if it did. */
 export function lineInPitLane(stop: PitStopTimes, lapStartsSec: number[]): number | undefined {
@@ -132,18 +125,18 @@ export function summarisePitService(
 ): PitService {
   const serviceSec = serviceSeconds(stop);
   const service: PitService = {
-    pitLaneSec: stop.exitSec !== null ? round1(stop.exitSec - stop.entrySec) : null,
-    serviceSec: serviceSec !== null ? round1(serviceSec) : null,
-    classMedianServiceSec: context.classMedianServiceSec !== null ? round1(context.classMedianServiceSec) : null,
+    pitLaneSec: stop.exitSec !== null ? roundTo(stop.exitSec - stop.entrySec, 1) : null,
+    serviceSec: serviceSec !== null ? roundTo(serviceSec, 1) : null,
+    classMedianServiceSec: context.classMedianServiceSec !== null ? roundTo(context.classMedianServiceSec, 1) : null,
   };
   if (context.lineSec !== undefined) {
-    service.laneBeforeLineSec = round1(context.lineSec - stop.entrySec);
+    service.laneBeforeLineSec = roundTo(context.lineSec - stop.entrySec, 1);
     if (stop.jacksSec !== null && stop.jacksSec >= context.lineSec) service.serviceAfterLine = true;
   }
   if (context.energy) {
     service.energyFrom = Math.round(context.energy.from);
     service.energyTo = Math.round(context.energy.to);
-    if (context.energy.refillSec !== undefined) service.refillSec = round1(context.energy.refillSec);
+    if (context.energy.refillSec !== undefined) service.refillSec = roundTo(context.energy.refillSec, 1);
   }
   if (context.penaltyServed) service.penaltyServed = true;
   const usual = Math.max(context.energy?.refillSec ?? 0, context.classMedianServiceSec ?? 0);

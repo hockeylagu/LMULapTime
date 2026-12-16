@@ -1,5 +1,5 @@
-import { median } from '../pitStops.js';
 import type { OneOffCause, OneOffIncident, OneOffLap, OneOffMistake } from '../../types/corners/cornerAnalysis.js';
+import { median } from '../numbers.js';
 
 /** A stretch of track losing at least this (s) against the driver's usual there is a one-off when the game logged why. */
 export const ONE_OFF_MIN_SEC = 2;

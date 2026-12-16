@@ -1,6 +1,7 @@
 import type { LiveLapRecord } from '../../types/live.js';
 import type { LiveCorner, LiveDamage, LiveTyres } from '../../types/liveStrategy.js';
 import { NEW_TYRE_RISE } from '../strategy/sessionStrategy.js';
+import { median, roundTo } from '../numbers.js';
 
 export const CORNERS: readonly LiveCorner[] = ['FL', 'FR', 'RL', 'RR'];
 
@@ -70,12 +71,6 @@ const PACE_WINDOW = 3;
 export const MAX_LAP_WEAR = 0.15;
 
 /** One slow lap (an off, traffic) among the window must not read as damage pace. */
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-};
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /** What a later hit can make worse enough to cost pace again: the worst suspension, and wheels or parts lost. */
 interface DamageSeverity {
@@ -130,7 +125,7 @@ export class LiveDamageTracker {
   /** `pitstop-estimate`: damage seconds counts only while no penalty is pending. */
   public updateEstimate(damageSeconds: number, penalties: number): void {
     if (penalties > 0) return;
-    this.repair = damageSeconds > 0 ? round(damageSeconds, 0) : null;
+    this.repair = damageSeconds > 0 ? roundTo(damageSeconds, 0) : null;
   }
 
   public lapCompleted(lap: LiveLapRecord): void {
@@ -195,18 +190,18 @@ export class LiveDamageTracker {
   public damage(completedLaps: number, lapsLeft: number | null): LiveDamage | null {
     if (this.impactLap === null) return null;
     const pace = this.before.length >= PACE_LAPS && this.after.length >= PACE_WINDOW
-      ? Math.max(0, round(median(this.after) - median(this.before), 1)) : null;
+      ? Math.max(0, roundTo(median(this.after)! - median(this.before)!, 1)) : null;
     const wheel = this.wheel();
     const condition = this.condition;
     return {
       wheel,
-      body: condition ? round(condition.body, 2) : null,
-      suspension: condition && condition.suspension.length > 0 ? round(Math.max(...condition.suspension), 2) : null,
+      body: condition ? roundTo(condition.body, 2) : null,
+      suspension: condition && condition.suspension.length > 0 ? roundTo(Math.max(...condition.suspension), 2) : null,
       partsDetached: this.car?.detached ?? false,
       impactLap: this.impactLap,
       lapsSinceImpact: Math.max(0, completedLaps - this.impactLap + 1),
       paceLossPerLap: pace,
-      lossToFinish: pace !== null && lapsLeft !== null ? round(pace * lapsLeft, 1) : null,
+      lossToFinish: pace !== null && lapsLeft !== null ? roundTo(pace * lapsLeft, 1) : null,
       repairSeconds: this.repair,
       significant: wheel !== null || (pace ?? 0) >= PACE_LOSS_SIGNIFICANT || (this.repair ?? 0) >= REPAIR_SIGNIFICANT,
     };
@@ -248,12 +243,12 @@ export class LiveTyreTracker {
       const stint = this.stints[i];
       const losses = stint.slice(1).map((value, lap) => stint[lap] - value);
       const rate = losses.length === 2 ? Math.min(...losses) : losses.length > 2 ? median(losses) : null;
-      return { corner, tread: known ? round(known[i], 3) : null, wearPerLap: rate === null ? null : round(rate, 4) };
+      return { corner, tread: known ? roundTo(known[i], 3) : null, wearPerLap: rate === null ? null : roundTo(rate, 4) };
     });
     const rates = wheels.flatMap(wheel => (wheel.wearPerLap === null ? [] : [wheel.wearPerLap]));
     return {
       compound: compound || null,
-      worst: worst === null ? null : round(worst, 3),
+      worst: worst === null ? null : roundTo(worst, 3),
       worstCorner: index >= 0 ? CORNERS[index] : null,
       wearPerLap: rates.length > 0 ? Math.max(...rates) : null,
       wheels,

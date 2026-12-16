@@ -1,3 +1,4 @@
+import { roundTo } from '../numbers.js';
 /** A sample this close (session seconds) to a line crossing is taken as the amount at the crossing. */
 const NEAR_SECONDS = 1;
 /** Two samples further apart than this do not interpolate a crossing between them. */
@@ -23,7 +24,6 @@ interface Crossing {
   amount: number | null;
 }
 
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /**
  * Measures the use of one resource (VE percent or fuel litres) per lap. The amount is sampled every second or two
@@ -49,7 +49,7 @@ export class LiveUsageMeter {
   public perLap(): number | null {
     const recent = this.uses.slice(-USAGE_WINDOW).sort((a, b) => a - b);
     const kept = recent.length >= 3 ? recent.slice(1) : recent;
-    return kept.length === 0 ? null : round(kept.reduce((sum, use) => sum + use, 0) / kept.length, 3);
+    return kept.length === 0 ? null : roundTo(kept.reduce((sum, use) => sum + use, 0) / kept.length, 3);
   }
 
   /** Clears everything, measured laps included (another layout or car). */
@@ -102,7 +102,7 @@ export class LiveUsageMeter {
       if (crossing.lap !== previous.lap + 1 || crossing.excluded) continue;
       const use = previous.amount - crossing.amount;
       if (use <= 0) continue;
-      this.uses.push(round(use, 4));
+      this.uses.push(roundTo(use, 4));
       this.newestUse = { lap: crossing.lap, et: crossing.et, amount: use };
       if (this.uses.length > MAX_USES) this.uses.shift();
     }

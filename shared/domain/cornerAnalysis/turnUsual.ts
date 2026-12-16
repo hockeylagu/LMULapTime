@@ -1,5 +1,5 @@
-import { median } from '../pitStops.js';
 import type { CornerPass } from '../../types/corners/cornerPasses.js';
+import { median } from '../numbers.js';
 
 /** Signed metres from `from` to `to` the short way round the lap: positive when `to` is further along. */
 export function lapGapM(from: number, to: number, lengthM: number): number {

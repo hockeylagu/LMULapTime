@@ -1,6 +1,6 @@
 import type { Database } from 'better-sqlite3';
 import { PIT_LANE_LOSS_SAMPLES } from '../../../shared/domain/live/livePitLane.js';
-import { median } from '../../../shared/domain/pitStops.js';
+import { median } from '../../../shared/domain/numbers.js';
 
 export interface PitLaneLossRow {
   /** One stop: its recording (or live session) and in-lap, so a backfill run again replaces it. */

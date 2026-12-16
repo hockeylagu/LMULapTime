@@ -1,4 +1,3 @@
-import { median } from '../pitStops.js';
 import type { CornerPass } from '../../types/corners/cornerPasses.js';
 import type {
   AnalysisCorner, AnalysisDriver, CornerAnalysis, CornerAnalysisInput, CornerHabit, CornerMistake, CornerReference, LapTurnComparison, LapTurnDifference, MistakeCause,
@@ -6,6 +5,7 @@ import type {
 } from '../../types/corners/cornerAnalysis.js';
 import { habitActions, habitCauses, habitDetail, HABIT_RULES, lossKind, lossKindText, turnArc, turnMeasures } from './habitRules.js';
 import { fromApexSec, isRepresentativeCornerPass, lapGapM, passSec, toApexSec, turnUsual, type TurnUsual } from './turnUsual.js';
+import { median } from '../numbers.js';
 
 /** The habits shown (the first of the ranked list): a few things to work on, never everything (driver, 2026-11-19). */
 export const MAX_HABITS = 3;

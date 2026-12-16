@@ -3,6 +3,7 @@ import type {
 } from '../../../../shared/types/corners/cornerPasses.js';
 import { computeMetricStat } from '../../../utils/cornerConsistency.js';
 import { COUNTS_IN_CORNERS } from '../../../../shared/domain/lapRepresentativeness.js';
+import { median } from '../../../../shared/domain/numbers.js';
 
 /** A session's corner passes as served (built for the current version). */
 export type BuiltCornerPasses = Extract<SessionCornerPasses, { available: true }>;
@@ -25,11 +26,8 @@ export function lapCounts(lap: CornerPassLap | undefined): boolean {
 const passTime = (pass: CornerPass) => pass.exitSec - pass.entrySec;
 const groupKey = (lap: CornerPassLap | undefined) => (lap?.wet ? 'wet' : 'dry');
 
-function median(values: number[]): number | null {
-  if (values.length < MIN_USUAL_PASSES) return null;
-  const sorted = [...values].sort((a, b) => a - b), mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
+/** The usual value: the median once there are enough passes to call one usual. */
+const usualOf = (values: number[]): number | null => (values.length < MIN_USUAL_PASSES ? null : median(values));
 
 /** A car's usual way through one turn in one condition: the medians of its counted passes. */
 interface Usual {
@@ -105,7 +103,7 @@ export function indexCornerInsight(data: BuiltCornerPasses): CornerInsightIndex 
     let found = usuals.get(key);
     if (!found) {
       const list = counted.get(key) ?? [];
-      const of = (value: (pass: CornerPass) => number | null) => median(list.flatMap(pass => { const v = value(pass); return v === null ? [] : [v]; }));
+      const of = (value: (pass: CornerPass) => number | null) => usualOf(list.flatMap(pass => { const v = value(pass); return v === null ? [] : [v]; }));
       const enough = list.length >= MIN_USUAL_PASSES;
       found = {
         timeSec: of(passTime),

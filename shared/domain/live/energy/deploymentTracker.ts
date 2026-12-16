@@ -1,6 +1,7 @@
 import type { LiveDeployment } from '../../../types/liveStrategy.js';
 import type { LiveHybridReading } from '../liveCarCondition.js';
 import { DeploymentGuidance } from './deploymentGuidance.js';
+import { roundTo } from '../../numbers.js';
 
 /**
  * Battery charge in percent from the raw hybrid fields: `batteryChargeFraction` when it is finite and in (0, 1]; otherwise
@@ -14,7 +15,6 @@ export function hybridChargePercent(hybrid: LiveHybridReading): number | null {
   return null;
 }
 
-const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 /**
  * The snapshot's advice from the guidance state and the live reading (`live` setting, `charge` percent). The driver may
@@ -31,8 +31,8 @@ export function deploymentAdvice(guidance: DeploymentGuidance, unit: 'kW' | 'map
     unit, current: live ?? advice.current,
     target: live === null || followed || live === advice.target ? advice.target : null,
     next: followed ? guidance.next : null, changeSeconds: countdown === null ? null : Math.round(countdown),
-    settlingLaps: advice.settlingLaps, chargePercent: charge === null ? null : round1(charge),
-    changePerLap: change === null ? null : round1(change),
+    settlingLaps: advice.settlingLaps, chargePercent: charge === null ? null : roundTo(charge, 1),
+    changePerLap: change === null ? null : roundTo(change, 1),
     edge: guidance.edge, edgeSeconds: seconds === null ? null : Math.round(seconds),
   };
 }

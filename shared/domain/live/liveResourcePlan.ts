@@ -1,5 +1,6 @@
 import type { LiveGaragePlan, LivePerLapSource, LiveRacePlan, LiveResourceKind } from '../../types/liveStrategy.js';
 import { projectRaceFlagSeconds } from './liveLapsLeft.js';
+import { roundTo } from '../numbers.js';
 
 /** The class names that race on virtual energy (canonical classes from `resolveVehicle`). */
 const VIRTUAL_ENERGY_CLASSES = new Set(['Hyper', 'GT3']);
@@ -19,7 +20,6 @@ export const resourceUnit = (kind: LiveResourceKind): '%' | 'L' => (kind === 've
  */
 export const formationLapUse = (kind: LiveResourceKind): number => (kind === 've' ? 0 : 0.25);
 
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 /** What to set on the MFD or in the garage: up to a whole percent or litre, never below what is needed. */
 const settable = (value: number): number => Math.ceil(value - 1e-9);
 
@@ -65,15 +65,15 @@ export function planRace(input: RacePlanInput): LiveRacePlan {
     return settable(capacity !== null ? Math.min(need, capacity) : need);
   };
   const neededStopNow = neededFor(inPitLane ? toFinish : Math.max(lapsLeft - 1, 0));
-  const leftAfter = (laps: number): number => round(Math.max(amount - laps * perLap, 0), 1);
+  const leftAfter = (laps: number): number => roundTo(Math.max(amount - laps * perLap, 0), 1);
   const atStopNow = leftAfter(inPitLane ? 0 : 1 - fraction);
   if (amount >= toFinish * perLap) {
     return {
       finishReachable: true,
-      atFinish: round(amount - toFinish * perLap, 1),
+      atFinish: roundTo(amount - toFinish * perLap, 1),
       pitInLaps: null,
       pitLap: null,
-      sparePerLap: toFinish > 0 ? round(amount / toFinish - perLap, 2) : null,
+      sparePerLap: toFinish > 0 ? roundTo(amount / toFinish - perLap, 2) : null,
       neededAfterStop: null,
       neededStopNow,
       atPit: null,
@@ -91,7 +91,7 @@ export function planRace(input: RacePlanInput): LiveRacePlan {
     atFinish: null,
     pitInLaps,
     pitLap: lapNumber + pitInLaps,
-    sparePerLap: toPit > 0 ? round(usable / toPit - perLap, 2) : null,
+    sparePerLap: toPit > 0 ? roundTo(usable / toPit - perLap, 2) : null,
     neededAfterStop: inPitLane ? neededStopNow : neededFor(lapsAfter),
     neededStopNow,
     atPit: inPitLane ? atStopNow : leftAfter(toPit),

@@ -1,5 +1,5 @@
 import type { LiveCorner, TyreWearLap, TyreWearProfile } from '../../types/liveStrategy.js';
-import { median } from '../pitStops.js';
+import { median } from '../numbers.js';
 
 export const TYRE_WEAR_MODEL_VERSION = 2;
 const CORNERS: LiveCorner[] = ['FL', 'FR', 'RL', 'RR'];

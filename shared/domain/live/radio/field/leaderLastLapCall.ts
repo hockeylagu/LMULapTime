@@ -1,16 +1,10 @@
 import type { LiveSnapshot } from '../../../../types/live.js';
 import type { LiveFieldCar } from '../../../../types/liveField.js';
 import type { LiveCall } from '../liveCalls.js';
+import { median } from '../../../numbers.js';
 
 /** The leader's laps its pace is taken from: the median of the last three from its second, as the race distance takes them. */
 const PACE_LAPS = 3;
-
-const median = (laps: readonly number[]): number | null => {
-  if (laps.length === 0) return null;
-  const sorted = laps.toSorted((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-};
 
 /**
  * Whether the overall leader runs its last lap, decided as the player's race "Last lap." is (`computeLapsLeft`, the

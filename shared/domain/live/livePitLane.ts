@@ -1,6 +1,6 @@
 import type { LiveLapRecord } from '../../types/live.js';
 import type { LiveVehicleReading } from './liveLifecycle.js';
-import { median } from '../pitStops.js';
+import { median } from '../numbers.js';
 
 /** A car in the pit lane that does not move for longer than this (seconds) is stopped in its box. */
 export const PIT_LANE_STOPPED_GAP_SECONDS = 1;

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { median } from '../../shared/domain/pitStops.js';
+import { median } from '../../shared/domain/numbers.js';
 import { benchmarkTargetSec } from '../../server/benchmarks/referenceLaptimes.js';
 import { SessionDatabase } from '../../server/core/db.js';
 import { readSessionCornerAnalysis } from '../../server/corners/cornerAnalysisService.js';

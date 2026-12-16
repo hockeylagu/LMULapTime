@@ -3,7 +3,7 @@
  * corner phases and speed bands for the balance estimate, tyre temperatures across the tread, near-ground dips. Each
  * threshold is the review's reading convention, printed with the output; none is an app rule.
  */
-import { median } from '../../../shared/domain/pitStops.js';
+import { median } from '../../../shared/domain/numbers.js';
 
 export type CornerPhase = 'entry' | 'mid' | 'exit';
 export type SpeedBand = 'slow' | 'medium' | 'fast';

@@ -1,5 +1,6 @@
 import type { LapTraffic, TrafficCar, TrafficGap } from '../types/index.js';
 import { areComparableCarClasses } from './vehicleMapping.js';
+import { roundTo } from './numbers.js';
 
 /**
  * Practice and qualifying have no traffic to speak of: qualifying is private in LMU (each driver
@@ -95,7 +96,6 @@ function lapStartingAfter(line: DriverLine, time: number): LineLap | null {
   return line.laps[countBelow(line.starts, time, true)] ?? null;
 }
 
-const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The nearest car on the road ahead of (direction -1) or behind (direction 1) a line crossing. */
 function nearestOnRoad(others: Array<{ line: DriverLine; car: TrafficCar }>, time: number, direction: -1 | 1): TrafficGap | null {
@@ -106,7 +106,7 @@ function nearestOnRoad(others: Array<{ line: DriverLine; car: TrafficCar }>, tim
       : line.crossings[countBelow(line.crossings, time, true)];
     if (crossing === undefined) continue;
     const gapSec = Math.abs(time - crossing);
-    if (best === null || gapSec < best.gapSec) best = { car, gapSec: round3(gapSec) };
+    if (best === null || gapSec < best.gapSec) best = { car, gapSec: roundTo(gapSec, 3) };
   }
   return best;
 }

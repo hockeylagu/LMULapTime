@@ -1,7 +1,7 @@
-import { median } from '../pitStops.js';
 import type { AnalysisSessionRef, CornerAnalysis, CornerHabit, CornerHabitTrend, HabitAction, HabitActionType } from '../../types/corners/cornerAnalysis.js';
 import type { FocusCorner, FocusProgress, HabitFocus } from '../../types/corners/habitFocus.js';
 import { actionDone, habitRule, isExitOnly, withAction } from './habitRules.js';
+import { median } from '../numbers.js';
 
 /**
  * The habit focus (driver, 2026-11-20): the 2 corners to work on next, kept stable from session to session, and the

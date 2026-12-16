@@ -1,10 +1,10 @@
 import { sessionKindOf } from '../../shared/domain/compareLapScope.js';
-import { median } from '../../shared/domain/pitStops.js';
 import type { CornerTrend, CornerTrendPoint, CornerTrendsResponse } from '../../shared/types/corners/cornerTrends.js';
 import type { CornerTrendPassRow, CornerTrendScope, CornerTrendSessionRow } from '../core/replay/dbCornerTrendStore.js';
 import type { StoredSequenceMap } from '../core/replay/dbSequenceMapStore.js';
 import { layoutPassKey, placeLayout, type TrackLoader } from './cornerPassService.js';
 import { placedLayoutCorners } from './sessionCornerPasses.js';
+import { median } from '../../shared/domain/numbers.js';
 
 /**
  * Fewer counted passes than this in a session: no point for it (one or two laps say little about a habit). On a long

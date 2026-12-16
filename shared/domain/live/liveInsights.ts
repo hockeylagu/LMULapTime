@@ -1,8 +1,8 @@
 import type { LiveFuelRatio, LiveSavingPlan, LiveTyreCoverage } from '../../types/liveInsights.js';
 import type { LivePerLapSource } from '../../types/liveStrategy.js';
 import { CORNERS } from './liveCarCondition.js';
+import { roundTo } from '../numbers.js';
 
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 /** Driver's critical tread: below it the tyres must come off (red), not a universal grip/safety threshold. */
 export const LIVE_TYRE_TREAD_FLOOR = 0.4;
 /** Driver's planned change point: stints and sets are planned to end at or above it; 40-50% shows amber (driver, 2026-10-28). */
@@ -16,8 +16,8 @@ export function savingToFinish(amount: number, perLap: number, laps: number, sou
   if (![amount, perLap, laps].every(Number.isFinite) || amount < 0 || perLap <= 0 || laps <= 0) return null;
   const target = amount / laps;
   const settable = Math.floor(target * 100 + 1e-9) / 100;
-  return { targetPerLap: settable, savePerLap: round(Math.max(0, perLap - settable), 3),
-    savePercent: round(Math.max(0, 1 - settable / perLap) * 100, 1), shortfall: round(Math.max(0, laps * perLap - amount), 2), source };
+  return { targetPerLap: settable, savePerLap: roundTo(Math.max(0, perLap - settable), 3),
+    savePercent: roundTo(Math.max(0, 1 - settable / perLap) * 100, 1), shortfall: roundTo(Math.max(0, laps * perLap - amount), 2), source };
 }
 
 export interface FuelRatioInput {
@@ -56,9 +56,9 @@ export function planFuelRatio(input: FuelRatioInput): LiveFuelRatio | null {
   return { recommended, source: game ? 'game' : 'measured', pairedLaps: measured.length,
     garageSetting: input.garageSetting, mfdSetting: input.mfdSetting,
     excessLitres: setting !== null && recommended !== null && input.veTarget !== null
-      ? round(Math.max(0, setting - recommended) * input.veTarget, 2) : null,
+      ? roundTo(Math.max(0, setting - recommended) * input.veTarget, 2) : null,
     fuelBiasLaps: !beyondGame && input.fuelNow !== null && input.veNow !== null && input.fuelPerLap !== null && input.vePerLap !== null && input.fuelPerLap > 0 && input.vePerLap > 0
-      ? round(input.fuelNow / input.fuelPerLap - input.veNow / input.vePerLap, 1) : null };
+      ? roundTo(input.fuelNow / input.fuelPerLap - input.veNow / input.vePerLap, 1) : null };
 }
 
 /** Extrapolates tread only. A positive estimate does not guarantee useful grip. */
@@ -66,7 +66,7 @@ export function tyreCoverage(worst: number | null, wear: number | null, lapsToTa
   if (worst === null || wear === null || ![worst, wear, lapsToTarget, raceLaps].every(Number.isFinite) || worst < 0 || worst > 1 || wear <= 0 || lapsToTarget < 0 || raceLaps <= 0) return null;
   const usable = Math.max(0, worst - LIVE_TYRE_CHANGE_TREAD);
   const setsNeeded = Math.max(0, Math.ceil(Math.max(0, raceLaps * wear - usable) / (1 - LIVE_TYRE_CHANGE_TREAD) - 1e-9));
-  return { target, projectedTread: round(Math.max(0, worst - lapsToTarget * wear), 3),
+  return { target, projectedTread: roundTo(Math.max(0, worst - lapsToTarget * wear), 3),
     setsNeeded, availableSetsCover: newSets === null ? null : newSets >= setsNeeded };
 }
 

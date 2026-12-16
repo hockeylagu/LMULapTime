@@ -10,7 +10,7 @@ import { layoutPassKey, placeLayout } from '../../server/corners/cornerPassServi
 import { minTrendPasses } from '../../server/corners/cornerTrends.js';
 import { actionDone, BRAKE_SOFTER, habitRule, POINT_GAP_M, SPEED_GAP_KMH } from '../../shared/domain/cornerAnalysis/habitRules.js';
 import { isRepresentativeCornerPass, turnUsual } from '../../shared/domain/cornerAnalysis/turnUsual.js';
-import { median } from '../../shared/domain/pitStops.js';
+import { median } from '../../shared/domain/numbers.js';
 import type { SessionCornerAnalysis } from '../../shared/types/corners/cornerAnalysis.js';
 import type { GapUnit } from '../../shared/types/corners/habitFocus.js';
 

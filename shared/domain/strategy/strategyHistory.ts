@@ -1,6 +1,6 @@
 import type { SessionStrategy } from '../../types/index.js';
 import type { LiveResourceKind } from '../../types/liveStrategy.js';
-import { median } from '../pitStops.js';
+import { median } from '../numbers.js';
 
 /**
  * The most earlier races on a layout the race strategy learns from: the player's newest in the current car when at

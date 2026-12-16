@@ -13,7 +13,6 @@ import { DeploymentTracker } from './energy/deploymentTracker.js';
 import { limitingTyreCoverage, planFuelRatio, savingToFinish } from './liveInsights.js';
 import { tyreCrossover } from './liveTyreCrossover.js';
 import { isWetCompound, liveTrackWet, RAIN_WET_MIN } from '../lapConditions.js';
-import { median } from '../pitStops.js';
 import type { LiveUsageObservation } from '../../types/liveAudit.js';
 import { classLeaderLapSeconds, lappingFactor, raceClockRunning } from './liveLapsLeft.js';
 import { plannedServiceSeconds, refuelBase, refuelSeconds } from './livePitTime.js';
@@ -22,6 +21,7 @@ import { estimateFromHistory } from '../strategy/strategyHistory.js';
 import type { StrategyHistoryEstimate } from '../strategy/strategyHistory.js';
 import type { RefuelPart } from './livePitTime.js';
 import type { TyreWearProfile, TyreWheelValues } from '../../types/liveStrategy.js';
+import { median, roundTo } from '../numbers.js';
 
 /** One parsed answer of LMU's local REST API (server/live/lmuPitRest.ts). */
 /** The garage's selected tyre set, as `TireManagement` reports it. */
@@ -71,7 +71,6 @@ const DRY_AGAIN_MAX = 7;
 /** VE history off the game's estimate by more than this share was another event's energy setting (`historyFitsEvent`). */
 const HISTORY_GAME_VE_TOLERANCE = 0.15;
 
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /**
  * Builds the `strategy` part of the snapshot from the scoring readings, the player's telemetry (fuel, damage,
@@ -375,8 +374,8 @@ export class LiveStrategyTracker {
   }
 
   private amount(kind: LiveResourceKind): number | null {
-    if (kind === 've') return this.ve === null ? null : round(this.ve, 1);
-    return this.car && this.car.fuelCapacityLiters > 0 ? round(this.car.fuelLiters, 1) : null;
+    if (kind === 've') return this.ve === null ? null : roundTo(this.ve, 1);
+    return this.car && this.car.fuelCapacityLiters > 0 ? roundTo(this.car.fuelLiters, 1) : null;
   }
 
   private capacity(kind: LiveResourceKind): number | null {
@@ -393,9 +392,9 @@ export class LiveStrategyTracker {
   private basePerLap(kind: LiveResourceKind): Pick<LiveResourcePlan, 'perLap' | 'perLapSource' | 'lapsMeasured'> {
     const meter = this.meters[kind];
     const measured = meter.perLap();
-    if (measured !== null) return { perLap: round(measured, 2), perLapSource: 'measured', lapsMeasured: meter.laps.length };
+    if (measured !== null) return { perLap: roundTo(measured, 2), perLapSource: 'measured', lapsMeasured: meter.laps.length };
     const game = this.gameEstimate(kind);
-    return { perLap: game !== null && game > 0 ? round(game, 2) : null, perLapSource: game !== null && game > 0 ? 'game' : null, lapsMeasured: 0 };
+    return { perLap: game !== null && game > 0 ? roundTo(game, 2) : null, perLapSource: game !== null && game > 0 ? 'game' : null, lapsMeasured: 0 };
   }
 
   /** What the player's earlier races on the layout in the class measured (dry only: the races do not say their conditions). */
@@ -430,7 +429,7 @@ export class LiveStrategyTracker {
   private reserveLaps(seconds: number, reading: LiveScoringReading): number {
     const estimate = reading.player && reading.player.estimatedLapTime > 0 ? reading.player.estimatedLapTime : null;
     const lapSeconds = median(this.eventLaps) ?? estimate;
-    return lapSeconds === null ? 0.5 : round(Math.max(0, seconds) / lapSeconds, 2);
+    return lapSeconds === null ? 0.5 : roundTo(Math.max(0, seconds) / lapSeconds, 2);
   }
 
   private resource(kind: LiveResourceKind, reading: LiveScoringReading, state: LiveState, context: LiveStrategyContext,
@@ -453,7 +452,7 @@ export class LiveStrategyTracker {
       capacity,
       ...usage,
       reserveLaps,
-      lapsInTank: amount !== null && perLap !== null && perLap > 0 ? round(Math.max(0, amount / perLap - reserveLaps), 1) : null,
+      lapsInTank: amount !== null && perLap !== null && perLap > 0 ? roundTo(Math.max(0, amount / perLap - reserveLaps), 1) : null,
       race,
       saving: state.session?.kind === 'race' && amount !== null && perLap !== null && lapsLeft !== null && usage.perLapSource !== null
         ? savingToFinish(amount, perLap, Math.max(0, lapsLeft - lapFraction), usage.perLapSource) : null,
@@ -540,10 +539,10 @@ export class LiveStrategyTracker {
     return {
       state: this.pitState,
       penalties,
-      serviceSeconds: service === null ? null : round(service, 0),
-      serviceMaxSeconds: service === null ? null : round(service + random, 0),
-      plannedServiceSeconds: plannedStop === null ? null : round(plannedStop, 1),
-      penaltySeconds: estimate && penalties > 0 ? round(estimate.penalties, 0) : null,
+      serviceSeconds: service === null ? null : roundTo(service, 0),
+      serviceMaxSeconds: service === null ? null : roundTo(service + random, 0),
+      plannedServiceSeconds: plannedStop === null ? null : roundTo(plannedStop, 1),
+      penaltySeconds: estimate && penalties > 0 ? roundTo(estimate.penalties, 0) : null,
       mfd: this.menu,
     };
   }
@@ -598,7 +597,7 @@ export class LiveStrategyTracker {
    */
   private carFuelRatio(): number | null {
     const fuel = this.car && this.car.fuelCapacityLiters > 0 ? this.car.fuelLiters : null;
-    return fuel !== null && fuel > 0 && this.ve !== null && this.ve > 0 ? round(fuel / this.ve, 2) : null;
+    return fuel !== null && fuel > 0 && this.ve !== null && this.ve > 0 ? roundTo(fuel / this.ve, 2) : null;
   }
 
   private garagePlan(kind: LiveResourceKind, reading: LiveScoringReading, resource: LiveResourcePlan, reserveLaps: number, onGrid: boolean): LiveGaragePlan {
@@ -635,7 +634,7 @@ export class LiveStrategyTracker {
       // Once the race clock runs the formation lap is behind: the time left holds racing laps only.
       formationLap: race && !clockRunning,
       raceLeaderLapSeconds: leaderLapSeconds,
-      lapSeconds: lapSeconds === null ? null : round(lapSeconds, 3),
+      lapSeconds: lapSeconds === null ? null : roundTo(lapSeconds, 3),
       perLap: resource.perLap,
       perLapSource: resource.perLapSource,
       lapsMeasured: resource.lapsMeasured,
@@ -662,7 +661,7 @@ export class LiveStrategyTracker {
   private garageTyres(onGrid: boolean): LiveGarageTyres | null {
     const selected = this.usage?.selected ?? null;
     const newSets = this.usage?.newSets ?? null;
-    const tread = this.car?.tread?.map(value => round(value, 3));
+    const tread = this.car?.tread?.map(value => roundTo(value, 3));
     if (onGrid && tread?.length === 4) {
       return { compound: this.car?.compound || selected?.compound || null, used: tread.some(value => value < 1),
         wear: Math.min(...tread), tread: [tread[0], tread[1], tread[2], tread[3]], newSets };

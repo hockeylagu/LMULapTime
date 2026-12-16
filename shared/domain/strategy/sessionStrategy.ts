@@ -1,18 +1,12 @@
 import type { LapData, SessionStrategy, SessionStrategyStop, StrategyCorner, StrategyLapState } from '../../types/index.js';
 import { selectCleanLapCandidates } from '../lapComparison.js';
+import { median, roundTo } from '../numbers.js';
 
 const CORNERS: StrategyCorner[] = ['FL', 'FR', 'RL', 'RR'];
 /** A rise in tread above this is a new tyre, not noise. */
 export const NEW_TYRE_RISE = 0.005;
 
-const round = (value: number, digits: number): number => Math.round(value * 10 ** digits) / 10 ** digits;
-const median = (values: readonly number[]): number | null => {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-};
-const rounded = (value: number | null, digits: number): number | null => (value === null ? null : round(value, digits));
+const rounded = (value: number | null, digits: number): number | null => (value === null ? null : roundTo(value, digits));
 
 /**
  * The strategy a race measured, for the debrief and for learning: the laps' end states from the native telemetry,
@@ -65,7 +59,7 @@ export function measureSessionStrategy(states: readonly StrategyLapState[], laps
     const added = (pick: (state: StrategyLapState) => number | null, perLapUse: number | null) => {
       const from = before ? pick(before) : null;
       const to = after ? pick(after) : null;
-      return from === null || to === null ? null : round(Math.max(0, to - from + (perLapUse ?? 0)), 1);
+      return from === null || to === null ? null : roundTo(Math.max(0, to - from + (perLapUse ?? 0)), 1);
     };
     const tyres = before?.tread && after?.tread
       ? CORNERS.filter((_, index) => after.tread![index] > before.tread![index] + NEW_TYRE_RISE) : [];
@@ -75,7 +69,7 @@ export function measureSessionStrategy(states: readonly StrategyLapState[], laps
     const add = kind === 've' ? veAdded : fuelAdded;
     // The added lap of use is a median: VE can read past full, never be.
     return { lap: lap.lapNumber, fuelAdded, veAdded,
-      levelAfter: level === null || add === null ? null : round(kind === 've' ? Math.min(100, level + add) : level + add, 1), tyres };
+      levelAfter: level === null || add === null ? null : roundTo(kind === 've' ? Math.min(100, level + add) : level + add, 1), tyres };
   });
 
   const times = clean.map(lap => lap.lapTime!);
@@ -85,15 +79,15 @@ export function measureSessionStrategy(states: readonly StrategyLapState[], laps
     laps: raceLaps,
     start: { fuel: rounded(start.fuel, 1), ve: kind === 've' ? rounded(start.ve, 1) : null },
     flag: { fuel: rounded(flag?.fuel ?? null, 1), ve: kind === 've' ? rounded(flag?.ve ?? null, 1) : null,
-      laps: left !== null && perLap ? round(left / perLap, 1) : null },
+      laps: left !== null && perLap ? roundTo(left / perLap, 1) : null },
     perLap: { fuel: rounded(fuelPerLap, 2), ve: rounded(vePerLap, 2), laps: kind === 've' ? veUse.length : fuelUse.length },
     fuelRatio: {
-      set: kind === 've' && start.fuel !== null && start.ve ? round(start.fuel / start.ve, 2) : null,
+      set: kind === 've' && start.fuel !== null && start.ve ? roundTo(start.fuel / start.ve, 2) : null,
       // The same rule as the live recommendation: the highest lap's ratio, up to the hundredth.
       needed: ratios.length ? Math.ceil(Math.max(...ratios) * 100 - 1e-9) / 100 : null,
     },
     tyres: { compound, corner: worst < 0 ? null : CORNERS[worst], wearPerLap: rounded(median(wear), 4),
-      treadAtFlag: tread ? round(Math.min(...tread), 3) : null },
+      treadAtFlag: tread ? roundTo(Math.min(...tread), 3) : null },
     stops,
     pace: { clean: rounded(median(times), 3), first: rounded(median(times.slice(0, 3)), 3),
       last: rounded(median(times.slice(-3)), 3), laps: times.length },

@@ -1,4 +1,5 @@
 import type { SpeedTurningPoint } from './speedTurningPoints.js';
+import { median } from '../numbers.js';
 
 /** Bumped when the map rule changes: every map is rebuilt from its laps. */
 export const SEQUENCE_MAP_VERSION = 6;
@@ -70,12 +71,6 @@ const mod = (value: number, lengthM: number) => ((value % lengthM) + lengthM) % 
 /** Metres from `from` forward to `to` on the lap (0..lengthM). */
 const ahead = (from: number, to: number, lengthM: number) => mod(to - from, lengthM);
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
 /**
  * How much of the speed lost braking into the first turn comes back before the second: the largest share over the
  * speed peaks between their apexes (0 without a peak: one corner; 1 when it all comes back). A chicane regains little
@@ -118,7 +113,7 @@ export function buildSequenceMap(turns: readonly SequenceTurn[], laps: readonly 
   });
   const joinVotes = shares.map(each => each.filter(share => share < JOIN_RECOVERED_SHARE).length);
   const joined = joinVotes.map(votes => votes * 2 > laps.length);
-  const recovered = laps.length ? shares.map(median) : [];
+  const recovered = laps.length ? shares.map(share => median(share)!) : [];
   const empty: SequenceMap = { version: SEQUENCE_MAP_VERSION, lengthM, lapCount: laps.length, sequences: [], joinVotes, recovered };
   if (turns.length === 0 || laps.length === 0) return empty;
   // A sequence starting before the previous one's slowest point is the same corner: half the laps drove the pair as one
@@ -188,16 +183,16 @@ function sequencesOf(turns: readonly SequenceTurn[], laps: readonly SequenceLap[
       if (dips.length) mins.push(dips.reduce((a, b) => b.speedKmh < a.speedKmh ? b : a).at - firstAt);
     }
     if (!backFromApex.length) return null;
-    const back = median(backFromApex);
+    const back = median(backFromApex)!;
     const deviations = backFromApex.map(value => Math.abs(value - back));
-    const minFromApex = mins.length ? median(mins) : 0;
+    const minFromApex = mins.length ? median(mins)! : 0;
     const minM = mod(first.apexM + minFromApex, lengthM);
     const exitTurnIds = run.slice(1).filter(index => ahead(first.apexM, turns[index].apexM, lengthM) - minFromApex > EXIT_TURN_M)
       .map(index => turns[index].id);
     return {
       turnIds: run.map(index => turns[index].id), exitTurnIds,
       startM: mod(first.apexM - back, lengthM), minM,
-      startSpreadM: { median: median(deviations), max: Math.max(...deviations) },
+      startSpreadM: { median: median(deviations)!, max: Math.max(...deviations) },
       lapCount: backFromApex.length,
     };
   });

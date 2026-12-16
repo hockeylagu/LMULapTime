@@ -2,6 +2,7 @@ import type { LapConditions, LapIncident, LapTraffic, NonRepresentativeReason } 
 import { isRacingLap } from './lapComparison.js';
 import { LapConditionGroup, lapConditionGroup } from './lapConditions.js';
 import { hadTraffic } from './raceTraffic.js';
+import { median } from './numbers.js';
 
 /**
  * A racing lap with traffic must be this much slower than the driver's median racing lap to be
@@ -54,12 +55,6 @@ export interface LapRepresentativenessOptions {
    * same stint is faster.
    */
   coldTyreWarmup?: boolean;
-}
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /** Median of `laps`, preferring laps without contact when at least MIN_LAPS_FOR_MEDIAN exist. */

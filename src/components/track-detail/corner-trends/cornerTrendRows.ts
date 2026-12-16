@@ -1,6 +1,6 @@
-import { median } from '../../../../shared/domain/pitStops.js';
 import type { CornerTrend, CornerTrendsResponse } from '../../../../shared/types/corners/cornerTrends.js';
 import { plural } from '../../../utils/format/countFormat.js';
+import { median } from '../../../../shared/domain/numbers.js';
 
 /** The sessions the recent trend is fitted over: the last ones, so an old slow start never reads as progress. */
 export const RECENT_SESSIONS = 5;

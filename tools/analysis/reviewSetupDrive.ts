@@ -9,7 +9,7 @@ import { readSessionLapStates } from '../../server/sessions/sessionStrategy.js';
 import type { SessionRecordingSource } from '../../server/telemetry/telemetryLinks.js';
 import { getTelemetryMetadata } from '../../server/core/dbTelemetryStore.js';
 import { selectCleanLapCandidates } from '../../shared/domain/lapComparison.js';
-import { median } from '../../shared/domain/pitStops.js';
+import { median } from '../../shared/domain/numbers.js';
 import { resolveVehicleHandling } from '../../shared/domain/vehicles/handling.js';
 import { listedCarId, resolveVehicle } from '../../shared/domain/vehicleMapping.js';
 import type { LapData, ReplayTrajectoryPoint } from '../../shared/types/index.js';

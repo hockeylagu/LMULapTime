@@ -5,6 +5,7 @@ import { createSteerAngle, createSteeringWheelAngle, createWheelRoll, type Wheel
 import { isContinuousPose, sampleRenderPose, type RenderPose } from '../scene/replayPose.js';
 import type { SurfaceHeight } from '../scenery/sceneryGround.js';
 import { CONTACT_PLANE_NAME } from '../car/carContactShadow.js';
+import { median } from '../../../../../shared/domain/numbers.js';
 
 export interface WheelAnimation { update(pose: RenderPose): void; refreshHeights(): void; description: string }
 /** Bounds only the road-contact estimate; measured suspension travel is drawn as recorded. */
@@ -26,12 +27,6 @@ function steeringWheelRig(envelope: Object3D): {node: Object3D; axis: Vector3; p
 /** Where a tyre meets the road in the body's frame: its hub as the suspension moved it, less its radius. */
 const contactY = (rig: WheelRig) => rig.pivot.position.y - rig.radiusM;
 
-function median(values: number[]): number | undefined {
-  if (!values.length) return undefined;
-  const sorted = [...values].sort((a, b) => a - b), middle = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 /**
  * A measured suspension channel: one value per corner, and the hub's rise in metres from the value the display model rests at.
  * Ride height (100 Hz telemetry, mm) falls as the car compresses; the replay's suspension deflection (every car, m) grows.
@@ -50,8 +45,8 @@ function restValue(points: ReplayTrajectoryPoint[], corner: number, channel: Sus
     return value !== undefined && Number.isFinite(value) ? [{value, speed: point.speedKmh}] : [];
   });
   if (samples.every(sample => Number.isFinite(sample.speed))) samples.sort((a, b) => a.speed! - b.speed!);
-  else return median(samples.map(sample => sample.value));
-  return median(samples.slice(0, Math.max(1, Math.ceil(samples.length / 10))).map(sample => sample.value));
+  else return median(samples.map(sample => sample.value)) ?? undefined;
+  return median(samples.slice(0, Math.max(1, Math.ceil(samples.length / 10))).map(sample => sample.value)) ?? undefined;
 }
 
 export function createWheelAnimation(car: Group, lap: WheelLap, surfaceHeight: SurfaceHeight): WheelAnimation {
@@ -130,7 +125,7 @@ export function createWheelAnimation(car: Group, lap: WheelLap, surfaceHeight: S
       offsets.push(offset);
       corners.forEach((value, corner) => perCorner[corner].push(value!));
     }
-    fit = median(offsets);
+    fit = median(offsets) ?? undefined;
     if (fit === undefined) return;
     envelope.position.y += fit;
     for (const rig of rigs) if (rests[rig.corner] !== undefined) cornerFits[rig.corner] = median(perCorner[rig.corner])! - fit;
