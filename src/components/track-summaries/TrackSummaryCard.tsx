@@ -42,7 +42,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
           onSelectTrack(t);
         }
       }}
-      className="min-w-0 bg-lmu-card border border-lmu-border transition-colors duration-200 hover:bg-lmu-cardHover hover:border-lmu-rule p-5 rounded-2xl cursor-pointer space-y-4 flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-4"
+      className="min-w-0 bg-lmu-card border border-lmu-border transition-colors duration-200 hover:bg-lmu-cardHover hover:border-lmu-rule p-5 rounded-2xl cursor-pointer space-y-3 flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-4"
     >
       <div className="space-y-4">
         <div className="grid grid-cols-[128px_minmax(0,1fr)] items-center gap-5">
@@ -50,24 +50,26 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
               trackName={t.trackVenue}
               size="card"
             />
-          <div className="min-w-0 space-y-4">
-            <div>
-              <h3 className="text-base font-semibold text-lmu-text break-words" dir="auto" title={t.trackVenue}>
+          <div className="min-w-0 space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <h3 className="min-w-0 text-base font-semibold text-lmu-text break-words" dir="auto" title={t.trackVenue}>
                 {shortName}
               </h3>
-              <p className="text-xs text-lmu-muted mt-0.5 break-words">
-                {t.sessionsCount} {t.sessionsCount === 1 ? 'Session' : 'Sessions'} • {t.totalLaps} Total Laps
-              </p>
-              {validLastDriven && (
-                <p className="text-[11px] text-lmu-muted mt-1">
-                  Last driven <time dateTime={validLastDriven.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(validLastDriven)}</time>
+              <div className="shrink-0 text-right">
+                <p className="text-xs text-lmu-muted">
+                  {t.sessionsCount} {t.sessionsCount === 1 ? 'Session' : 'Sessions'} • {t.totalLaps} Total Laps
                 </p>
-              )}
+                {validLastDriven && (
+                  <p className="text-[11px] text-lmu-muted mt-0.5">
+                    Last driven <time dateTime={validLastDriven.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(validLastDriven)}</time>
+                  </p>
+                )}
+              </div>
             </div>
 
         {/* Best Lap vs Theoretical */}
         {hasLap ? <>
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4 pt-1">
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-4">
           <div className="min-w-0 flex flex-col justify-between">
             <div>
               <p className="text-[10px] text-lmu-muted font-semibold uppercase tracking-wider">Personal Best</p>
@@ -87,7 +89,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
 
           <div className="min-w-0">
             <p className="text-[10px] text-lmu-muted font-semibold uppercase tracking-wider">Theoretical Best</p>
-            <h4 className="text-xl font-semibold text-lmu-text-soft font-mono mt-0.5">
+            <h4 className="text-xl font-semibold text-white font-mono mt-0.5">
               {hasTheoretical ? formatTime(t.theoreticalBest) : 'Unavailable'}
             </h4>
             {!hasTheoretical && <p className="text-[11px] text-lmu-muted mt-1">Complete sector timings needed</p>}
@@ -107,7 +109,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
 
       {/* Cars driven */}
       {t.carsUsed.length > 0 && (
-        <div className="pt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-lmu-border/60">
+        <div className="pt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-lmu-border/60">
           {t.carsUsed.slice(0, 4).map(car => (
             <span
               key={car}

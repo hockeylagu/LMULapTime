@@ -19,7 +19,7 @@ export const SectorSplitsRow: React.FC<SectorSplitsRowProps> = ({
   const s3Val = formatTime(s3);
 
   return (
-    <div className={`flex items-center justify-between text-xs font-mono pt-1 text-lmu-muted ${className}`}>
+    <div className={`flex items-center justify-between text-xs font-mono text-lmu-muted ${className}`}>
       <span><span className="font-semibold">S1:</span> <strong className="text-white">{s1Val}</strong></span>
       <span><span className="font-semibold">S2:</span> <strong className="text-white">{s2Val}</strong></span>
       <span><span className="font-semibold">S3:</span> <strong className="text-white">{s3Val}</strong></span>
