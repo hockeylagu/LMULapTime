@@ -25,7 +25,14 @@ export const ReplayInspectorPage: React.FC = () => {
   const sessionId = searchParams.get('sessionId');
   const fullscreen = searchParams.get('fullscreen');
   const viewParam = searchParams.get('view');
-  const view: '2d' | '3d' = viewParam === '3d' ? '3d' : '2d';
+  // A switch shows at once, ahead of its URL: the router applies URL changes as a transition, which playback (a clock update
+  // every frame) holds back for up to 5 s. The URL wins again once it changes (its own commit, Back, Forward).
+  const [viewSwitch, setViewSwitch] = useState<{ fromParam: string | null; view: '2d' | '3d' } | null>(null);
+  const view: '2d' | '3d' = viewSwitch?.fromParam === viewParam ? viewSwitch.view : viewParam === '3d' ? '3d' : '2d';
+  const changeView = (newView: '2d' | '3d') => {
+    setViewSwitch({ fromParam: viewParam, view: newView });
+    updateSearchParams(searchParams, setSearchParams, { view: newView });
+  };
   // The race and lap views share one 3D scene per circuit: switching keeps its renderer, scenery and car models.
   const sceneShells = useSharedSceneShells();
   // Marker A is kept as a distance, so it survives a lap or resolution reload.
@@ -111,7 +118,7 @@ export const ReplayInspectorPage: React.FC = () => {
         initialLapNumber={numberParam(searchParams.get('lap'))}
         initialLapSec={handoffLapSec}
         view={view}
-        onViewChange={newView => updateSearchParams(searchParams, setSearchParams, { view: newView })}
+        onViewChange={changeView}
         onClose={closeRace}
         onOpenLap={(driver, lap, lapSec) => {
           setFromRace(true); setHandoffLapSec(lapSec);
@@ -159,7 +166,7 @@ export const ReplayInspectorPage: React.FC = () => {
         isExpanded={fullscreen === 'true' || fullscreen === '1'}
         onToggleExpanded={(expanded) => updateSearchParams(searchParams, setSearchParams, { fullscreen: expanded })}
         view={view}
-        onViewChange={(newView) => updateSearchParams(searchParams, setSearchParams, { view: newView })}
+        onViewChange={changeView}
       />
     </GhostSyncContext.Provider>
     </RaceModeContext.Provider>
