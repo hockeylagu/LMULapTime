@@ -2,6 +2,11 @@ import React from 'react';
 import { Plus, Minus, RotateCcw, Crosshair, LocateFixed } from 'lucide-react';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 
+/** A map control: a 28px square over the map, muted until hovered or open; `on` fills it with the accent (a mode that is on). */
+export const mapControlClass = (on = false): string => `w-7 h-7 flex items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
+  on ? 'bg-lmu-accent text-lmu-text'
+    : 'bg-lmu-raised/40 hover:bg-lmu-raised aria-expanded:bg-lmu-raised text-lmu-muted hover:text-lmu-text aria-expanded:text-lmu-text'} ${FOCUS_RING}`;
+
 export interface MapControlsOverlayProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -45,7 +50,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = ({
         type="button"
         onClick={onZoomIn}
         aria-label="Zoom in"
-        className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
+        className={mapControlClass()}
         title="Zoom In (+)"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -54,7 +59,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = ({
         type="button"
         onClick={onZoomOut}
         aria-label="Zoom out"
-        className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
+        className={mapControlClass()}
         title="Zoom Out (-)"
       >
         <Minus className="w-3.5 h-3.5" />
@@ -76,7 +81,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = ({
           onClick={onCenterCar}
           aria-label="Center car"
           title="Center car (C)"
-          className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
+          className={mapControlClass()}
         >
           <LocateFixed className="w-3.5 h-3.5" />
         </button>
@@ -87,11 +92,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = ({
           onClick={onToggleFollowCar}
           aria-label="Follow car"
           aria-pressed={Boolean(followCar)}
-          className={`w-7 h-7 flex items-center justify-center rounded-lg transition-colors cursor-pointer shrink-0 ${
-            followCar
-              ? 'bg-lmu-accent text-lmu-text'
-              : 'bg-lmu-raised/40 hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text'
-          } ${FOCUS_RING}`}
+          className={mapControlClass(Boolean(followCar))}
           title={followCar ? 'Follow car (F) (active)' : 'Follow car (F)'}
         >
           <Crosshair className="w-3.5 h-3.5" />
@@ -102,7 +103,7 @@ export const MapControlsOverlay: React.FC<MapControlsOverlayProps> = ({
         type="button"
         onClick={onReset}
         aria-label="Reset zoom and pan"
-        className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
+        className={mapControlClass()}
         title="Reset View (0)"
       >
         <RotateCcw className="w-3.5 h-3.5" />

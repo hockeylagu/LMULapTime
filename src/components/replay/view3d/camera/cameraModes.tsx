@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { useReplayKeys } from '../../../../utils/replayShortcuts.js';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
@@ -6,6 +6,8 @@ import { DROPDOWN_CONTENT_INSET, DROPDOWN_PANEL } from '../../../common/dropdown
 import { isDriverCamera } from './driverCameras.js';
 import type { SceneryCameraType } from '../../../../../shared/types/scenes/scenery.js';
 import type { ShadowCascadeSet } from '../shadows/shadowCascades.js';
+import { mapControlClass } from '../../map/MapControlsOverlay.js';
+import { useOutsidePress } from '../../../common/dropdown/useAnchoredPanel.js';
 
 export type CameraMode = 'follow' | 'chase' | 'cockpit' | 'hood' | 'roof' | 'orbit' | 'trackside' | 'top';
 export const CAMERA_MODES: ReadonlyArray<{value: CameraMode; label: string; shortcut: string}> = [
@@ -60,15 +62,7 @@ export const CameraModeControl: React.FC<CameraModeControlProps> = ({ mode, onCh
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    // Other map controls stop bubbling pointer events; capture still observes outside clicks.
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', dismiss, true);
-    return () => document.removeEventListener('pointerdown', dismiss, true);
-  }, [open]);
+  useOutsidePress(open, [root], () => setOpen(false));
 
   const activeOption = CAMERA_MODES.find(opt => opt.value === mode) ?? CAMERA_MODES[0];
   const pick = (act: () => void) => { act(); setOpen(false); trigger.current?.focus(); };
@@ -101,7 +95,7 @@ export const CameraModeControl: React.FC<CameraModeControlProps> = ({ mode, onCh
         aria-label="3D camera"
         title={`Camera: ${activeOption.label}`}
         onClick={() => setOpen(val => !val)}
-        className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised aria-expanded:bg-lmu-raised text-lmu-muted hover:text-lmu-text aria-expanded:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
+        className={mapControlClass()}
       >
         <Camera className="w-3.5 h-3.5" />
         <span className="sr-only">{activeOption.label}</span>

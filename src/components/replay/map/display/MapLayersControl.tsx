@@ -5,6 +5,8 @@ import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import { DROPDOWN_CONTENT_INSET, DROPDOWN_PANEL } from '../../../common/dropdown/dropdownStyles.js';
 import { DEFAULT_MAP_LAYERS, MAP_LAYER_LABELS, RUNOFF_LEGEND, cornerLayerKind, type MapLayers, type MapLayerKey, type RunoffSurface } from './mapLayers.js';
 import { EMPTY_ARRAY } from '../../../../utils/emptyDefaults.js';
+import { mapControlClass } from '../MapControlsOverlay.js';
+import { useOutsidePress } from '../../../common/dropdown/useAnchoredPanel.js';
 
 export interface PedalPointsControl {
   visible: boolean;
@@ -47,17 +49,12 @@ export const MapLayersControl: React.FC<Props> = ({ layers, onChange, available,
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     if (viewport) observer?.observe(viewport);
     window.addEventListener('resize', resize);
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    };
-    // Other map controls stop bubbling pointer events; capture still observes outside clicks.
-    document.addEventListener('pointerdown', dismiss, true);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', resize);
-      document.removeEventListener('pointerdown', dismiss, true);
     };
   }, [open]);
+  useOutsidePress(open, [root], () => setOpen(false));
   return <div ref={root} className="relative" data-map-control="layers"
     onBlur={e => {
       if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -75,7 +72,7 @@ export const MapLayersControl: React.FC<Props> = ({ layers, onChange, available,
     <button ref={trigger} type="button" aria-expanded={open} aria-controls={id}
       aria-label="Layers" title="Layers"
       onClick={() => setOpen(value => !value)}
-      className={`w-7 h-7 flex items-center justify-center rounded-lg bg-lmu-raised/40 hover:bg-lmu-raised aria-expanded:bg-lmu-raised text-lmu-muted hover:text-lmu-text aria-expanded:text-lmu-text transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}>
+      className={mapControlClass()}>
       <Layers className="w-3.5 h-3.5" />
     </button>
     {open && <div ref={panel} id={id} aria-label="Map layers" role="group"
