@@ -12,6 +12,7 @@ import { createRacePoseCache, findRaceStartSec } from './racePoseCache.js';
 import { indexRaceStandings } from './raceStandings.js';
 import { RaceMapScene } from './RaceMapScene.js';
 import { RaceStandingsTower } from './RaceStandingsTower.js';
+import { RaceCornerReviewPanel } from '../corners/RaceCornerReviewPanel.js';
 import { RacePlaybackBar } from './RacePlaybackBar.js';
 import { RaceCarHud } from './RaceCarHud.js';
 import { useRaceReplayKeys, useRaceUrlSync } from './useRaceReplayControls.js';
@@ -120,6 +121,7 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
 }) => {
   const [followSlot, setFollowSlot] = useState<number | null>(
     initialSlot ?? overview.cars.find(car => car.isPlayer)?.slot ?? null);
+  const [expandedReviewOpen, setExpandedReviewOpen] = useState(false);
   // Made once (the body is keyed by replay): the URL's time only seeds the clock.
   const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const [clock] = useState(() => createRaceClock(overview.startSec, overview.endSec,
@@ -156,7 +158,8 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
       <Suspense fallback={null}>
         <Race3D className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses} followSlot={followSlot} progress={progress}
           active={is3d} onToggleView={() => onViewChange('2d')} onInitialSettled={is3d ? onInitialViewSettled : undefined}
-          onInitialProgress={is3d ? onInitial3DProgress : undefined} />
+          onInitialProgress={is3d ? onInitial3DProgress : undefined}
+          expandedReviewOpen={expandedReviewOpen} onExpandCornerReview={() => setExpandedReviewOpen(true)} />
       </Suspense>
     </div>
   );
@@ -171,12 +174,24 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
           {view === '2d' && (
             <RaceMapScene className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses}
               followSlot={followSlot} hoverSlot={hoverSlot} trackRequest={trackRequest} onFollow={setFollowSlot} onHover={setHoverSlot}
-              onToggleView={() => onViewChange('3d')} onInitialSettled={onInitialViewSettled} />
+              onToggleView={() => onViewChange('3d')} onInitialSettled={onInitialViewSettled}
+              expandedReviewOpen={expandedReviewOpen} onExpandCornerReview={() => setExpandedReviewOpen(true)} />
           )}
           <RaceRadioCaption sessionId={sessionId} clock={clock} />
         </div>
-        <RaceStandingsTower className="w-[320px] shrink-0" index={index} clock={clock} followSlot={followSlot}
-          onFollow={setFollowSlot} pittedAt={timeSec => racePitSlots(poses.windowAt(timeSec), timeSec)} onTrack={slot => { setFollowSlot(slot); setTrackRequest(n => n + 1); }} onHover={setHoverSlot} />
+        {expandedReviewOpen ? (
+          <RaceCornerReviewPanel
+            className="w-[320px] xl:w-[490px] shrink-0"
+            sessionId={sessionId}
+            overview={overview}
+            clock={clock}
+            followSlot={followSlot}
+            onCollapse={() => setExpandedReviewOpen(false)}
+          />
+        ) : (
+          <RaceStandingsTower className="w-[320px] shrink-0" index={index} clock={clock} followSlot={followSlot}
+            onFollow={setFollowSlot} pittedAt={timeSec => racePitSlots(poses.windowAt(timeSec), timeSec)} onTrack={slot => { setFollowSlot(slot); setTrackRequest(n => n + 1); }} onHover={setHoverSlot} />
+        )}
       </div>
       <RaceCarHud clock={clock} poses={poses} followSlot={followSlot} car={followSlot === null ? undefined : carsBySlot.get(followSlot)} />
       <RacePlaybackBar clock={clock} events={overview.events} cars={carsBySlot} followSlot={followSlot} laps={overview.laps} raceStartSec={raceStartSec} />

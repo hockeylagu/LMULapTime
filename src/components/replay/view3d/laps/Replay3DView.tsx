@@ -62,9 +62,13 @@ interface Props {
   /** The corner picked in the inspector: the view repeats it (corner focus); null for none. */
   focusCorner?: CornerSegmentComparison | null;
   onLeaveCorner?: () => void;
+  /** Shared lap-pair segment comparisons for LapCornerCard Compare headline. */
+  corners?: CornerSegmentComparison[];
+  /** Suppresses embedded compact card while the Corners sidebar pane is open. */
+  cornersPaneOpen?: boolean;
 }
 
-export default function Replay3DView({trajectory, baseline, currentIndex, onSelectIndex, isPlaying, onTogglePlay, onReturnTo2D, colorBy = 'default', onChangeColorBy, currentPoint, fadedLine, onToggleFadedLine, trackGeometry, showFrictionCircle, onToggleFrictionCircle, isExpanded, onToggleExpanded, active = true, focusCorner = null, onLeaveCorner}: Props) {
+export default function Replay3DView({trajectory, baseline, currentIndex, onSelectIndex, isPlaying, onTogglePlay, onReturnTo2D, colorBy = 'default', onChangeColorBy, currentPoint, fadedLine, onToggleFadedLine, trackGeometry, showFrictionCircle, onToggleFrictionCircle, isExpanded, onToggleExpanded, active = true, focusCorner = null, onLeaveCorner, corners, cornersPaneOpen = false}: Props) {
   const map = useRef<HTMLDivElement>(null);
   const handleToggleExpanded = (expanded?: boolean) => onToggleExpanded(typeof expanded === 'boolean' ? expanded : !isExpanded);
   const host = useRef<HTMLDivElement>(null);
@@ -167,9 +171,10 @@ export default function Replay3DView({trajectory, baseline, currentIndex, onSele
         trace={traceChannel && shownTrace ? {id: traceChannel, scale: shownTrace.scale} : null} onSelectIndex={onSelectIndex} active={active && Boolean(state?.ready)} />}
       <GpsCircuitMinimap trackBoundaryPathD={trackBoundaryPathD} layoutPathD={trackBoundaryPathD} currentPos={currentPos} baselineGhostPos={baselineGhostPos} isExpanded={isExpanded}
         className="rounded-xl border border-lmu-border bg-lmu-strip/70 p-2" />
-      {/* A scene under 640 px (the page's embedded view) has no room beside the card: it hides there (driver, 2026-11-18). */}
+      {/* Suppress embedded 3D compact card while the Corners sidebar pane is open so duplicate cards never appear. */}
       <div className="@container pointer-events-none absolute inset-0">
         <LapCornerCard trajectory={trajectory} baseline={baseline} timeSec={activePrimaryPoint?.timeSec} active={active}
+          corners={corners} suppressed={!isExpanded && cornersPaneOpen}
           className={`pointer-events-auto @max-[640px]:hidden ${isExpanded ? CORNER_CARD_UNDER_FULLSCREEN_MINIMAP : CORNER_CARD_UNDER_MINIMAP}`} />
       </div>
     </Scene3DFrame>

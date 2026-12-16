@@ -60,7 +60,7 @@ describe('ConsistencyMetricRow helpers and components', () => {
     );
 
     expect(screen.getByText('Apex Speed')).toBeInTheDocument();
-    const dashes = screen.getAllByText('--');
+    const dashes = screen.getAllByText('–');
     expect(dashes.length).toBeGreaterThanOrEqual(4);
   });
 

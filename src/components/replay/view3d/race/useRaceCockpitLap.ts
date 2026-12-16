@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { RaceReplayOverview, ReplayTrajectoryData } from '../../../../../shared/types/replay.js';
-import { fetchSessionTelemetry } from '../../../../api/replayApi.js';
-import { trajectoryResolutionQuery } from '../../telemetry/telemetryResolution.js';
+import { readRaceLap } from '../../corners/raceLapRequest.js';
 import { loadReadoutLapExtras } from '../../inspector/readoutLapLoader.js';
 import { lapAt } from '../../race/raceLaps.js';
 import type { RaceClock } from '../../race/raceClock.js';
@@ -22,18 +21,18 @@ export function useRaceCockpitLap(active: boolean, sessionId: string, overview: 
   const key = useSyncExternalStore(clock.subscribe, () => {
     if (!active) return null;
     const lap = lapAt(overview, followSlot, clock.getState().timeSec);
-    return lap && `${followSlot}:${lap.lapNumber}`;
+    return lap && `${sessionId}:${followSlot}:${lap.lapNumber}`;
   });
-  const [loaded, setLoaded] = useState<{key: string; lap: RaceCockpitLap} | null>(null);
+  const [loaded, setLoaded] = useState<{key: string; sessionId: string; lap: RaceCockpitLap} | null>(null);
   useEffect(() => {
     if (key === null || followSlot === null) return;
     const lap = lapAt(overview, followSlot, clock.getState().timeSec), car = overview.cars.find(entry => entry.slot === followSlot);
     if (!lap || !car) return;
     const controller = new AbortController(), {signal} = controller;
-    fetchSessionTelemetry(sessionId, {driverOrdinal: lap.driverOrdinal, lapOrdinal: lap.lapOrdinal, source: 'vcr', resolutionQuery: trajectoryResolutionQuery('standard')}, {signal})
+    readRaceLap(sessionId, lap.driverOrdinal, lap.lapOrdinal, signal)
       .then(trajectory => {
         if (signal.aborted || !trajectory.points.length) return;
-        setLoaded({key, lap: {slot: followSlot, startSec: lap.startSec, trajectory}});
+        setLoaded({key, sessionId, lap: {slot: followSlot, startSec: lap.startSec, trajectory}});
         return loadReadoutLapExtras(sessionId, trajectory, car.sessionLapOrdinals, 'vcr', signal);
       })
       .catch(() => {
@@ -42,5 +41,5 @@ export function useRaceCockpitLap(active: boolean, sessionId: string, overview: 
     return () => controller.abort();
   }, [key, sessionId, overview, clock, followSlot]);
   // The last lap stays while the next one loads (the screens hold its last values); a lap of another car is never shown.
-  return active && loaded && loaded.lap.slot === followSlot ? loaded.lap : null;
+  return active && loaded?.sessionId === sessionId && loaded.lap.slot === followSlot ? loaded.lap : null;
 }

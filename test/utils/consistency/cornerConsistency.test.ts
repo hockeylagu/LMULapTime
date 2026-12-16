@@ -50,6 +50,20 @@ describe('computeCornerConsistencyStats', () => {
     expect(computeCornerConsistencyStats([pass(2, 1, 4)], TURNS, new Set([2]))).toEqual([]);
   });
 
+  it('leaves missing channels null on fastest/slowest passes and computes median distinct from mean', () => {
+    const passes = [
+      pass(2, 1, 4.0, { brakeM: null }),
+      pass(3, 1, 4.4, { brakeM: 380 }),
+      pass(4, 1, 4.5, { brakeM: 360 }),
+    ];
+    const [stat] = computeCornerConsistencyStats(passes, TURNS, new Set([2, 3, 4]));
+    expect(stat.time.median).toBeCloseTo(4.4, 5);
+    expect(stat.time.avg).toBeCloseTo(4.3, 5);
+    expect(stat.brakingDistM).not.toBeNull();
+    expect(stat.brakingDistM?.min).toBeNull();
+    expect(stat.brakingDistM?.max).toBeCloseTo(140, 5);
+  });
+
 });
 
 describe('placeStatsOnLap', () => {

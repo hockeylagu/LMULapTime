@@ -116,6 +116,16 @@ describe('rankDebriefCorners', () => {
     expect(rankDebriefCorners([corner(1, 12.5, 0.3)], null, 1)[0].techniqueLossSec).toBeNull();
   });
 
+  it('applies the 0.030 s shortlist threshold to unrounded deltas including equality', () => {
+    const segments = [
+      corner(1, 10, 0.029, { rawTimeDeltaSec: 0.029 }),
+      corner(2, 10, 0.03, { rawTimeDeltaSec: 0.0296 }),
+      corner(3, 10, 0.03, { rawTimeDeltaSec: 0.03 }),
+    ];
+    const ranked = rankDebriefCorners(segments, null, 1);
+    expect(ranked.map(c => c.cornerNumber)).toEqual([3]);
+  });
+
 });
 
 describe('describeCornerEvidence', () => {

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js';
 import type { CornerSegmentComparison } from '../../../../utils/cornerAnalysis/types.js';
 import { findIndexAtDistance } from '../../../../utils/lapAlignment.js';
@@ -53,7 +53,7 @@ export function cornerFocusRange(corner: CornerSegmentComparison): {startDistM: 
  * corner view, the free camera standing outside the turn with the whole corner in sight. Each lap's driving marks (brake point,
  * turn-in, slowest point, throttle on) lie on its line while the corner is focused.
  */
-export function useCornerFocus({scene, sceneState, points, primaryDists, corner, compared, active, mode, setMode, onSelectIndex}: Options) {
+export function useCornerFocus({scene, sceneState, points, primaryDists, corner, compared, active, mode, setMode}: Options) {
   const cursor = useContext(ReplayPlaybackCursorContext);
   const [looping, setLooping] = useState(true);
   // Each ask for the corner view counts up; the view is placed once per ask, when the free camera and the scene are ready.
@@ -66,11 +66,9 @@ export function useCornerFocus({scene, sceneState, points, primaryDists, corner,
   }, [corner, primaryDists]);
   const focused = active && stretch !== null && stretch.end > stretch.start;
 
-  // A corner picked (or the laps it is picked on changing) starts at its stretch's start.
-  const enter = useEffectEvent(() => { if (stretch) onSelectIndex(stretch.start); });
-  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new stretch (another corner or lap) moves the cursor to its start again
-  useEffect(() => { if (focused) enter(); }, [focused, stretch]);
-  // The corner view is placed once the free camera is in place.
+  // Framing, driving marks and loop updates stay separate from seeking: the selection owner
+  // issues the single seek on an explicit corner pick, so a changed stretch or history pass pick
+  // is never overridden here.
   const frame = () => {
     setFrameAsks(asks => asks + 1);
     setMode('orbit');

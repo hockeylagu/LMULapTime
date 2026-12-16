@@ -1,4 +1,5 @@
 import type { CornerPass, CornerTurn } from '../../shared/types/corners/cornerPasses.js';
+import { median } from '../../shared/domain/numbers.js';
 
 export interface LapMetricSample {
   lapNumber: number;
@@ -7,9 +8,13 @@ export interface LapMetricSample {
 
 export interface ConsistencyMetricStat {
   count: number;
-  min: number;
-  max: number;
+  /** Value on the fastest pass (or series min before time-relative override); null if missing on that pass. */
+  min: number | null;
+  /** Value on the slowest pass (or series max before time-relative override); null if missing on that pass. */
+  max: number | null;
   avg: number;
+  /** Sample median via shared median helper (distinct from mean `avg`). */
+  median?: number;
   stdDev: number;
   consistencyPct: number;
   // Raw per-lap values (sorted by lap number) - lets the UI drill down into exactly how a
@@ -28,6 +33,7 @@ export function computeMetricStat(samples: LapMetricSample[]): ConsistencyMetric
     min: Math.min(...values),
     max: Math.max(...values),
     avg,
+    median: median(values) ?? avg,
     stdDev,
     consistencyPct: avg !== 0 ? (stdDev / Math.abs(avg)) * 100 : 0,
     samples: [...samples].sort((a, b) => a.lapNumber - b.lapNumber),
@@ -54,8 +60,8 @@ export function applyTimeRelativeBestWorst(
   const worstValue = findSampleValue(stat.samples, worstLapNumber);
   return {
     ...stat,
-    min: bestValue ?? stat.min,
-    max: worstValue ?? stat.max,
+    min: bestValue ?? null,
+    max: worstValue ?? null,
   };
 }
 

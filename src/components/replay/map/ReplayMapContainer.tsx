@@ -34,6 +34,8 @@ export interface ReplayMapContainerProps {
   layoutKey?: string;
   trackGeometry?: TrackBoundaryGeometry | null;
   onOpenCornersTab?: () => void;
+  /** True when the Corners sidebar pane is open beside the embedded map/3D view. */
+  cornersPaneOpen?: boolean;
   isPlaying?: boolean;
   onTogglePlay?: () => void;
   view?: '2d' | '3d';
@@ -60,6 +62,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
   trackCourse,
   layoutKey,
   trackGeometry,
+  cornersPaneOpen = false,
   isPlaying,
   onTogglePlay,
   view: controlledView,
@@ -147,6 +150,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
         onToggleFadedLine={line => setFadedLine(f => (f === line ? 'none' : line))} trackGeometry={trackGeometry}
         isExpanded={is3d && isExpanded} onToggleExpanded={handleToggleExpanded}
         showFrictionCircle={showFrictionCircle} onToggleFrictionCircle={() => setShowFrictionCircle(value => !value)}
+        corners={corners} cornersPaneOpen={cornersPaneOpen}
         focusCorner={selectedCorner} onLeaveCorner={onSelectCornerNumber && (() => onSelectCornerNumber(null))} />
     </Suspense>
   </div>;
@@ -213,6 +217,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
             onToggleView={() => handleToggleView('3d')}
             cornerCardTrajectory={trajectory}
             cornerCardBaseline={isCompareMode ? baselineTrajectory : null}
+            cornerCardCorners={corners}
           />
         </div>
       </div>

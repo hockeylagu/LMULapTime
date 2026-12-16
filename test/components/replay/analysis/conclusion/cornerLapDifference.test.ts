@@ -29,9 +29,16 @@ describe('cornerLapDifference', () => {
   it('notes a car close ahead and much longer ABS on the lap that loses time, and names a turn without a label by its place', () => {
     const lap = [lapPass(1, 5, { toApex: 2.3, aheadGapSec: 0.4, absSec: 0.6 })];
     expect(cornerLapDifference([{ id: 1, label: '' }], lap, [lapPass(1, 3)], 5000, true)?.notes).toEqual([
-      'This lap had a car close ahead at turn 2: time lost there is not the driving.',
+      'This lap had a car close ahead at turn 2.',
       'This lap had ABS working 0.6 s longer into turn 2.',
     ]);
+  });
+
+  it('reports nearby traffic once for consecutive turns of the same lap', () => {
+    const lap = turns.map(turn => lapPass(turn.id, 5, { toApex: 2.3, aheadGapSec: 0.4 }));
+    const baseline = turns.map(turn => lapPass(turn.id, 3));
+    expect(cornerLapDifference(turns, lap, baseline, 5000, true)?.notes)
+      .toEqual(['This lap had a car close ahead at T1, T2.']);
   });
 
   it('has no line when the laps are level, and nothing when no turn was measured on both', () => {

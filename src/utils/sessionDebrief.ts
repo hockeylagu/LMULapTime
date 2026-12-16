@@ -154,22 +154,25 @@ export function rankDebriefCorners(
   const technique = new Map(cornersOf(options.technique ?? []).map(corner => [corner.cornerNumber, corner]));
 
   return cornersOf(segments)
-    .filter(corner => corner.timeDeltaSec >= MIN_CORNER_LOSS_SEC)
-    .map((corner): DebriefCorner => {
+    .filter(corner => (corner.rawTimeDeltaSec ?? corner.timeDeltaSec) >= MIN_CORNER_LOSS_SEC)
+    .map((corner): DebriefCorner & { rawPriority: number; rawTimeLossSec: number } => {
+      const rawTimeLossSec = corner.rawTimeDeltaSec ?? corner.timeDeltaSec;
       // The session's passes time the official turn, not this corner's window: a lap loses here when it is
       // slower through the turn than the analysed lap minus its loss to the reference.
       const samples = statsByCorner.get(corner.cornerNumber)?.time.samples ?? [];
       const analysedSec = samples.find(sample => sample.lapNumber === options.lapNumber)?.value;
-      const referenceTimeSec = analysedSec === undefined ? null : analysedSec - corner.timeDeltaSec;
+      const referenceTimeSec = analysedSec === undefined ? null : analysedSec - rawTimeLossSec;
       const lapsSampled = samples.length > 1 && referenceTimeSec !== null ? samples.length : null;
       const lapsLosing = lapsSampled === null || referenceTimeSec === null
         ? null
         : samples.filter(sample => sample.value > referenceTimeSec + REPEAT_LOSS_MARGIN_SEC).length;
       const repeatability = lapsSampled === null ? 1 : (lapsLosing as number) / lapsSampled;
-      const timeLossSec = Number(corner.timeDeltaSec.toFixed(3));
+      const timeLossSec = Number(rawTimeLossSec.toFixed(3));
+      const rawPriority = rawTimeLossSec * repeatability * confidence;
       const techniqueCorner = technique.get(corner.cornerNumber);
       return {
         label: corner.label ?? `Corner ${corner.cornerNumber}`,
+        title: corner.title,
         cornerNumber: corner.cornerNumber,
         entryDistM: corner.entryDistM,
         minDistM: corner.minDistM,
@@ -178,15 +181,18 @@ export function rankDebriefCorners(
         lapsSampled,
         repeatability,
         confidence,
-        priority: Number((timeLossSec * repeatability * confidence).toFixed(4)),
+        priority: Number(rawPriority.toFixed(4)),
+        rawPriority,
+        rawTimeLossSec,
         worstPhase: worstPhase(corner),
         evidence: describeCornerEvidence(techniqueCorner ?? corner),
-        techniqueLossSec: techniqueCorner ? Number(techniqueCorner.timeDeltaSec.toFixed(3)) : null,
+        techniqueLossSec: techniqueCorner ? Number((techniqueCorner.rawTimeDeltaSec ?? techniqueCorner.timeDeltaSec).toFixed(3)) : null,
         traffic: null,
         lapsInTraffic: 0,
       };
     })
-    .sort((a, b) => b.priority - a.priority || b.timeLossSec - a.timeLossSec)
-    .slice(0, limit);
+    .sort((a, b) => b.rawPriority - a.rawPriority || b.rawTimeLossSec - a.rawTimeLossSec)
+    .slice(0, limit)
+    .map(({ rawPriority: _rp, rawTimeLossSec: _rt, ...rest }) => rest);
 }
 

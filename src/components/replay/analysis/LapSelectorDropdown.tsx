@@ -35,7 +35,7 @@ export function LapSelectorDropdown({
   const close = useCallback(() => setIsOpen(false), []);
   useOutsidePress(isOpen, [ref], close);
 
-  const includedCount = availableLaps.length - excludedLaps.size;
+  const includedCount = availableLaps.filter(l => !excludedLaps.has(l.lapNumber)).length;
 
   return (
     <div ref={ref} className="relative" onKeyDown={(event) => {
@@ -57,7 +57,7 @@ export function LapSelectorDropdown({
         <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />
       </button>
       {isOpen && (
-        <div id={panelId} role="group" aria-label="Laps included" className={`absolute top-full left-0 z-30 mt-1 w-56 max-h-72 overflow-y-auto custom-scrollbar ${DROPDOWN_PANEL} ${DROPDOWN_LIST_INSET}`}>
+        <div id={panelId} role="group" aria-label="Laps included" className={`absolute top-full right-0 z-30 mt-1 w-56 max-h-72 overflow-y-auto custom-scrollbar ${DROPDOWN_PANEL} ${DROPDOWN_LIST_INSET}`}>
           {availableLaps.map(({ lapNumber, lapTimeSec, isValid, nonRepresentativeReason }) => {
             const isExcluded = excludedLaps.has(lapNumber);
             return (

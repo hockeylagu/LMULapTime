@@ -1,21 +1,26 @@
-import React, { useCallback, useRef, useState } from 'react';
+import { useCornerReturn } from '../corners/useCornerReturn.js';
+import React, { useCallback, useContext, useRef, useState } from 'react';
 import { resolveDriverCarClass } from '../../../../shared/domain/vehicleMapping.js';
-import { Activity, Timer } from 'lucide-react';
 import { ReplayDriverEntry, ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { CornerSegmentComparison, LapSegmentComparison } from '../../../utils/cornerAnalysis/types.js';
 import { CornerConsistencyStat } from '../../../utils/cornerConsistency.js';
 import { LapConsistencyStats } from '../../../utils/lapConsistency.js';
 import { ReplayInspectorSidebarTabs } from './ReplayInspectorSidebarTabs.js';
 import { PanelResizeHandle, usePanelWidth } from './PanelResizeHandle.js';
+import { ReplayFullscreenControlsContext } from './replayFullscreenControls.js';
 import { MapColorMode } from '../map/replayMapUtils.js';
 import { ReplayMapContainer } from '../map/ReplayMapContainer.js';
-import { CornerSpeedTable } from '../analysis/CornerSpeedTable.js';
 import { ConsistencyPanel } from '../analysis/ConsistencyPanel.js';
 import type { LapConsistencyOption } from '../analysis/LapSelectorDropdown.js';
-import { CornerApexChart } from '../analysis/CornerApexChart.js';
-import { CornerConclusionBlock } from '../analysis/conclusion/CornerConclusionBlock.js';
-import { getTrajectoryDistances, getDistancesInReferenceFrame, findIndexAtDistance } from '../../../utils/lapAlignment.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { CornerInsightOverview } from '../corners/CornerInsightOverview.js';
+import { CornerInsightSelected } from '../corners/CornerInsightSelected.js';
+import { CornerTechniquePanel } from '../corners/CornerTechniquePanel.js';
+import { CornerPanelHeader, type CornerSubView } from '../corners/CornerPanelHeader.js';
+import { baselineIdentity } from '../corners/cornerPresentation.js';
+import { useStoredSetting } from '../../../utils/storedSetting.js';
+import { consistencySegments } from '../analysis/consistencySegments.js';
+import { useCornerInsightIndex } from '../cornerCard/useCornerInsightIndex.js';
+import { lapClockToReplay, type StripCell } from '../cornerCard/cornerInsight.js';
 
 export interface ReplayInspectorSidebarProps {
   activeTab: 'map' | 'corners';
@@ -25,17 +30,23 @@ export interface ReplayInspectorSidebarProps {
   setColorBy: (mode: MapColorMode) => void;
   isCompareMode: boolean;
   baselineTrajectory?: ReplayTrajectoryData | null;
-  cornerSubView: 'compare' | 'consistency';
-  setCornerSubView: (view: 'compare' | 'consistency') => void;
+  cornerSubView: CornerSubView;
+  setCornerSubView: (view: CornerSubView) => void;
   trajectory: ReplayTrajectoryData | null;
   currentIndex: number;
   setCurrentIndex: (index: number) => void;
   currentPoint?: ReplayTrajectoryPoint;
   cornerSegments: CornerSegmentComparison[];
   selectedCornerNumber: number | null;
+  pinnedTurnLabel?: string | null;
+  cornerLinkNotice?: string | null;
+  comparisonIncompatibleReason?: string | null;
+  baselineError?: string | null;
+  onRetryBaseline?: () => void;
   handleSelectCorner: (cornerNumber: number | null) => void;
   baselineLapNumber: number | null;
   lapSegments: LapSegmentComparison[];
+  totalDeltaSec?: number;
   drivers: ReplayDriverEntry[];
   selectedDriverSlot: number | null;
   isSelfAnalysis: boolean;
@@ -81,9 +92,13 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
   currentPoint,
   cornerSegments,
   selectedCornerNumber,
+  pinnedTurnLabel,
+  cornerLinkNotice,
+  comparisonIncompatibleReason,
+  baselineError,
+  onRetryBaseline,
   handleSelectCorner,
-  baselineLapNumber,
-  lapSegments,
+  lapSegments, totalDeltaSec,
   drivers,
   selectedDriverSlot,
   isSelfAnalysis,
@@ -104,24 +119,33 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
     () => cornerSegments?.find(c => c.cornerNumber === selectedCornerNumber) || null,
     [cornerSegments, selectedCornerNumber]
   );
-  const primaryDists = React.useMemo(
-    () => (trajectory?.points ? getTrajectoryDistances(trajectory.points, trajectory.trackLengthM) : []),
-    [trajectory]
+
+  const isDoublePanel = activeTab !== 'map';
+  const kind = useStoredSetting(consistencySegments);
+  const [turn, setTurn] = React.useState<{ parent: number; id: number } | null>(null);
+  if (turn && (selectedCornerNumber !== turn.parent || kind !== 'turns')) setTurn(null);
+  const insightState = useCornerInsightIndex(isDoublePanel ? trajectory?.sessionId : null,
+    cornerSubView === 'consistency' && kind === 'turns' ? 'turns' : cornerSegments[0]?.segmentKind);
+  const slot = selectedDriverSlot ?? trajectory?.driverSlot ?? null;
+  const primaryChoice = useContext(ReplayFullscreenControlsContext)?.primary;
+  const selectableLaps = React.useMemo(
+    () => new Set(primaryChoice?.laps.filter(lap => insightState.index && slot !== null &&
+      lapClockToReplay(insightState.index, slot, lap.lapNumber, 0) !== null).map(lap => lap.lapNumber)),
+    [primaryChoice, insightState.index, slot],
   );
-  // In the primary lap's frame (matched by track station), like the corner windows it is drawn against.
-  const baselineDists = React.useMemo(
-    () => (baselineTrajectory?.points && trajectory?.points
-      ? getDistancesInReferenceFrame(baselineTrajectory.points, trajectory.points, trajectory.trackLengthM)
-      : []),
-    [baselineTrajectory, trajectory]
-  );
+  const handlePickHistoryPass = useCallback((cell: StripCell) => {
+    if (!primaryChoice || cell.lapNumber === trajectory?.currentLap) return;
+    if (!primaryChoice.laps.some(lap => lap.lapNumber === cell.lapNumber)) return;
+    const lapStartSec = insightState.index && slot !== null ? lapClockToReplay(insightState.index, slot, cell.lapNumber, 0) : null;
+    if (lapStartSec !== null) primaryChoice.onSelect(cell.lapNumber, { replaySec: cell.entrySec, lapStartSec });
+  }, [primaryChoice, trajectory?.currentLap, insightState.index, slot]);
 
   const handleSelectMapCorner = useCallback((cornerNumber: number | null) => {
     handleSelectCorner(cornerNumber);
     if (cornerNumber !== null) setActiveTab('corners');
   }, [handleSelectCorner, setActiveTab]);
 
-  const isDoublePanel = activeTab !== 'map';
+  const { pane, rememberRow } = useCornerReturn(selectedCornerNumber, cornerSubView);
   const panel = useRef<HTMLDivElement>(null), [dragging, setDragging] = useState(false);
   const [panelWidth, setPanelWidth] = usePanelWidth(isDoublePanel ? 'double' : 'single');
 
@@ -147,6 +171,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
       trackCourse={trackCourse}
       layoutKey={layoutKey}
       onOpenCornersTab={() => setActiveTab('corners')}
+      cornersPaneOpen={isDoublePanel}
       isExpanded={isExpanded} onToggleExpanded={onToggleExpanded}
       view={view}
       onChangeView={onChangeView}
@@ -169,83 +194,82 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
         cornerCount={cornerCount}
         onClosePanel={() => {
           setActiveTab('map');
-          handleSelectCorner(null);
         }}
       />
 
       {/* One tree for every tab: the map keeps its place, so opening Corners never reloads its 3D view. */}
       <div className={`flex-1 flex flex-col min-h-0 overflow-hidden ${isDoublePanel ? 'md:flex-row' : ''}`}>
-        {/* LEFT SUB-PANEL: GPS Map (Always Visible) */}
-        <div className={`flex-1 min-w-0 flex flex-col min-h-0 p-0 gap-0 overflow-hidden ${isDoublePanel ? 'md:w-1/2 border-b md:border-b-0 md:border-r border-lmu-border' : ''}`}>
+        {/* LEFT SUB-PANEL: GPS Map / 3D View (takes all resize delta) */}
+        <div className={`flex-1 min-w-0 flex flex-col min-h-0 p-0 gap-0 overflow-hidden ${isDoublePanel ? 'border-b md:border-b-0 md:border-r border-lmu-border' : ''}`}>
           {mapContainer}
         </div>
 
-        {/* RIGHT SUB-PANEL: Corners */}
+        {/* RIGHT SUB-PANEL: Corners (fixed width on desktop so resizing only alters the map/3D view) */}
         {isDoublePanel && (
-          <div className="flex-1 md:w-1/2 min-w-0 flex flex-col min-h-0 overflow-hidden">
+          <div ref={pane} data-corner-panel="" onClickCapture={rememberRow} className="flex-1 md:flex-none md:shrink-0 md:w-[350px] lg:w-[400px] xl:w-[440px] 2xl:w-[490px] min-w-0 flex flex-col min-h-0 overflow-hidden">
             {activeTab === 'corners' && (
-              <div className="px-3 py-1.5 border-b border-lmu-border/60 flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center gap-1 flex-1 min-w-0">
-                  <button
-                    onClick={() => setCornerSubView('compare')}
-                    aria-pressed={cornerSubView === 'compare'}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 h-7 rounded text-xs font-medium transition-colors cursor-pointer ${
-                      cornerSubView === 'compare' ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'
-                    } ${FOCUS_RING}`}
-                  >
-                    <Timer className="w-3.5 h-3.5 text-lmu-muted" /> {isSelfAnalysis ? 'Lap analysis' : 'vs Baseline'}
-                  </button>
-                  <button
-                    onClick={() => setCornerSubView('consistency')}
-                    aria-pressed={cornerSubView === 'consistency'}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 h-7 rounded text-xs font-medium transition-colors cursor-pointer ${
-                      cornerSubView === 'consistency' ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'
-                    } ${FOCUS_RING}`}
-                  >
-                    <Activity className="w-3.5 h-3.5 text-lmu-muted" /> Consistency
-                  </button>
-                </div>
-              </div>
+              <CornerPanelHeader
+                cornerSubView={cornerSubView}
+                setCornerSubView={setCornerSubView}
+                selectedCorner={selectedCorner}
+                cornerLinkNotice={cornerLinkNotice}
+                comparisonIncompatibleReason={comparisonIncompatibleReason}
+                baselineError={baselineError}
+                onRetryBaseline={onRetryBaseline}
+              />
             )}
-
-            {cornerSubView === 'compare' ? (
-              <CornerSpeedTable
-                segments={lapSegments}
-                selfAnalysis={isSelfAnalysis}
-                primaryLabel={isSelfAnalysis ? `Lap ${trajectory?.currentLap ?? 1}` : `Lap ${trajectory?.currentLap ?? 1}`}
-                baselineLabel={`Lap ${baselineTrajectory?.currentLap ?? baselineLapNumber ?? 1}`}
-                onSelectDistance={distM => setCurrentIndex(findIndexAtDistance(primaryDists, distM))}
-                selectedCornerNumber={selectedCornerNumber}
+            {cornerSubView === 'insight' ? (
+              selectedCorner && trajectory ? (
+                <CornerInsightSelected
+                  trajectory={trajectory}
+                  baselineTrajectory={baselineTrajectory}
+                  isSelfAnalysis={isSelfAnalysis}
+                  corner={selectedCorner}
+                  pinnedTurnLabel={pinnedTurnLabel}
+                  insightIndex={insightState.index}
+                  insightLoading={insightState.loading}
+                  insightReason={insightState.reason}
+                  onRetryInsight={insightState.retry}
+                  selectedDriverSlot={selectedDriverSlot}
+                  selectableLaps={selectableLaps}
+                  onPickHistoryPass={handlePickHistoryPass}
+                  onClose={() => handleSelectCorner(null)}
+                />
+              ) : (
+                <CornerInsightOverview
+                  trajectory={trajectory}
+                  baselineTrajectory={baselineTrajectory}
+                  isSelfAnalysis={isSelfAnalysis}
+                  lapSegments={lapSegments} totalDeltaSec={totalDeltaSec}
+                  cornerSegments={cornerSegments}
+                  insightIndex={insightState.index}
+                  selectedDriverSlot={selectedDriverSlot}
+                  onSelectCorner={handleSelectCorner}
+                />
+              )
+            ) : cornerSubView === 'technique' ? (
+              <CornerTechniquePanel
+                cornerSegments={cornerSegments}
+                selectedCorner={selectedCorner}
+                isCompareMode={!isSelfAnalysis}
+                primaryLabel={trajectory?.currentLap ? `L${trajectory.currentLap}` : 'Lap'}
+                baselineLabel={baselineIdentity(baselineTrajectory,
+                  baselineTrajectory?.sessionId === trajectory?.sessionId ? insightState.index : null)}
                 onSelectCorner={handleSelectCorner}
-                selectedCornerChart={
-                  selectedCorner && trajectory?.points ? (
-                    <CornerApexChart
-                      corner={selectedCorner}
-                      primaryPoints={trajectory.points}
-                      primaryDists={primaryDists}
-                      baselinePoints={baselineTrajectory?.points}
-                      baselineDists={baselineDists}
-                      isCompareMode={Boolean(isCompareMode && baselineTrajectory?.points?.length)}
-                      compact={false}
-                      currentIndex={currentIndex}
-                      onSelectIndex={setCurrentIndex}
-                      trackVenue={trackVenue}
-                      trackCourse={trackCourse}
-                      layoutKey={layoutKey}
-                      onClose={() => handleSelectCorner(null)}
-                      footer={<CornerConclusionBlock trajectory={trajectory} baseline={isCompareMode ? baselineTrajectory : null} cornerNumber={selectedCorner.cornerNumber} />}
-                      className="shrink-0"
-                    />
-                  ) : null
-                }
-                className="flex-1 min-h-0"
+                onClose={() => handleSelectCorner(null)}
               />
             ) : (
               <ConsistencyPanel
+                sequencesOnly={cornerSegments[0]?.segmentKind === 'turns'} officialOnly={cornerSegments[0]?.segmentKind === 'turns'}
+                selectedTurnId={turn?.id}
+                onSelectTurn={(id, parent) => {
+                  setTurn({ id, parent });
+                  if (selectedCornerNumber !== parent) handleSelectCorner(parent);
+                }}
                 stats={consistencyStats}
                 cornerStats={cornerConsistencyStats}
-                isLoadingCornerStats={isCornerConsistencyLoading}
-                cornerStatsUnavailableReason={cornerConsistencyUnavailableReason}
+                isLoadingCornerStats={isCornerConsistencyLoading || insightState.loading}
+                cornerStatsUnavailableReason={insightState.reason ?? cornerConsistencyUnavailableReason}
                 onSelectCorner={handleSelectCorner}
                 onSelectBaselineLap={handleSelectBaselineLap}
                 formatLapTime={formatLapTime}
@@ -256,6 +280,12 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
                 excludedLaps={excludedConsistencyLaps}
                 onToggleLapExclusion={toggleConsistencyLap}
                 currentLapNumber={trajectory?.currentLap}
+                selectedCornerNumber={selectedCornerNumber}
+                insightIndex={insightState.index}
+                selectedDriverSlot={slot}
+                selectableLaps={selectableLaps}
+                onPickHistoryPass={handlePickHistoryPass}
+                onCloseCorner={() => handleSelectCorner(null)}
                 className="flex-1 min-h-0"
               />
             )}

@@ -3,13 +3,6 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { ReplayInspectorSidebar } from '../../../../src/components/replay/inspector/ReplayInspectorSidebar.js';
 import { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { CornerSegmentComparison } from '../../../../src/utils/cornerAnalysis/types.js';
-import { CornerApexChart } from '../../../../src/components/replay/analysis/CornerApexChart.js';
-
-// Spy on the real chart (it still renders) to check the distances it is given.
-vi.mock('../../../../src/components/replay/analysis/CornerApexChart.js', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../../src/components/replay/analysis/CornerApexChart.js')>();
-  return { ...actual, CornerApexChart: vi.fn(actual.CornerApexChart) };
-});
 
 const trajectory: ReplayTrajectoryData = {
   replayName: 'test_replay',
@@ -23,17 +16,6 @@ const trajectory: ReplayTrajectoryData = {
     { x: 20, y: 0, z: 20, rotY: 0, speedKmh: 120, throttle: 100, brake: 0, timeSec: 1.0 },
   ],
 };
-
-// Straight road where station == x. The baseline is trimmed 11 m after the S/F line and
-// drives a 5% longer line, so its own driven distance drifts away from the primary's.
-const lap = (firstStation: number, lineFactor: number): ReplayTrajectoryData => ({
-  ...trajectory,
-  pointsCount: 0,
-  points: Array.from({ length: 21 }, (_, i) => {
-    const station = firstStation + i * 2;
-    return { x: station, y: 0, z: 0, stationM: station, distM: (station - firstStation) * lineFactor, speedKmh: 150, throttle: 100, brake: 0, timeSec: i * 0.05 };
-  }),
-});
 
 describe('ReplayInspectorSidebar', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -84,7 +66,7 @@ describe('ReplayInspectorSidebar', () => {
     colorBy: 'pedal' as const,
     setColorBy: vi.fn(),
     isCompareMode: false,
-    cornerSubView: 'compare' as const,
+    cornerSubView: 'insight' as const,
     setCornerSubView: vi.fn(),
     trajectory,
     currentIndex: 0,
@@ -124,22 +106,24 @@ describe('ReplayInspectorSidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
     expect(screen.getByRole('checkbox', { name: 'Pedal Points' })).toBeEnabled();
 
-    // Corners table present on the right
-    expect(screen.getAllByText('T1').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('button', { name: /Lap analysis/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: /vs Baseline/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Consistency/i })).toBeInTheDocument();
+    // Insight overview present on the right with 3 tabs (Insight, Consistency, Technique)
+    expect(screen.getByRole('tab', { name: /Insight/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Consistency/i })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: /Technique/i })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getAllByText('SQ1').length).toBeGreaterThanOrEqual(1);
     rerender(<ReplayInspectorSidebar {...baseProps} isSelfAnalysis={false} isCompareMode baselineTrajectory={trajectory} />);
-    expect(screen.getByRole('button', { name: /vs Baseline/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Biggest losses/i)).toBeInTheDocument();
   });
 
-  it('renders corner details docked under corners table when a corner is selected', () => {
-    render(<ReplayInspectorSidebar {...baseProps} selectedCornerNumber={1} />);
+  it('renders selected sequence Insight and Technique views when a corner is selected', () => {
+    const { rerender } = render(<ReplayInspectorSidebar {...baseProps} selectedCornerNumber={1} />);
+    expect(screen.getByRole('button', { name: /Back to all sequences/i })).toBeInTheDocument();
+    expect(screen.getByText(/Sequence time/i)).toBeInTheDocument();
 
-    // Corner details rendered
-    expect(screen.getByText('T1', { selector: '[title="T1 Apex Analysis"]' })).toBeInTheDocument();
-    expect(screen.getByText(/Entry Phase/i)).toBeInTheDocument();
-    expect(screen.getByText(/Rotation Phase/i)).toBeInTheDocument();
+    rerender(<ReplayInspectorSidebar {...baseProps} cornerSubView="technique" selectedCornerNumber={1} />);
+    expect(screen.getByText('Entry · before minimum speed')).toBeInTheDocument();
+    expect(screen.getByText('Rotation')).toBeInTheDocument();
+    expect(screen.getByText('Exit · after minimum speed')).toBeInTheDocument();
   });
 
   it('toggles corners panel closed (back to map) when active corners toggle is clicked', () => {
@@ -150,7 +134,7 @@ describe('ReplayInspectorSidebar', () => {
     expect(setActiveTab).toHaveBeenCalledWith('map');
   });
 
-  it('closes side panel and clears corner selection when close (X) button on tabs row is clicked', () => {
+  it('closes side panel without clearing corner selection when close (X) button on tabs row is clicked', () => {
     const setActiveTab = vi.fn();
     const handleSelectCorner = vi.fn();
     render(
@@ -164,7 +148,7 @@ describe('ReplayInspectorSidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Close side panel/i }));
     expect(setActiveTab).toHaveBeenCalledWith('map');
-    expect(handleSelectCorner).toHaveBeenCalledWith(null);
+    expect(handleSelectCorner).not.toHaveBeenCalled();
   });
 
   it('renders single panel with GPS map only when activeTab is map', () => {
@@ -172,7 +156,7 @@ describe('ReplayInspectorSidebar', () => {
 
     expect(screen.getByTitle('Zoom In (+)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Close side panel/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/vs Baseline/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist', { name: /Corner panel views/i })).not.toBeInTheDocument();
   });
 
   it('keeps the same map (and its 3D view) through the Corners tab', () => {
@@ -184,37 +168,24 @@ describe('ReplayInspectorSidebar', () => {
     expect(screen.getByTitle('Zoom In (+)')).toBe(map);
   });
 
-  it('switches between Lap analysis and Consistency subviews in corners tab', () => {
+  it('switches between Insight, Consistency, and Technique tabs in corners panel', () => {
     const setCornerSubView = vi.fn();
     render(<ReplayInspectorSidebar {...baseProps} setCornerSubView={setCornerSubView} />);
 
-    const consistencyBtn = screen.getByRole('button', { name: /Consistency/i });
-    fireEvent.click(consistencyBtn);
+    fireEvent.click(screen.getByRole('tab', { name: /Consistency/i }));
     expect(setCornerSubView).toHaveBeenCalledWith('consistency');
 
-    const lapAnalysisBtn = screen.getByRole('button', { name: /Lap analysis/i });
-    fireEvent.click(lapAnalysisBtn);
-    expect(setCornerSubView).toHaveBeenCalledWith('compare');
+    fireEvent.click(screen.getByRole('tab', { name: /Technique/i }));
+    expect(setCornerSubView).toHaveBeenCalledWith('technique');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Insight/i }));
+    expect(setCornerSubView).toHaveBeenCalledWith('insight');
   });
 
-  it('gives the corner chart baseline distances in the primary lap frame (matched by track station)', () => {
-    const primary = lap(0, 1);
-    const baseline = lap(11, 1.05);
-    vi.mocked(CornerApexChart).mockClear();
-    render(
-      <ReplayInspectorSidebar
-        {...baseProps}
-        trajectory={primary}
-        baselineTrajectory={baseline}
-        isCompareMode={true}
-        isSelfAnalysis={false}
-        selectedCornerNumber={1}
-      />
-    );
-
-    const props = vi.mocked(CornerApexChart).mock.calls.slice(-1)[0]?.[0];
-    const k = baseline.points.findIndex(p => p.stationM === 31);
-    expect(props?.baselineDists?.[k]).toBeCloseTo(31, 1); // its own frame would say ~32.6 m
+  it('renders short sequence picker on Technique tab when no corner is selected', () => {
+    render(<ReplayInspectorSidebar {...baseProps} cornerSubView="technique" />);
+    expect(screen.getByText(/Select a sequence to inspect its technique/i)).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: /Sequence picker/i })).toBeInTheDocument();
   });
 
   it('renders ConsistencyPanel when cornerSubView is consistency', () => {
@@ -228,6 +199,6 @@ describe('ReplayInspectorSidebar', () => {
       />
     );
 
-    expect(screen.getByText(/3 valid laps analyzed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Time spread/i)).toBeInTheDocument();
   });
 });

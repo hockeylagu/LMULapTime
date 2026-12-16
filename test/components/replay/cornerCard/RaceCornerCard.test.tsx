@@ -47,7 +47,13 @@ describe('RaceCornerCard', () => {
     expect(await screen.findByRole('heading', { name: 'T1' })).toHaveAttribute('title', 'Turn 1 (official map)');
     expect(timeValue()).toHaveTextContent('4.000 s');
     expect(screen.getByText('−0.150', { exact: false })).toHaveClass('text-lmu-gain');
-    fireEvent.click(screen.getByRole('button', { name: /^Lap 2:/ }));
+    const lap = screen.getByRole('button', { name: /^Lap 2:/ });
+    const plot = screen.getByTestId('corner-strip').querySelector('svg');
+    expect(plot).toHaveAttribute('width', '100%');
+    expect(lap.style.paddingTop).toBe(plot?.getAttribute('height') + 'px');
+    fireEvent.focus(lap);
+    expect(screen.getByText(/Lap 2 · 4.200 s/)).toBeVisible();
+    fireEvent.click(lap);
     expect(clock.getState().timeSec).toBe(200.07);
     // At the turn's entry: the whole pass of lap 2 shows.
     await waitFor(() => expect(timeValue()).toHaveTextContent('4.200 s'));

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { applySearchParamUpdates, updateSearchParams } from '../../utils/urlParams.js';
+import { parseCornerLinkParams } from '../../utils/telemetryCompareLink.js';
 import { ReplayInspectorContent } from './inspector/ReplayInspectorContent.js';
 import { GhostSyncContext, type GhostSyncState } from './inspector/ghostSyncContext.js';
 import { parseGhostSyncMode } from './map/ghostSync.js';
@@ -140,7 +141,8 @@ export const ReplayInspectorPage: React.FC = () => {
   const baselineDriverOrdinal = Number(searchParams.get('baselineDriverOrdinal') ?? 0);
   const baselineLapOrdinal = Number(searchParams.get('baselineLapOrdinal'));
   const baselineSession = searchParams.get('baselineSessionId');
-  const corner = searchParams.get('corner');
+  const cornerLink = parseCornerLinkParams(searchParams);
+  const initialCornerNumber = cornerLink.kind === 'valid' ? cornerLink.corner : undefined;
 
   return (
     <SceneShellsContext.Provider value={sceneShells}>
@@ -160,7 +162,8 @@ export const ReplayInspectorPage: React.FC = () => {
         initialBaselineSessionId={baselineSession}
         initialBaselineDriverOrdinal={Number.isInteger(baselineDriverOrdinal) && baselineDriverOrdinal >= 0 ? baselineDriverOrdinal : 0}
         initialBaselineLapOrdinal={Number.isInteger(baselineLapOrdinal) && baselineLapOrdinal >= 0 ? baselineLapOrdinal : undefined}
-        initialCornerNumber={corner ? parseInt(corner, 10) : undefined}
+        initialCornerNumber={initialCornerNumber}
+        initialCornerLink={cornerLink}
         resumeShownLap={fromRace}
         initialLapSec={handoffLapSec}
         isExpanded={fullscreen === 'true' || fullscreen === '1'}

@@ -47,7 +47,9 @@ export function replayShortcutBlocked(event: KeyboardEvent, withCtrl = false): b
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest('[aria-haspopup][aria-expanded="true"], [role="listbox"], [role="menu"]')) return true;
   const control = target?.closest('input, textarea, select, button, a, [contenteditable="true"], [role="textbox"], details[open]') ?? null;
-  if (control && !pointerFocusedButton(control.closest(POINTER_CONTROLS))) return true;
+  const cornerEscape = event.key === 'Escape' && control?.matches('button[aria-expanded="false"]') &&
+    control.closest('[data-corner-panel]');
+  if (control && !cornerEscape && !pointerFocusedButton(control.closest(POINTER_CONTROLS))) return true;
   return [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
     .some(dialog => !dialog.matches('[data-replay-surface]') && !dialog.querySelector('[data-replay-surface]'));
 }
@@ -64,6 +66,7 @@ export function isPageTarget(event: KeyboardEvent): boolean {
 
 /** Keys for the replay: on a chart or map, anywhere while the map is fullscreen, or when nothing holds the keys. */
 export function isReplaySurfaceTarget(event: KeyboardEvent): boolean {
+  if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('[data-corner-panel]')) return true;
   if (document.querySelector('[data-map-expanded]') || isPageTarget(event)) return true;
   return event.target instanceof Element && Boolean(event.target.closest('[data-replay-surface]'));
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLapSegmentComparisons, lapCornerWindows } from '../../src/utils/cornerAnalysis/segmentComparisons.js';
+import { computeLapSegmentComparisonResult, computeLapSegmentComparisons, lapCornerWindows } from '../../src/utils/cornerAnalysis/segmentComparisons.js';
 import { compareOnDips } from './cornerAnalysis/dipWindows.js';
 import type { LayoutCorners } from '../../shared/types/corners/cornerPasses.js';
 import { CornerSegmentComparison } from '../../src/utils/cornerAnalysis/types.js';
@@ -309,6 +309,7 @@ describe('compareLapSegments over the lap\'s speed dips', () => {
     expect(corner.primaryTrackUsage?.apexMarginM).toBe(-0.2);
     expect(corner.primaryTrackUsage?.exitWidthM).toBe(-3.8);
     expect(corner.trailBrakeDistM).toBeGreaterThan(0);
+    expect(corner.baselineTrailBrakeDistM).toBe(corner.trailBrakeDistM);
     expect(corner.trailBrakeDurationSec).toBeCloseTo(0.92, 2);
     expect(corner.phaseTiming?.rotation).toBeDefined();
   });
@@ -599,5 +600,41 @@ describe("computeLapSegmentComparisons on the layout's corners", () => {
       [2, 'T3', 300, 990, 950],
     ]);
     expect(lapCornerWindows(corners, lap, lap.map(p => p.x), 0, 990)).toHaveLength(2);
+  });
+
+  it('reconciles hidden (< 5 m) straights and unrounded compact entry/exit splits to the cumulative trace total', () => {
+    const primary = Array.from({ length: 100 }, (_, i) => ({
+      x: i * 10, y: 0, z: 0,
+      speedKmh: i === 20 ? 80 : 200,
+      throttle: i > 20 ? 100 : 0,
+      brake: i >= 12 && i < 20 ? 80 : 0,
+      steerYaw: i >= 15 && i <= 25 ? 20 : 0,
+      timeSec: i * 0.3 + (i >= 4 && i <= 20 ? (i - 4) * 0.00315 : i > 20 ? 0.0504 - Math.min(i - 20, 10) * 0.00802 : 0),
+      stationM: i * 10,
+    }));
+    const baseline = Array.from({ length: 100 }, (_, i) => ({
+      x: i * 10, y: 0, z: 0,
+      speedKmh: i === 20 ? 90 : 200,
+      throttle: i > 20 ? 100 : 0,
+      brake: i >= 12 && i < 20 ? 80 : 0,
+      steerYaw: i >= 15 && i <= 25 ? 20 : 0,
+      timeSec: i * 0.3,
+      stationM: i * 10,
+    }));
+    const layout: LayoutCorners = {
+      kind: 'sequences', startStationM: 0, lengthM: 1000,
+      turns: [{ id: 1, label: 'T1', apexM: 200 }],
+      corners: [{ id: 1, label: 'SQ1', title: 'T1', apexM: 200, startM: 4, endM: 300, sequence: { carClass: 'LMGT3', turnIds: [1] } }],
+    };
+    const result = computeLapSegmentComparisonResult(primary, baseline, layout, 1000);
+    expect(result.segments[0].type).toBe('corner');
+    const sumVisible = result.segments.reduce((s, seg) => s + (seg.rawTimeDeltaSec ?? seg.timeDeltaSec), 0);
+    expect(sumVisible + result.hiddenStraightsDeltaSec).toBeCloseTo(result.totalDeltaSec, 6);
+    const c1 = result.segments[0];
+    if (c1.type !== 'corner') throw new Error('expected corner');
+    expect(c1.compactSplit).not.toBeNull();
+    expect((c1.compactSplit?.entryToMinSec ?? 0) + (c1.compactSplit?.minToExitSec ?? 0)).toBeCloseTo(c1.rawTimeDeltaSec ?? 0, 6);
+    expect(c1.compactSplit?.entryToMinSec).toBeGreaterThan(0);
+    expect(c1.compactSplit?.minToExitSec).toBeLessThan(0);
   });
 });

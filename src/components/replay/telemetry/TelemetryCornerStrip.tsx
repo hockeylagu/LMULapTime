@@ -37,8 +37,13 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
   }
 
   const handleCornerClick = (cornerNumber: number, minDistM: number) => {
-    onSelectCorner?.(cornerNumber);
-    onJumpToDistance?.(minDistM);
+    // The selection owner decides whether to seek; clicking an already-selected corner clears
+    // without seeking. Only fall back to onJumpToDistance when no selection handler is wired.
+    if (onSelectCorner) {
+      onSelectCorner(cornerNumber);
+    } else {
+      onJumpToDistance?.(minDistM);
+    }
   };
 
   return (

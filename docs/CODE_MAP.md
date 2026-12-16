@@ -183,14 +183,14 @@ Design rules are in the module comments (`turnLists.ts`, `cornerPasses.ts`, `seq
 | Turn sequences | `sequenceMapService.ts`, `sequenceLaps.ts`, `shared/domain/cornerSequences/` (`speedTurningPoints.ts`, `sequenceMap.ts`, `sequenceLabel.ts`); rows `dbSequenceMapStore.ts`; work serialized by `queueCornerWork`; client invalidation `sequenceMapsChanged` (`src/api/cornerApi.ts`); Settings `src/components/settings/sequences/` |
 | Analysis engine | `analyzeCorners.ts`, `habitRules.ts`, `turnUsual.ts`, `habitFocus.ts`, `paceGoal.ts`, `oneOffMistakes.ts` (a race's big one-offs over every racing lap, causes from the game's incident log); server `cornerAnalysisService.ts` + `server/core/replay/dbCornerAnalysisStore.ts`; pins `server/core/dbHabitFocusStore.ts` (`habit_focus_pins`) |
 | Corner trends (track page) | `cornerTrends.ts`, `server/core/replay/dbCornerTrendStore.ts`; UI `src/components/track-detail/corner-trends/` (`CornerTrendsSection.tsx`, `cornerTrendRows.ts`, `CornerHabitLine.tsx`, `cornerHabitText.ts`) |
-| Lap view corners | `GET /api/layouts/:key/corners` (`layoutCorners`) → `loadLayoutCorners` → `src/components/replay/inspector/useLapSegments.ts` → `computeLapSegmentComparisons`; conclusion `src/components/replay/analysis/conclusion/` (`cornerLapDifference.ts`, `cornerConclusion.ts`) |
-| Corner card | `src/components/replay/cornerCard/` (`cornerInsight.ts`, `useCornerInsightIndex.ts`, `cornerCardShown.ts`) |
-| Consistency panel | `useCornerConsistency.ts`, `src/utils/cornerConsistency.ts`, `analysis/consistencySegments.ts` |
+| Lap view corners | `GET /api/layouts/:key/corners` (`layoutCorners`) → `loadLayoutCorners` → `src/components/replay/inspector/useLapSegments.ts` (`useLapSegmentState`) → `computeLapSegmentComparisons` (`computeLapSegmentComparisonResult`, unrounded `compactSplit`); selection owner `src/components/replay/corners/` (`cornerSelection.ts`, `useCornerSelectionOwner.ts`, `CornerPanelHeader.tsx`, `CornerInsightOverview.tsx`, `CornerInsightSelected.tsx`, `CornerTechniquePanel.tsx`, `RaceCornerReviewPanel.tsx`, `useRaceTechniqueLap.ts`, `raceLapRequest.ts` shared with cockpit); conclusion `src/components/replay/analysis/conclusion/` (`cornerLapDifference.ts`, `cornerConclusion.ts`) |
+| Corner card | `src/components/replay/cornerCard/` (`cornerInsight.ts`, `useCornerInsightIndex.ts` (generation-keyed shared cache), `PassContext.tsx`, `CornerStrip.tsx` (shared pass-history deviation chart), `CornerInsightCard.tsx`, `LapCornerCard.tsx`, `RaceCornerCard.tsx`, `cornerCardShown.ts`) |
+| Consistency panel | `useCornerConsistency.ts`, `src/utils/cornerConsistency.ts`, `analysis/consistencySegments.ts`, `analysis/ConsistencyPanel.tsx` (lap and race, ranked by `stdDev` in seconds, selected by segment kind and ID) |
 | Shared UI | `src/components/common/HabitTags.tsx`, `CostSparkline.tsx` |
 | Offline tools | `tools/analysis/buildCornerPasses.ts` (rebuilds, app stopped), `buildRoadWater.ts` (replays without road water, app stopped), `buildSequenceMaps.ts`, `cornerAnalysis.ts`, `habitOutcomeCheck.ts` |
 
 Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/sessions/:id/corner-analysis`,
-`/api/sessions/:id/replay/corner-passes[?segments=sequences&driverOrdinal=]` (`sessionCornerPasses.ts`),
+`/api/sessions/:id/replay/corner-passes[?segments=sequences&driverOrdinal=]` (`sessionCornerPasses.ts`, `wet: null` for replay laps without matched session flags),
 `/api/layouts/:key/corners`, `/api/layouts/:key/corner-trends`, `/api/corner-sequences/maps[/regenerate]`, `/api/habit-focus/pin|unpin`.
 
 ### Serving

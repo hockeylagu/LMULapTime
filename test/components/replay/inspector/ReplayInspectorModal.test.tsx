@@ -191,8 +191,8 @@ describe('ReplayInspectorContent', () => {
     const cornersTab = screen.getByRole('button', { name: /Corners/i });
     fireEvent.click(cornersTab);
 
-    // The lap against itself (no compare mode): the straight to the corner, and the corner by its name.
-    expect(await screen.findAllByText(/Straight \(/i)).toHaveLength(2);
+    // The lap against itself (no compare mode): Insight overview lists the corner without compare-only totals.
+    expect(await screen.findByRole('tab', { name: /Insight/i })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByText('T1').length).toBeGreaterThan(0);
     expect(screen.queryByText(/Whole lap:/i)).not.toBeInTheDocument();
   });
@@ -482,16 +482,11 @@ describe('ReplayInspectorContent', () => {
         onToggleLapExclusion={vi.fn()}
         formatLapTime={(sec?: number | null) => (typeof sec === 'number' ? `${sec.toFixed(3)}s` : '--')}
         currentLapNumber={1}
-        onSelectBaselineLap={onSelectBaselineLap}
+        onSelectCorner={onSelectBaselineLap}
       />
     );
 
-    fireEvent.click(screen.getByText('Time'));
-
-    const chartBar = screen.getByRole('button', { name: 'Double-click to compare against lap 1' });
-    expect(chartBar).toBeInTheDocument();
-    fireEvent.doubleClick(chartBar);
-
+    fireEvent.click(screen.getByRole('button', { name: /T1/i }));
     expect(onSelectBaselineLap).toHaveBeenCalledWith(1);
   });
 

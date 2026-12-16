@@ -1,3 +1,4 @@
+import { useRaceTechniqueLap } from '../../../../../src/components/replay/corners/useRaceTechniqueLap.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { RaceReplayOverview, ReplayTrajectoryData } from '../../../../../shared/types/index.js';
@@ -39,6 +40,17 @@ describe('useRaceCockpitLap', () => {
     await waitFor(() => expect(result.current).toMatchObject({ startSec: 100, trajectory: { currentLap: 2 } }));
     rerender({ active: false });
     expect(result.current).toBeNull();
+  });
+
+  it('keeps a single lap request alive until both cockpit and Technique release it', async () => {
+    fetchSessionTelemetry.mockResolvedValue(lapOf(10));
+    const clock = createRaceClock(0, 300, 50);
+    const cockpit = renderHook(() => useRaceCockpitLap(true, 'shared', overview, clock, 3));
+    const technique = renderHook(() => useRaceTechniqueLap(true, 'shared', overview, clock, 3));
+    cockpit.unmount();
+    await waitFor(() => expect(technique.result.current.trajectory?.currentLap).toBe(1));
+    expect(fetchSessionTelemetry).toHaveBeenCalledTimes(1);
+    technique.unmount();
   });
 
   it('loads nothing for a car that is not a session driver', () => {

@@ -69,6 +69,7 @@ export interface ReplayInspectorModalBodyProps {
   formatLapTime: (sec?: number | null) => string;
   bestSectors: { s1: number | null; s2: number | null; s3: number | null };
   lapSegments: LapSegmentComparison[];
+  totalDeltaSec?: number;
   cornerSegments: CornerSegmentComparison[];
   cornerCount: number;
   isSelfAnalysis: boolean;
@@ -80,13 +81,16 @@ export interface ReplayInspectorModalBodyProps {
   excludedConsistencyLaps: Set<number>;
   toggleConsistencyLap: (lapNumber: number) => void;
   selectedCornerNumber: number | null;
+  pinnedTurnLabel?: string | null;
+  cornerLinkNotice?: string | null;
+  comparisonIncompatibleReason?: string | null;
   handleSelectCorner: (cornerNumber: number | null) => void;
   selectedCornerMarkers: { cornerNumber: number; label?: string; entryFrame: number; minFrame: number; exitFrame: number } | null;
   primaryDists: number[];
   activeTab: 'map' | 'corners';
   setActiveTab: (tab: 'map' | 'corners') => void;
-  cornerSubView: 'compare' | 'consistency';
-  setCornerSubView: (view: 'compare' | 'consistency') => void;
+  cornerSubView: 'insight' | 'consistency' | 'technique';
+  setCornerSubView: (view: 'insight' | 'consistency' | 'technique') => void;
   colorBy: MapColorMode;
   setColorBy: (mode: MapColorMode) => void;
   drivers: ReplayDriverEntry[];
@@ -149,7 +153,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
   handleSelectBaselineLap,
   formatLapTime,
   bestSectors,
-  lapSegments,
+  lapSegments, totalDeltaSec,
   cornerSegments,
   cornerCount,
   isSelfAnalysis,
@@ -160,6 +164,9 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
   excludedConsistencyLaps,
   toggleConsistencyLap,
   selectedCornerNumber,
+  pinnedTurnLabel,
+  cornerLinkNotice,
+  comparisonIncompatibleReason,
   handleSelectCorner,
   selectedCornerMarkers,
   activeTab,
@@ -265,13 +272,14 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
           onTogglePlay={() => setIsPlaying(!isPlaying)}
           currentPoint={currentPoint}
           cornerSegments={cornerSegments}
-          selectedCornerNumber={selectedCornerNumber}
-          handleSelectCorner={handleSelectCorner}
+          selectedCornerNumber={selectedCornerNumber} pinnedTurnLabel={pinnedTurnLabel}
+          cornerLinkNotice={cornerLinkNotice} comparisonIncompatibleReason={comparisonIncompatibleReason}
+          baselineError={baselineError} onRetryBaseline={handleRetryBaseline} handleSelectCorner={handleSelectCorner}
           baselineLapNumber={baselineLapNumber}
           lapSegments={lapSegments}
           drivers={drivers}
           selectedDriverSlot={selectedDriverSlot}
-          isSelfAnalysis={isSelfAnalysis}
+          isSelfAnalysis={isSelfAnalysis} totalDeltaSec={totalDeltaSec}
           consistencyStats={consistencyStats}
           cornerConsistencyStats={cornerConsistencyStats}
           isCornerConsistencyLoading={isCornerConsistencyLoading} cornerConsistencyUnavailableReason={cornerConsistencyUnavailableReason}
@@ -279,6 +287,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
           availableConsistencyLaps={availableConsistencyLaps} excludedConsistencyLaps={excludedConsistencyLaps}
           toggleConsistencyLap={toggleConsistencyLap}
           trackVenue={metadata?.trackVenue} trackCourse={metadata?.trackCourse}
+          layoutKey={trajectory?.layoutKey}
           isExpanded={isExpanded} onToggleExpanded={onToggleExpanded}
           view={view} onChangeView={onChangeView}
         />

@@ -13,7 +13,8 @@ import { unwrapAngle } from '../computedTelemetry.js';
 import { lapDistanceAtStation } from '../cornerConsistency.js';
 import type { LayoutCorners } from '../../../shared/types/corners/cornerPasses.js';
 import type {
-  CornerPhaseTiming, CornerSegmentComparison, CornerTrackUsage, CornerTypeSpecificDetails, LapSegmentComparison, StraightSegmentComparison,
+  CornerCompactSplit, CornerPhaseTiming, CornerSegmentComparison, CornerTrackUsage, CornerTypeSpecificDetails,
+  LapSegmentComparison, LapSegmentComparisonResult, StraightSegmentComparison,
 } from './types.js';
 import {
   BRAKE_ONSET_LOOKBACK_M, BRAKE_ON_THRESHOLD_PCT, MIN_STRAIGHT_LENGTH_M, SEGMENT_SCAN_STEP_M,
@@ -87,7 +88,19 @@ function minimumMeasuredEdgeSpace(
 }
 
 /** A corner placed on a lap: from its entry to its exit, in the lap's own distance. */
-export interface CornerWindow { cornerNumber: number; label: string; title: string; entryM: number; exitM: number }
+export interface CornerWindow {
+  cornerNumber: number;
+  cornerId?: number;
+  turnIds?: number[];
+  turnLabels?: string[];
+  segmentKind?: LayoutCorners['kind'];
+  label: string;
+  title: string;
+  entryM: number;
+  exitM: number;
+}
+
+const SPLIT_RECONCILE_TOLERANCE_SEC = 0.000001;
 
 /**
  * The layout's corners on a lap, in its own distances: each from its start to its end (a sequence's end is the next
@@ -101,7 +114,19 @@ export function lapCornerWindows(
   const at = (m: number) => lapDistanceAtStation(points, dists, ((corners.startStationM + m) % L + L) % L);
   const windows = [...corners.corners].sort((a, b) => a.startM - b.startM).flatMap((corner, i): CornerWindow[] => {
     const entryM = at(corner.startM), exitM = at(corner.endM), apexM = at(corner.apexM);
-    const named = { cornerNumber: i + 1, label: corner.label || `km ${(corner.apexM / 1000).toFixed(1)}`, title: corner.title };
+    const turnIds = corner.sequence?.turnIds ?? [corner.id];
+    const turnLabels = corner.sequence?.turnIds
+      ? corner.sequence.turnIds.map(id => corners.turns.find(t => t.id === id)?.label ?? `T${id}`)
+      : [corner.label || `km ${(corner.apexM / 1000).toFixed(1)}`];
+    const named = {
+      cornerNumber: i + 1,
+      cornerId: corner.id,
+      segmentKind: corners.kind,
+      turnIds,
+      turnLabels,
+      label: corner.label || `km ${(corner.apexM / 1000).toFixed(1)}`,
+      title: corner.title,
+    };
     if (entryM !== null && exitM !== null && exitM > entryM) return [{ ...named, entryM, exitM }];
     if ((corner.startM >= 0 && corner.endM <= L) || apexM === null) return [];
     if (entryM !== null && apexM >= entryM) return [{ ...named, entryM, exitM: lapEndM }];
@@ -127,10 +152,23 @@ export function computeLapSegmentComparisons(
   trackLengthM?: number,
   nominalWidthM?: number,
 ): LapSegmentComparison[] {
-  if (!primaryPoints?.length || !baselinePoints?.length) return [];
+  return computeLapSegmentComparisonResult(primaryPoints, baselinePoints, corners, trackLengthM, nominalWidthM).segments;
+}
+
+/** Full lap comparison including hidden (< 5 m) straight accounting and unrounded total reconciliation. */
+export function computeLapSegmentComparisonResult(
+  primaryPoints: ReplayTrajectoryPoint[],
+  baselinePoints: ReplayTrajectoryPoint[],
+  corners: LayoutCorners,
+  trackLengthM?: number,
+  nominalWidthM?: number,
+): LapSegmentComparisonResult {
+  if (!primaryPoints?.length || !baselinePoints?.length) {
+    return { segments: [], hiddenStraightsDeltaSec: 0, totalDeltaSec: 0 };
+  }
   const dists = getTrajectoryDistances(primaryPoints, trackLengthM);
   const windows = lapCornerWindows(corners, primaryPoints, dists, dists[0] || 0, dists[dists.length - 1] || 0);
-  return compareLapSegments(primaryPoints, baselinePoints, windows, trackLengthM, nominalWidthM);
+  return compareLapSegmentsWithSummary(primaryPoints, baselinePoints, windows, trackLengthM, nominalWidthM);
 }
 
 /** The lap comparison over given corner windows (in the primary lap's distance): `computeLapSegmentComparisons`'s core. */
@@ -141,7 +179,19 @@ export function compareLapSegments(
   trackLengthM?: number,
   nominalWidthM?: number,
 ): LapSegmentComparison[] {
-  if (!primaryPoints?.length || !baselinePoints?.length) return [];
+  return compareLapSegmentsWithSummary(primaryPoints, baselinePoints, windows, trackLengthM, nominalWidthM).segments;
+}
+
+export function compareLapSegmentsWithSummary(
+  primaryPoints: ReplayTrajectoryPoint[],
+  baselinePoints: ReplayTrajectoryPoint[],
+  windows: readonly CornerWindow[],
+  trackLengthM?: number,
+  nominalWidthM?: number,
+): LapSegmentComparisonResult {
+  if (!primaryPoints?.length || !baselinePoints?.length) {
+    return { segments: [], hiddenStraightsDeltaSec: 0, totalDeltaSec: 0 };
+  }
 
   // Every segment window and pedal point below is in the PRIMARY lap's distance frame. The
   // baseline's distances are expressed in that same frame (matched on track station, like the
@@ -165,6 +215,7 @@ export function compareLapSegments(
     const primaryTop = maxSpeedInRangeKmh(primaryPoints, primaryDists, fromDist, toDist);
     const baselineTop = maxSpeedInRangeKmh(baselinePoints, baselineDists, fromDist, toDist);
     const baselineAtExit = interpolatePointAtDistance(baselinePoints, baselineDists, toDist).speedKmh;
+    const rawTimeDeltaSec = deltaAt(toDist) - deltaAt(fromDist);
     return {
       type: 'straight',
       segmentIndex: 0,
@@ -178,16 +229,18 @@ export function compareLapSegments(
       primaryExitSpeedKmh: Math.round(primaryAtExit.speedKmh),
       baselineExitSpeedKmh: Math.round(baselineAtExit),
       exitSpeedDeltaKmh: Math.round(primaryAtExit.speedKmh - baselineAtExit),
-      timeDeltaSec: Number((deltaAt(toDist) - deltaAt(fromDist)).toFixed(3)),
+      timeDeltaSec: Number(rawTimeDeltaSec.toFixed(3)),
+      rawTimeDeltaSec,
     };
   };
 
-  const buildCorner = (cornerNumber: number, entry: Boundary, min: Boundary, exit: Boundary): CornerSegmentComparison => {
+  const buildCorner = (cornerNumber: number, entry: Boundary, min: Boundary, exit: Boundary, hasMeasuredMin: boolean): CornerSegmentComparison => {
     const primaryAtEntry = interpolatePointAtDistance(primaryPoints, primaryDists, entry.distM);
     const primaryAtMin = interpolatePointAtDistance(primaryPoints, primaryDists, min.distM);
     const primaryAtExit = interpolatePointAtDistance(primaryPoints, primaryDists, exit.distM);
     const baselineAtEntry = interpolatePointAtDistance(baselinePoints, baselineDists, entry.distM);
-    const baselineAtMin = interpolatePointAtDistance(baselinePoints, baselineDists, min.distM);
+    const baselineMinDistM = slowestDistInRange(baselinePoints, baselineDists, entry.distM, exit.distM);
+    const baselineAtMin = interpolatePointAtDistance(baselinePoints, baselineDists, baselineMinDistM ?? min.distM);
     const baselineAtExit = interpolatePointAtDistance(baselinePoints, baselineDists, exit.distM);
 
     const primaryBrakingDistM = findThresholdCrossingDistM(primaryPoints, primaryDists, entry.distM, min.distM, p => p.brake, BRAKE_ON_THRESHOLD_PCT, BRAKE_ONSET_LOOKBACK_M);
@@ -206,10 +259,16 @@ export function compareLapSegments(
     let steerCount = 0;
     let primaryPeakYawRateDeg = 0;
     let baselinePeakYawRateDeg = 0;
-    let trailBrakeDistM = 0;
-    let trailBrakeDurationSec = 0;
-    let previousTrailBrakeSample: InterpolatedPoint | null = null;
-    let previousTrailBrakeDistM: number | null = null;
+    const trail = { distance: 0, duration: 0, previous: null as InterpolatedPoint | null };
+    const baselineTrail: typeof trail = { distance: 0, duration: 0, previous: null };
+    const sampleTrail = (state: typeof trail, point: InterpolatedPoint) => {
+      const active = point.brake >= 5 && Math.abs(point.steerYaw) >= 5;
+      if (active && state.previous) {
+        state.distance += SEGMENT_SCAN_STEP_M;
+        state.duration += Math.max(0, point.timeSec - state.previous.timeSec);
+      }
+      state.previous = active ? point : null;
+    };
     let maxUndersteerDeg = 0;
     let exitWheelSlipActive = false;
 
@@ -220,17 +279,7 @@ export function compareLapSegments(
       if (p.yawRateDeg !== undefined) {
         primaryPeakYawRateDeg = Math.max(primaryPeakYawRateDeg, Math.abs(p.yawRateDeg));
       }
-      if ((p.brake || 0) >= 5 && Math.abs(p.steerYaw || 0) >= 5) {
-        if (previousTrailBrakeSample && previousTrailBrakeDistM !== null) {
-          trailBrakeDistM += d - previousTrailBrakeDistM;
-          trailBrakeDurationSec += Math.max(0, p.timeSec - previousTrailBrakeSample.timeSec);
-        }
-        previousTrailBrakeSample = p;
-        previousTrailBrakeDistM = d;
-      } else {
-        previousTrailBrakeSample = null;
-        previousTrailBrakeDistM = null;
-      }
+      sampleTrail(trail, p);
       if (p.understeerDeg !== undefined) {
         maxUndersteerDeg = Math.max(maxUndersteerDeg, Math.abs(p.understeerDeg));
       }
@@ -244,6 +293,7 @@ export function compareLapSegments(
     if (baselinePoints && baselinePoints.length > 0) {
       for (let d = entry.distM; d <= exit.distM; d += SEGMENT_SCAN_STEP_M) {
         const bp = interpolatePointAtDistance(baselinePoints, baselineDists, d);
+        sampleTrail(baselineTrail, bp);
         if (bp.yawRateDeg !== undefined) {
           baselinePeakYawRateDeg = Math.max(baselinePeakYawRateDeg, Math.abs(bp.yawRateDeg));
         }
@@ -311,6 +361,9 @@ export function compareLapSegments(
     };
 
     // Trail-Braking
+    const { distance: trailBrakeDistM, duration: trailBrakeDurationSec } = trail;
+    const hasInputs = (points: ReplayTrajectoryPoint[], distances: number[]) => points.some((p, i) =>
+      distances[i] >= entry.distM && distances[i] <= exit.distM && p.brake != null && p.steerYaw != null);
     const roundedTrailBrakeDistM = Math.round(trailBrakeDistM);
     const roundedTrailBrakeDurationSec = trailBrakeDistM > 0
       ? Number(trailBrakeDurationSec.toFixed(2))
@@ -526,7 +579,20 @@ export function compareLapSegments(
         : bchordSagittaM,
     };
 
-    const timeDeltaSec = Number((deltaAt(exit.distM) - deltaAt(entry.distM)).toFixed(3));
+    const rawTimeDeltaSec = deltaAt(exit.distM) - deltaAt(entry.distM);
+    const timeDeltaSec = Number(rawTimeDeltaSec.toFixed(3));
+    let compactSplit: CornerCompactSplit | null = null;
+    if (hasMeasuredMin && entry.distM <= min.distM && min.distM <= exit.distM) {
+      const entryToMinSec = deltaAt(min.distM) - deltaAt(entry.distM);
+      const minToExitSec = deltaAt(exit.distM) - deltaAt(min.distM);
+      if (
+        Number.isFinite(entryToMinSec) &&
+        Number.isFinite(minToExitSec) &&
+        Math.abs((entryToMinSec + minToExitSec) - rawTimeDeltaSec) <= SPLIT_RECONCILE_TOLERANCE_SEC
+      ) {
+        compactSplit = { entryToMinSec, minToExitSec };
+      }
+    }
 
     const typeSpecificDetails: CornerTypeSpecificDetails = {
       steeringScrubDeg: maxUndersteerDeg > 0 ? Number(maxUndersteerDeg.toFixed(1)) : undefined,
@@ -563,6 +629,8 @@ export function compareLapSegments(
         ? Math.round(initialPrimaryThrottleDistM - initialBaselineThrottleDistM)
         : null,
       timeDeltaSec,
+      rawTimeDeltaSec,
+      compactSplit,
       turnDirection,
       cornerAngleDeg,
       effectiveRadiusM,
@@ -570,9 +638,10 @@ export function compareLapSegments(
       primaryTurnInDistM,
       baselineTurnInDistM,
       turnInDeltaM,
-      baselineMinDistM: slowestDistInRange(baselinePoints, baselineDists, entry.distM, exit.distM),
+      baselineMinDistM,
       straightBrakingDistM,
-      trailBrakeDistM: roundedTrailBrakeDistM,
+      trailBrakeDistM: hasInputs(primaryPoints, primaryDists) ? roundedTrailBrakeDistM : undefined,
+      baselineTrailBrakeDistM: hasInputs(baselinePoints, baselineDists) ? Math.round(baselineTrail.distance) : undefined,
       trailBrakeDurationSec: roundedTrailBrakeDurationSec,
       primaryPeakYawRateDeg: Number(primaryPeakYawRateDeg.toFixed(1)),
       baselinePeakYawRateDeg: Number(baselinePeakYawRateDeg.toFixed(1)),
@@ -592,18 +661,39 @@ export function compareLapSegments(
 
   const segments: LapSegmentComparison[] = [];
   let prevBoundaryDist = startDistM;
+  let hiddenStraightsDeltaSec = 0;
   // The lap's own slowest point inside each window is its apex.
   for (const window of windows) {
-    const straight = buildStraight(prevBoundaryDist, window.entryM);
-    if (straight) segments.push(straight);
-    const minM = slowestDistInRange(primaryPoints, primaryDists, window.entryM, window.exitM) ?? (window.entryM + window.exitM) / 2;
-    segments.push({ ...buildCorner(window.cornerNumber, { distM: window.entryM }, { distM: minM }, { distM: window.exitM }), label: window.label, title: window.title });
+    if (window.entryM > prevBoundaryDist) {
+      const straight = buildStraight(prevBoundaryDist, window.entryM);
+      if (straight) segments.push(straight);
+      else hiddenStraightsDeltaSec += deltaAt(window.entryM) - deltaAt(prevBoundaryDist);
+    }
+    const measuredMinM = slowestDistInRange(primaryPoints, primaryDists, window.entryM, window.exitM);
+    const minM = measuredMinM ?? (window.entryM + window.exitM) / 2;
+    segments.push({
+      ...buildCorner(window.cornerNumber, { distM: window.entryM }, { distM: minM }, { distM: window.exitM }, measuredMinM !== undefined),
+      hasMeasuredMinimum: measuredMinM !== undefined,
+      cornerId: window.cornerId,
+      segmentKind: window.segmentKind,
+      turnIds: window.turnIds,
+      turnLabels: window.turnLabels,
+      label: window.label,
+      title: window.title,
+    });
     prevBoundaryDist = window.exitM;
   }
-  const trailing = buildStraight(prevBoundaryDist, totalDistM);
-  if (trailing) segments.push(trailing);
+  if (totalDistM > prevBoundaryDist) {
+    const trailing = buildStraight(prevBoundaryDist, totalDistM);
+    if (trailing) segments.push(trailing);
+    else hiddenStraightsDeltaSec += deltaAt(totalDistM) - deltaAt(prevBoundaryDist);
+  }
   segments.forEach((s, idx) => { s.segmentIndex = idx; });
-  return segments;
+  return {
+    segments,
+    hiddenStraightsDeltaSec,
+    totalDeltaSec: deltaAt(totalDistM) - deltaAt(startDistM),
+  };
 }
 
 

@@ -40,7 +40,7 @@ describe('drivingHabits', () => {
     ]);
     expect(params(habits.focus[0].link)).toEqual({
       sessionId: 'R1', driverOrdinal: '0', lapOrdinal: '2', baselineSessionId: 'D1', baselineDriverOrdinal: '2', baselineLapOrdinal: '6',
-      compareDriver: 'Dee Reference', corner: '2', view: '2d',
+      compareDriver: 'Dee Reference', corner: '2', turnId: '2', view: '2d',
     });
     expect(habits.pinScope).toEqual({ layoutKey: 'test_gp', carClass: 'Hyper' });
     expect(habitsOf({ car: null }).pinScope).toEqual({ layoutKey: 'test_gp', carClass: 'Hyper' });

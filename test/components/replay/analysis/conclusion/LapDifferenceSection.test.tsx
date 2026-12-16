@@ -57,6 +57,14 @@ describe('LapDifferenceSection', () => {
     expect(screen.getByTestId('lap-difference-line')).toHaveTextContent('−0.20 sout of T2 · The baseline lost time: nothing measured stands out');
   });
 
+  it('keeps the strongest measured observation without secondary causes in the panel', async () => {
+    mockServer(served([lapPass(0, 5, { brakeM: 690, toApex: 2.1, brakeSec: 1.3, fromApex: 2.3 })]), theirs);
+    render(<LapDifferenceSection concise trajectory={lap('A', 2, 5)} baseline={lap('B', 4, 3)} cornerNumber={2} />);
+    const line = await screen.findByTestId('lap-difference-line');
+    expect(line).toHaveTextContent('out of T1');
+    expect(line).not.toHaveTextContent('Also');
+  });
+
   it('says so when nothing differs, or when the corner was not measured on both laps', async () => {
     mockServer(served([lapPass(0, 5)]), served([lapPass(0, 3)]));
     const view = render(<LapDifferenceSection trajectory={lap('A', 2, 5)} baseline={lap('B', 4, 3)} cornerNumber={2} />);

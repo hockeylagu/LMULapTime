@@ -151,7 +151,7 @@ describe('ConsistencyPanel', () => {
     expect(screen.getByText(/Need at least 2 valid laps in this replay to analyze consistency/)).toBeInTheDocument();
   });
 
-  it('renders sector stats, least consistent badge, and loading state for corners', () => {
+  it('renders time spread header, collapsed sector consistency, and loading state for corners', () => {
     render(
       <ConsistencyPanel
         stats={baseStats}
@@ -160,12 +160,11 @@ describe('ConsistencyPanel', () => {
       />
     );
 
-    expect(screen.getByText('3 valid laps analyzed')).toBeInTheDocument();
+    expect(screen.getByText('Time spread')).toBeInTheDocument();
+    expect(screen.getByText('Sector consistency')).toBeInTheDocument();
     expect(screen.getByText('Sector 1')).toBeInTheDocument();
-    expect(screen.getAllByText('Sector 2').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('±0.150s')).toBeInTheDocument();
-    expect(screen.getByText('0.3%')).toBeInTheDocument();
-    expect(screen.getByText('Loading your passes through each corner...')).toBeInTheDocument();
+    expect(screen.getByText('±0.150 s')).toBeInTheDocument();
+    expect(screen.getByText('Loading corner passes…')).toBeInTheDocument();
   });
 
   it('renders empty corner stats message when cornerStats is empty', () => {
@@ -179,7 +178,7 @@ describe('ConsistencyPanel', () => {
     );
 
     expect(
-      screen.getByText('Need at least 2 valid laps in this replay to analyze per-corner consistency.')
+      screen.getByText('Need at least 2 eligible passes per corner to measure spread.')
     ).toBeInTheDocument();
   });
 
@@ -207,18 +206,41 @@ describe('ConsistencyPanel', () => {
     expect(sequences).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('renders corner details, mini map, and expands metric chart on click', () => {
+  it('retains the exact turn when two turns share a parent and the second has less spread', () => {
+    const first = mockCornerStats[0];
+    const second = { ...first, turnId: 2, label: 'T2', time: { ...first.time, stdDev: 0.001 } };
+    const props = { stats: baseStats, cornerStats: [first, second], formatLapTime, onSelectCorner: vi.fn(), onSelectTurn: vi.fn() };
+    const { rerender } = render(<ConsistencyPanel {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Turns' }));
+    fireEvent.click(screen.getByRole('button', { name: /T2/ }));
+    expect(props.onSelectTurn).toHaveBeenCalledWith(2, 1);
+    rerender(<ConsistencyPanel {...props} selectedCornerNumber={1} selectedTurnId={2} />);
+    expect(screen.getByText('T2')).toBeVisible();
+    expect(screen.queryByText('T1')).toBeNull();
+    rerender(<ConsistencyPanel {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Sequences' }));
+  });
+
+  it('lets the driver restore excluded laps with just one included pass remaining', () => {
+    const toggle = vi.fn();
+    render(<ConsistencyPanel stats={{ ...baseStats, lapCount: 1 }} formatLapTime={formatLapTime}
+      availableLaps={[2, 3].map(lapNumber => ({ lapNumber, lapTimeSec: 90, isValid: true }))}
+      excludedLaps={new Set([3])} onToggleLapExclusion={toggle} />);
+    fireEvent.click(screen.getByRole('button', { name: /1\/2 laps included/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Lap 3/ }));
+    expect(toggle).toHaveBeenCalledWith(3);
+  });
+
+  it('renders ranked sequence spread on overview and Best/Median/Slowest + input variation when selected', () => {
     const onSelectCorner = vi.fn();
-    const onSelectBaselineLap = vi.fn();
     const onToggleLapExclusion = vi.fn();
 
-    render(
+    const { rerender } = render(
       <ConsistencyPanel
         stats={baseStats}
         cornerStats={mockCornerStats}
         isLoadingCornerStats={false}
         onSelectCorner={onSelectCorner}
-        onSelectBaselineLap={onSelectBaselineLap}
         formatLapTime={formatLapTime}
         availableLaps={[
           { lapNumber: 1, lapTimeSec: 90.5, isValid: true },
@@ -227,28 +249,31 @@ describe('ConsistencyPanel', () => {
         excludedLaps={new Set()}
         onToggleLapExclusion={onToggleLapExclusion}
         currentLapNumber={1}
-        trackPoints={[{ x: 0, z: 0, speedKmh: 100, distM: 120 } as unknown as import('../../../../shared/types/index').ReplayTrajectoryPoint]}
-        trackBounds={{ minX: -100, maxX: 100, minZ: -100, maxZ: 100, spanX: 200, spanZ: 200 }}
       />
     );
 
-    const cornerHeaders = screen.getAllByText('T1');
-    expect(cornerHeaders.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Turn-In Pt')).toBeInTheDocument();
-    // Metric values are read on the fastest and slowest pass, not each metric's own extremes.
-    expect(screen.getByText('Fastest pass')).toBeInTheDocument();
-    expect(screen.getByText('Slowest pass')).toBeInTheDocument();
-
-    // Select corner
-    fireEvent.click(cornerHeaders[cornerHeaders.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: /T1/i }));
     expect(onSelectCorner).toHaveBeenCalledWith(1);
 
-    // Expand metric row
-    const timeRow = screen.getByText('Time');
-    fireEvent.click(timeRow);
+    rerender(
+      <ConsistencyPanel
+        stats={baseStats}
+        cornerStats={mockCornerStats}
+        isLoadingCornerStats={false}
+        selectedCornerNumber={1}
+        onSelectCorner={onSelectCorner}
+        formatLapTime={formatLapTime}
+        currentLapNumber={1}
+      />
+    );
 
-    // Clicking time row again collapses it
-    fireEvent.click(timeRow);
+    expect(screen.getByText('Best · L1')).toBeInTheDocument();
+    expect(screen.getByText('Median')).toBeInTheDocument();
+    expect(screen.getByText('Slowest · L3')).toBeInTheDocument();
+    expect(screen.getByText('Variation by input')).toBeInTheDocument();
+    expect(screen.getByText('Brake point')).toBeInTheDocument();
+    expect(screen.getByText('Minimum speed')).toBeInTheDocument();
+    expect(screen.getByText('Throttle point')).toBeInTheDocument();
   });
 
   it('labels the laps the session parser left out, which start unticked', () => {

@@ -153,7 +153,7 @@ export const GpsTrackMapScene: React.FC<GpsTrackMapProps> = (props) => {
           onToggleView={props.onToggleView} cornerCard={isExpanded && Boolean(props.cornerCardTrajectory)} />
       )}
       {isExpanded && props.cornerCardTrajectory && <LapCornerCard trajectory={props.cornerCardTrajectory} baseline={props.cornerCardBaseline}
-        timeSec={currentPrimaryPoint?.timeSec} active className={CORNER_CARD_UNDER_FULLSCREEN_MINIMAP} />}
+        timeSec={currentPrimaryPoint?.timeSec} active corners={props.cornerCardCorners} className={CORNER_CARD_UNDER_FULLSCREEN_MINIMAP} />}
 
       {showMinimap && (
         <GpsCircuitMinimap trackBoundaryPathD={trackBoundaryPathD} layoutPathD={trackBoundaryPathD}

@@ -45,8 +45,8 @@ describe('cornerPassLaps', () => {
       { slot: 0, lapNumber: 1, startSec: 10, endSec: 70, isValid: true, isPitStop: false, isOutLap: false, wet: false },
       { slot: 0, lapNumber: 2, startSec: 10, endSec: 70, isValid: false, isPitStop: true, isOutLap: false, nonRepresentativeReason: 'traffic', wet: true },
       // Not in the results: the replay's flags.
-      { slot: 0, lapNumber: 3, startSec: 10, endSec: 70, isValid: true, isPitStop: false, isOutLap: false, wet: false },
-      { slot: 4, lapNumber: 1, startSec: 10, endSec: 70, isValid: true, isPitStop: false, isOutLap: true, wet: false },
+      { slot: 0, lapNumber: 3, startSec: 10, endSec: 70, isValid: true, isPitStop: false, isOutLap: false, wet: null },
+      { slot: 4, lapNumber: 1, startSec: 10, endSec: 70, isValid: true, isPitStop: false, isOutLap: true, wet: null },
     ]);
   });
 });

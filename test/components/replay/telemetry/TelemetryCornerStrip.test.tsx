@@ -153,7 +153,8 @@ describe('TelemetryCornerStrip', () => {
     fireEvent.click(t1Btn);
 
     expect(handleSelectCorner).toHaveBeenCalledWith(1);
-    expect(handleJumpToDistance).toHaveBeenCalledWith(450); // minDistM
+    // Seeking is owned by the selection owner; strip does not issue an unconditional jump when onSelectCorner is wired.
+    expect(handleJumpToDistance).not.toHaveBeenCalled();
   });
 
   it('does not render sector or distance markers above corners', () => {

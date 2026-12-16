@@ -108,9 +108,9 @@ export interface DrivingHabits {
   oneOffs: DebriefMistake[];
 }
 
-/** The 2D lap view at a corner (its number in the lap view, by start position), with a comparison lap. */
-const watchLink = (lap: TelemetryLapRef, baseline: TelemetryLapRef, cornerNumber: number | null): string =>
-  buildTelemetryComparePath(new URLSearchParams({ view: '2d' }), lap, baseline, cornerNumber ?? undefined);
+/** The 2D lap view at a corner (its number in the lap view, by start position) and optional official turn ID. */
+const watchLink = (lap: TelemetryLapRef, baseline: TelemetryLapRef, cornerNumber: number | null, turnId?: number | null): string =>
+  buildTelemetryComparePath(new URLSearchParams({ view: '2d' }), lap, baseline, cornerNumber ?? undefined, turnId ?? undefined);
 
 /** The lap view numbers the layout's corners in their order on the track. */
 export function cornerNumbering(layout: LayoutCorners | null): (cornerId: number) => number | null {
@@ -188,7 +188,7 @@ export function drivingHabits(
       link: usual != null && cornerReference ? watchLink(own(usual), {
         sessionId: cornerReference.sessionId, driverOrdinal: cornerReference.driverOrdinal,
         lapOrdinal: cornerReference.usualLapOrdinal, driverName: cornerReference.name,
-      }, cornerNumberOf(item.cornerId)) : null,
+      }, cornerNumberOf(item.cornerId), habit?.turnId ?? item.pinTurnId) : null,
     };
   });
 

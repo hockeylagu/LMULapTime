@@ -66,7 +66,7 @@ export function cornerPassLaps(
       isPitStop: Boolean(flags?.isPitStop),
       isOutLap: Boolean(flags ? flags.isOutLap : lap.isOutLap),
       ...(flags?.nonRepresentativeReason ? { nonRepresentativeReason: flags.nonRepresentativeReason } : {}),
-      wet: Boolean(flags?.conditions),
+      wet: flags ? Boolean(flags.conditions) : null,
     }];
   });
 }

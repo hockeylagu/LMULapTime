@@ -5,6 +5,8 @@ interface BaseSegmentComparison {
   lengthM: number;
   primaryTimeSec: number;
   timeDeltaSec: number;
+  /** Unrounded time delta from the cumulative trace (seconds). */
+  rawTimeDeltaSec?: number;
 }
 
 export interface CornerTrackUsage {
@@ -29,12 +31,28 @@ export interface CornerTypeSpecificDetails {
   steeringScrubDeg?: number;
 }
 
+export interface CornerCompactSplit {
+  /** Unrounded trace delta from entry to primary minimum (seconds). */
+  entryToMinSec: number;
+  /** Unrounded trace delta from primary minimum to exit (seconds). */
+  minToExitSec: number;
+}
+
 export interface CornerSegmentComparison extends BaseSegmentComparison {
   type: 'corner';
   cornerNumber: number;
+  /** Layout corner / sequence ID (`CornerTurn.id`) when placed from layout corners. */
+  cornerId?: number;
+  /** Ordered official turn IDs belonging to this sequence or turn. */
+  turnIds?: number[];
+  /** Official turn labels belonging to this sequence or turn. */
+  turnLabels?: string[];
+  segmentKind?: 'turns' | 'sequences';
   /** The corner as the layout names it ("T1–T2", from the class's map or the official turns); none when detected. */
   label?: string;
   title?: string;
+  /** Reconciled entry-to-minimum and minimum-to-exit split from the unrounded trace; null if unmeasured or irreconcilable. */
+  compactSplit?: CornerCompactSplit | null;
   minDistM: number;
   /** Where the comparison lap is slowest in the corner (its own apex), in the primary lap's distance frame. */
   baselineMinDistM?: number;
@@ -73,6 +91,8 @@ export interface CornerSegmentComparison extends BaseSegmentComparison {
 
   // Trail-Braking
   trailBrakeDistM?: number;
+  baselineTrailBrakeDistM?: number;
+  hasMeasuredMinimum?: boolean;
   trailBrakeDurationSec?: number;
 
   // Rotation Dynamics
@@ -112,3 +132,12 @@ export interface StraightSegmentComparison extends BaseSegmentComparison {
 }
 
 export type LapSegmentComparison = CornerSegmentComparison | StraightSegmentComparison;
+
+/** Full lap segmentation result including hidden (< 5 m) straight reconciliation. */
+export interface LapSegmentComparisonResult {
+  segments: LapSegmentComparison[];
+  /** Sum of unrounded deltas across uncovered intervals shorter than MIN_STRAIGHT_LENGTH_M (5 m). */
+  hiddenStraightsDeltaSec: number;
+  /** Unrounded cumulative trace endpoint delta across the full lap. */
+  totalDeltaSec: number;
+}

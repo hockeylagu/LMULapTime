@@ -223,7 +223,7 @@ describe('CornerTrendsSection', () => {
     expect(link.pathname).toBe('/telemetry');
     expect(Object.fromEntries(link.searchParams)).toEqual({
       carClass: 'GT3', sessionId: 's3', driverOrdinal: '2', lapOrdinal: '7',
-      baselineSessionId: 'r1', baselineDriverOrdinal: '4', baselineLapOrdinal: '5', compareDriver: 'Ref Driver', corner: '2',
+      baselineSessionId: 'r1', baselineDriverOrdinal: '4', baselineLapOrdinal: '5', compareDriver: 'Ref Driver', corner: '2', turnId: '5',
     });
     // Following it leaves the advice open.
     fireEvent.click(within(lines).getByRole('link', { name: /Compare in telemetry/ }));

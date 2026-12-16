@@ -142,7 +142,10 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
   const linkOf = (row: CornerTrendRow): string | null => {
     const view = row.corner.habit?.view;
     const number = (trends?.corners.findIndex(corner => corner.id === row.corner.id) ?? -1) + 1;
-    return view && number > 0 ? buildTelemetryComparePath(searchParams, view.lap, { ...view.reference, driverName: view.reference.name }, number) : null;
+    const turnId = row.corner.habit?.habit?.turnId ?? row.corner.habit?.pinTurnId;
+    return view && number > 0
+      ? buildTelemetryComparePath(searchParams, view.lap, { ...view.reference, driverName: view.reference.name }, number, turnId)
+      : null;
   };
 
   return (

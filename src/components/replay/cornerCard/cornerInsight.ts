@@ -1,8 +1,10 @@
 import type {
   CornerPass, CornerPassCar, CornerPassLap, CornerTurn, SessionCornerPasses,
 } from '../../../../shared/types/corners/cornerPasses.js';
+import type { NonRepresentativeReason } from '../../../../shared/types/index.js';
 import { computeMetricStat } from '../../../utils/cornerConsistency.js';
 import { COUNTS_IN_CORNERS } from '../../../../shared/domain/lapRepresentativeness.js';
+import { fromApexSec, lapGapM, passSec, toApexSec } from '../../../../shared/domain/cornerAnalysis/turnUsual.js';
 import { median } from '../../../../shared/domain/numbers.js';
 
 /** A session's corner passes as served (built for the current version). */
@@ -10,6 +12,8 @@ export type BuiltCornerPasses = Extract<SessionCornerPasses, { available: true }
 
 /** Fewer counted passes than this in the conditions: no usual, no class best ("–"). */
 export const MIN_USUAL_PASSES = 3;
+/** Fewer counted passes than this in the conditions: no spread ("–"). */
+export const MIN_SPREAD_PASSES = 2;
 /** A pass with a car closer than this in front is marked as traffic (marked, still counted). */
 const TRAFFIC_GAP_SEC = 1;
 
@@ -19,18 +23,28 @@ const TRAFFIC_GAP_SEC = 1;
  * every session type. Marks on the strip only explain; the lap-level clean average still leaves traffic laps out.
  */
 export function lapCounts(lap: CornerPassLap | undefined): boolean {
-  if (!lap || lap.lapNumber <= 1 || !lap.isValid || lap.isPitStop || lap.isOutLap) return false;
+  if (!lap || typeof lap.wet !== 'boolean' || lap.lapNumber <= 1 || !lap.isValid || lap.isPitStop || lap.isOutLap) return false;
   return !lap.nonRepresentativeReason || COUNTS_IN_CORNERS[lap.nonRepresentativeReason];
 }
 
-const passTime = (pass: CornerPass) => pass.exitSec - pass.entrySec;
 const groupKey = (lap: CornerPassLap | undefined) => (lap?.wet ? 'wet' : 'dry');
 
 /** The usual value: the median once there are enough passes to call one usual. */
 const usualOf = (values: number[]): number | null => (values.length < MIN_USUAL_PASSES ? null : median(values));
 
+/** Cyclic median for track station distances (m) aligned around the first sample via `lapGapM`. */
+function usualStationM(values: number[], lengthM: number): number | null {
+  if (values.length < MIN_USUAL_PASSES) return null;
+  if (!Number.isFinite(lengthM) || lengthM <= 0) return median(values);
+  const origin = values[0];
+  const offsets = values.map(v => lapGapM(origin, v, lengthM));
+  const medOffset = median(offsets);
+  return medOffset === null ? null : origin + medOffset;
+}
+
 /** A car's usual way through one turn in one condition: the medians of its counted passes. */
 interface Usual {
+  eligibleCount: number;
   timeSec: number | null;
   /** From the entry to the slowest point, and from it to the exit. */
   entrySec: number | null;
@@ -104,14 +118,21 @@ export function indexCornerInsight(data: BuiltCornerPasses): CornerInsightIndex 
     if (!found) {
       const list = counted.get(key) ?? [];
       const of = (value: (pass: CornerPass) => number | null) => usualOf(list.flatMap(pass => { const v = value(pass); return v === null ? [] : [v]; }));
+      const ofStation = (value: (pass: CornerPass) => number | null) =>
+        usualStationM(list.flatMap(pass => { const v = value(pass); return v === null ? [] : [v]; }), data.trackLengthM);
       const enough = list.length >= MIN_USUAL_PASSES;
       found = {
-        timeSec: of(passTime),
-        entrySec: of(p => (p.minSpeedSec === null ? null : p.minSpeedSec - p.entrySec)),
-        exitSec: of(p => (p.minSpeedSec === null ? null : p.exitSec - p.minSpeedSec)),
-        brakeM: of(p => p.brakeM), minSpeedKmh: of(p => p.minSpeedKmh), throttleM: of(p => p.throttleM),
-        best: enough ? list.reduce((a, b) => (passTime(b) < passTime(a) ? b : a)) : null,
-        spreadSec: enough ? computeMetricStat(list.map(pass => ({ lapNumber: pass.lapNumber, value: passTime(pass) })))?.stdDev ?? null : null,
+        eligibleCount: list.length,
+        timeSec: of(passSec),
+        entrySec: of(toApexSec),
+        exitSec: of(fromApexSec),
+        brakeM: ofStation(p => p.brakeM),
+        minSpeedKmh: of(p => p.minSpeedKmh),
+        throttleM: ofStation(p => p.throttleM),
+        best: enough ? list.reduce((a, b) => (passSec(b) < passSec(a) ? b : a)) : null,
+        spreadSec: list.length >= MIN_SPREAD_PASSES
+          ? computeMetricStat(list.map(pass => ({ lapNumber: pass.lapNumber, value: passSec(pass) })))?.stdDev ?? null
+          : null,
       };
       usuals.set(key, found);
     }
@@ -151,6 +172,7 @@ export interface PassMarks {
   incident: boolean;
   wet: boolean;
   invalid: boolean;
+  nonRepresentativeReason?: NonRepresentativeReason | null;
 }
 
 /** One cell of the corner's strip: a lap's pass against the usual. */
@@ -200,9 +222,13 @@ export interface CornerInsight {
   elapsedSec: number;
   time: Compared;
   minSpeed: Compared | null;
-  /** Usual pass time in the conditions, its spread (standard deviation), and the car's best pass with its lap. */
+  /** Usual pass time in the conditions, its spread (standard deviation), eligible pass count, and the car's best pass with its lap. */
   usualSec: number | null;
   spreadSec: number | null;
+  eligibleCount: number;
+  wet: boolean | null;
+  ahead?: string;
+  previousPitLap?: number;
   best: { timeSec: number; lapNumber: number } | null;
   /**
    * The potential gain: the car's usual against the fastest usual of another car in its class (positive: time to find),
@@ -248,6 +274,7 @@ function marksOf(index: CornerInsightIndex, pass: CornerPass, lap: CornerPassLap
     incident: contacts.some(t => t >= pass.entrySec && t <= pass.exitSec),
     wet: Boolean(lap?.wet),
     invalid: lap ? !lap.isValid : false,
+    nonRepresentativeReason: lap?.nonRepresentativeReason ?? null,
   };
 }
 
@@ -265,6 +292,43 @@ export function currentPass(index: CornerInsightIndex, slot: number, timeSec: nu
   return list[lo];
 }
 
+function buildInsightForPass(
+  index: CornerInsightIndex,
+  slot: number,
+  pass: CornerPass,
+  turn: CornerTurn,
+  timeSec: number,
+  compareLap?: CompareLap | null,
+): CornerInsight {
+  const lap = index.laps.get(lapKey(slot, pass.lapNumber));
+  const wet = lap?.wet ?? null;
+  const usual = wet === null ? null : index.usual(slot, pass.segment, wet);
+  const ahead = pass.aheadSlot == null ? null : index.cars.get(pass.aheadSlot);
+  const previousPitLap = index.data.laps.reduce<number | undefined>((last, item) =>
+    item.slot === slot && item.isPitStop && item.lapNumber < pass.lapNumber
+      ? Math.max(last ?? 0, item.lapNumber) : last, undefined);
+  return {
+    turn,
+    lapNumber: pass.lapNumber,
+    counts: lapCounts(lap),
+    marks: marksOf(index, pass, lap),
+    elapsedSec: Math.min(Math.max(timeSec - pass.entrySec, 0), passSec(pass)),
+    time: compare(passSec(pass), usual?.timeSec ?? null),
+    minSpeed: pass.minSpeedKmh === null ? null : compare(pass.minSpeedKmh, usual?.minSpeedKmh ?? null),
+    usualSec: usual?.timeSec ?? null,
+    spreadSec: usual?.spreadSec ?? null,
+    eligibleCount: usual?.eligibleCount ?? 0,
+    wet,
+    previousPitLap,
+    ahead: ahead && pass.aheadGapSec != null
+      ? `${pass.aheadGapSec.toFixed(1)} s behind ${ahead.carNumber ? '#' + ahead.carNumber : ahead.name}` : undefined,
+    best: usual?.best ? { timeSec: passSec(usual.best), lapNumber: usual.best.lapNumber } : null,
+    gain: wet === null ? null : gainOf(index, slot, pass.segment, wet),
+    versus: compareLap ? versusOf(index, pass, turn, compareLap) : null,
+    strip: stripOf(index, slot, pass, lap),
+  };
+}
+
 /**
  * The card at `timeSec` for the car in `slot`: its whole pass through the turn it is in, from the entry (driver,
  * 2026-11-18: the next turn starts at this one's exit, so a value shown once driven was gone as it appeared): the time
@@ -275,30 +339,27 @@ export function cornerInsightAt(index: CornerInsightIndex, slot: number, timeSec
   const pass = currentPass(index, slot, timeSec);
   const turn = pass && index.turnOf(slot, pass.segment);
   if (!pass || !turn) return null;
-  const lap = index.laps.get(lapKey(slot, pass.lapNumber));
-  const wet = Boolean(lap?.wet);
-  const usual = index.usual(slot, pass.segment, wet);
-  return {
-    turn,
-    lapNumber: pass.lapNumber,
-    counts: lapCounts(lap),
-    marks: marksOf(index, pass, lap),
-    elapsedSec: Math.min(Math.max(timeSec - pass.entrySec, 0), passTime(pass)),
-    time: compare(passTime(pass), usual.timeSec),
-    minSpeed: pass.minSpeedKmh === null ? null : compare(pass.minSpeedKmh, usual.minSpeedKmh),
-    usualSec: usual.timeSec,
-    spreadSec: usual.spreadSec,
-    best: usual.best ? { timeSec: passTime(usual.best), lapNumber: usual.best.lapNumber } : null,
-    gain: gainOf(index, slot, pass.segment, wet),
-    versus: compareLap ? versusOf(index, pass, turn, compareLap) : null,
-    strip: stripOf(index, slot, pass),
-  };
+  return buildInsightForPass(index, slot, pass, turn, timeSec, compareLap);
 }
 
-const minSpeedAt = (pass: CornerPass, from: 'entry' | 'exit') =>
-  pass.minSpeedSec === null ? null : from === 'entry' ? pass.minSpeedSec - pass.entrySec : pass.exitSec - pass.minSpeedSec;
+/** Insight for a specific segment on a specific lap (used by manual selection in Insight, Consistency and race review). */
+export function cornerInsightForSegment(
+  index: CornerInsightIndex,
+  slot: number,
+  lapNumber: number,
+  segment: number,
+  compareLap?: CompareLap | null,
+): CornerInsight | null {
+  const pass = (index.passes.get(slot) ?? []).find(p => p.lapNumber === lapNumber && p.segment === segment);
+  const turn = pass && index.turnOf(slot, pass.segment);
+  if (!pass || !turn) return null;
+  return buildInsightForPass(index, slot, pass, turn, pass.entrySec, compareLap);
+}
 
 const heldTurns = (turn: CornerTurn) => (turn.sequence?.turnIds ?? [turn.id]).join(',');
+
+const stationDiff = (from: number | null, to: number | null, lengthM: number) =>
+  from === null || to === null ? null : (Number.isFinite(lengthM) && lengthM > 0 ? lapGapM(from, to, lengthM) : to - from);
 
 /**
  * The compare lap's pass through the same turn of the same layout (turn ids are the layout's, across sessions); for a
@@ -310,32 +371,44 @@ function versusOf(index: CornerInsightIndex, pass: CornerPass, turn: CornerTurn,
   const theirTurn = theirs && other.index.turnOf(other.slot, theirs.segment);
   if (!theirs || !theirTurn || heldTurns(theirTurn) !== heldTurns(turn)) return null;
   const car = other.index.cars.get(other.slot);
+  const lengthM = index.data.trackLengthM;
   return {
     carNumber: car?.carNumber, name: car?.name ?? '', lapNumber: theirs.lapNumber,
-    timeSec: passTime(theirs), timeDelta: passTime(pass) - passTime(theirs),
+    timeSec: passSec(theirs), timeDelta: passSec(pass) - passSec(theirs),
     minSpeedDelta: minus(pass.minSpeedKmh, theirs.minSpeedKmh),
-    entrySec: minus(minSpeedAt(pass, 'entry'), minSpeedAt(theirs, 'entry')),
-    exitSec: minus(minSpeedAt(pass, 'exit'), minSpeedAt(theirs, 'exit')),
-    brakeM: minus(theirs.brakeM, pass.brakeM), minSpeedKmh: minus(theirs.minSpeedKmh, pass.minSpeedKmh), throttleM: minus(theirs.throttleM, pass.throttleM),
+    entrySec: minus(toApexSec(pass), toApexSec(theirs)),
+    exitSec: minus(fromApexSec(pass), fromApexSec(theirs)),
+    brakeM: stationDiff(pass.brakeM, theirs.brakeM, lengthM),
+    minSpeedKmh: minus(theirs.minSpeedKmh, pass.minSpeedKmh),
+    throttleM: stationDiff(pass.throttleM, theirs.throttleM, lengthM),
   };
 }
 
-/** The car's passes through the turn over the session, a cell per lap. */
-function stripOf(index: CornerInsightIndex, slot: number, current: CornerPass): StripCell[] {
-  return (index.passes.get(slot) ?? []).filter(pass => pass.segment === current.segment).map(pass => {
-    const lap = index.laps.get(lapKey(slot, pass.lapNumber));
-    const usual = index.usual(slot, pass.segment, Boolean(lap?.wet)).timeSec;
-    return {
-      lapNumber: pass.lapNumber,
-      entrySec: pass.entrySec,
-      timeSec: passTime(pass),
-      deltaSec: usual === null ? null : passTime(pass) - usual,
-      counts: lapCounts(lap),
-      current: pass === current,
-      pitAfter: Boolean(lap?.isPitStop),
-      marks: marksOf(index, pass, lap),
-    };
-  });
+/** The car's passes through the turn over the session in matching conditions, a cell per lap. */
+function stripOf(index: CornerInsightIndex, slot: number, current: CornerPass, currentLap: CornerPassLap | undefined): StripCell[] {
+  const targetWet = currentLap?.wet ?? undefined;
+  const usual = targetWet === undefined ? null : index.usual(slot, current.segment, targetWet).timeSec;
+  return (index.passes.get(slot) ?? [])
+    .filter(pass => {
+      if (pass.segment !== current.segment) return false;
+      const lap = index.laps.get(lapKey(slot, pass.lapNumber));
+      // Separate wet and dry samples; a missing lap record cannot qualify as dry.
+      if (targetWet !== undefined) return lap !== undefined && lap.wet === targetWet;
+      return pass === current;
+    })
+    .map(pass => {
+      const lap = index.laps.get(lapKey(slot, pass.lapNumber));
+      return {
+        lapNumber: pass.lapNumber,
+        entrySec: pass.entrySec,
+        timeSec: passSec(pass),
+        deltaSec: usual === null ? null : passSec(pass) - usual,
+        counts: lapCounts(lap),
+        current: pass === current,
+        pitAfter: Boolean(lap?.isPitStop),
+        marks: marksOf(index, pass, lap),
+      };
+    });
 }
 
 /** The replay clock at a lap view's sample: the lap's start on the replay clock plus the sample's lap time. */
@@ -364,9 +437,12 @@ function gainOf(index: CornerInsightIndex, slot: number, segment: number, wet: b
   if (at < 0) return null;
   const rival = index.cars.get(gaps[at].slot);
   const own = index.usual(slot, segment, wet), fast = index.usual(gaps[at].slot, segment, wet);
+  const lengthM = index.data.trackLengthM;
   return {
     deltaSec: gaps[at].deltaSec, carNumber: rival?.carNumber, name: rival?.name ?? '', rank: at + 1, of: gaps.length,
     entrySec: minus(own.entrySec, fast.entrySec), exitSec: minus(own.exitSec, fast.exitSec),
-    brakeM: minus(fast.brakeM, own.brakeM), minSpeedKmh: minus(fast.minSpeedKmh, own.minSpeedKmh), throttleM: minus(fast.throttleM, own.throttleM),
+    brakeM: stationDiff(own.brakeM, fast.brakeM, lengthM),
+    minSpeedKmh: minus(fast.minSpeedKmh, own.minSpeedKmh),
+    throttleM: stationDiff(own.throttleM, fast.throttleM, lengthM),
   };
 }

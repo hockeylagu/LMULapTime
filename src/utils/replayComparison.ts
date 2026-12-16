@@ -437,7 +437,7 @@ export function computeLapComparisons(
     ? (() => {
         const primaryLineT = timeAtFinishLine(primaryPoints, primaryRefCoords, trackLengthM, primaryStartT);
         const baselineLineT = timeAtFinishLine(baselinePoints, baselineRefCoords, trackLengthM, baselineStartT);
-        return primaryLineT === null || baselineLineT === null ? null : Number((primaryLineT - baselineLineT).toFixed(3));
+        return primaryLineT === null || baselineLineT === null ? null : primaryLineT - baselineLineT;
       })()
     : null;
 
@@ -459,10 +459,10 @@ export function computeLapComparisons(
       deltaTimeSec = lineDelta;
     } else if (!canMatchByStation && i === n - 1 && targetBaselineRef >= totalBaselineRef) {
       // Distance matching (no track stations): the recordings' last samples are taken as the line.
-      deltaTimeSec = Number(finishLineDelta.toFixed(3));
+      deltaTimeSec = Number.isFinite(finishLineDelta) ? finishLineDelta : 0;
     } else {
       const rawDelta = primaryRelativeT - basePoint.timeSec;
-      deltaTimeSec = isNaN(rawDelta) || !isFinite(rawDelta) ? 0 : Number(rawDelta.toFixed(3));
+      deltaTimeSec = Number.isFinite(rawDelta) ? rawDelta : 0;
     }
 
     const deltaSpeedKmh = (p.speedKmh || 0) - basePoint.speedKmh;

@@ -92,12 +92,16 @@ interface Props {
   onToggleView?: () => void;
   /** During the initial open, the page keeps its own loader until the map can show a result. */
   onInitialSettled?: () => void;
+  /** True while expanded race corner review is open (suppresses the compact card). */
+  expandedReviewOpen?: boolean;
+  /** Expands race corner review in place of the standings tower. */
+  onExpandCornerReview?: () => void;
   className?: string;
 }
 
 /** The race map: the circuit and every car on the session clock, following the selected car. */
 export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, clock, poses, followSlot, trackRequest = 0,
-  hoverSlot, onFollow, onHover, onToggleView, onInitialSettled, className = '' }) => {
+  hoverSlot, onFollow, onHover, onToggleView, onInitialSettled, expandedReviewOpen = false, onExpandCornerReview, className = '' }) => {
   const { timeSec } = useSyncExternalStore(clock.subscribe, clock.getState);
   const { trackGeometry, isLoading: geometryLoading } = useTrackBoundaryGeometry({
     layoutKey: overview.layoutKey, trackVenue: overview.trackVenue, trackCourse: overview.trackCourse,
@@ -224,7 +228,8 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
             left={svg.left} right={svg.right} center={svg.center} trajectory={[]} orientation="horizontal"
             hasSectors={sectorMarkers.length > 0} hasTurns={cornerClass !== ''} shortcuts="race" fullscreen={false} onToggleView={onToggleView} cornerCard />
         )}
-        <RaceCornerCard sessionId={sessionId} clock={clock} followSlot={followSlot} active className="left-3 top-3" />
+        <RaceCornerCard sessionId={sessionId} clock={clock} followSlot={followSlot} active
+          suppressed={expandedReviewOpen} onExpand={onExpandCornerReview} className="left-3 top-3" />
       </div>
     </div>
   );

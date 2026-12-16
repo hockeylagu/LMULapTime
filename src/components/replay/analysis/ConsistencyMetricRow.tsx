@@ -103,12 +103,12 @@ export function MetricRow({
         onClick={() => stat && onToggle()}
       >
         <td className="px-2 py-1.5 font-bold text-lmu-text">{label}</td>
-        <td className="px-2 py-1.5 text-right text-lmu-gain">{stat ? `${stat.min.toFixed(decimals)}${unit}` : '--'}</td>
-        <td className="px-2 py-1.5 text-right text-lmu-text">{stat ? `${stat.avg.toFixed(decimals)}${unit}` : '--'}</td>
-        <td className="px-2 py-1.5 text-right text-lmu-loss">{stat ? `${stat.max.toFixed(decimals)}${unit}` : '--'}</td>
-        <td className="px-2 py-1.5 text-right text-lmu-text">{stat ? `±${stat.stdDev.toFixed(decimals)}${unit}` : '--'}</td>
+        <td className="px-2 py-1.5 text-right text-lmu-gain">{stat && stat.min !== null ? `${stat.min.toFixed(decimals)}${unit}` : '–'}</td>
+        <td className="px-2 py-1.5 text-right text-lmu-text">{stat ? `${stat.avg.toFixed(decimals)}${unit}` : '–'}</td>
+        <td className="px-2 py-1.5 text-right text-lmu-loss">{stat && stat.max !== null ? `${stat.max.toFixed(decimals)}${unit}` : '–'}</td>
+        <td className="px-2 py-1.5 text-right text-lmu-text">{stat ? `±${stat.stdDev.toFixed(decimals)}${unit}` : '–'}</td>
         <td className={`px-2 py-1.5 text-right font-bold ${stat ? consistencyClass(stat.consistencyPct) : 'text-lmu-muted'}`}>
-          {stat ? `${stat.consistencyPct.toFixed(1)}%` : '--'}
+          {stat ? `${stat.consistencyPct.toFixed(1)}%` : '–'}
         </td>
       </tr>
       {isExpanded && stat && (

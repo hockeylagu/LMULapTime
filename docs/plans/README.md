@@ -5,9 +5,9 @@ Current implementation belongs in [CODE_MAP](../CODE_MAP.md), not in completed d
 
 ## Corner analysis and trends
 
-- [Corner panel correction pass](proposed/CORNER_PANEL.md#correction-pass) — partial implementation,
-  2026-12-16. Match the [ten approved views](proposed/corner-panel.html), finish selection and data
-  handling, then retain both references for independent visual and functional validation.
+- [Corner panel correction pass](proposed/CORNER_PANEL.md#correction-pass) — ready for independent validation.
+  Compare the [ten approved views](proposed/corner-panel.html) with the implementation and verify
+  selection, condition isolation and playback on recorded sessions before acceptance.
 
 Delivered 2026-11-20: the corner analysis engine (`shared/domain/cornerAnalysis/`: habits against the layout's target,
 mistakes against the driver's own usual), the debrief's driving habits and the track page's corner trends. Delivered

@@ -61,6 +61,15 @@ describe('lapCounts', () => {
 });
 
 describe('cornerInsightAt', () => {
+  it('retains absolute time and measured traffic without borrowing dry usuals for an unknown lap', () => {
+    const index = indexCornerInsight(built([pass(1, 2, 1, 4), pass(1, 3, 1, 4), pass(1, 4, 1, 4),
+      pass(1, 5, 1, 5, { aheadSlot: 2, aheadGapSec: 0.4 })], [lap(1, 2), lap(1, 3), lap(1, 4)]));
+    const result = cornerInsightAt(index, 1, 511);
+    expect(result).toMatchObject({ wet: null, time: { value: 5, delta: null }, usualSec: null, gain: null,
+      ahead: '0.4 s behind #7', eligibleCount: 0 });
+    expect(result?.strip).toHaveLength(1);
+  });
+
   it('shows the whole pass from the turn\'s entry', () => {
     const index = race();
     // Lap 4, T1: entry 410 s, exit 414 s, where T2 starts.
@@ -153,12 +162,34 @@ describe('cornerInsightAt', () => {
     expect(strip[3].deltaSec).toBeCloseTo(-0.15);
   });
 
-  it('keeps wet and dry apart', () => {
+  it('keeps wet and dry apart in both usual and strip history', () => {
     const passes = [2, 3, 4, 5].map(n => pass(1, n, 1, n < 5 ? 4 : 6));
     const laps = [2, 3, 4].map(n => lap(1, n)).concat(lap(1, 5, { wet: true }));
     const wet = cornerInsightAt(indexCornerInsight(built(passes, laps)), 1, 516);
-    expect(wet).toMatchObject({ usualSec: null, marks: { wet: true } });
-    expect(wet?.strip.map(cell => cell.deltaSec)).toEqual([0, 0, 0, null]);
+    expect(wet).toMatchObject({ usualSec: null, spreadSec: null, eligibleCount: 1, wet: true, marks: { wet: true } });
+    // Opposite-condition dry passes are excluded from the wet history strip.
+    expect(wet?.strip.map(cell => cell.lapNumber)).toEqual([5]);
+    expect(wet?.strip.map(cell => cell.deltaSec)).toEqual([null]);
+  });
+
+  it('computes spread from two eligible passes while keeping the three-pass usual gate', () => {
+    const passes = [2, 3].map((n, i) => pass(1, n, 1, [4.0, 4.4][i]));
+    const laps = [2, 3].map(n => lap(1, n));
+    const out = cornerInsightAt(indexCornerInsight(built(passes, laps)), 1, 211);
+    expect(out?.usualSec).toBeNull();
+    expect(out?.eligibleCount).toBe(2);
+    expect(out?.spreadSec).toBeCloseTo(0.2, 5);
+  });
+
+  it('uses lapGapM for cross-seam braking point differences and retains nonRepresentativeReason', () => {
+    const ownPass = pass(1, 2, 1, 4.0, { brakeM: 990 });
+    const rivalPass = pass(2, 2, 1, 3.9, { brakeM: 10 });
+    const ownIndex = indexCornerInsight(built([ownPass], [lap(1, 2, { nonRepresentativeReason: 'traffic' })]));
+    const rivalIndex = indexCornerInsight(built([rivalPass], [lap(2, 2)]));
+    const out = cornerInsightAt(ownIndex, 1, 211, { index: rivalIndex, slot: 2, lapNumber: 2 });
+    expect(out?.versus?.brakeM).toBeCloseTo(20, 5);
+    expect(out?.marks.nonRepresentativeReason).toBe('traffic');
+    expect(out?.strip[0].marks.nonRepresentativeReason).toBe('traffic');
   });
 
   it('shows nothing before the car reaches its first turn', () => {

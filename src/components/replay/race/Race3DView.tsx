@@ -32,11 +32,13 @@ interface Props {
   active?: boolean;
   onInitialSettled?: () => void;
   onInitialProgress?: (progress: SceneLoadProgress) => void;
+  expandedReviewOpen?: boolean;
+  onExpandCornerReview?: () => void;
 }
 
 /** The race replay in 3D: the cameras ride on the followed car (its full model), the other cars draw by distance (grey stand-ins while they load). */
 export default function Race3DView({ sessionId, overview, index, clock, poses, followSlot, progress, onToggleView, className = '', active = true,
-  onInitialSettled, onInitialProgress }: Props) {
+  onInitialSettled, onInitialProgress, expandedReviewOpen = false, onExpandCornerReview }: Props) {
   const map = useRef<HTMLDivElement>(null), host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<CameraMode>('chase'), [retry, setRetry] = useState(0);
   // The wheel and dash screens show only from the cockpit: their lap loads only then.
@@ -69,7 +71,8 @@ export default function Race3DView({ sessionId, overview, index, clock, poses, f
       {/* As the lap view's 3D page: the minimap top left with the corner card under it, the camera controls top right with the
           timing under them, 14 px apart (beside them once they stand in a column). */}
       <RaceMinimap overview={overview} clock={clock} poses={poses} followSlot={followSlot} />
-      <RaceCornerCard sessionId={sessionId} clock={clock} followSlot={followSlot} active={active} className={CORNER_CARD_UNDER_FULLSCREEN_MINIMAP} />
+      <RaceCornerCard sessionId={sessionId} clock={clock} followSlot={followSlot} active={active}
+        suppressed={expandedReviewOpen} onExpand={onExpandCornerReview} className={CORNER_CARD_UNDER_FULLSCREEN_MINIMAP} />
       <RaceLapTiming clock={clock} car={followSlot === null ? undefined : cars.get(followSlot)} laps={overview.laps}
         totalLaps={totalLaps} className={`absolute right-3 top-16 z-10 ${NARROW_SCENE_BESIDE_CONTROLS}`} />
       <RaceCarHover host={host} scene={scene} clock={clock} index={index} active={interactive} />

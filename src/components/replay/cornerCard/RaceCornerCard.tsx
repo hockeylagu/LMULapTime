@@ -11,12 +11,16 @@ interface Props {
   followSlot: number | null;
   /** The view shown takes the card's key (K); a view kept loaded behind another does not. */
   active: boolean;
+  /** Suppresses the compact card while expanded race review is open without altering saved preference. */
+  suppressed?: boolean;
+  /** Opens expanded race corner review in place of the standings tower. */
+  onExpand?: () => void;
   className?: string;
 }
 
 /** The corner card of the race replay: the followed car on the session clock; a strip cell moves the clock to that pass. */
-export const RaceCornerCard: React.FC<Props> = ({ sessionId, clock, followSlot, active, className }) => {
-  const shown = useCornerCardShown(active);
+export const RaceCornerCard: React.FC<Props> = ({ sessionId, clock, followSlot, active, suppressed = false, onExpand, className }) => {
+  const shown = useCornerCardShown(active && !suppressed) && !suppressed;
   const { index, reason, loading } = useCornerInsightIndex(shown ? sessionId : null);
   // As often as the timing panel: ten times a second.
   const tenth = useSyncExternalStore(clock.subscribe, () => Math.floor(clock.getState().timeSec * 10));
@@ -27,5 +31,5 @@ export const RaceCornerCard: React.FC<Props> = ({ sessionId, clock, followSlot, 
     ? cornerInsightAt(index, followSlot, Math.max(tenth / 10, enteredSec ?? tenth / 10)) : null), [index, followSlot, tenth, enteredSec]);
   if (!shown) return null;
   return <CornerInsightCard insight={insight} reason={followSlot === null ? 'Follow a car to see its corners.' : reason}
-    loading={loading} onPick={cell => clock.seek(cell.entrySec)} className={className} />;
+    loading={loading} onPick={cell => clock.seek(cell.entrySec)} onExpand={onExpand} className={className} />;
 };

@@ -429,7 +429,8 @@ it('repeats a picked corner from its entry, keeping the camera until the corner 
   </ReplayFullscreenControlsContext.Provider></ReplayPlaybackCursorContext.Provider>;
   const {rerender} = render(view(true));
   await waitFor(() => expect(screen.getByTestId('replay-3d-toolbar').title).toMatch(/Textured car/));
-  expect(onSelectIndex).toHaveBeenLastCalledWith(1);
+  // Seeking is owned by the selection owner; useCornerFocus sets loop and marks without overriding cursor.
+  expect(onSelectIndex).not.toHaveBeenCalled();
   expect(cursor.loopOf(trajectory.points)).toEqual({points: trajectory.points, start: 1, end: 5});
   expect(scene.mode).not.toHaveBeenCalledWith('orbit');
   // Each lap's driving marks lie on its line; a point the lap lacks (no braking here) is left out.

@@ -2,12 +2,27 @@ import type { Gain, PassMarks } from './cornerInsight.js';
 import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export const DASH = '–';
-/** A pass's marks in words; a lap that does not count for another reason (contact, off pace) says so. */
-export function marksText(marks: PassMarks, counts: boolean): string {
-  const words = [marks.start && 'start', marks.pitLane && 'pit lane', marks.wet && 'wet', marks.traffic && 'traffic',
-    marks.incident && 'incident', marks.invalid && 'invalid'].filter(Boolean);
-  if (!counts && !marks.start && !marks.pitLane && !marks.invalid) words.push('not counted');
-  return words.join(' · ');
+const REASON_LABEL: Record<string, string> = {
+  contact: 'contact',
+  traffic: 'traffic',
+  warmup: 'warmup',
+  offPace: 'off pace',
+};
+
+/** A pass's marks in words; a lap that does not count for another reason (contact, off pace, warmup) says so. */
+export function marksText(marks: PassMarks, counts: boolean, includeWeather = true): string {
+  const reason = marks.nonRepresentativeReason ? REASON_LABEL[marks.nonRepresentativeReason] ?? marks.nonRepresentativeReason : null;
+  const words = [
+    marks.start && 'start',
+    marks.pitLane && 'pit lane',
+    includeWeather && marks.wet && 'wet',
+    marks.traffic && 'traffic',
+    marks.incident && 'incident',
+    marks.invalid && 'invalid',
+    reason && reason !== 'traffic' && reason,
+  ].filter(Boolean) as string[];
+  if (!counts && words.length === 0) words.push('not counted');
+  return [...new Set(words)].join(' · ');
 }
 
 /** Points closer than this (metres, km/h) to the faster car's are not worth a word. */

@@ -354,7 +354,8 @@ describe('RaceReplayView', () => {
     expect(screen.queryByTestId('race-map-loading')).toBeNull();
     resolveWindow(poseWindow(0));
     expect(await screen.findByTestId('race-map-scene')).toBeVisible();
-    expect(screen.queryByTestId('race-replay-loading')).toBeNull();
+    // The map reports readiness after mounting. The parent then removes its loading overlay.
+    await waitFor(() => expect(screen.queryByTestId('race-replay-loading')).toBeNull());
   });
 
   it('keeps the 3D loader in the same place as it goes from overview to scenery progress', async () => {

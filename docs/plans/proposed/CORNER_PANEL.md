@@ -1,6 +1,6 @@
 # Corner panel redesign
 
-**Partial implementation, 2026-12-16. Start with the [correction pass](#correction-pass).**
+**Ready for independent validation, 2026-12-16. Use the [correction pass](#correction-pass) as the acceptance checklist.**
 The driver finds a loss in the bottom sequence strip, selects it
 and reads the highlighted telemetry. Help them decide what deserves attention and whether it repeats.
 With one lap loaded, start with the driver's existing session focus and execution against usual.
@@ -16,11 +16,13 @@ sample data, inline styling and arithmetic are illustrative. Do not edit the gal
 
 ## Correction pass
 
-Continue from the implementation containing `src/components/replay/corners/CornerInsightOverview.tsx`
-and `RaceCornerReviewPanel.tsx`. At review it was in the working tree. Check `git status`, including
-untracked files, before starting. A checkout containing only this plan and the gallery lacks that work.
-Keep working calculations, navigation and shared history. Use phases 0–4 below to check coverage and
-close gaps without rebuilding working parts. The following items block phase 5 acceptance.
+Review the working tree including new files under `src/components/replay/corners/`.
+The checkboxes below are for independent sign-off. Keep the gallery until the review is complete.
+Run `npm test`, `npm run lint` and `npm run build`. For a focused check run
+`npm test -- test/components/replay test/utils/cornerAnalysis.test.ts test/server/corners/sessionCornerPasses.test.ts`.
+Verify playback in the application on a recorded session with a multi-turn sequence, a linked
+baseline and traffic. Check both map and 3D. Component renders and stored pass checks alone
+cannot verify cursor movement, keyboard focus or the full replay lifecycle.
 
 ### Visual deliverables in priority order
 

@@ -54,6 +54,7 @@ export function cornerLapDifference(
   sameCar: boolean,
 ): CornerLapDifference | null {
   const lines: LapDifferenceLine[] = [], notes: string[] = [];
+  const traffic = new Map<Side, Set<string>>();
   let measured = false;
   for (const turn of turns) {
     const label = turn.label || `turn ${turn.id + 1}`;
@@ -71,9 +72,15 @@ export function cornerLapDifference(
       });
     }
     for (const [comparison, side] of [[forward, LAP], [back, BASELINE]] as const) {
-      if (comparison.traffic) notes.push(`${side.name} had a car close ahead at ${label}: time lost there is not the driving.`);
+      if (comparison.traffic) {
+        const labels = traffic.get(side) ?? new Set<string>();
+        labels.add(label);
+        traffic.set(side, labels);
+      }
       if (comparison.absMoreSec !== null) notes.push(`${side.name} had ABS working ${comparison.absMoreSec.toFixed(1)} s longer into ${label}.`);
     }
   }
-  return measured ? { lines, notes } : null;
+  const trafficNotes = [...traffic].map(([side, labels]) =>
+    `${side.name} had a car close ahead at ${[...labels].join(', ')}.`);
+  return measured ? { lines, notes: [...trafficNotes, ...notes] } : null;
 }

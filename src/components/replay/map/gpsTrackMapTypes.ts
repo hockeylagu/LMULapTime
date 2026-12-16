@@ -1,4 +1,5 @@
 import { ReplayTrajectoryPoint, type ReplayLapSummary, type ReplayTrajectoryData } from '../../../../shared/types/index.js';
+import type { CornerSegmentComparison } from '../../../utils/cornerAnalysis/types.js';
 import { MapColorMode, type PedalMarkerKind } from './replayMapUtils.js';
 import { TrackBoundaryGeometry } from '../../../../shared/types/trackGeometry.js';
 
@@ -79,6 +80,8 @@ export interface GpsTrackMapProps {
   cornerCardTrajectory?: ReplayTrajectoryData;
   /** The compare lap, for the corner card's compare mode. */
   cornerCardBaseline?: ReplayTrajectoryData | null;
+  /** Shared lap-pair segment comparisons for LapCornerCard Compare mode. */
+  cornerCardCorners?: readonly CornerSegmentComparison[];
 }
 
 export interface PedalMarkerPoint {

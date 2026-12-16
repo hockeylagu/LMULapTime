@@ -117,8 +117,8 @@ export interface CornerPassLap {
   isPitStop: boolean;
   isOutLap: boolean;
   nonRepresentativeReason?: NonRepresentativeReason;
-  /** Run on wet tyres or in the rain (the lap's conditions). */
-  wet: boolean;
+  /** Wet tyres or rain. Null when the replay lap has no matched session record. */
+  wet: boolean | null;
 }
 
 /** A contact of the replay (with a car, a wall or an object), for the incident mark. */
