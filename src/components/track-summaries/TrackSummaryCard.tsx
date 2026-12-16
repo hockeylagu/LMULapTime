@@ -52,21 +52,9 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
               size="card"
             />
           <div className="min-w-0 space-y-3">
-            <div className="flex items-start justify-between gap-4">
-              <h3 className="min-w-0 text-base font-semibold text-lmu-text break-words" dir="auto" title={t.trackVenue}>
-                {shortName}
-              </h3>
-              <div className="shrink-0 text-right">
-                <p className="text-xs text-lmu-muted">
-                  {t.sessionsCount} {t.sessionsCount === 1 ? 'Session' : 'Sessions'} • {t.totalLaps} Total Laps
-                </p>
-                {validLastDriven && (
-                  <p className="text-[11px] text-lmu-muted mt-0.5">
-                    Last driven <time dateTime={validLastDriven.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(validLastDriven)}</time>
-                  </p>
-                )}
-              </div>
-            </div>
+            <h3 className="min-w-0 text-base font-semibold text-lmu-text break-words" dir="auto" title={t.trackVenue}>
+              {shortName}
+            </h3>
 
         {/* Best Lap vs Theoretical */}
         {hasLap ? <>
@@ -108,24 +96,30 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
         </div>
       </div>
 
-      {/* Cars driven */}
-      {t.carsUsed.length > 0 && (
-        <div className="pt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-lmu-border/60">
-          {t.carsUsed.slice(0, 4).map(car => (
-            <span
-              key={car}
-              className="text-[11px] text-lmu-muted min-w-0 break-words inline-flex items-center gap-1"
-              dir="auto"
-            >
-              <CarLogo carType={car} size="xs" decorative />
-              <span>{car}</span>
-            </span>
-          ))}
-          {t.carsUsed.length > 4 && (
-            <span className="text-[11px] text-lmu-muted">
-              +{t.carsUsed.length - 4} more
-            </span>
-          )}
+      {/* Cars driven, then how much and when */}
+      {t.sessionsCount > 0 && (
+        <div className="pt-2.5 flex items-center justify-between gap-4 border-t border-lmu-border/60">
+          <div className="min-w-0 flex items-center gap-x-3 overflow-hidden whitespace-nowrap">
+            {t.carsUsed.slice(0, 2).map(car => (
+              <span
+                key={car}
+                className="text-[11px] text-lmu-muted min-w-0 inline-flex items-center gap-1"
+                dir="auto"
+              >
+                <CarLogo carType={car} size="xs" decorative />
+                <span className="truncate" title={car}>{car}</span>
+              </span>
+            ))}
+            {t.carsUsed.length > 2 && (
+              <span className="shrink-0 text-[11px] text-lmu-muted" title={t.carsUsed.slice(2).join(', ')}>
+                +{t.carsUsed.length - 2} more
+              </span>
+            )}
+          </div>
+          <p className="shrink-0 whitespace-nowrap text-[11px] text-lmu-muted">
+            <span>{`${t.sessionsCount} ${t.sessionsCount === 1 ? 'session' : 'sessions'} · ${t.totalLaps} ${t.totalLaps === 1 ? 'lap' : 'laps'}`}</span>
+            {validLastDriven && <span> · Last driven <time dateTime={validLastDriven.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(validLastDriven)}</time></span>}
+          </p>
         </div>
       )}
     </Link>

@@ -90,11 +90,11 @@ describe('TrackSummaries component', () => {
       : [{ ...spa, sessionsCount: 2, totalLaps: 12, bestLapTime: 130, theoreticalBest: 130, bestS1: 40, bestS2: 45, bestS3: 45 }]);
     const { rerender } = render(<TrackSummaries onSelectTrack={vi.fn()} selectedCarClass="All" setSelectedCarClass={vi.fn()} />);
 
-    expect(await screen.findByText('2 Sessions • 12 Total Laps')).toBeInTheDocument();
+    expect(await screen.findByText('2 sessions · 12 laps')).toBeInTheDocument();
     expect(screen.getAllByText('2:10.000')).toHaveLength(2);
 
     rerender(<TrackSummaries onSelectTrack={vi.fn()} selectedCarClass="GT3" setSelectedCarClass={vi.fn()} />);
-    expect(await screen.findByText('1 Session • 4 Total Laps')).toBeInTheDocument();
+    expect(await screen.findByText('1 session · 4 laps')).toBeInTheDocument();
     expect(screen.getAllByText('2:20.000')).toHaveLength(2);
     expect(fetchMock).toHaveBeenCalledWith('/api/tracks?carClass=GT3', expect.anything());
   });
