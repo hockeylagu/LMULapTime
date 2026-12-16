@@ -6,6 +6,7 @@ import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import { useStoredToggle } from '../useStoredToggle.js';
 import { GpsMapLapSelectors, lapTimingColumns } from './GpsMapLapSelectors.js';
 import type { LiveSectorSplit } from './liveSectorSplit.js';
+import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../../utils/signedFormat.js';
 
 export interface GpsMapLapTimingPanelProps {
   primaryLapSummary?: ReplayLapSummary;
@@ -16,9 +17,7 @@ export interface GpsMapLapTimingPanelProps {
   className?: string;
 }
 
-const deltaColor = (delta: number | null) => delta === null ? 'text-lmu-muted'
-  : delta < 0 ? 'text-lmu-gain' : delta > 0 ? 'text-lmu-loss' : 'text-lmu-text-soft';
-const signed = (delta: number) => `${delta > 0 ? '+' : ''}${delta.toFixed(3)}s`;
+const deltaColor = (delta: number | null) => delta === null ? 'text-lmu-muted' : SIGNED_TONE_TEXT[signedTone(delta, 3)];
 
 /** Recorded whole-lap and individual sector times, plus the live change within the cursor's sector. */
 export function GpsMapLapTimingPanel({ primaryLapSummary: primary, baselineLapSummary: baseline, liveSplit, heading, className }: GpsMapLapTimingPanelProps) {
@@ -60,14 +59,14 @@ export function GpsMapLapTimingPanel({ primaryLapSummary: primary, baselineLapSu
               {hasBaseline ? row.label === 'Lap' ? formatTime(row.baseline) : `${row.baseline!.toFixed(3)}s` : '--'}
             </span>}
             {baseline && <span title="Primary minus baseline; negative is faster." className={`text-right font-mono text-[11px] ${deltaColor(delta)}`}>
-              {delta === null ? '--' : signed(delta)}
+              {delta === null ? '--' : formatSigned(delta, 3, 's')}
             </span>}
         </div>;
       })}
       {liveSplit && baseline && <p className="flex items-baseline justify-between border-t border-lmu-border pt-2 text-[11px] text-lmu-muted"
         title="Live delta now minus the live delta at this sector's start line; negative is time gained.">
         <span>{currentLabel} so far</span>
-        <span className={`font-mono ${deltaColor(liveSplit.deltaSec)}`}>{liveSplit.deltaSec === null ? '--' : signed(liveSplit.deltaSec)}</span>
+        <span className={`font-mono ${deltaColor(liveSplit.deltaSec)}`}>{liveSplit.deltaSec === null ? '--' : formatSigned(liveSplit.deltaSec, 3, 's')}</span>
       </p>}
       {!primary && <p className="text-[11px] text-lmu-muted">Lap timing unavailable.</p>}
       {primary?.isOutLap && <span className="text-[10px] text-lmu-warn">Out-lap</span>}

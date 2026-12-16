@@ -3,6 +3,7 @@ import { DetailedSession, DriverData, SessionWins } from '../../../../shared/typ
 import { lapClassPositions } from '../../../../shared/domain/lapPlaces.js';
 import { NotableFinish, WinMark, WinPanel } from '../../common/wins/WinPanels.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface DriverRaceStandingsRowProps {
   session: DetailedSession;
@@ -14,7 +15,6 @@ export interface DriverRaceStandingsRowProps {
 const Overall: React.FC<{ position?: number | null; title: string }> = ({ position, title }) =>
   position ? <span className="text-[11px] leading-4 font-normal text-lmu-muted" title={title}>Overall P{position}</span> : null;
 
-const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
 /**
  * The race result of the selected driver, set on the summary's columns: the finish under the best lap,
@@ -67,7 +67,7 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
       <div className="grid grid-cols-6 gap-4">
         <SummaryStat
           label={isMultiClass ? 'Class places' : 'Places'}
-          value={delta !== null && delta !== undefined ? signed(delta) : '-'}
+          value={delta !== null && delta !== undefined ? formatSigned(delta, 0) : '-'}
           valueClass={(delta ?? 0) > 0 ? 'text-lmu-gain' : (delta ?? 0) < 0 ? 'text-lmu-loss' : 'text-white'}
           hint="grid to finish"
         />

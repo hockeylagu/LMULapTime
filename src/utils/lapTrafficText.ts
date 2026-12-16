@@ -1,6 +1,7 @@
 import type { LapTraffic, NonRepresentativeReason, TrafficCar, TrafficSpell } from '../../shared/types/index.js';
 import { OFF_PACE_RATIO, TRAFFIC_RATIO } from '../../shared/domain/lapRepresentativeness.js';
 import { FOLLOW_GAP_SEC } from '../../shared/domain/raceTraffic.js';
+import { formatSigned } from './signedFormat.js';
 
 const formatRatioPercent = (ratio: number) => `${Number(((ratio - 1) * 100).toFixed(2))}%`;
 const trafficPercent = formatRatioPercent(TRAFFIC_RATIO);
@@ -66,7 +67,7 @@ function nameRivals(cars: TrafficCar[]): string {
 function placeChange(places: LapPlaces | undefined, direction: 1 | -1): string {
   const gained = places ? places.from - places.to : 0;
   if (!places || gained * direction <= 0) return '';
-  return `, now P${places.to}${places.inClass ? ' in class' : ''} (${gained > 0 ? '+' : '−'}${Math.abs(gained)})`;
+  return `, now P${places.to}${places.inClass ? ' in class' : ''} (${formatSigned(gained, 0)})`;
 }
 
 /**

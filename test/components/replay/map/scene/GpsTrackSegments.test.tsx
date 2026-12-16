@@ -190,7 +190,7 @@ describe('GpsTrackSegments', () => {
     const tooltip = container.querySelector('[data-testid="gps-track-hover-tooltip"]');
     expect(tooltip).toBeInTheDocument();
     expect(tooltip?.textContent).toContain('120 km/h');
-    expect(tooltip?.textContent).toContain('-0.15s');
+    expect(tooltip?.textContent).toContain('−0.15s');
     expect(container.querySelector('[data-testid="telemetry-hover-line"]')).toBeInTheDocument();
 
     if (hitPath) {

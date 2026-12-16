@@ -9,6 +9,7 @@ import {
   formatBrakingDelta,
   throttleDeltaClass,
 } from './CornerTableFormatters.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface ExitPhaseCardProps {
   corner: CornerSegmentComparison;
@@ -177,7 +178,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
                       : 'Identical track width used on exit'
                   }
                 >
-                  {exitSpaceDeltaM > 0 ? `+${exitSpaceDeltaM.toFixed(1)}m` : exitSpaceDeltaM < 0 ? `-${Math.abs(exitSpaceDeltaM).toFixed(1)}m` : '0.0m'}
+                  {formatSigned(exitSpaceDeltaM, 1, 'm')}
                 </span>
               ) : exitSpaceLeftM !== undefined ? (
                 <span className="text-white font-bold" title={`${exitSpaceLeftM.toFixed(1)}m space left to track edge`}>

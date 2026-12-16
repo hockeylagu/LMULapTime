@@ -170,7 +170,7 @@ describe('CornerApexChart', () => {
     expect(screen.getByText('Thr 15% Δ')).toBeInTheDocument();
     expect(screen.getByText('Thr 90% Δ')).toBeInTheDocument();
     expect(screen.getByText('Δ Time')).toBeInTheDocument();
-    expect(screen.getByText('-0.100s')).toBeInTheDocument();
+    expect(screen.getByText('−0.100s')).toBeInTheDocument();
   });
 
   it('renders technique deck with rotation complete, turn-in point, and track usage', () => {
@@ -204,7 +204,7 @@ describe('CornerApexChart', () => {
     expect(screen.getByText('Rotation')).toBeInTheDocument();
     expect(screen.getByText('82%')).toBeInTheDocument();
     expect(screen.getByText('Thr 15% Δ')).toBeInTheDocument();
-    expect(screen.getByText('-2m')).toBeInTheDocument();
+    expect(screen.getByText('−2m')).toBeInTheDocument();
     expect(screen.getByText('Thr 90% Δ')).toBeInTheDocument();
     expect(screen.queryByText(/Optimal \(Rotated\)/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/88\/100/i)).not.toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('CornerApexChart', () => {
     );
 
     expect(screen.getByText('Exit Space Δ')).toBeInTheDocument();
-    expect(screen.getByText('-0.8m')).toBeInTheDocument();
+    expect(screen.getByText('−0.8m')).toBeInTheDocument();
   });
 
   it('renders compact micro-bar without the technique deck and triggers onOpenCornersTab', () => {

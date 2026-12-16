@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { Fuel, X } from 'lucide-react';
 import type { SessionStrategy } from '../../../../shared/types/index.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
@@ -9,9 +8,12 @@ import type { SessionStrategyResult } from '../../../api/sessionStrategyApi.js';
 import type { RequestState } from '../../../api/useRequest.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
-import { useModalFocus } from '../../common/modal/useModalFocus.js';
+import { Modal } from '../../common/modal/Modal.js';
 import { StrategyPlanVsActual } from './StrategyPlanVsActual.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
+import { LoadError } from '../../common/LoadError.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 const CORNER_NAMES = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' } as const;
 
@@ -54,7 +56,7 @@ function StrategyMetrics({ strategy }: { strategy: SessionStrategy }) {
           {tyres.treadAtFlag === null ? '—' : `${Math.round(tyres.treadAtFlag * 100)} %`}
         </span>
       </Stat>
-      <Stat label="Clean pace" note={drift !== null ? `last 3 ${drift >= 0 ? '+' : '−'}${Math.abs(drift).toFixed(3)} s vs first 3` : undefined}>
+      <Stat label="Clean pace" note={drift !== null ? `last 3 ${formatSigned(drift, 3, ' s')} vs first 3` : undefined}>
         {pace.clean === null ? '—' : formatTime(pace.clean)}
       </Stat>
     </div>
@@ -79,30 +81,18 @@ function PitStops({ strategy }: { strategy: SessionStrategy }) {
 }
 
 function StrategyModal({ result, open, onClose }: { result: SessionStrategyResult; open: boolean; onClose: () => void }) {
-  const dialogRef = useModalFocus(open, onClose);
   if (!open) return null;
   const { strategy, plan } = result;
-  return createPortal(
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="race-strategy-title"
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-    >
+  return (
+    <Modal open={open} onClose={onClose} labelledBy="race-strategy-title" className="max-w-3xl">
       <SectionCard
         icon={Fuel}
         title="Race strategy"
         headingId="race-strategy-title"
         headingLevel="h2"
-        className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden"
-        onClick={event => event.stopPropagation()}
+        className="flex max-h-[90dvh] flex-col overflow-hidden"
         actions={
-          <button type="button" onClick={onClose} aria-label="Close strategy" className={`rounded-lg p-2 text-lmu-muted hover:bg-lmu-raised hover:text-white ${FOCUS_RING}`}>
-            <X aria-hidden="true" className="size-5" />
-          </button>
+          <IconButton icon={X} label="Close strategy" title="Close" onClick={onClose} size="lg" />
         }
       >
         <div role="region" aria-label="Strategy details" tabIndex={0} className={`min-h-0 space-y-5 overflow-y-auto ${FOCUS_RING}`}>
@@ -120,8 +110,7 @@ function StrategyModal({ result, open, onClose }: { result: SessionStrategyResul
           </p>
         </div>
       </SectionCard>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
@@ -162,10 +151,7 @@ export function SessionStrategyCard({ state, setup }: { state: RequestState<Sess
     <section aria-labelledby="debrief-race-strategy" className="space-y-2.5" data-testid="session-strategy">
       <h3 id="debrief-race-strategy" className="text-sm font-semibold text-white">Race strategy</h3>
       {state.error !== null && (
-        <div className="space-y-2">
-          <p role="alert" className="text-xs text-lmu-loss">{apiErrorMessage(state.error, 'Could not read the strategy.')}</p>
-          <button type="button" onClick={state.reload} className={SECONDARY_BUTTON}>Retry strategy</button>
-        </div>
+        <LoadError message={apiErrorMessage(state.error, 'Could not read the strategy.')} onRetry={state.reload} />
       )}
       {state.data && <StrategySummary strategy={state.data.strategy} />}
       {buttons}

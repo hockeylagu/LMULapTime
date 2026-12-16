@@ -135,7 +135,7 @@ describe('DashboardHero', () => {
 
   it.each([
     { position: 8, gridPosition: 15, positionGain: 7, text: '+7' },
-    { position: 8, gridPosition: 7, positionGain: -1, text: '-1' },
+    { position: 8, gridPosition: 7, positionGain: -1, text: '−1' },
   ])('preserves the position change for a P$gridPosition start and P$position finish', ({ position, gridPosition, positionGain, text }) => {
     render(<DashboardHero trends={raceTrends({ position, gridPosition, positionGain })} onSelectSession={vi.fn()} trackGeometry={mockGeometry} />);
 

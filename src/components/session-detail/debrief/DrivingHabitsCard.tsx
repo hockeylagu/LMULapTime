@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ArrowRight, ChevronDown, Flag, History, Loader2, Pin, Target } from 'lucide-react';
-import { SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { costChangeTone, CostSparkline, formatCostSec } from '../../common/CostSparkline.js';
 import { SlippingTag } from '../../common/HabitTags.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
@@ -11,6 +10,8 @@ import { HABIT_EXPLANATIONS, HABIT_LABELS } from './habitText.js';
 import { readout, RowLink, SectionHeading, TelemetryLink, toggleClass } from './debriefParts.js';
 import { FocusCornerMap } from './FocusCornerMap.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
+import { LoadError } from '../../common/LoadError.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 /** Where the session stands against the next pace level, reusing PaceBadge to repeat the app's pace language. */
 function GoalLine({ goal }: { goal: DebriefGoal }) {
@@ -75,7 +76,7 @@ function FocusRow({ item, progress, onUnpin, onPoint }: {
           <CostTrend item={progress} nowOnly />
         ) : (
           <span className={`${readout} text-white`} title="Your usual time lost to the target through the whole corner">
-            {item.costSec === null ? '—' : `${item.costSec >= 0 ? '+' : '−'}${Math.abs(item.costSec).toFixed(2)} s/lap`}
+            {item.costSec === null ? '—' : formatSigned(item.costSec, 2, ' s/lap')}
           </span>
         )}
       </div>
@@ -230,10 +231,7 @@ export function DrivingHabitsCard({ state, retry, onUnpin }: DrivingHabitsCardPr
       )}
       {state.status === 'unavailable' && <p role="status" className="text-sm text-lmu-muted">{state.message}</p>}
       {state.status === 'error' && (
-        <div className="space-y-2">
-          <p role="alert" className="text-sm text-lmu-loss">{state.message}</p>
-          <button type="button" onClick={retry} className={SECONDARY_BUTTON}>Retry corner analysis</button>
-        </div>
+        <LoadError message={state.message} onRetry={retry} />
       )}
       {state.status === 'ready' && <FocusLists habits={state.habits} onUnpin={onUnpin} layoutKey={state.layoutKey} layout={state.layout} />}
     </section>

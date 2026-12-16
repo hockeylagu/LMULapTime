@@ -2,6 +2,7 @@ import React from 'react';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/index.js';
 import { CONCLUSION_HEADING, CONCLUSION_SHELL } from './SessionHabitSection.js';
 import { useCornerLapDifference } from './useCornerLapDifference.js';
+import { formatSigned } from '../../../../utils/signedFormat.js';
 
 interface Props {
   trajectory: ReplayTrajectoryData;
@@ -10,7 +11,6 @@ interface Props {
   cornerNumber: number;
 }
 
-const signed = (sec: number) => `${sec >= 0 ? '+' : '−'}${Math.abs(sec).toFixed(2)} s`;
 
 /**
  * The first part of the lap view's corner conclusion, with a baseline lap: what differs between the two laps through
@@ -33,7 +33,7 @@ export const LapDifferenceSection: React.FC<Props> = ({ trajectory, baseline, co
         <div key={line.key} className="flex items-baseline gap-2" data-testid="lap-difference-line">
           <span className={`w-14 shrink-0 font-mono font-bold tabular-nums ${line.deltaSec > 0 ? 'text-lmu-loss' : 'text-lmu-gain'}`}
             title={line.deltaSec > 0 ? 'Time this lap loses to the baseline there' : 'Time this lap gains on the baseline there'}>
-            {signed(line.deltaSec)}
+            {formatSigned(line.deltaSec, 2, ' s')}
           </span>
           <p className="min-w-0">
             <span className="text-lmu-muted">{line.where} · </span>

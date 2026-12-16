@@ -1,4 +1,5 @@
 import type { Gain, PassMarks } from './cornerInsight.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export const DASH = '–';
 /** A pass's marks in words; a lap that does not count for another reason (contact, off pace) says so. */
@@ -20,7 +21,7 @@ const SAME_KMH = 0.5;
 export function howText(gain: Pick<Gain, 'brakeM' | 'minSpeedKmh' | 'throttleM'>): string {
   const words: string[] = [];
   if (gain.brakeM !== null && Math.abs(gain.brakeM) >= SAME_M) words.push(`brakes ${Math.round(Math.abs(gain.brakeM))} m ${gain.brakeM > 0 ? 'later' : 'earlier'}`);
-  if (gain.minSpeedKmh !== null && Math.abs(gain.minSpeedKmh) >= SAME_KMH) words.push(`${gain.minSpeedKmh > 0 ? '+' : '−'}${Math.round(Math.abs(gain.minSpeedKmh))} km/h min`);
+  if (gain.minSpeedKmh !== null && Math.abs(gain.minSpeedKmh) >= SAME_KMH) words.push(`${formatSigned(gain.minSpeedKmh, 0)} km/h min`);
   if (gain.throttleM !== null && Math.abs(gain.throttleM) >= SAME_M) words.push(`throttle ${Math.round(Math.abs(gain.throttleM))} m ${gain.throttleM < 0 ? 'sooner' : 'later'}`);
   return words.length ? words.join(', ') : 'same points';
 }

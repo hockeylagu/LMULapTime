@@ -13,7 +13,7 @@ describe('GpsMapTraceCursorChips', () => {
   it('shows the value, the baseline and the difference at the cursor', () => {
     const { rerender } = render(<GpsMapTraceCursorChips channel="speed" point={point} comparison={comparison} cursorPct={40} />);
     expect(screen.getByTestId('trace-cursor-chips')).toHaveTextContent('191 km/h');
-    expect(screen.getByTestId('trace-chip-baseline')).toHaveTextContent('B: 207-16');
+    expect(screen.getByTestId('trace-chip-baseline')).toHaveTextContent('B: 207−16');
     rerender(<GpsMapTraceCursorChips channel="pedals" point={point} comparison={comparison} cursorPct={40} />);
     expect(screen.getByTestId('trace-cursor-chips')).toHaveTextContent('THR 40%B: 0%BRK 60%B: 80%');
     rerender(<GpsMapTraceCursorChips channel="delta" point={point} comparison={comparison} cursorPct={40} />);

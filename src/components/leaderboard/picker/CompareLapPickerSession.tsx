@@ -3,9 +3,9 @@ import type { ComparableLap } from '../../../../shared/types/index.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { SessionTypeChip } from '../../session-list/SessionRowParts.js';
-import { formatGap } from '../board/leaderboardFormat.js';
 import type { WeatherCondition } from '../../../../shared/types/index.js';
 import type { LapPickerSession } from './lapPickerModel.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 /** Conditions as quiet text, with a hue only when the track was not dry (as on the session header). */
 export const CONDITION_TEXT: Record<WeatherCondition, string> = {
@@ -57,7 +57,7 @@ export const CompareLapPickerSession: React.FC<CompareLapPickerSessionProps> = (
   const bestGap = best?.lapTime && anchorLapTime ? best.lapTime - anchorLapTime : null;
   const describe = (lap: ComparableLap, clean: boolean) => {
     const status = lapStatus(lap, clean);
-    const gap = lap.lapTime && anchorLapTime ? ` · ${formatGap(lap.lapTime - anchorLapTime)} to the lap kept` : '';
+    const gap = lap.lapTime && anchorLapTime ? ` · ${formatSigned(lap.lapTime - anchorLapTime, 3)} to the lap kept` : '';
     return `S1 ${formatTime(lap.s1)} · S2 ${formatTime(lap.s2)} · S3 ${formatTime(lap.s3)}${gap}${status ? ` · ${status}` : ''}`;
   };
 
@@ -78,7 +78,7 @@ export const CompareLapPickerSession: React.FC<CompareLapPickerSessionProps> = (
             disabled={bestCompared}
             onClick={() => onPick(best)}
             title={bestCompared ? 'Already in the comparison' : `Pick lap ${best.lapNumber ?? '-'}, the session's best · ${describe(best, true)}`}
-            aria-label={`Best lap ${best.lapNumber ?? '-'} ${formatTime(best.lapTime)}${bestGap !== null ? `, ${formatGap(bestGap)} to the lap kept` : ''}${bestCompared ? ', compared' : ''}`}
+            aria-label={`Best lap ${best.lapNumber ?? '-'} ${formatTime(best.lapTime)}${bestGap !== null ? `, ${formatSigned(bestGap, 3)} to the lap kept` : ''}${bestCompared ? ', compared' : ''}`}
             className={`-ml-2 inline-flex items-center gap-2 h-8 px-2 rounded-md border transition-colors ${FOCUS_RING} ${
               bestCompared
                 ? 'border-dashed border-lmu-rule cursor-default'
@@ -86,7 +86,7 @@ export const CompareLapPickerSession: React.FC<CompareLapPickerSessionProps> = (
             }`}
           >
             <span className={`font-mono text-sm font-bold ${bestCompared ? 'text-lmu-muted' : best.id === personalBestId ? 'text-lmu-personal-best' : 'text-lmu-text'}`}>{formatTime(best.lapTime)}</span>
-            {bestGap !== null && <span className={`font-mono text-[11px] font-bold ${gapTone(bestGap)}`}>{formatGap(bestGap)}</span>}
+            {bestGap !== null && <span className={`font-mono text-[11px] font-bold ${gapTone(bestGap)}`}>{formatSigned(bestGap, 3)}</span>}
           </button>
         ) : (
           <span className="text-[11px] text-lmu-faint">No clean lap</span>

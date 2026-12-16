@@ -5,6 +5,7 @@ import { CarClassBadge } from '../common/CarClassBadge.js';
 import { BenchmarkImpactBadge } from './BenchmarkImpactBadge.js';
 import { formatDateTime, formatNumber } from './settingsFormat.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 export interface ChangeCountsProps {
   addedCount: number;
@@ -113,8 +114,7 @@ export const ReferenceChangesList: React.FC<ReferenceChangesListProps> = ({ upda
                           item.newAlienSec < item.oldAlienSec ? 'text-lmu-gain' : 'text-lmu-loss'
                         }`}
                       >
-                        ({item.newAlienSec > item.oldAlienSec ? '+' : ''}
-                        {(item.newAlienSec - item.oldAlienSec).toFixed(3)}s)
+                        ({formatSigned(item.newAlienSec - item.oldAlienSec, 3, 's')})
                       </span>
                     )}
                   </div>

@@ -7,6 +7,7 @@ import {
   formatSpeedDelta,
   formatTimeDelta,
 } from './CornerTableFormatters.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface RotationPhaseCardProps {
   corner: CornerSegmentComparison;
@@ -132,11 +133,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
                       : 'Identical apex placement'
                   }
                 >
-                  {corner.apexSpaceDeltaM > 0
-                    ? `+${corner.apexSpaceDeltaM.toFixed(1)}m`
-                    : corner.apexSpaceDeltaM < 0
-                    ? `-${Math.abs(corner.apexSpaceDeltaM).toFixed(1)}m`
-                    : '0.0m'}
+                  {formatSigned(corner.apexSpaceDeltaM, 1, 'm')}
                 </span>
               ) : trackUsage?.apexSpaceLeftM !== undefined ? (
                 <span className="text-white font-bold" title={`${trackUsage.apexSpaceLeftM.toFixed(1)}m from apex curb`}>

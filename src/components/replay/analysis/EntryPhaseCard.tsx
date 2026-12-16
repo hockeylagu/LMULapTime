@@ -9,6 +9,7 @@ import {
   formatBrakingDelta,
   brakingDeltaClass,
 } from './CornerTableFormatters.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface EntryPhaseCardProps {
   corner: CornerSegmentComparison;
@@ -171,11 +172,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
                       : 'Identical track width used on entry'
                   }
                 >
-                  {corner.entrySpaceDeltaM > 0
-                    ? `+${corner.entrySpaceDeltaM.toFixed(1)}m`
-                    : corner.entrySpaceDeltaM < 0
-                    ? `-${Math.abs(corner.entrySpaceDeltaM).toFixed(1)}m`
-                    : '0.0m'}
+                  {formatSigned(corner.entrySpaceDeltaM, 1, 'm')}
                 </span>
               ) : trackUsage?.entrySpaceLeftM !== undefined ? (
                 <span className="text-white font-bold" title={`${trackUsage.entrySpaceLeftM.toFixed(1)}m space left to outside track edge`}>

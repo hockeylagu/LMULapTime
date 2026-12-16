@@ -72,11 +72,6 @@ export function sharedGraphSpanSec(corners: readonly CornerTrend[]): number {
 export const formatCornerSec = (value: number): string => value.toFixed(3);
 
 /** A signed gap in seconds, as the corner card signs it: "−0.120" quicker, "+0.045" slower, "±0.000" level. */
-export function formatCornerDelta(value: number): string {
-  const shown = Math.abs(value).toFixed(3);
-  return `${Number(shown) === 0 ? '±' : value > 0 ? '+' : '−'}${shown}`;
-}
-
 /** A recent change smaller than this is level: a few hundredths is noise between sessions. */
 const LEVEL_SEC = 0.05;
 

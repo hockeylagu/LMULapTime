@@ -127,7 +127,7 @@ describe('SessionDebriefSection', () => {
     renderSection({ session, selectedDriver: me });
     expect(await screen.findByRole('alert')).toHaveTextContent('Session summaries are rebuilding');
     mockWatchServer();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry corner analysis' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/^Brake 10 m later/)).toBeInTheDocument();
   });
 

@@ -4,6 +4,7 @@ import { PointComparison } from '../../../utils/replayComparison.js';
 import { findIndexAtDistance } from '../../../utils/lapAlignment.js';
 import { cornerName } from '../../../utils/cornerAnalysis/helpers.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface TelemetryCornerStripProps {
   corners: CornerSegmentComparison[];
@@ -98,9 +99,9 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
         const stExitDelta = stExitIdx >= 0 && pointComparisons ? pointComparisons[stExitIdx]?.deltaTimeSec : undefined;
         const stTooltip = `Main Straight (Start/Finish): ${initialStraight.lengthM}m, Top Speed ${initialStraight.primaryTopSpeedKmh} km/h, Time ${initialStraight.primaryTimeSec}s${
           isCompareMode
-            ? `, Delta ${initialStraight.timeDeltaSec > 0 ? '+' : ''}${initialStraight.timeDeltaSec.toFixed(3)}s${
+            ? `, Delta ${formatSigned(initialStraight.timeDeltaSec, 3, 's')}${
                 stEntryDelta !== undefined && stExitDelta !== undefined
-                  ? ` (Running: ${stEntryDelta >= 0 ? '+' : ''}${stEntryDelta.toFixed(2)}s → ${stExitDelta >= 0 ? '+' : ''}${stExitDelta.toFixed(2)}s)`
+                  ? ` (Running: ${formatSigned(stEntryDelta, 2, 's')} → ${formatSigned(stExitDelta, 2, 's')})`
                   : ''
               }`
             : ''
@@ -186,8 +187,8 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
 
         const cornerTooltip = isCompareMode
           ? entryDelta !== undefined && exitDelta !== undefined
-            ? `${cornerName(c)}: Delta ${c.timeDeltaSec > 0 ? '+' : ''}${c.timeDeltaSec.toFixed(2)}s (Running: ${entryDelta >= 0 ? '+' : ''}${entryDelta.toFixed(2)}s → ${exitDelta >= 0 ? '+' : ''}${exitDelta.toFixed(2)}s)`
-            : `${cornerName(c)}: Min Speed ${c.primaryMinSpeedKmh} km/h, Time ${c.primaryTimeSec}s, Delta ${c.timeDeltaSec > 0 ? '+' : ''}${c.timeDeltaSec.toFixed(3)}s`
+            ? `${cornerName(c)}: Delta ${formatSigned(c.timeDeltaSec, 2, 's')} (Running: ${formatSigned(entryDelta, 2, 's')} → ${formatSigned(exitDelta, 2, 's')})`
+            : `${cornerName(c)}: Min Speed ${c.primaryMinSpeedKmh} km/h, Time ${c.primaryTimeSec}s, Delta ${formatSigned(c.timeDeltaSec, 3, 's')}`
           : `${cornerName(c)}: Min Speed ${c.primaryMinSpeedKmh} km/h, Time ${c.primaryTimeSec}s`;
 
         return (

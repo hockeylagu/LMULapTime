@@ -241,7 +241,7 @@ describe('Settings component', () => {
     expect(screen.getByText('Bahrain')).toBeInTheDocument();
     expect(screen.getByText('2:00.000')).toBeInTheDocument();
     expect(screen.getByText('1:59.500')).toBeInTheDocument();
-    expect(screen.getByText('(-0.500s)')).toBeInTheDocument();
+    expect(screen.getByText('(−0.500s)')).toBeInTheDocument();
   });
 
   it('updates diff and renders changelog upon clicking update reference laptimes', async () => {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Flag, ShieldCheck, Star, Trophy, Waves } from 'lucide-react';
 import type { SessionWinResult } from '../../../../shared/types/sessionWins.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 const LABEL_CLASS = 'flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-wider text-lmu-personal-best';
 const PANEL_CLASS = 'wins-panel min-w-0 rounded-xl border border-lmu-personal-best/40 bg-lmu-personal-best/10 px-3 py-2';
@@ -189,7 +190,7 @@ export const NotableFinish: React.FC<NotableFinishProps> = ({
           {showGridChange && gridPosition && change !== 0 && (
             <span className="font-mono text-xs text-lmu-text-soft">
               <strong className={change > 0 ? 'text-lmu-gain' : 'text-lmu-loss'}>
-                {change > 0 ? '+' : ''}{change}
+                {formatSigned(change, 0)}
               </strong>{' '}
               from P{gridPosition}
             </span>

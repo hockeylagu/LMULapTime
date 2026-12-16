@@ -480,7 +480,7 @@ describe('GpsSceneMarkers', () => {
     expect(baselineTooltip.textContent).toContain('+3 km/h');
     expect(baselineTooltip.textContent).toContain('At apex');
     expect(baselineTooltip.textContent).toContain('vs My Lap');
-    expect(baselineTooltip.textContent).toContain('-6m earlier');
+    expect(baselineTooltip.textContent).toContain('−6m earlier');
   });
 });
 

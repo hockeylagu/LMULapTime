@@ -2,6 +2,8 @@ import { X } from 'lucide-react';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { PointComparison } from '../../../utils/replayComparison.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../utils/signedFormat.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface MarkerSpan {
   distanceM: number;
@@ -27,12 +29,6 @@ export function measureMarkerSpan(points: ReplayTrajectoryPoint[], cumDists: num
   };
 }
 
-function signedSeconds(value: number): string {
-  const rounded = Math.round(value * 1000) / 1000;
-  if (rounded < 0) return `−${Math.abs(rounded).toFixed(3)}`;
-  return rounded > 0 ? `+${rounded.toFixed(3)}` : '0.000';
-}
-
 export interface TelemetryDeltaMarkerProps {
   span: MarkerSpan;
   /** Marker position in the view, held at the edge while it is zoomed out of view. */
@@ -44,8 +40,7 @@ export interface TelemetryDeltaMarkerProps {
 }
 
 export function TelemetryDeltaMarker({ span, markerPct, offscreen, cursorPct, onClear }: TelemetryDeltaMarkerProps) {
-  const deltaTone = span.deltaSec === null || Math.abs(span.deltaSec) < 0.0005 ? 'text-lmu-muted'
-    : span.deltaSec < 0 ? 'text-lmu-gain' : 'text-lmu-loss';
+  const deltaTone = span.deltaSec === null ? 'text-lmu-muted' : SIGNED_TONE_TEXT[signedTone(span.deltaSec, 3)];
   const readout = (placement: string) => (
     <div data-testid="telemetry-delta-readout"
       className={`absolute ${placement} z-40 flex items-center gap-2 pl-2 pr-1 py-0.5 rounded border border-lmu-gold/40 bg-lmu-strip/95 text-[11px] font-mono text-lmu-text whitespace-nowrap pointer-events-auto`}>
@@ -53,11 +48,8 @@ export function TelemetryDeltaMarker({ span, markerPct, offscreen, cursorPct, on
       <span>{Math.round(span.distanceM)} m</span>
       <span>{span.timeSec.toFixed(3)} s</span>
       {span.baselineTimeSec !== null && <span className="text-lmu-muted">ref {span.baselineTimeSec.toFixed(3)} s</span>}
-      {span.deltaSec !== null && <span className={`font-bold ${deltaTone}`}>{signedSeconds(span.deltaSec)}</span>}
-      <button type="button" onClick={onClear} aria-label="Clear marker" title="Clear marker (Esc or double-click)"
-        className={`p-0.5 rounded text-lmu-muted hover:text-lmu-text ${FOCUS_RING}`}>
-        <X className="w-3 h-3" />
-      </button>
+      {span.deltaSec !== null && <span className={`font-bold ${deltaTone}`}>{formatSigned(span.deltaSec, 3)}</span>}
+      <IconButton icon={X} label="Clear marker" onClick={onClear} title="Clear marker (Esc or double-click)" size="sm" />
     </div>
   );
   // On the marker line, opening toward the wider side; pinned to the edge A lies beyond while zoomed past it.

@@ -4,6 +4,7 @@ import type { PedalMarkerPoint } from '../gpsTrackMapTypes.js';
 import { parseViewBox, type PedalMarkerKind } from '../replayMapUtils.js';
 import { cornerName } from '../../../../utils/cornerAnalysis/helpers.js';
 import { MAP_TOOLTIP_STYLE, mapTooltipLayout } from './GpsTrackHoverTooltip.js';
+import { formatSigned } from '../../../../utils/signedFormat.js';
 
 export interface GpsPedalMarkerTooltipProps {
   marker: PedalMarkerPoint;
@@ -37,7 +38,7 @@ function formatSpeedDelta(deltaKmh: number): { text: string; color: string } {
   const rounded = Math.round(deltaKmh);
   if (rounded === 0) return { text: '±0 km/h', color: MAP_COLORS.markerMuted };
   return {
-    text: rounded > 0 ? `+${rounded} km/h` : `${rounded} km/h`,
+    text: `${formatSigned(rounded, 0)} km/h`,
     color: rounded > 0 ? TELEMETRY_COLORS.gain : TELEMETRY_COLORS.loss,
   };
 }
@@ -45,7 +46,7 @@ function formatSpeedDelta(deltaKmh: number): { text: string; color: string } {
 function formatCompareDistDelta(kind: PedalMarkerKind, deltaM: number): { text: string; color: string } {
   const rounded = Math.round(deltaM);
   if (rounded === 0) return { text: '±0m same', color: MAP_COLORS.markerMuted };
-  const text = rounded > 0 ? `+${rounded}m later` : `${rounded}m earlier`;
+  const text = `${formatSigned(rounded, 0, 'm')} ${rounded > 0 ? 'later' : 'earlier'}`;
   switch (kind) {
     case 'brake':
       return { text, color: rounded > 0 ? TELEMETRY_COLORS.gain : TELEMETRY_COLORS.loss };

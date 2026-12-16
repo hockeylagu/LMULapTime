@@ -4,6 +4,8 @@ import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { CarIdentity } from '../../vehicle/CarIdentity.js';
 import { formatElapsedSeconds, formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { raceFinishSeconds } from './raceFinish.js';
+import { ROW_FOCUS_RING } from '../../common/buttonStyles.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface SessionRaceStandingsRowProps {
   driver: DriverData;
@@ -77,7 +79,7 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
       tabIndex={0}
       aria-current={isSelected ? 'true' : undefined}
       aria-label={`${primaryPosition}${hasClassPosition ? ` in ${d.carClass}, ${overallPosition} overall` : ''} ${d.name}${isPlayer ? ' (you)' : ''}: show their laps`}
-      className={`hover:bg-lmu-card/60 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lmu-accent ${
+      className={`hover:bg-lmu-card/60 transition-colors cursor-pointer ${ROW_FOCUS_RING} ${
         isSelected ? 'bg-lmu-accent/15 border-l-lmu-accent' : ''
       }`}
     >
@@ -91,7 +93,7 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
       {isRace && (
         <td className="px-3 py-2.5 text-center font-mono font-bold">
           <span className={gain !== null && gain > 0 ? 'text-lmu-gain' : gain !== null && gain < 0 ? 'text-lmu-loss' : 'text-lmu-text-soft'}>
-            {gain === null ? '-' : gain > 0 ? `+${gain}` : gain}
+            {gain === null ? '-' : formatSigned(gain, 0)}
           </span>
         </td>
       )}

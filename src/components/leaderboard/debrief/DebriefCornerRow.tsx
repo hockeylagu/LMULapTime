@@ -5,6 +5,7 @@ import type { CornerPhase, DebriefCorner } from '../../../utils/sessionDebrief.j
 import { describeTrafficSpell } from '../../../utils/lapTrafficText.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 const PHASE_LABELS: Record<CornerPhase, string> = {
   entry: 'mostly on entry',
@@ -49,7 +50,7 @@ export const DebriefCornerRow: React.FC<DebriefCornerRowProps> = ({ rank, corner
           <span className="font-mono text-sm font-bold text-lmu-loss">+{corner.timeLossSec.toFixed(3)}s</span>
           {corner.techniqueLossSec !== null && (
             <span className="font-mono text-xs text-lmu-muted" title="Time lost here against the fastest lap">
-              {corner.techniqueLossSec >= 0 ? '+' : ''}{corner.techniqueLossSec.toFixed(3)}s vs fastest
+              {formatSigned(corner.techniqueLossSec, 3, 's')} vs fastest
             </span>
           )}
           <span className="text-xs text-lmu-muted">

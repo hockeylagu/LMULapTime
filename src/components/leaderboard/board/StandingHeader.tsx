@@ -3,7 +3,7 @@ import React from 'react';
 import type { Leaderboard, LeaderboardEntry, LeaderboardScope } from '../../../../shared/types/leaderboard.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { getPaceCategoryFromPercentage } from '../../../../shared/domain/paceCategory.js';
-import { formatGap } from './leaderboardFormat.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface StandingHeaderProps {
   board: Leaderboard;
@@ -62,7 +62,7 @@ export const StandingHeader: React.FC<StandingHeaderProps> = ({ board, scope = '
         <Stat label="Your rank" value={<>P{player.rank}<span className="text-xs text-lmu-muted">/{field}</span></>} hint={rankHint} />
         <Stat
           label="Gap to P1"
-          value={field === 1 ? '—' : player.rank === 1 ? 'Leader' : formatGap(player.gapToLeader)}
+          value={field === 1 ? '—' : player.rank === 1 ? 'Leader' : formatSigned(player.gapToLeader, 3)}
           hint={`${formatTime(player.bestLap.lapTime)} · ${player.bestLap.carType}`}
         />
         <Stat

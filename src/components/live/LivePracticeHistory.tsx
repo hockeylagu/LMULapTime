@@ -2,8 +2,9 @@ import { Fragment } from 'react';
 import type { LiveLapRecord, LiveSessionBest } from '../../../shared/types/live.js';
 import { useLiveTiming, type LiveTimingStore } from '../../api/liveStream.js';
 import { LiveDelta } from './LiveDelta.js';
-import { formatLapTime, formatSectorTime, formatSignedDelta, UNKNOWN } from './liveFormat.js';
+import { formatLapTime, formatSectorTime, UNKNOWN } from './liveFormat.js';
 import { RunningLapClock } from './timing/RunningLapClock.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 export const HISTORY_ROWS = 2;
 /** Section height by completed rows (the race drops one while the damage row takes the top of the page). */
@@ -94,7 +95,7 @@ export function LivePracticeHistory({ laps, best, store, completedRows = HISTORY
                 const reference = best?.bestSectors[index] ?? best?.lapSectors[index];
                 const delta = time != null && reference != null ? time - reference : null;
                 return <td key={index} data-testid={`live-completed-sector-delta-${index + 1}`} className="px-5 pb-3 text-left font-mono text-[64px] font-semibold leading-none">
-                  {lap.valid ? <LiveDelta seconds={delta} unit={false} /> : <span className="text-lmu-muted">{delta === null ? UNKNOWN : formatSignedDelta(delta)}</span>}
+                  {lap.valid ? <LiveDelta seconds={delta} unit={false} /> : <span className="text-lmu-muted">{delta === null ? UNKNOWN : formatSigned(delta, 3)}</span>}
                 </td>;
               })}
               <td />

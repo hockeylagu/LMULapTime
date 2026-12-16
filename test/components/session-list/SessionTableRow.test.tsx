@@ -153,7 +153,7 @@ describe('SessionTableRow', () => {
     );
 
     expect(screen.getByText('Empty')).toBeInTheDocument();
-    expect(screen.getByText('-4')).toHaveClass('text-lmu-loss');
+    expect(screen.getByText('−4')).toHaveClass('text-lmu-loss');
     expect(screen.getByText('--:--.---')).toBeInTheDocument();
     expect(screen.getByText('-')).toBeInTheDocument();
   });

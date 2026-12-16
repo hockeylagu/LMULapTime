@@ -17,6 +17,7 @@ import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { DashboardHighlights } from '../common/wins/SessionHighlights.js';
 import { NotableFinish, PbCelebration, WinPanel } from '../common/wins/WinPanels.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 export interface DashboardHeroProps {
   trends?: DashboardTrends;
@@ -183,7 +184,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                             : 'text-lmu-muted'
                         }`}
                       >
-                        {latestOuting.positionGain > 0 ? `+${latestOuting.positionGain}` : latestOuting.positionGain}
+                        {formatSigned(latestOuting.positionGain, 0)}
                       </span>
                     )}
                     {latestOuting.gridPosition && latestOuting.gridPosition !== latestOuting.position && (
@@ -287,7 +288,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                     : 'text-lmu-text-soft'
                 }`}
               >
-                {recentNetPositions > 0 ? `+${recentNetPositions}` : recentNetPositions}
+                {formatSigned(recentNetPositions, 0)}
               </div>
             </div>
           </div>

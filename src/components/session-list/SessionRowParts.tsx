@@ -4,6 +4,7 @@ import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 import type { DetailedSession } from '../../../shared/types/session.js';
 import { getSessionTypeStyle } from '../common/sessionTypeStyles.js';
 import { classResult } from '../../../shared/domain/classResult.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 /**
  * Session name (R1, Q1, P2) in its session type's hue (`SESSION_TYPE_STYLES`), at a fixed minimum
@@ -44,7 +45,7 @@ export const FinishPosition: React.FC<{ session: SessionCard | DetailedSession; 
       <span className={`font-bold ${p.position === 1 ? 'text-lmu-gold' : 'text-white'}`}>P{p.position}</span>
       {gain !== null && gain !== undefined && (
         <span className={`text-[11px] font-semibold ${gain > 0 ? 'text-lmu-gain' : gain < 0 ? 'text-lmu-loss' : 'text-lmu-muted'}`}>
-          {gain > 0 ? `+${gain}` : gain === 0 ? '±0' : gain}
+          {formatSigned(gain, 0)}
         </span>
       )}
     </span>

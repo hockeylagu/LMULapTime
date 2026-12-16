@@ -111,7 +111,7 @@ describe('GpsMapTelemetryHud', () => {
       />
     );
 
-    expect(screen.getByText('-0.24s')).toBeInTheDocument();
+    expect(screen.getByText('−0.24s')).toBeInTheDocument();
     expect(screen.getByLabelText('Live delta: ahead')).toBeInTheDocument();
   });
 

@@ -75,7 +75,7 @@ describe('CornerSpeedTable', () => {
     expect(screen.getByText('90')).toBeInTheDocument(); // primary min speed
     expect(screen.getByText('280')).toBeInTheDocument(); // straight top speed
     // Whole lap = -0.2 + 0.1 = -0.100s
-    expect(screen.getByText(/Whole lap: -0\.100s/i)).toBeInTheDocument();
+    expect(screen.getByText(/Whole lap: −0\.100s/i)).toBeInTheDocument();
   });
 
   it('clicking a corner row selects its apex distance and reports the corner number', async () => {
@@ -138,7 +138,7 @@ describe('CornerSpeedTable', () => {
     expect(screen.getByText('Lap 3')).toBeInTheDocument();
     expect(screen.queryByText(/vs/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Whole lap:/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/-10/)).not.toBeInTheDocument(); // no delta annotations
+    expect(screen.queryByText(/[-−]10/)).not.toBeInTheDocument(); // no delta annotations
     expect(screen.getByText('15m')).toBeInTheDocument(); // braking point, meters before apex
     expect(screen.getByText('10m')).toBeInTheDocument(); // throttle-on point, meters after apex
     expect(screen.getByText('0.850s')).toBeInTheDocument(); // absolute corner duration in self-analysis

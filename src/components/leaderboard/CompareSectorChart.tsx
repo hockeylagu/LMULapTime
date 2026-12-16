@@ -16,6 +16,7 @@ import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { CHART_COLORS, CHART_TOOLTIP_SURFACE, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS, TELEMETRY_COLORS } from '../../utils/themeColors.js';
 import { plainTag } from './CompareLapCard.js';
 import { EMPTY_ARRAY } from '../../utils/emptyDefaults.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 export interface CompareSectorChartDataItem {
   metric: string;
@@ -163,7 +164,7 @@ export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
               stroke={CHART_COLORS.axis}
               tick={{ fill: LMU_COLORS.muted, fontSize: 11 }}
               tickFormatter={(val: number) =>
-                val === 0 ? '0.000s' : val > 0 ? `+${val.toFixed(3)}s` : `${val.toFixed(3)}s`
+                formatSigned(val, 3, 's')
               }
             />
             <Tooltip

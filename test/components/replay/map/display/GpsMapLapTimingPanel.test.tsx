@@ -15,8 +15,8 @@ describe('fullscreen lap timing panel', () => {
     expect(panel.getByText('1:30.000')).toBeInTheDocument();
     expect(panel.getByText('1:29.000')).toBeInTheDocument();
     expect(panel.getByText('31.000s')).toBeInTheDocument();
-    expect(panel.getByText('-1.000s')).toHaveClass('text-right', 'text-lmu-gain');
-    expect(panel.getByText('-1.000s').parentElement).toHaveClass('grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_68px]');
+    expect(panel.getByText('−1.000s')).toHaveClass('text-right', 'text-lmu-gain');
+    expect(panel.getByText('−1.000s').parentElement).toHaveClass('grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)_68px]');
     expect(panel.getAllByText('+1.000s')).toHaveLength(3);
     expect(panel.getByText('Baseline · L4')).toBeInTheDocument();
   });
@@ -37,7 +37,7 @@ describe('fullscreen lap timing panel', () => {
     expect(screen.queryByText('S2 so far')).not.toBeInTheDocument();
     rerender(<GpsMapLapTimingPanel primaryLapSummary={lap} baselineLapSummary={{ ...lap, lapNumber: 4 }} liveSplit={{ sector: 2, deltaSec: -0.123 }} />);
     expect(screen.getByText('S2 so far')).toBeInTheDocument();
-    expect(screen.getByText('-0.123s')).toHaveClass('text-lmu-gain');
+    expect(screen.getByText('−0.123s')).toHaveClass('text-lmu-gain');
     rerender(<GpsMapLapTimingPanel primaryLapSummary={lap} baselineLapSummary={{ ...lap, lapNumber: 4 }} liveSplit={{ sector: 3, deltaSec: null }} />);
     expect(container.querySelector('[data-current-sector]')).toHaveTextContent('S3');
     expect(screen.getByText('S3 so far').nextSibling).toHaveTextContent('--');

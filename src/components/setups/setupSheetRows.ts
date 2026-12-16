@@ -2,6 +2,7 @@ import { compareSetups } from '../../../shared/domain/setups/setupCompare.js';
 import { isNotInGarageKey } from '../../../shared/domain/setups/setupKeys.js';
 import { isLockedRow } from '../../../shared/domain/setups/setupLocks.js';
 import type { SetupViewContent, SetupValue, SetupViewRow, SetupWheel } from '../../../shared/types/cars/carSetup.js';
+import { formatSigned } from '../../utils/signedFormat.js';
 
 /** How a row lays out its values: one value, front and rear, or the four wheels. */
 export type SheetRowLayout = 'single' | 'axles' | 'wheels';
@@ -276,7 +277,7 @@ export function pairLabels(a: string | null, b: string | null): [string | null, 
 }
 
 /** A step count as the sheet writes it: "+7", "−3" (the minus sign). */
-export const stepsText = (steps: number): string => `${steps > 0 ? '+' : '−'}${Math.abs(steps)}`;
+export const stepsText = (steps: number): string => formatSigned(steps, 0);
 
 /**
  * The colour of a difference by its direction, so up and down read apart at a glance: up warm, down cool, neither a

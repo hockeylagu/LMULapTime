@@ -6,6 +6,8 @@ import type { CornerInsight, StripCell, Versus } from './cornerInsight.js';
 import { CornerStrip } from './CornerStrip.js';
 import { setCornerCardCompare, toggleCornerCard, useCornerCardShown } from './cornerCardShown.js';
 import { DASH, howText, marksText } from './cornerCardText.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 /** Under the scene's minimap (GpsCircuitMinimap: 176 px from 10 px, or 256 px from 14 px on a fullscreen map), 8 px apart. */
 export const CORNER_CARD_UNDER_MINIMAP = 'left-2.5 top-[194px]';
@@ -13,10 +15,6 @@ export const CORNER_CARD_UNDER_FULLSCREEN_MINIMAP = 'left-3.5 top-[278px]';
 
 const seconds = (value: number) => value.toFixed(3);
 /** "+0.12", "−3", "±0": the sign of the value as shown (−0.4 km/h shows ±0). */
-const signed = (value: number, digits: number) => {
-  const shown = Math.abs(value).toFixed(digits);
-  return `${Number(shown) === 0 ? '±' : value > 0 ? '+' : '−'}${shown}`;
-};
 
 /** A time against the usual: faster in the gain colour, slower in the loss colour. */
 function timeTone(delta: number | null): string {
@@ -57,13 +55,13 @@ function Body({ insight, versusMode, versusNote, onPick }: { insight: CornerInsi
     <>
       <dl className="grid grid-cols-[3fr_2fr] gap-x-3 px-3 pt-2">
         <Stat label="Time" title={`First number: seconds since the car entered this corner, counting with the replay. Second: its whole time through the corner on this lap. Under them: that time against its usual time here. ${usual}`}
-          delta={time.delta === null ? <span className="text-lmu-muted">no usual yet</span> : <><span className={timeTone(time.delta)}>{signed(time.delta, 3)}</span>{vsUsual}</>}>
+          delta={time.delta === null ? <span className="text-lmu-muted">no usual yet</span> : <><span className={timeTone(time.delta)}>{formatSigned(time.delta, 3)}</span>{vsUsual}</>}>
           {/* Padded to the pass time's width so the line does not move as the seconds tick. */}
           <span className="whitespace-pre">{insight.elapsedSec.toFixed(1).padStart(seconds(time.value).length - 2)}</span>
           <span className="font-normal text-lmu-muted"> / </span>{seconds(time.value)}<span className="text-xs font-normal text-lmu-muted"> s</span>
         </Stat>
         <Stat label="Min speed" title="The slowest speed in this corner on this lap, against the car's usual slowest speed here"
-          delta={minSpeed?.delta == null ? <span className="text-lmu-muted">{DASH}</span> : <><span className={speedTone(minSpeed.delta)}>{signed(minSpeed.delta, 0)}</span>{vsUsual}</>}>
+          delta={minSpeed?.delta == null ? <span className="text-lmu-muted">{DASH}</span> : <><span className={speedTone(minSpeed.delta)}>{formatSigned(minSpeed.delta, 0)}</span>{vsUsual}</>}>
           {minSpeed ? <>{Math.round(minSpeed.value)}<span className="text-xs font-normal text-lmu-muted"> km/h</span></> : DASH}
         </Stat>
       </dl>
@@ -77,8 +75,8 @@ function Body({ insight, versusMode, versusNote, onPick }: { insight: CornerInsi
         </div>
         {split && <div className="flex items-baseline gap-3" title="The gain split at the slowest point: on the way in (braking, turn-in) and on the way out (back to the throttle)">
           <dt className="sr-only">Where</dt>
-          <dd><span className="text-lmu-text-soft">Entry </span><span className={`font-mono tabular-nums ${timeTone(split.entry)}`}>{signed(split.entry, 3)}</span></dd>
-          <dd><span className="text-lmu-text-soft">Exit </span><span className={`font-mono tabular-nums ${timeTone(split.exit)}`}>{signed(split.exit, 3)}</span></dd>
+          <dd><span className="text-lmu-text-soft">Entry </span><span className={`font-mono tabular-nums ${timeTone(split.entry)}`}>{formatSigned(split.entry, 3)}</span></dd>
+          <dd><span className="text-lmu-text-soft">Exit </span><span className={`font-mono tabular-nums ${timeTone(split.exit)}`}>{formatSigned(split.exit, 3)}</span></dd>
         </div>}
         {gain && <div title={`How ${rival} usually takes this corner compared with the car: ${howText(gain)}`}>
           <dt className="sr-only">How</dt>
@@ -100,12 +98,12 @@ function VersusBody({ insight, note, onPick }: { insight: CornerInsight; note?: 
     <>
       <dl className="grid grid-cols-[3fr_2fr] gap-x-3 px-3 pt-2">
         <Stat label="Time" title="First number: seconds since the car entered this corner, counting with the replay. Second: its whole time through the corner on this lap. Under them: that time against the compare lap's time through the same turn"
-          delta={versus ? <><span className={timeTone(versus.timeDelta)}>{signed(versus.timeDelta, 3)}</span>{vs}</> : <span className="text-lmu-muted">{DASH}</span>}>
+          delta={versus ? <><span className={timeTone(versus.timeDelta)}>{formatSigned(versus.timeDelta, 3)}</span>{vs}</> : <span className="text-lmu-muted">{DASH}</span>}>
           <span className="whitespace-pre">{insight.elapsedSec.toFixed(1).padStart(seconds(time.value).length - 2)}</span>
           <span className="font-normal text-lmu-muted"> / </span>{seconds(time.value)}<span className="text-xs font-normal text-lmu-muted"> s</span>
         </Stat>
         <Stat label="Min speed" title="The slowest speed in this corner on this lap, against the compare lap's slowest speed here"
-          delta={versus?.minSpeedDelta == null ? <span className="text-lmu-muted">{DASH}</span> : <><span className={speedTone(versus.minSpeedDelta)}>{signed(versus.minSpeedDelta, 0)}</span>{vs}</>}>
+          delta={versus?.minSpeedDelta == null ? <span className="text-lmu-muted">{DASH}</span> : <><span className={speedTone(versus.minSpeedDelta)}>{formatSigned(versus.minSpeedDelta, 0)}</span>{vs}</>}>
           {minSpeed ? <>{Math.round(minSpeed.value)}<span className="text-xs font-normal text-lmu-muted"> km/h</span></> : DASH}
         </Stat>
       </dl>
@@ -118,8 +116,8 @@ function VersusBody({ insight, note, onPick }: { insight: CornerInsight; note?: 
           </div>
           {versus.entrySec !== null && versus.exitSec !== null && <div className="flex items-baseline gap-3" title="Where the time is gained or lost, split at each lap's slowest point in the corner: on the way in (braking, turn-in) and on the way out (back to the throttle)">
             <dt className="sr-only">Where</dt>
-            <dd><span className="text-lmu-text-soft">Entry </span><span className={`font-mono tabular-nums ${timeTone(versus.entrySec)}`}>{signed(versus.entrySec, 3)}</span></dd>
-            <dd><span className="text-lmu-text-soft">Exit </span><span className={`font-mono tabular-nums ${timeTone(versus.exitSec)}`}>{signed(versus.exitSec, 3)}</span></dd>
+            <dd><span className="text-lmu-text-soft">Entry </span><span className={`font-mono tabular-nums ${timeTone(versus.entrySec)}`}>{formatSigned(versus.entrySec, 3)}</span></dd>
+            <dd><span className="text-lmu-text-soft">Exit </span><span className={`font-mono tabular-nums ${timeTone(versus.exitSec)}`}>{formatSigned(versus.exitSec, 3)}</span></dd>
           </div>}
           <div title={`How the compare lap takes this corner compared with this lap: ${howText(versus)}`}>
             <dt className="sr-only">How</dt>
@@ -174,8 +172,7 @@ export const CornerInsightCard: React.FC<Props> = ({ insight, reason, loading, o
         <h3 className="text-sm font-semibold" title={insight?.turn.title}>{heading}</h3>
         <span className="min-w-0 flex-1 truncate text-[11px] text-lmu-warn" title={marks}>{marks}</span>
         {versusMode !== undefined && <ModeSwitch versusMode={versusMode} />}
-        <button type="button" onClick={toggleCornerCard} aria-label="Close corner card" title="Close corner card (K)"
-          className={`rounded p-0.5 text-lmu-muted hover:bg-lmu-raised/70 hover:text-lmu-text ${FOCUS_RING}`}><X className="h-3.5 w-3.5" /></button>
+        <IconButton icon={X} label="Close corner card" onClick={toggleCornerCard} title="Close corner card (K)" size="sm" />
       </header>
       {insight ? <Body insight={insight} versusMode={Boolean(versusMode)} versusNote={versusNote} onPick={onPick} /> : (
         <p role={reason ? 'note' : 'status'} className="px-3 py-3 text-xs text-lmu-muted">

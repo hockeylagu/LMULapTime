@@ -1,6 +1,7 @@
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js';
 import type { PointComparison } from '../../../../utils/replayComparison.js';
 import { cursorPlacement, DeltaValue } from '../../telemetry/channels/ChannelCursor.js';
+import { formatSigned } from '../../../../utils/signedFormat.js';
 
 interface Props {
   channel: 'speed' | 'pedals' | 'delta';
@@ -10,7 +11,6 @@ interface Props {
 }
 
 const CHIP = 'px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border';
-const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(0)}`;
 
 /** The value at the cursor beside the line, with the baseline and the difference, as on the telemetry page. */
 export function GpsMapTraceCursorChips({ channel, point, comparison, cursorPct }: Props) {
@@ -22,7 +22,7 @@ export function GpsMapTraceCursorChips({ channel, point, comparison, cursorPct }
     {comparison && <span data-testid="trace-chip-baseline" className={`${CHIP} text-[10px] ${comparison.deltaSpeedKmh >= 0
       ? 'border-lmu-gain-strong/80 text-lmu-gain-soft' : 'border-lmu-loss-strong/80 text-lmu-loss-soft'}`}>
       <span className="text-lmu-warn font-semibold mr-1">B: {Math.round(comparison.baseline.speedKmh)}</span>
-      {signed(Math.round(comparison.deltaSpeedKmh))}
+      {formatSigned(comparison.deltaSpeedKmh, 0)}
     </span>}
   </> : channel === 'pedals' ? <>
     <span className={`${CHIP} border-lmu-gain/80 text-lmu-gain-soft`}>

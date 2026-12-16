@@ -3,26 +3,6 @@ import type { LiveLapRecord } from '../../../shared/types/live.js';
 
 export const UNKNOWN = '—';
 
-export type DeltaTone = 'gain' | 'loss' | 'neutral';
-
-/** Seconds rounded to the 3 decimals that are shown, so a value that reads 0.000 is neither gain nor loss. */
-function rounded(seconds: number): number {
-  return Math.round(seconds * 1000) / 1000;
-}
-
-export function deltaTone(seconds: number): DeltaTone {
-  const value = rounded(seconds);
-  if (value < 0) return 'gain';
-  return value > 0 ? 'loss' : 'neutral';
-}
-
-/** `−0.184` (real minus sign) for a gain, `+0.426` for a loss, `0.000` for none. */
-export function formatSignedDelta(seconds: number): string {
-  const value = rounded(seconds);
-  if (value < 0) return `−${Math.abs(value).toFixed(3)}`;
-  return value > 0 ? `+${value.toFixed(3)}` : '0.000';
-}
-
 /** A lap time, or the unknown mark. */
 export function formatLapTime(seconds: number | null | undefined): string {
   return seconds == null || !(seconds > 0) ? UNKNOWN : formatTime(seconds);

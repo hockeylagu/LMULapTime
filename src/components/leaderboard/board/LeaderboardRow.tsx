@@ -8,11 +8,12 @@ import { PaceBadge } from '../../common/PaceBadge.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
 import { CarPageLink } from '../../vehicle/CarPageLink.js';
 import type { LeaderboardRow as Row } from './leaderboardRows.js';
-import { benchmarkPace, formatDrivenAgo, formatGap } from './leaderboardFormat.js';
+import { benchmarkPace, formatDrivenAgo } from './leaderboardFormat.js';
 import { boardLapTelemetryRef } from './leaderboardLaps.js';
 import { buildTelemetryComparePath } from '../../../utils/telemetryCompareLink.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { FOCUS_RING, NAME_LINK } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export const LEADERBOARD_COLUMNS = 11;
 
@@ -75,7 +76,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = (props) => {
         <button
           type="button"
           onClick={onShowAll}
-          className={`text-[11px] text-lmu-faint hover:text-white hover:underline underline-offset-2 rounded cursor-pointer ${FOCUS_RING}`}
+          className={`${NAME_LINK} text-[11px] text-lmu-faint cursor-pointer`}
         >
           {row.count} more driver{row.count === 1 ? '' : 's'}
         </button>
@@ -132,9 +133,9 @@ const DriverRow: React.FC<DriverRowProps> = ({
       <td className="px-3 py-2 text-center font-sans">
         {pace ? <PaceBadge category={pace.category} percentage={pace.percentage} showPercentage size="xs" /> : <span className="text-lmu-muted">-</span>}
       </td>
-      <td className="px-3 py-2 text-right text-lmu-muted">{entry.rank === 1 ? '' : formatGap(entry.gapToLeader)}</td>
+      <td className="px-3 py-2 text-right text-lmu-muted">{entry.rank === 1 ? '' : formatSigned(entry.gapToLeader, 3)}</td>
       <td className={`px-3 py-2 text-right ${vsYou === null ? '' : vsYou < 0 ? 'text-lmu-warn-soft' : 'text-lmu-gain'}`}>
-        {vsYou === null ? '' : formatGap(vsYou)}
+        {vsYou === null ? '' : formatSigned(vsYou, 3)}
       </td>
       <SectorCell sector={0} time={entry.bestS1} rank={entry.s1Rank} />
       <SectorCell sector={1} time={entry.bestS2} rank={entry.s2Rank} />

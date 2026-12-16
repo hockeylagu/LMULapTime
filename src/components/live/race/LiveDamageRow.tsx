@@ -1,12 +1,12 @@
 import type { LiveDamage } from '../../../../shared/types/liveStrategy.js';
 import { UNKNOWN } from '../liveFormat.js';
 import { RACE_COLUMN, RACE_LEAD, RACE_ROW, UNRULED } from '../raceColumns.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 const LABEL = 'mb-2 whitespace-nowrap text-[48px] font-semibold text-lmu-text-soft';
 const VALUE = 'whitespace-nowrap font-mono text-[88px] font-semibold leading-[1.1] tracking-[-0.025em]';
 const UNIT = 'ml-3 text-[48px] font-normal text-lmu-text-soft';
 
-const signed = (value: number): string => (value > 0 ? `+${value.toFixed(1)}` : value.toFixed(1));
 
 /**
  * A red alert in the session bar's place while damage matters: the pace it costs (measured on the driver's own laps),
@@ -26,7 +26,7 @@ export function LiveDamageRow({ damage, lapsLeft, status }: {
       <div className={RACE_LEAD}>
         <h2 className={LABEL}>PACE LOSS · MEASURED</h2>
         <div className={`${VALUE} ${pace ? 'text-lmu-loss' : ''}`}>
-          {pace === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : signed(pace)}
+          {pace === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : formatSigned(pace, 1)}
           <span className={UNIT}>s/lap</span>
         </div>
       </div>
@@ -40,7 +40,7 @@ export function LiveDamageRow({ damage, lapsLeft, status }: {
       <div className={`${RACE_COLUMN} ${UNRULED}`}>
         <h2 className={LABEL}>{lapsLeft !== null ? `TO FINISH · ${lapsLeft} ${lapsLeft === 1 ? 'LAP' : 'LAPS'}` : 'TO FINISH'}</h2>
         <div className={`${VALUE} ${damage.lossToFinish ? 'text-lmu-loss' : ''}`}>
-          {damage.lossToFinish === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : signed(damage.lossToFinish)}
+          {damage.lossToFinish === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : formatSigned(damage.lossToFinish, 1)}
           <span className={UNIT}>s</span>
         </div>
       </div>

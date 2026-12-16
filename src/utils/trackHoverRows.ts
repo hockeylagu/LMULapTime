@@ -1,4 +1,5 @@
 import { MAP_COLORS } from './themeColors.js';
+import { formatSigned } from './signedFormat.js';
 
 /** A tooltip row's text and colour. */
 export interface HoverText {
@@ -21,7 +22,7 @@ export function trackHoverRows(
 ): TrackHoverRows {
   const throttle = Math.round(point.throttle ?? 0), brake = Math.round(point.brake ?? 0);
   const delta = deltaTimeSec === null || deltaTimeSec === undefined ? null : {
-    text: `${deltaTimeSec > 0 ? '+' : ''}${deltaTimeSec.toFixed(2)}s`, bold: true,
+    text: formatSigned(deltaTimeSec, 2, 's'), bold: true,
     colour: deltaTimeSec < -0.01 ? MAP_COLORS.gripLimit : deltaTimeSec > 0.01 ? MAP_COLORS.baselineBrake : MAP_COLORS.markerMuted,
   };
   const pedal = brake > 5 ? {text: `BRK ${brake}%`, colour: MAP_COLORS.baselineBrake, bold: true}

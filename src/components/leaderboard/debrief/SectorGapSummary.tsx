@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { formatGap } from '../board/leaderboardFormat.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface SectorTimes {
   s1: number | null;
@@ -77,7 +77,7 @@ export const SectorGapSummary: React.FC<SectorGapSummaryProps> = ({
       {worst && !showSectors && (
         <>
           {gap > 0 ? 'Most of it is in' : 'Still slower in'} {worst.label}{' '}
-          <span className="font-mono text-lmu-loss-soft">({formatGap(worst.gap)})</span>.
+          <span className="font-mono text-lmu-loss-soft">({formatSigned(worst.gap, 3)})</span>.
         </>
       )}
     </p>
@@ -106,7 +106,7 @@ export const SectorGapSummary: React.FC<SectorGapSummaryProps> = ({
                   : 'border-lmu-border bg-lmu-bg/60'
               }`}
             >
-              {c.label} {c.gap !== null ? formatGap(c.gap) : '—'}
+              {c.label} {c.gap !== null ? formatSigned(c.gap, 3) : '—'}
             </span>
           ))}
         </div>

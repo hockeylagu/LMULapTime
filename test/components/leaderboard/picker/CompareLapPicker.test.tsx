@@ -67,7 +67,7 @@ describe('CompareLapPicker in the compare card', () => {
   it("picks a session's best lap from the best column", async () => {
     render(<CompareLaps sessions={sessions} initialTrack="Spa" initialCarClass="GT3" initialSessionId="race" initialLapNumber={3} />);
     const picker = await screen.findByRole('region', { name: 'Choose a lap' });
-    fireEvent.click(within(picker).getByRole('button', { name: /Best lap 2 2:00\.400, -1\.200/ }));
+    fireEvent.click(within(picker).getByRole('button', { name: /Best lap 2 2:00\.400, −1\.200/ }));
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Choose a lap' })).not.toBeInTheDocument());
     expect(screen.getAllByText('2:00.400').length).toBeGreaterThan(0);

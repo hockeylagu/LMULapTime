@@ -26,11 +26,6 @@ export function formatDrivenAgo(timestamp: number, now = Date.now()): string {
 }
 
 /** "+0.312", "-0.080", "±0.000": a gap in seconds with its sign. */
-export function formatGap(seconds: number): string {
-  if (Math.abs(seconds) < 0.0005) return '±0.000';
-  return `${seconds > 0 ? '+' : '-'}${Math.abs(seconds).toFixed(3)}`;
-}
-
 /** The class name as the class pills show it (Hyper -> Hypercar, GT3 -> GT3). */
 export function carClassLabel(carClass: string): string {
   return VEHICLE_CLASS_OPTIONS.find((o) => o.id === carClass)?.label ?? carClass;

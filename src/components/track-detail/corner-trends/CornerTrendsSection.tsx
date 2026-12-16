@@ -4,17 +4,19 @@ import { ChevronRight, Route } from 'lucide-react';
 import { apiErrorMessage } from '../../../api/apiClient.js';
 import { pinHabitFocus, unpinHabitFocus } from '../../../api/cornerApi.js';
 import { buildTelemetryComparePath } from '../../../utils/telemetryCompareLink.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { FocusTag, SlippingTag } from '../../common/HabitTags.js';
 import { CornerHabitLine, type CornerPinControl } from './CornerHabitLine.js';
 import { CornerTrendsHeader } from './CornerTrendsHeader.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 import { CornerTrendSparkline, SPARKLINE_BOX } from './CornerTrendSparkline.js';
 import {
-  LAP_ORDER, MIN_TREND_SESSIONS, RECENT_SESSIONS, cornerTrendRow, cornerTrendTone, formatCornerDelta, formatCornerSec, missingSessionsText,
+  LAP_ORDER, MIN_TREND_SESSIONS, RECENT_SESSIONS, cornerTrendRow, cornerTrendTone, formatCornerSec, missingSessionsText,
   sharedGraphSpanSec, sortCornerRows, type CornerSort, type CornerTrendRow,
 } from './cornerTrendRows.js';
 import { useCornerTrends } from './useCornerTrends.js';
+import { LoadError } from '../../common/LoadError.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 export interface CornerTrendsSectionProps {
   /** The page's layout; null when the picked class has no session here (the card then says so). */
@@ -31,8 +33,8 @@ const COLUMNS = 'grid grid-cols-[minmax(10rem,1.15fr)_minmax(7rem,1fr)_9rem_8.5r
 /** A gap in seconds; only the recent trend wears a colour, the gap to the target stays in text ink. */
 const Delta: React.FC<{ value: number | null; label: string; toneClass?: string }> = ({ value, label, toneClass = 'text-lmu-text-soft' }) => (
   <span className={`text-right font-mono text-xs tabular-nums ${value === null ? 'text-lmu-muted' : toneClass}`}
-    aria-label={value === null ? undefined : `${label} ${formatCornerDelta(value)} s`}>
-    {value === null ? '—' : formatCornerDelta(value)}
+    aria-label={value === null ? undefined : `${label} ${formatSigned(value, 3)} s`}>
+    {value === null ? '—' : formatSigned(value, 3)}
   </span>
 );
 
@@ -156,10 +158,7 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
         <p role="status" className="text-xs text-lmu-muted py-4">Pick a class at the top of the page to see your corner trends: each class is compared on its own.</p>
       )}
       {error && !trends && (
-        <div role="alert" className="flex items-center justify-between gap-3 text-xs">
-          <p className="text-lmu-loss">Corner trends could not be loaded: {error}</p>
-          <button type="button" onClick={retry} className={SECONDARY_BUTTON}>Try again</button>
-        </div>
+        <LoadError message={`Corner trends could not be loaded: ${error}`} onRetry={retry} />
       )}
       {loading && !trends && <p role="status" className="text-xs text-lmu-muted py-4">Loading corner trends…</p>}
       {/* A class with no session here gives the page no layout to load: the same empty state as an empty answer. */}

@@ -3,6 +3,7 @@ import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js
 import { getSteerPercent } from '../../../../../shared/domain/vehicles/steering.js';
 import { TELEMETRY_COLORS } from '../../../../utils/themeColors.js';
 import { formatGear, formatReading, getStatusLabel, getStatusSubtext, hasReading, totalAcceleration } from './telemetryReadouts.js';
+import { formatSigned } from '../../../../utils/signedFormat.js';
 
 export interface GpsMapTelemetryHudProps {
   primaryPoint?: ReplayTrajectoryPoint | null;
@@ -75,7 +76,7 @@ export const GpsMapTelemetryHud: React.FC<GpsMapTelemetryHudProps> = React.memo(
       {renderLap(primaryPoint)}
       {comparing && <>
         <span className={`justify-self-center font-mono tabular-nums text-[22px] leading-none font-bold ${deltaColor}`} title={deltaTitle}
-          aria-label={`Live delta: ${deltaState}`}>{delta !== null ? `${delta > 0 ? '+' : ''}${delta.toFixed(2)}s` : '--'}</span>
+          aria-label={`Live delta: ${deltaState}`}>{delta !== null ? formatSigned(delta, 2, 's') : '--'}</span>
         {baselinePoint && <div className="justify-self-end">{renderLap(baselinePoint, true)}</div>}
       </>}
     </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { formatSigned } from '../../../../utils/signedFormat.js';
 
 /** Leave the scrub line clear and move the readout to its left near the right edge. */
 export function cursorPlacement(cursorPct: number, layer: 'z-30' | 'z-50' = 'z-50') {
@@ -13,7 +14,7 @@ export function DeltaValue({ seconds }: { seconds: number }) {
   const tone = seconds <= 0 ? 'border-lmu-gain/80 text-lmu-gain-soft' : 'border-lmu-loss/80 text-lmu-loss-soft';
   return (
     <span className={`px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border ${tone}`}>
-      Δt: {seconds > 0 ? '+' : ''}{seconds.toFixed(3)}s
+      Δt: {formatSigned(seconds, 3, 's')}
     </span>
   );
 }

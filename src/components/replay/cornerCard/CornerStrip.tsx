@@ -1,6 +1,7 @@
 import React, { Fragment } from 'react';
 import type { StripCell } from './cornerInsight.js';
 import { marksText } from './cornerCardText.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 /** Within this of the usual, a pass is "usual" (neither colour). */
 const SAME_SEC = 0.05;
@@ -12,7 +13,7 @@ function cellTone(cell: StripCell): string {
 }
 
 function cellTitle(cell: StripCell): string {
-  const delta = cell.deltaSec === null ? '' : `, ${cell.deltaSec >= 0 ? '+' : '−'}${Math.abs(cell.deltaSec).toFixed(3)} on usual`;
+  const delta = cell.deltaSec === null ? '' : `, ${formatSigned(cell.deltaSec, 3)} on usual`;
   const marks = marksText(cell.marks, cell.counts);
   return `Lap ${cell.lapNumber}: ${cell.timeSec.toFixed(3)} s${delta}${marks ? ` (${marks})` : ''}`;
 }

@@ -1,5 +1,6 @@
 import type { AnalysisSessionRef, CornerHabitTrend } from '../../../../shared/types/corners/cornerAnalysis.js';
 import { habitGapLabel, habitTryLine, habitTryTitle } from '../../session-detail/debrief/habitText.js';
+import { formatSigned } from '../../../utils/signedFormat.js';
 
 /** A session of the habit history as the lines name it: "Oct 21 Race". */
 export const sessionRefLabel = (session: AnalysisSessionRef): string =>
@@ -38,7 +39,7 @@ export function cornerHabitText(trend: CornerHabitTrend): CornerHabitText {
     habit: habit && { line: habit.line, explained: habit.rule !== null },
     tryLine: habit ? habitTryLine(habit) : null,
     tryTitle: habit ? habitTryTitle(habit.action) : undefined,
-    cost: costSec === null ? null : `${costSec >= 0 ? '+' : '−'}${Math.abs(costSec).toFixed(2)} s a lap vs target`,
+    cost: costSec === null ? null : `${formatSigned(costSec, 2, ' s')} a lap vs target`,
     costSeries: several ? `Cost: ${series.map(point => point.costSec.toFixed(2)).join(' → ')} s` : null,
     gapSeries: several && gap
       ? `${habitGapLabel(gap.rule, gap.turnLabel)}, gap to the target: ${series.map(point => (point.gap === null ? '–' : String(Math.round(point.gap)))).join(' → ')} ${gap.unit}`
