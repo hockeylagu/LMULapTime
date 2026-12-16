@@ -1,16 +1,109 @@
 # Corner panel redesign
 
-Ready for implementation, 2026-12-16. The driver finds a loss in the bottom sequence strip, selects it
+**Partial implementation, 2026-12-16. Start with the [correction pass](#correction-pass).**
+The driver finds a loss in the bottom sequence strip, selects it
 and reads the highlighted telemetry. Help them decide what deserves attention and whether it repeats.
 With one lap loaded, start with the driver's existing session focus and execution against usual.
 
 Start with the [visual references](corner-panel.html). Open the file locally in a browser, with no server
-or build. It contains the two overviews, five workflows and compact overlay. The examples illustrate
-hierarchy and density. Only disclosures are interactive. Use this plan for behaviour and calculations,
+or build. It contains the two overviews, five workflows and compact overlay. Match its layout,
+hierarchy, density and default disclosure states. Only disclosures are interactive. Use this plan for behaviour and calculations,
 including the partial-data rules. The [code map](../../CODE_MAP.md#corners-servercorners-shareddomaincorneranalysis-shareddomaincornersequences)
 describes the existing implementation. Follow [AGENTS.md](../../../AGENTS.md) and existing
 [design conventions](../../../DESIGN.md). This plan supersedes the old phase-card and coloured
-history presentation for this work. The checklist below tracks future work.
+history presentation for this work. Use production theme tokens, fonts and controls. The gallery's
+sample data, inline styling and arithmetic are illustrative. Do not edit the gallery to match the build.
+
+## Correction pass
+
+Continue from the implementation containing `src/components/replay/corners/CornerInsightOverview.tsx`
+and `RaceCornerReviewPanel.tsx`. At review it was in the working tree. Check `git status`, including
+untracked files, before starting. A checkout containing only this plan and the gallery lacks that work.
+Keep working calculations, navigation and shared history. Use phases 0–4 below to check coverage and
+close gaps without rebuilding working parts. The following items block phase 5 acceptance.
+
+### Visual deliverables in priority order
+
+Use the matching gallery headings for each comparison. At 490 × 640 CSS pixels, count the tabs and
+header inside the available height. Test with a desktop viewport so the real desktop breakpoints apply.
+
+- [ ] **Consistency · Overview** — Replace the default sector grid, amber banners and repeated
+  per-corner tables in `analysis/ConsistencyPanel.tsx`. Lead with Time spread, condition, included/eligible
+  count and lap picker. Keep Sequences/Turns. Show one selectable row per segment with a neutral
+  proportional bar, average and spread in seconds, descending by spread. With the gallery fixture,
+  all eight rows and the collapsed Sector consistency control fit before scrolling. No variance
+  percentages or per-input tables in the overview.
+- [ ] **Consistency · Selected** — Replace the list with the selected segment, included count, shared
+  history, best/median/slowest times with the fastest and slowest lap numbers, then three short rows
+  for brake point, minimum speed and throttle variation. Use the same selected view in expanded race.
+  Keep the exclusion control reachable even when the filter leaves fewer than two passes.
+- [ ] **Technique · Picker** — In `corners/CornerTechniquePanel.tsx`, show one flat row per sequence,
+  in track order, with official turns and a chevron. Remove the two-column button grid.
+- [ ] **Technique · Selected** — Replace `CornerTechniqueDeck` here. Use full-width Entry, Rotation
+  and Exit sections with aligned Measurement, primary lap, baseline driver/lap and Difference columns.
+  Show brake point, turn-in and trail distance, then minimum speed, peak yaw and inside margin, then
+  full throttle, exit speed and outside margin where measured. Use earlier/later for point differences.
+  Show only Measurement and Value when alone. Include sequence identity and net delta when comparing.
+  Collapse Timing and geometry. Never squeeze three phase cards side by side.
+- [ ] **Single lap · Overview** and **Compare · Overview** — In `corners/CornerInsightOverview.tsx`,
+  restore the lap/reference header. Show condition and sequence count when alone, baseline identity
+  and whole-lap delta when comparing. Use flat rows separated by hairlines for the two focus cues
+  (target cost in s/lap) or three biggest losses (no secondary advice). Show turn ranges and mark
+  matching focus corners in both the shortlist and track-order list. Restore the focus legend, aligned
+  time and signed delta columns and zero-centred bars sharing one scale. Gains extend left, losses
+  right. Leave unavailable bars blank. Include the measured starting straight below the comparison list.
+- [ ] **Single lap · Selected** and **Compare · Selected** — Use `CornerPanelHeader` and
+  `CornerInsightSelected` to show All sequences, prominent SQ and turn range, lap/reference identity
+  and a single focus mark where applicable. Both modes need adjacent sequence time and minimum speed
+  with large mono values and their deltas underneath. Name the minimum's turn only when known.
+  Single lap shows one concise session cue, speed comparison and frequency, history and collapsed
+  class comparison. In Compare restore the proportional entry/exit bar and signed split. For mixed
+  signs use a diverging bar around zero. Hide the bar when unreconciled. Show only the strongest
+  measured observation by absolute time difference, track order on ties, plus relevant caveats.
+  Reuse conclusion data without rendering every line, diagnosis and secondary cause. Keep focus
+  and history collapsed with descriptive summaries. Omit empty disclosures.
+- [ ] **Race · Expanded review** and **Map and 3D · Compact race overlay** — Give pass context
+  its own row with the car ahead and measured gap when available, incident marks, condition and
+  recorded pit/stint context. Never infer a stint from incomplete history. In the compact card keep
+  the time, minimum, short context, chart and collapsed class detail legible at 288 px. Preserve
+  playback controls and the existing overlay switch. Reuse the lap views for race detail where possible.
+- [ ] **Every pass history** — In `cornerCard/CornerStrip.tsx`, stretch short series across the
+  available plot width. At 490 px the 13-lap fixture fills the plot without scrolling. Restore
+  Slower / Usual / Faster, the blue column highlight, outlined selected dot and lap number, and
+  selected time, signed deviation and labelled spread below. Give the dot and number one hit area
+  and keyboard action per lap. Keep long series scrollable and the compact chart readable. Apply
+  the [shared chart rules](#shared-pass-history) everywhere.
+
+### Functional corrections to verify
+
+- [ ] Select by segment kind and stable identity. In Turns mode select the exact turn, including
+  the second turn of a sequence. Use a matching turn-pass index for history. Do not use the first
+  statistic matching the parent SQ or look up a turn ID in sequence data. Test equal numeric IDs.
+- [ ] In lap and race Consistency, unknown current conditions must not default to dry. Keep measured
+  absolute values while waiting for metadata. Require verified player identity and matching conditions
+  before showing focus, session mistakes or coaching. Check wet laps, missing driver ordinals and rivals.
+- [ ] Preserve overview scroll position and return keyboard focus to the invoking row when clearing
+  a selection. Disable unavailable history jumps with an explanation. Do not fall back to a lap start.
+- [ ] In expanded race review, selecting a row must open the corresponding detail and seek once
+  to that pass. Clear a manual hold on driver changes, including A → B → A. Test missing passes,
+  switching tabs, the Follow car action and shared cockpit/Technique loading.
+
+### Evidence for independent review
+
+- [ ] Replace tests that require the old default banners, full sector grid or permanent phase cards.
+  Preserve coverage for the underlying calculations, filter, disclosures and navigation. Add tests for
+  overview versus selected content, keyboard activation, empty states and the chart's point hit targets.
+- [ ] Render **all ten** gallery states with production components and current CSS, using deterministic
+  fixtures matching the gallery's eight sequences, 13 passes, focus cues and valid baseline. Include
+  actual data for the focused player, comparison evidence and traffic. Verify the conditions that make
+  those sections appear. Do not use empty hooks or copied mockup markup as proof of a populated state.
+- [ ] Provide the reviewer with paired reference/current captures at the same scale, plus the fixture
+  or reproducible launch steps, test commands and any known deviations. Check the 350 px lap panel,
+  320 px race column and 288 px overlay separately for clipping. Keep captures out of Git. Identify
+  synthetic renders separately from actual replay checks. Report unavailable checks explicitly.
+- [ ] Stop at **ready for independent validation** after the implementation checks. Keep the plan,
+  gallery and work queue entry in place. The reviewer will compare the rendered states and exercise
+  the interaction and data rules before acceptance.
 
 ## Preserve during implementation
 
@@ -313,13 +406,15 @@ the matching test directories. No local game installation or personal replay bel
   fullscreen, race tower restoration, cockpit request sharing, failed Technique loading and switching
   drivers mid-request. Run the existing lap and race card tests.
 
-### 5. Verify and close
+### 5. Implementation checks and independent acceptance
 
 - [ ] Compare the five workflows with the gallery at 490 × 640 px, narrower resizable widths and
   288 px overlays. Verify no horizontal page overflow, clipped controls or obscured playback.
   Exercise each partial-data row and confirm no stale lap or driver appears during changes.
 - [ ] Run `npm run lint`, `npm run build` and `npm test` with zero errors or warnings. If implementation
   affects API performance, follow the repository's before/after endpoint benchmark workflow.
-- [ ] Update DESIGN and CODE_MAP for delivered behaviour. Move remaining real-replay checks to the
+- [ ] Update DESIGN and CODE_MAP for verified behaviour. Remove conflicting descriptions of the old
+  phase cards and coloured pass strip. Hand off the [review evidence](#evidence-for-independent-review).
+- [ ] **Reviewer only, after independent validation** — Record remaining real-replay checks in the
   [work queue](../README.md). Retire the plan and gallery together under the
-  [documentation policy](../../DOCUMENTATION.md) once their continuing requirements are preserved.
+  [documentation policy](../../DOCUMENTATION.md) once accepted and continuing requirements are preserved.
