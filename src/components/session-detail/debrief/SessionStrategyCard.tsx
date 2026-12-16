@@ -15,20 +15,21 @@ import { LoadError } from '../../common/LoadError.js';
 import { formatSigned } from '../../../utils/format/signedFormat.js';
 import { IconButton } from '../../common/controls/IconButton.js';
 import { plural } from '../../../utils/format/countFormat.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 const CORNER_NAMES = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' } as const;
 
 function Stat({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] uppercase tracking-wider font-semibold text-lmu-muted">{label}</p>
+      <p className={READOUT_LABEL}>{label}</p>
       <p className="mt-0.5 font-mono text-base font-bold tabular-nums text-white">{children}</p>
       {note && <p className="text-[11px] text-lmu-muted">{note}</p>}
     </div>
   );
 }
 
-const amount = (value: number | null, unit: string, digits = 1) => (value === null ? '—' : `${value.toFixed(digits)}${unit === '%' ? ' %' : ' L'}`);
+const amount = (value: number | null, unit: string, digits = 1) => (value === null ? '—' : `${value.toFixed(digits)}${unit === '%' ? '%' : ' L'}`);
 
 function StrategyMetrics({ strategy }: { strategy: SessionStrategy }) {
   const ve = strategy.kind === 've';
@@ -50,11 +51,11 @@ function StrategyMetrics({ strategy }: { strategy: SessionStrategy }) {
         </Stat>
       )}
       <Stat label="Tyre wear" note={tyres.corner ? `${CORNER_NAMES[tyres.corner]}, the most worn${tyres.compound ? ` · ${tyres.compound}` : ''}` : tyres.compound ?? undefined}>
-        {tyres.wearPerLap === null ? '—' : `${(tyres.wearPerLap * 100).toFixed(2)} % / lap`}
+        {tyres.wearPerLap === null ? '—' : `${(tyres.wearPerLap * 100).toFixed(2)}% / lap`}
       </Stat>
       <Stat label="Tread at the flag">
         <span className={{ loss: 'text-lmu-loss', warn: 'text-lmu-warn', none: '' }[treadTone(tyres.treadAtFlag) ?? 'none']}>
-          {tyres.treadAtFlag === null ? '—' : `${Math.round(tyres.treadAtFlag * 100)} %`}
+          {tyres.treadAtFlag === null ? '—' : `${Math.round(tyres.treadAtFlag * 100)}%`}
         </span>
       </Stat>
       <Stat label="Clean pace" note={drift !== null ? `last 3 ${formatSigned(drift, 3, ' s')} vs first 3` : undefined}>
@@ -72,7 +73,7 @@ function PitStops({ strategy }: { strategy: SessionStrategy }) {
       {strategy.stops.map(stop => (
         <li key={stop.lap}>
           <span className="text-white">Lap {stop.lap}</span>
-          {ve && stop.veAdded !== null && <> · <span className="font-mono text-white">+{stop.veAdded.toFixed(1)} %</span> VE</>}
+          {ve && stop.veAdded !== null && <> · <span className="font-mono text-white">+{stop.veAdded.toFixed(1)}%</span> VE</>}
           {stop.fuelAdded !== null && <> · <span className="font-mono text-white">+{stop.fuelAdded.toFixed(1)} L</span> fuel</>}
           {' · '}{stop.tyres.length === 0 ? 'no tyres' : stop.tyres.length === 4 ? 'four tyres' : `tyres ${stop.tyres.join(' ')}`}
         </li>

@@ -15,7 +15,7 @@ export const HABIT_LABELS: Record<HabitRule, string> = {
   exitSpeed: 'Slow exit',
 };
 
-const pct = (share: number) => `${Math.round(share * 100)} %`;
+const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /** What each habit rule measured against the target through the corner (shared/domain/cornerAnalysis/habitRules.ts). */
 export const HABIT_EXPLANATIONS: Record<HabitRule, string> = {

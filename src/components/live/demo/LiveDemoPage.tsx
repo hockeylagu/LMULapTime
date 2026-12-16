@@ -16,6 +16,7 @@ import { createDemoState, DEMO_SCENARIOS } from './demoScenarios.js';
 import { DEMO_CLASS_OPTIONS } from './demoClasses.js';
 import { knownCarClass } from '../../../../shared/domain/vehicleMapping.js';
 import { useLiveDashboardSettings } from '../../../api/useLiveDashboardSettings.js';
+import { replayShortcutBlocked } from '../../../utils/replayShortcuts.js';
 
 const GROUPS = [...new Set(DEMO_SCENARIOS.map(s => s.group))];
 
@@ -65,8 +66,7 @@ export default function LiveDemoPage() {
   // Left and right arrows step through the scenarios like Previous and Next, unless a field or open list takes the keys.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], [role="listbox"], [role="combobox"]')) return;
+      if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || event.shiftKey || replayShortcutBlocked(event)) return;
       event.preventDefault();
       const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + DEMO_SCENARIOS.length) % DEMO_SCENARIOS.length;
       updateSearchParams(params, setParams, { scenario: DEMO_SCENARIOS[next].id });

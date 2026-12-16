@@ -32,21 +32,21 @@ describe('strategy debrief', () => {
     render(<Card sessionId="le-mans" />);
     const open = await screen.findByRole('button', { name: 'View full strategy' });
     expect(screen.getByTestId('session-strategy')).toHaveTextContent('Pit stops2laps 2, 13');
-    expect(screen.getByTestId('session-strategy')).toHaveTextContent('VE at finish2.9 %est. 0.4 laps of use');
-    expect(screen.queryByText('8.11 %')).toBeNull();
+    expect(screen.getByTestId('session-strategy')).toHaveTextContent('VE at finish2.9%est. 0.4 laps of use');
+    expect(screen.queryByText('8.11%')).toBeNull();
     open.focus();
     fireEvent.click(open);
     const dialog = screen.getByRole('dialog', { name: 'Race strategy' });
     const close = within(dialog).getByRole('button', { name: 'Close strategy' });
     expect(close).toHaveFocus();
-    expect(within(dialog).getByText('8.11 %')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent('Left at the flag2.9 %est. 0.4 laps of use · started on 100 %');
+    expect(within(dialog).getByText('8.11%')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Left at the flag2.9%est. 0.4 laps of use · started on 100%');
     expect(dialog).toHaveTextContent('Fuel ratio0.840.83 covers every clean lap');
-    expect(dialog).toHaveTextContent('Tyre wear1.14 % / lapfront left, the most worn · Medium');
-    expect(dialog).toHaveTextContent('Tread at the flag83 %');
+    expect(dialog).toHaveTextContent('Tyre wear1.14% / lapfront left, the most worn · Medium');
+    expect(dialog).toHaveTextContent('Tread at the flag83%');
     expect(dialog).toHaveTextContent('last 3 −0.738 s vs first 3');
-    expect(dialog).toHaveTextContent('Lap 2 · +14.5 % VE · +12.9 L fuel · tyres FL FR');
-    expect(dialog).toHaveTextContent('Lap 13 · +13.4 % VE · +9.0 L fuel · no tyres');
+    expect(dialog).toHaveTextContent('Lap 2 · +14.5% VE · +12.9 L fuel · tyres FL FR');
+    expect(dialog).toHaveTextContent('Lap 13 · +13.4% VE · +9.0 L fuel · no tyres');
     expect(within(dialog).queryByTestId('strategy-plan-vs-actual')).toBeNull();
     fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
     expect(within(dialog).getByRole('region', { name: 'Strategy details' })).toHaveFocus();
@@ -68,11 +68,11 @@ describe('strategy debrief', () => {
     ]);
     const table = within(dialog).getByTestId('strategy-plan-vs-actual');
     expect(table).toHaveTextContent('Stops1 · lap 112 · laps 2, 13');
-    expect(table).toHaveTextContent('VE at the start100 %100 %');
-    expect(table).toHaveTextContent('Leaving the last stop45 %33 %');
+    expect(table).toHaveTextContent('VE at the start100%100%');
+    expect(table).toHaveTextContent('Leaving the last stop45%33%');
     expect(table).toHaveTextContent('Tyres at the stopno changeFL FR, no change');
     expect(table).toHaveTextContent('Racing laps~1616');
-    expect(table).toHaveTextContent('Tread at the flag69 %83 %');
+    expect(table).toHaveTextContent('Tread at the flag69%83%');
   });
 
   it('shows a fuel sprint and omits the strategy trigger when telemetry is unavailable', async () => {

@@ -69,8 +69,8 @@ describe('LiveDashboardCard', () => {
     await waitFor(() => expect(voice).toBeChecked());
     const volume = screen.getByRole('combobox', { name: 'Voice volume' });
     fireEvent.click(volume);
-    fireEvent.click(screen.getByRole('option', { name: '40 %' }));
-    await waitFor(() => expect(volume).toHaveTextContent('40 %'));
+    fireEvent.click(screen.getByRole('option', { name: '40%' }));
+    await waitFor(() => expect(volume).toHaveTextContent('40%'));
     expect(fetchMock).toHaveBeenLastCalledWith('/api/live/settings', expect.objectContaining({ method: 'POST', body: '{"voiceVolume":40}' }));
     // No George clips prepared: the browser voice says the sample.
     fireEvent.click(screen.getByRole('button', { name: 'Play sample' }));

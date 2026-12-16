@@ -118,7 +118,7 @@ export const LiveDashboardCard: React.FC = () => {
               <label htmlFor="live-voice-volume">Voice volume</label>
               <Select id="live-voice-volume" value={settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume}
                 onChange={voiceVolume => void save({ voiceVolume })}
-                options={VOICE_VOLUME_CHOICES.map(value => ({ value, label: `${value} %` }))}
+                options={VOICE_VOLUME_CHOICES.map(value => ({ value, label: `${value}%` }))}
                 disabled={settings === null || isSaving || !settings.voice} size="compact" mono className="w-28" />
               <button type="button" disabled={settings === null || !settings.voice}
                 onClick={() => playSample(clips, settings?.voiceOutput ?? null, settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume)}

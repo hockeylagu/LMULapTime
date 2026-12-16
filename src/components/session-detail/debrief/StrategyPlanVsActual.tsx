@@ -2,8 +2,8 @@ import type { SessionStrategy } from '../../../../shared/types/index.js';
 import type { LiveRaceStrategies } from '../../../../shared/types/liveStrategy.js';
 import { plural } from '../../../utils/format/countFormat.js';
 
-const level = (value: number | null, unit: string) => (value === null ? '—' : `${Math.round(value)}${unit === '%' ? ' %' : ' L'}`);
-const tread = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`);
+const level = (value: number | null, unit: string) => (value === null ? '—' : `${Math.round(value)}${unit === '%' ? '%' : ' L'}`);
+const tread = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)}%`);
 const tyresChanged = (corners: readonly string[]) => (corners.length === 0 ? 'no change' : corners.length === 4 ? 'four tyres' : corners.join(' '));
 
 /**
