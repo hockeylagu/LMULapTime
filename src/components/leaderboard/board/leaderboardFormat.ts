@@ -25,7 +25,6 @@ export function formatDrivenAgo(timestamp: number, now = Date.now()): string {
   return `${years} years ago`;
 }
 
-/** "+0.312", "-0.080", "±0.000": a gap in seconds with its sign. */
 /** The class name as the class pills show it (Hyper -> Hypercar, GT3 -> GT3). */
 export function carClassLabel(carClass: string): string {
   return VEHICLE_CLASS_OPTIONS.find((o) => o.id === carClass)?.label ?? carClass;

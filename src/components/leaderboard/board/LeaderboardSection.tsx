@@ -44,10 +44,10 @@ export interface LeaderboardSectionProps {
   retry?: () => void;
 }
 
-/** The board of the selected layout and class: the player's standing, then every driver met there. */
 /** The board's sectors are each driver's best, which may come from different laps than the best lap. */
 const BEST_SECTOR_HINT = 'Best sector from any clean lap, not always from the best lap';
 
+/** The board of the selected layout and class: the player's standing, then every driver met there. */
 export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
   board, loading, error, carClass, scope, playerCarType, onScopeChange, onCompare, onTelemetry, rivalName, onPin,
   comparedLapIds = EMPTY_ARRAY, onPick, onOpenSession, onGoToCompare, retry,
