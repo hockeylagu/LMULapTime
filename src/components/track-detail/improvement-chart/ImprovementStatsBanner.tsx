@@ -41,9 +41,9 @@ export interface ImprovementStatsBannerProps {
 const EMPTY = '—';
 
 const SECTORS = [
-  { key: 's1', label: 'S1', color: 'text-lmu-gold' },
-  { key: 's2', label: 'S2', color: 'text-lmu-blue' },
-  { key: 's3', label: 'S3', color: 'text-lmu-green' },
+  { key: 's1', label: 'S1' },
+  { key: 's2', label: 'S2' },
+  { key: 's3', label: 'S3' },
 ] as const;
 
 function formatAveragePosition(position: number | null | undefined): string {
@@ -86,13 +86,13 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <div className="grid grid-cols-2 gap-3 mt-1">
             <div>
               <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Quali Avg Pos</p>
-              <p className="text-xl font-semibold text-lmu-text-soft font-mono">
+              <p className="text-xl font-semibold text-white font-mono">
                 {formatAveragePosition(qualifyingAveragePosition)}
               </p>
             </div>
             <div>
               <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Finish Avg Pos</p>
-              <p className="text-xl font-semibold text-lmu-text-soft font-mono">
+              <p className="text-xl font-semibold text-white font-mono">
                 {formatAveragePosition(finishAveragePosition)}
               </p>
             </div>
@@ -128,10 +128,10 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
         <div className="min-w-0 flex-1" title="Your best time in each sector, from any clean lap: not always from your best lap">
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Best Sectors</p>
           <div className="grid grid-cols-3 gap-2 mt-1">
-            {SECTORS.map(({ key, label, color }) => (
+            {SECTORS.map(({ key, label }) => (
               <div key={key}>
-                <p className={`text-[10px] uppercase tracking-wider font-semibold ${color}`}>{label}</p>
-                <p className="text-base font-semibold text-lmu-text-soft font-mono">{formatSectorTime(bestSectors?.[key])}</p>
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-lmu-muted">{label}</p>
+                <p className="text-base font-semibold text-white font-mono">{formatSectorTime(bestSectors?.[key])}</p>
               </div>
             ))}
           </div>

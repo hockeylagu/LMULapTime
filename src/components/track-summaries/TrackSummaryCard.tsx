@@ -90,9 +90,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
             <h4 className="text-xl font-semibold text-lmu-text-soft font-mono mt-0.5">
               {hasTheoretical ? formatTime(t.theoreticalBest) : 'Unavailable'}
             </h4>
-            <p className="text-[11px] text-lmu-muted mt-1">
-              {hasTheoretical ? 'Optimal S1 + S2 + S3' : 'Complete sector timings needed'}
-            </p>
+            {!hasTheoretical && <p className="text-[11px] text-lmu-muted mt-1">Complete sector timings needed</p>}
             {hasTheoretical && t.theoreticalBest !== null && t.bestLapTime !== null && t.theoreticalBest > t.bestLapTime + 0.001 && (
               <p className="text-[11px] text-lmu-warn mt-1">Sector timing differs from the recorded best.</p>
             )}
