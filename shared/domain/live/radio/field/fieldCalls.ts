@@ -1,6 +1,6 @@
 import type { LiveSessionKind, LiveSnapshot } from '../../../../types/live.js';
 import type { LiveFieldReading, LivePrivateSessions } from '../../../../types/liveField.js';
-import { START_OPENING_MAX_MINUTES, sessionCallKey, startOpening, type LiveCall } from '../liveCalls.js';
+import { START_OPENING_MAX_MINUTES, hasSessionCallKey, sessionCallKey, startOpening, type LiveCall } from '../liveCalls.js';
 import { racePlanMode } from '../racePlanMode.js';
 import { FieldTrack, type PitLaneEnds } from './fieldTrack.js';
 import { GreenFlagWatch } from './greenFlagCall.js';
@@ -108,7 +108,7 @@ export class FieldWatch {
     const inPits = snapshot?.lifecycle === 'garage' || player?.inPits === true || player?.inGarage === true;
     if (greenBegins && (session?.kind === 'practice' || session?.kind === 'qualifying') && inPits) this.pitOpen = true;
     if (!inPits || gamePhase !== GREEN_PHASE) this.pitOpen = false;
-    if (!this.pitOpen || !snapshot) return [];
+    if (!this.pitOpen || !snapshot || !hasSessionCallKey(snapshot)) return [];
     return [{ key: sessionCallKey(snapshot, 'pit-lane-open'), text: 'Pit lane open.', priority: 1, family: 'clock' }];
   }
 
@@ -126,7 +126,7 @@ export class FieldWatch {
       this.openingSession = sessionKey;
       this.opening = undefined;
     }
-    if (!snapshot || !session || session.kind !== 'race' || gamePhase !== BEFORE_PHASE
+    if (!snapshot || !hasSessionCallKey(snapshot) || !session || session.kind !== 'race' || gamePhase !== BEFORE_PHASE
       || (snapshot.lifecycle !== 'starting' && snapshot.lifecycle !== 'garage') || session.endSeconds === null) return [];
     const left = session.endSeconds - t;
     // Past the longest opening the countdown is not yet called: the first reading inside it is.

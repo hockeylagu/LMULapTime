@@ -4,7 +4,7 @@ import type { LiveRadioCallEvent, LiveRadioOutcome, LiveSnapshot } from '../../.
 import { RadioScheduler, type RadioLogEntry } from '../../../../server/live/radio/radioScheduler.js';
 import { liveCalls } from '../../../../shared/domain/live/radio/liveCalls.js';
 import { FieldWatch } from '../../../../shared/domain/live/radio/field/fieldCalls.js';
-import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
+import { LIVE_IDENTITY, liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
 
 /** `hears`: the page says every call at once, reported by the next pedal sample; false, the test reports the outcomes. */
 function setup({ clients = true, enabled = true, hears = true } = {}) {
@@ -312,17 +312,21 @@ describe('radio scheduler', () => {
 });
 
 /** The grid from `left` seconds before the formation lap, the field read five times a second: every call said. */
-/** The grid from `left` seconds to the formation lap; with `getIn`, in the garage (no run, no pedals) until that many seconds are left. */
-const countdown = (left: number, getIn = left) => {
+/**
+ * The grid from `left` seconds to the formation lap; with `getIn`, in the garage (no run, no pedals) until that many
+ * seconds are left; with `known`, no identity until that many seconds are left.
+ */
+const countdown = (left: number, getIn = left, known = left) => {
   const sent: string[] = [];
   const scheduler = new RadioScheduler({
     log: () => 1, settle: () => undefined, send: event => { sent.push(event.text); return true; }, recordingId: () => 'rec-1',
   }, true, liveCalls);
   const field = new FieldWatch();
-  const garage: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'garage', audit: null,
+  const garage: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy(), identity: LIVE_IDENTITY }), lifecycle: 'garage', audit: null,
     session: liveSession({ kind: 'race', gamePhase: 0, inRealtime: false, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 64 - left }) };
   const car: LiveSnapshot = { ...garage, lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' }, session: { ...garage.session!, inRealtime: true } };
   let snapshot = getIn < left ? garage : car;
+  snapshot.identity = known < left ? null : LIVE_IDENTITY;
   scheduler.observeSnapshot(snapshot);
   if (snapshot === car) scheduler.observePedal({ t: 64 - left, throttle: 0, brake: 1 });
   for (let elapsed = 64 - left; elapsed <= 64; elapsed += 0.2) {
@@ -332,6 +336,7 @@ const countdown = (left: number, getIn = left) => {
       scheduler.observeSnapshot(snapshot);
     }
     snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
+    snapshot.identity = 64 - elapsed <= known ? LIVE_IDENTITY : null;
     if (snapshot === car) scheduler.observePedal({ t: elapsed, throttle: 0, brake: 1 });
     scheduler.observeField(elapsed, field.observe(elapsed, 3000, 0, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: [] },
       { snapshot, pitLaneSeconds: null, turnAt: () => null }));
@@ -345,7 +350,7 @@ describe('radio scheduler clock calls', () => {
     const scheduler = new RadioScheduler({
       log: () => 1, settle: () => undefined, send: event => { sent.push(event.text); return true; }, recordingId: () => 'rec-1',
     }, true, liveCalls);
-    const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
+    const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy(), identity: LIVE_IDENTITY }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
       session: liveSession({ kind: 'race', gamePhase: 0, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 24 }) };
     scheduler.observeSnapshot(snapshot);
     scheduler.observePedal({ t: 24, throttle: 0, brake: 1 });
@@ -374,5 +379,9 @@ describe('radio scheduler clock calls', () => {
     expect(countdown(150, 15)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 1 minute.', 'Formation lap in 30 seconds.',
       'Formation lap in 10 seconds.']);
     expect(countdown(44, 29)).toEqual(['Formation lap in 40 seconds.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
+  });
+
+  it('waits for the identity, so the minute is said once (Sarthe 2026-12-16: "in 1 minute" then "in 60 seconds")', () => {
+    expect(countdown(64, 0, 58.4)).toEqual(['Formation lap in 1 minute.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
   });
 });

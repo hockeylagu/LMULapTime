@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deploymentText, liveCalls, startOpening, wetnessStep } from '../../../../shared/domain/live/radio/liveCalls.js';
 import type { LiveDeployment } from '../../../../shared/types/liveStrategy.js';
 import type { LiveSnapshot } from '../../../../shared/types/live.js';
-import { liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
+import { LIVE_IDENTITY, liveSession, liveSnapshot, liveStrategy } from '../../../helpers/liveSnapshot.js';
 
 const snapshot = () => liveSnapshot({ strategy: liveStrategy() });
 const texts = (value: Parameters<typeof liveCalls>[0]) => liveCalls(value).map(call => call.text);
@@ -15,7 +15,7 @@ const track = (avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'ste
   liveCalls({ ...snapshot(), session: liveSession({ kind }), weather: { trackTempC: 20, trackTempTrend: 'steady', raining: 0, avgPathWetness, wetnessTrend } });
 
 const start = (lifecycle: 'garage' | 'starting' | 'driving', patch: Parameters<typeof liveSession>[0]) =>
-  liveCalls({ ...snapshot(), lifecycle, session: liveSession({ playerLapsCompleted: 0, ...patch }) });
+  liveCalls({ ...snapshot(), lifecycle, identity: LIVE_IDENTITY, session: liveSession({ playerLapsCompleted: 0, ...patch }) });
 const grid = (left: number, patch: Parameters<typeof liveSession>[0] = {}) =>
   start('starting', { gamePhase: 0, endSeconds: 64, elapsedSeconds: 64 - left, ...patch });
 const atMark = (endSeconds: number, seconds: number) => texts({ ...snapshot(), session: liveSession({ elapsedSeconds: endSeconds - seconds, endSeconds }) });
@@ -354,6 +354,9 @@ describe('radio calls', () => {
     // Not in practice, nor without the session clock.
     expect(grid(10, { kind: 'practice' })).toEqual([]);
     expect(grid(10, { endSeconds: null })).toEqual([]);
+    // Nothing before the identity: its key would change once it comes, and the mark be said twice (Sarthe 2026-12-16).
+    const garage = liveSnapshot({ lifecycle: 'garage', session: liveSession({ gamePhase: 0, endSeconds: 64, elapsedSeconds: 4, playerLapsCompleted: 0 }) });
+    expect(liveCalls(garage)).toEqual([]);
   });
 
   it('opens the countdown with the time left, as a mark when one is that close (driver, 2026-12-09)', () => {

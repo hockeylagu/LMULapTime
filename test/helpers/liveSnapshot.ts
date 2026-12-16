@@ -1,10 +1,13 @@
-import type { LiveLapRecord, LiveSessionInfo, LiveSnapshot, LiveTiming } from '../../shared/types/live.js';
+import type { LiveIdentity, LiveLapRecord, LiveSessionInfo, LiveSnapshot, LiveTiming } from '../../shared/types/live.js';
 import type { LiveStrategy } from '../../shared/types/liveStrategy.js';
 
 export const liveSession = (patch: Partial<LiveSessionInfo> = {}): LiveSessionInfo => ({
   kind: 'race', sessionCode: 10, gamePhase: 5, inRealtime: true, trackName: 'Circuit de la Sarthe', vehicleName: 'Ferrari 499P',
   vehicleClass: 'Hypercar', elapsedSeconds: 0, endSeconds: 1200, playerLapsCompleted: 12, playerPlace: 3, ...patch,
 });
+
+/** The identity of the helper's Sarthe session, for calls said once a session (`hasSessionCallKey`). */
+export const LIVE_IDENTITY: LiveIdentity = { layoutKey: 'sarthe_full', layoutName: 'Le Mans', carClass: 'Hypercar', vehicleModel: null, personalBestSeconds: null };
 
 /** A complete snapshot with every new field empty; override what a test is about. */
 export const liveSnapshot = (patch: Partial<LiveSnapshot> = {}): LiveSnapshot => ({

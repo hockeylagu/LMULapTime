@@ -6,7 +6,7 @@ import { rejoinText } from '../../../../../shared/domain/live/radio/field/rejoin
 import { spokenCar } from '../../../../../shared/domain/live/radio/field/spokenCar.js';
 import type { LiveFieldCar, LivePrivateSessions } from '../../../../../shared/types/liveField.js';
 import type { LiveSnapshot } from '../../../../../shared/types/live.js';
-import { liveSnapshot, liveStrategy } from '../../../../helpers/liveSnapshot.js';
+import { LIVE_IDENTITY, liveSnapshot, liveStrategy } from '../../../../helpers/liveSnapshot.js';
 
 const LENGTH = 3000;
 const HZ = 5;
@@ -106,7 +106,7 @@ const leaderOnLap = (laps: number) => [car(1, 0, { place: 2, isPlayer: true }), 
 /** The calls of a session whose game phase steps through `phases` with the player as `patch` puts it. */
 const pitOpen = (kind: 'practice' | 'qualifying' | 'race', patch: Partial<LiveFieldCar>, phases = [0, 5]) => {
   const watch = new FieldWatch();
-  const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
+  const base = liveSnapshot({ identity: LIVE_IDENTITY, audit: { runId: 'run', status: 'recording' } });
   const context = { snapshot: { ...base, session: { ...base.session!, kind } }, pitLaneSeconds: null, turnAt: () => null };
   return phases.flatMap((phase, index) => watch.observe(index, LENGTH, phase, playerField(patch), context));
 };
@@ -480,7 +480,7 @@ describe('field calls', () => {
 
   it('says the pit lane open on the garage monitor, keyed by the session so getting in does not repeat it (driver, 2026-12-15)', () => {
     const watch = new FieldWatch();
-    const base = liveSnapshot();
+    const base = liveSnapshot({ identity: LIVE_IDENTITY });
     const garage = { ...base, lifecycle: 'garage' as const, audit: null, session: { ...base.session!, kind: 'practice' as const, inRealtime: false } };
     const observe = (t: number, phase: number, snapshot: LiveSnapshot, patch: Partial<LiveFieldCar>) =>
       watch.observe(t, LENGTH, phase, playerField(patch), { snapshot, pitLaneSeconds: null, turnAt: () => null });
