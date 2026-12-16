@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react';
 import type { RaceReplayCar } from '../../../../shared/types/index.js';
 import { defaultVehicleSize } from '../../../../shared/domain/vehicleDimensions.js';
-import { raceClassTone } from './raceClassTone.js';
+import { carClassTone } from '../../common/carClassTone.js';
 
 export interface RaceCarPosition {
   slot: number;
@@ -43,7 +43,7 @@ export const RaceCarMarkers: React.FC<Props> = ({ viewBox, positions, cars, foll
       <svg viewBox={viewBox} className="absolute inset-0 w-full h-full pointer-events-none" data-testid="race-car-markers">
         {ordered.map(({ slot, sx, sy, headingDeg, dimmed }) => {
           const car = cars.get(slot);
-          const tone = raceClassTone(car?.carClass);
+          const tone = carClassTone(car?.carClass);
           const size = defaultVehicleSize(car?.carClass);
           const width = size.widthM * unitsPerMeter;
           const length = size.lengthM * unitsPerMeter;

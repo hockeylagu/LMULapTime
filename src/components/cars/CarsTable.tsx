@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { CarClassGroup, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { raceClassTone } from '../replay/race/raceClassTone.js';
+import { carClassTone } from '../common/carClassTone.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarPace, formatKm, LastDriven } from './CarCard.js';
 import { carHref } from '../vehicle/carHref.js';
@@ -37,7 +37,7 @@ const DrivenRow: React.FC<{ car: CarSummary; maxLaps: number }> = ({ car, maxLap
     </th>
     <td className="px-3 py-2.5">
       <span className="flex items-center gap-2.5">
-        <span aria-hidden="true" data-testid="laps-bar" className={`h-2 rounded-[2px] shrink-0 ${raceClassTone(car.carClass).bar}`}
+        <span aria-hidden="true" data-testid="laps-bar" className={`h-2 rounded-[2px] shrink-0 ${carClassTone(car.carClass).bar}`}
           style={{ width: `${Math.max(2, Math.round((car.laps / maxLaps) * BAR_MAX_PX))}px` }} />
         <span className="font-mono font-bold tabular-nums text-white">{car.laps.toLocaleString()}</span>
       </span>

@@ -4,9 +4,9 @@ import { formatPacePercentage } from '../../../shared/domain/paceCategory.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { CHART_TOOLTIP_SURFACE } from '../../utils/themeColors.js';
 import { getCarClassBadgeConfig } from '../common/CarClassBadge.js';
-import { raceClassTone } from '../replay/race/raceClassTone.js';
 import type { PaceChartRow } from './carsPaceSeries.js';
 import { formatDateTime, formatDay } from '../../utils/format/dateFormat.js';
+import { carClassTone } from '../common/carClassTone.js';
 
 /** The two LMP2 classes share one hue: the ELMS line is the dashed one, on the chart and in every key to it. */
 export const paceLineDash = (carClass: string): string | undefined => (carClass === 'LMP2_ELMS' ? '6 4' : undefined);
@@ -14,7 +14,7 @@ export const paceLineDash = (carClass: string): string | undefined => (carClass 
 /** A short sample of a class's chart line: its hue, dashed where the line is. */
 export const ClassStroke: React.FC<{ carClass: string }> = ({ carClass }) => (
   <span aria-hidden="true" className={`inline-block w-4 h-0 border-t-2 shrink-0 ${paceLineDash(carClass) ? 'border-dashed' : ''}`}
-    style={{ borderColor: raceClassTone(carClass).hex }} />
+    style={{ borderColor: carClassTone(carClass).hex }} />
 );
 
 export interface CarsPaceTooltipProps {

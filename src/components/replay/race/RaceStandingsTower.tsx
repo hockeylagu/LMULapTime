@@ -4,8 +4,8 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
 import type { RaceClock } from './raceClock.js';
 import { raceStandingsAt, type RaceGap, type RaceStandingsIndex } from './raceStandings.js';
-import { raceClassTone } from './raceClassTone.js';
 import { pluralize } from '../../../utils/format/countFormat.js';
+import { carClassTone } from '../../common/carClassTone.js';
 
 /** The tower refreshes ten times a second of replay time (the pose rate), not every frame. */
 const STEPS_PER_SEC = 10;
@@ -68,7 +68,7 @@ export const RaceStandingsTower: React.FC<Props> = ({ index, clock, followSlot, 
         onPointerMove={event => { if (event.target === event.currentTarget) hoverAt(event, null); }}
         onPointerLeave={() => { pointer.current = null; onHover(null); }}>
         {rows.map(row => {
-          const tone = raceClassTone(row.car.carClass);
+          const tone = carClassTone(row.car.carClass);
           const followed = row.car.slot === followSlot;
           const you = row.car.isPlayer === true;
           // Out of the race (its status in the gap column) or in the pits: the faint text tier and the class's faded step.

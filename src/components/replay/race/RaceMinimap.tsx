@@ -6,9 +6,9 @@ import { useTrackBoundaryGeometry } from '../map/useTrackBoundaryGeometry.js';
 import { activeTrackBounds } from '../map/display/mapLayers.js';
 import { computeTrackBoundaryPathD, projectBoundaryPoints } from '../map/replayMapUtils.js';
 import { racePositionsAt, windowBounds } from './RaceMapScene.js';
-import { raceClassTone } from './raceClassTone.js';
 import type { RaceClock } from './raceClock.js';
 import type { RacePoseCache } from './racePoseCache.js';
+import { carClassTone } from '../../common/carClassTone.js';
 
 interface Props {
   overview: RaceReplayOverview;
@@ -39,7 +39,7 @@ export const RaceMinimap: React.FC<Props> = ({ overview, clock, poses, followSlo
   const positions = racePositionsAt(window, timeSec, bounds).filter(position => classes.has(position.slot));
   const followed = positions.find(position => position.slot === followSlot);
   const cars = positions.filter(position => position !== followed).map(position => ({
-    key: position.slot, sx: position.sx, sy: position.sy, color: raceClassTone(classes.get(position.slot)).hex, dimmed: pitted.has(position.slot),
+    key: position.slot, sx: position.sx, sy: position.sy, color: carClassTone(classes.get(position.slot)).hex, dimmed: pitted.has(position.slot),
   }));
   return <GpsCircuitMinimap trackBoundaryPathD={pathD} currentPos={followed} cars={cars} isExpanded
     className="rounded-xl border border-lmu-border bg-lmu-strip/70 p-2" />;

@@ -5,7 +5,6 @@ import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { CHART_HOVER_CURSOR, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS } from '../../utils/themeColors.js';
 import { quietSwitchClass } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
-import { raceClassTone } from '../replay/race/raceClassTone.js';
 import { CarsPaceLevels } from './CarsPaceLevels.js';
 import { CarsPaceTooltip, paceLineDash } from './CarsPaceTooltip.js';
 import {
@@ -14,6 +13,7 @@ import {
 } from './carsPaceSeries.js';
 import { plural } from '../../utils/format/countFormat.js';
 import { formatDayMonth } from '../../utils/format/dateFormat.js';
+import { carClassTone } from '../common/carClassTone.js';
 
 export interface CarsPaceChartProps {
   pace: readonly CarClassPace[];
@@ -138,9 +138,9 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
                   )}
                   {classes.map(carClass => (
                     <Line key={carClass} dataKey={(row: PaceChartRow) => row.levels[carClass]} name={carClass} type="stepAfter"
-                      stroke={raceClassTone(carClass).hex} strokeWidth={2} strokeDasharray={paceLineDash(carClass)}
-                      dot={rows.length < 3 ? { r: 2.5, fill: raceClassTone(carClass).hex, stroke: 'none' } : false}
-                      activeDot={{ r: 3.5, fill: raceClassTone(carClass).hex, stroke: LMU_COLORS.card, strokeWidth: 2 }}
+                      stroke={carClassTone(carClass).hex} strokeWidth={2} strokeDasharray={paceLineDash(carClass)}
+                      dot={rows.length < 3 ? { r: 2.5, fill: carClassTone(carClass).hex, stroke: 'none' } : false}
+                      activeDot={{ r: 3.5, fill: carClassTone(carClass).hex, stroke: LMU_COLORS.card, strokeWidth: 2 }}
                       isAnimationActive={false} legendType="none" />
                   ))}
                 </LineChart>
