@@ -9,9 +9,9 @@ import { SetupNames } from '../../setups/SetupNames.js';
 import { SetupSheet } from '../../setups/SetupSheet.js';
 import { SetupSheetSwitches } from '../../setups/SetupSheetSwitches.js';
 import { carSetupsHref, FIXED_SETUP_HINT, OPEN_SETUP_HINT } from '../../setups/setupText.js';
-import { lapCount, SessionSetupRuns } from './SessionSetupRuns.js';
+import { SessionSetupRuns } from './SessionSetupRuns.js';
 import { IconButton } from '../../common/controls/IconButton.js';
-
+import { plural, pluralize } from '../../../utils/format/countFormat.js';
 
 /** "2", "2 and 3", "2, 3 and 5". */
 const runList = (runs: readonly number[]): string =>
@@ -26,7 +26,7 @@ export function runSetupPhrase(runs: readonly SessionSetupRun[]): string | null 
   if (others.length === 0) return null;
   const changed = others.filter(run => run.changes?.some(change => !change.same && !change.perRun)).map(run => run.run);
   if (changed.length === 0) return 'same setup in every run';
-  return `setup changed in ${changed.length === 1 ? 'run' : 'runs'} ${runList(changed)}`;
+  return `setup changed in ${plural(changed.length, 'run')} ${runList(changed)}`;
 }
 
 const Dot = () => <span aria-hidden="true" className="text-lmu-faint">·</span>;
@@ -51,7 +51,7 @@ const SetupFacts: React.FC<{ setups: SessionSetups }> = ({ setups }) => {
       {main && (
         <span>
           {setups.runs.length > 1 ? `Run ${main.run} of ${setups.runs.length}, the most laps · ` : ''}
-          <span className="font-mono tabular-nums">{lapCount(main.laps)}</span>
+          <span className="font-mono tabular-nums">{pluralize(main.laps, 'lap')}</span>
         </span>
       )}
       {main && <Dot />}

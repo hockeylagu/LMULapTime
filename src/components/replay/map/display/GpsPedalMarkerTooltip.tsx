@@ -4,7 +4,7 @@ import type { PedalMarkerPoint } from '../gpsTrackMapTypes.js';
 import { parseViewBox, type PedalMarkerKind } from '../replayMapUtils.js';
 import { cornerName } from '../../../../utils/cornerAnalysis/helpers.js';
 import { MAP_TOOLTIP_STYLE, mapTooltipLayout } from './GpsTrackHoverTooltip.js';
-import { formatSigned } from '../../../../utils/signedFormat.js';
+import { formatSigned } from '../../../../utils/format/signedFormat.js';
 
 export interface GpsPedalMarkerTooltipProps {
   marker: PedalMarkerPoint;

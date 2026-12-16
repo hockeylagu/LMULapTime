@@ -2,7 +2,7 @@ import React from 'react';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/index.js';
 import { CONCLUSION_HEADING, CONCLUSION_SHELL } from './SessionHabitSection.js';
 import { useCornerLapDifference } from './useCornerLapDifference.js';
-import { formatSigned } from '../../../../utils/signedFormat.js';
+import { formatSigned } from '../../../../utils/format/signedFormat.js';
 
 interface Props {
   trajectory: ReplayTrajectoryData;
@@ -10,7 +10,6 @@ interface Props {
   /** The corner's number in the lap view. */
   cornerNumber: number;
 }
-
 
 /**
  * The first part of the lap view's corner conclusion, with a baseline lap: what differs between the two laps through

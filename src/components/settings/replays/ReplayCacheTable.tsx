@@ -1,7 +1,6 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 import { ReplayCacheSummary } from '../../../../shared/types/index.js';
-import { formatBytes, formatDateTime, formatNumber } from '../settingsFormat.js';
 import { SortHeaderCell } from '../../common/table/SortHeaderCell.js';
 import { STICKY_HEADER_CELL, TABLE, type ColumnAlign } from '../../common/table/tableStyles.js';
 import {
@@ -13,6 +12,8 @@ import {
   splitReplayName,
   versionOf,
 } from './replayModel.js';
+import { formatBytes, formatNumber } from '../../../utils/format/countFormat.js';
+import { formatDateTime } from '../../../utils/format/dateFormat.js';
 
 interface Column {
   key: ReplaySortKey;
@@ -33,7 +34,6 @@ const COLUMNS: Column[] = [
   { key: 'date', label: 'Date', align: 'right' },
   { key: 'decoded', label: 'Telemetry', align: 'right', hint: 'Cars whose full telemetry is decoded and stored in the cache' },
 ];
-
 
 const ReplayName: React.FC<{ filename: string }> = ({ filename }) => {
   const { head, tail } = splitReplayName(filename);

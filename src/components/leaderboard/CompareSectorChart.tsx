@@ -16,7 +16,7 @@ import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { CHART_COLORS, CHART_TOOLTIP_SURFACE, CHART_TOOLTIP_WRAPPER_STYLE, LMU_COLORS, TELEMETRY_COLORS } from '../../utils/themeColors.js';
 import { plainTag } from './CompareLapCard.js';
 import { EMPTY_ARRAY } from '../../utils/emptyDefaults.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
 
 export interface CompareSectorChartDataItem {
   metric: string;

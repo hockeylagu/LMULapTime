@@ -9,7 +9,7 @@ import {
   formatBrakingDelta,
   throttleDeltaClass,
 } from './CornerTableFormatters.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface ExitPhaseCardProps {
   corner: CornerSegmentComparison;

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { SlidersVertical, StickyNote } from 'lucide-react';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import type { CarSetupKind } from './carSetupList.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 export const ROW_LINK = `rounded-sm hover:underline underline-offset-4 ${FOCUS_RING}`;
 export const CELL = 'px-3 py-2';
@@ -54,7 +55,7 @@ export const NoneCell: React.FC<{ right?: boolean }> = ({ right = false }) => (
 /** Runs driven, or a muted "Not driven". */
 export const DrivenRuns: React.FC<{ runs: number }> = ({ runs }) => (runs === 0
   ? <span className="font-sans text-lmu-muted">Not driven</span>
-  : <>{runs.toLocaleString()} {runs === 1 ? 'run' : 'runs'}</>);
+  : <>{pluralize(runs, 'run')}</>);
 
 /** "Edit": the builder on one of the driver's setups. */
 export const EditLink: React.FC<{ href: string; name: string }> = ({ href, name }) => (

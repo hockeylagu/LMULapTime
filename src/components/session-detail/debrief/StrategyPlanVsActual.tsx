@@ -1,5 +1,6 @@
 import type { SessionStrategy } from '../../../../shared/types/index.js';
 import type { LiveRaceStrategies } from '../../../../shared/types/liveStrategy.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 const level = (value: number | null, unit: string) => (value === null ? '—' : `${Math.round(value)}${unit === '%' ? ' %' : ' L'}`);
 const tread = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`);
@@ -15,7 +16,7 @@ export function StrategyPlanVsActual({ plan, strategy }: { plan: LiveRaceStrateg
   const last = strategy.stops.at(-1);
   const rows: Array<[string, string, string]> = [
     ['Stops', `${chosen.stops}${chosen.pitLap !== null ? ` · lap ${chosen.pitLap}` : ''}`,
-      `${strategy.stops.length}${strategy.stops.length ? ` · ${strategy.stops.length === 1 ? 'lap' : 'laps'} ${strategy.stops.map(stop => stop.lap).join(', ')}` : ''}`],
+      `${strategy.stops.length}${strategy.stops.length ? ` · ${plural(strategy.stops.length, 'lap')} ${strategy.stops.map(stop => stop.lap).join(', ')}` : ''}`],
     [`${plan.kind === 've' ? 'VE' : 'Fuel'} at the start`, level(chosen.loadStart, unit), level(ve ? strategy.start.ve : strategy.start.fuel, unit)],
     ...(chosen.loadToFinish !== null || last ? [['Leaving the last stop', level(chosen.loadToFinish, unit), level(last?.levelAfter ?? null, unit)] as [string, string, string]] : []),
     ...(chosen.tyresStop !== null || last ? [['Tyres at the stop', chosen.tyresStop?.toLowerCase() ?? '—',

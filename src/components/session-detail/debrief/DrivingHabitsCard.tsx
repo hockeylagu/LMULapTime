@@ -11,7 +11,7 @@ import { readout, RowLink, SectionHeading, TelemetryLink, toggleClass } from './
 import { FocusCornerMap } from './FocusCornerMap.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
 import { LoadError } from '../../common/LoadError.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 /** Where the session stands against the next pace level, reusing PaceBadge to repeat the app's pace language. */
 function GoalLine({ goal }: { goal: DebriefGoal }) {
@@ -227,7 +227,7 @@ export function DrivingHabitsCard({ state, retry, onUnpin }: DrivingHabitsCardPr
   return (
     <section aria-label="Driving habits" className="min-w-0 space-y-3 px-6 py-4" data-testid="driving-habits">
       {state.status === 'loading' && (
-        <p role="status" className="flex items-center gap-2 text-sm text-lmu-muted"><Loader2 aria-hidden="true" className="size-4 animate-spin" /> Reading corner analysis…</p>
+        <p role="status" className="flex items-center gap-2 text-sm text-lmu-muted"><Loader2 aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" /> Reading corner analysis…</p>
       )}
       {state.status === 'unavailable' && <p role="status" className="text-sm text-lmu-muted">{state.message}</p>}
       {state.status === 'error' && (

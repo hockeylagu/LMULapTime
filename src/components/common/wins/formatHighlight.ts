@@ -1,5 +1,6 @@
 import type { SessionHighlightKind, SessionTruePacePbWin, SessionWinHighlight } from '../../../../shared/types/sessionWins.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 export interface FormattedHighlight {
   key: string;
@@ -20,7 +21,7 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         kind: highlight.kind,
         label: 'First race finished',
         value: highlight.layoutName ?? highlight.layoutKey ?? 'Circuit',
-        detail: `${laps} ${laps === 1 ? 'lap' : 'laps'}${cls}`,
+        detail: `${pluralize(laps, 'lap')}${cls}`,
         numeric: false,
       };
     }
@@ -32,7 +33,7 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         kind: highlight.kind,
         label: 'First drive',
         value: highlight.carType ?? 'New car',
-        detail: `${laps} ${laps === 1 ? 'lap' : 'laps'}${where}`,
+        detail: `${pluralize(laps, 'lap')}${where}`,
         numeric: false,
       };
     }
@@ -132,7 +133,7 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         key: 'most_laps_led',
         kind: highlight.kind,
         label: isFirst ? 'First laps led' : 'Most laps led',
-        value: `${led} ${led === 1 ? 'lap' : 'laps'}`,
+        value: pluralize(led, 'lap'),
         detail: isFirst ? 'First time leading a race' : `Previous best ${highlight.previousBestLapsLed} laps`,
         numeric: true,
       };
@@ -179,7 +180,7 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         kind: highlight.kind,
         label: 'First wet race finished',
         value: highlight.layoutName ?? 'Wet race',
-        detail: `${laps} ${laps === 1 ? 'lap' : 'laps'} to the flag`,
+        detail: `${pluralize(laps, 'lap')} to the flag`,
         numeric: false,
       };
     }

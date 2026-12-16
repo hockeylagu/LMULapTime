@@ -4,7 +4,7 @@ import { useLiveTiming, type LiveTimingStore } from '../../api/liveStream.js';
 import { LiveDelta } from './LiveDelta.js';
 import { formatLapTime, formatSectorTime, UNKNOWN } from './liveFormat.js';
 import { RunningLapClock } from './timing/RunningLapClock.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
 
 export const HISTORY_ROWS = 2;
 /** Section height by completed rows (the race drops one while the damage row takes the top of the page). */

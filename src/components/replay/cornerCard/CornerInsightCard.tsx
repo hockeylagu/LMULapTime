@@ -6,7 +6,7 @@ import type { CornerInsight, StripCell, Versus } from './cornerInsight.js';
 import { CornerStrip } from './CornerStrip.js';
 import { cornerCardCompare, toggleCornerCard, useCornerCardShown } from './cornerCardShown.js';
 import { DASH, howText, marksText } from './cornerCardText.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 import { IconButton } from '../../common/controls/IconButton.js';
 
 /** Under the scene's minimap (GpsCircuitMinimap: 176 px from 10 px, or 256 px from 14 px on a fullscreen map), 8 px apart. */

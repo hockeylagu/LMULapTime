@@ -3,9 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { ReplayCacheCard } from '../../../src/components/settings/ReplayCacheCard.js';
 import { useReplayCache } from '../../../src/components/settings/replays/useReplayCache.js';
-import { formatDateTime } from '../../../src/components/settings/settingsFormat.js';
 import type { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { currentUrl } from '../../helpers/location.js';
+import { formatDateTime } from '../../../src/utils/format/dateFormat.js';
 
 const Harness: React.FC<{ scan?: ScanStatus | ReplayScanStatus | null }> = ({ scan }) => {
   const replay = useReplayCache(scan);

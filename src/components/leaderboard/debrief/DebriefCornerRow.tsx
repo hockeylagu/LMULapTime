@@ -5,7 +5,7 @@ import type { CornerPhase, DebriefCorner } from '../../../utils/sessionDebrief.j
 import { describeTrafficSpell } from '../../../utils/lapTrafficText.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 const PHASE_LABELS: Record<CornerPhase, string> = {
   entry: 'mostly on entry',

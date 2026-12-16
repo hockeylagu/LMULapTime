@@ -1,11 +1,11 @@
 import type { AnalysisSessionRef, CornerHabitTrend } from '../../../../shared/types/corners/cornerAnalysis.js';
 import { habitGapLabel, habitTryLine, habitTryTitle } from '../../session-detail/debrief/habitText.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { formatDayMonth } from '../../../utils/format/dateFormat.js';
 
 /** A session of the habit history as the lines name it: "Oct 21 Race". */
 export const sessionRefLabel = (session: AnalysisSessionRef): string =>
-  `${new Date(session.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${session.sessionType}`;
-
+  `${formatDayMonth(session.timestamp)} ${session.sessionType}`;
 
 /**
  * What opens under a corner trends row: the corner's habit in the latest session with what the corner costs against

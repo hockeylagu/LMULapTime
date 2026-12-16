@@ -17,7 +17,8 @@ import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { DashboardHighlights } from '../common/wins/SessionHighlights.js';
 import { NotableFinish, PbCelebration, WinPanel } from '../common/wins/WinPanels.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
+import { plural, pluralize } from '../../utils/format/countFormat.js';
 
 export interface DashboardHeroProps {
   trends?: DashboardTrends;
@@ -60,7 +61,6 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
   const lapPb = wins?.lapPb ?? null;
   const combinedVictoryPb = Boolean(isVictory && lapPb);
 
-
   return (
     <div
       data-testid="dashboard-hero-command-center"
@@ -76,10 +76,10 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             Last on track <span className="font-mono text-lmu-text-soft">{todayActivity.sessionDay}</span>
             {' · '}
             <span className="font-mono font-bold text-white">{todayActivity.sessionsCount}</span>{' '}
-            {todayActivity.sessionsCount === 1 ? 'session' : 'sessions'}
+            {plural(todayActivity.sessionsCount, 'session')}
             {' · '}
             <span className="font-mono font-bold text-white">{todayActivity.lapsCount}</span>{' '}
-            {todayActivity.lapsCount === 1 ? 'lap' : 'laps'}
+            {plural(todayActivity.lapsCount, 'lap')}
             {' · '}
             <span className="font-mono font-bold text-white">{todayActivity.distanceKm}</span> km
           </p>
@@ -250,7 +250,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-mono font-bold tracking-wider uppercase text-lmu-text-soft">Recent form</span>
               <span className="text-[11px] font-mono text-lmu-muted">
-                Last {recentPaceTrend.length} {recentPaceTrend.length === 1 ? 'session' : 'sessions'}{paceTrendClass ? ` · ${VEHICLE_CLASS_OPTIONS.find(o => o.id === paceTrendClass)?.label ?? paceTrendClass}` : ''}
+                Last {pluralize(recentPaceTrend.length, 'session')}{paceTrendClass ? ` · ${VEHICLE_CLASS_OPTIONS.find(o => o.id === paceTrendClass)?.label ?? paceTrendClass}` : ''}
               </span>
             </div>
 

@@ -4,6 +4,7 @@ import type { LoadedPeripheralPresets } from '../../../../shared/types/periphera
 import { fetchLoadedPresets } from '../../../api/peripheralsApi.js';
 import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { formatClock } from '../../../utils/format/dateFormat.js';
 
 export function LoadedPresets({ busy }: { busy: boolean }) {
   const [data, setData] = useState<LoadedPeripheralPresets | null>(null);
@@ -42,7 +43,7 @@ export function LoadedPresets({ busy }: { busy: boolean }) {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h4 className="text-sm font-semibold text-lmu-text">Loaded presets</h4>
       <div className="flex items-center gap-3">
-        {data && <span className="text-xs text-lmu-muted">Read at {new Date(data.observedAt).toLocaleTimeString()}</span>}
+        {data && <span className="text-xs text-lmu-muted">Read at {formatClock(data.observedAt)}</span>}
         <button type="button" disabled={busy || loading} aria-label="Refresh loaded presets" onClick={() => setRefresh(value => value + 1)}
           className={`inline-flex items-center gap-1 rounded-sm text-xs text-lmu-muted transition-colors hover:text-white cursor-pointer disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`}>
           <RefreshCw size={12} aria-hidden="true" />Refresh

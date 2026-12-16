@@ -1,5 +1,5 @@
 import { MAP_COLORS } from './themeColors.js';
-import { formatSigned } from './signedFormat.js';
+import { formatSigned } from './format/signedFormat.js';
 
 /** A tooltip row's text and colour. */
 export interface HoverText {

@@ -6,10 +6,7 @@ import { CHART_TOOLTIP_SURFACE } from '../../utils/themeColors.js';
 import { getCarClassBadgeConfig } from '../common/CarClassBadge.js';
 import { raceClassTone } from '../replay/race/raceClassTone.js';
 import type { PaceChartRow } from './carsPaceSeries.js';
-
-export const formatPaceDay = (time: number): string => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(time);
-/** A session's start: its day and time of day, so two sessions of one day read apart. */
-const formatPaceSession = (time: number): string => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+import { formatDateTime, formatDay } from '../../utils/format/dateFormat.js';
 
 /** The two LMP2 classes share one hue: the ELMS line is the dashed one, on the chart and in every key to it. */
 export const paceLineDash = (carClass: string): string | undefined => (carClass === 'LMP2_ELMS' ? '6 4' : undefined);
@@ -42,7 +39,7 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
   return (
     <div className={`${CHART_TOOLTIP_SURFACE} p-3.5 space-y-2 min-w-[220px]`}>
       {/* A period's opening row has no session: it reads as a day, as by date. */}
-      <p className="font-bold text-white text-sm">{bySession && Object.keys(row.bests).length ? formatPaceSession(row.time) : formatPaceDay(row.time)}</p>
+      <p className="font-bold text-white text-sm">{bySession && Object.keys(row.bests).length ? formatDateTime(row.time) : formatDay(row.time)}</p>
       <table className="w-full font-mono tabular-nums">
         <thead>
           <tr className="text-[10px] font-sans font-bold uppercase tracking-wider text-lmu-muted">

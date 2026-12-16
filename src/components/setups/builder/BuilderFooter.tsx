@@ -2,6 +2,7 @@ import React from 'react';
 import { BookmarkPlus, LoaderCircle, RotateCcw, Save, Undo2 } from 'lucide-react';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { InlineConfirm } from '../../settings/controls/InlineConfirm.js';
+import { plural, pluralize } from '../../../utils/format/countFormat.js';
 
 export interface BuilderFooterProps {
   /** Settings changed against the start, per-run ones left out. */
@@ -33,8 +34,8 @@ export interface BuilderFooterProps {
 }
 
 const countText = (settings: number, perRun: number): string => {
-  const setup = settings === 0 ? 'No setting changed' : `${settings} ${settings === 1 ? 'setting' : 'settings'} changed`;
-  return perRun === 0 ? setup : `${setup} · ${perRun} per-run ${perRun === 1 ? 'value' : 'values'}`;
+  const setup = settings === 0 ? 'No setting changed' : `${pluralize(settings, 'setting')} changed`;
+  return perRun === 0 ? setup : `${setup} · ${perRun} per-run ${plural(perRun, 'value')}`;
 };
 
 /**
@@ -48,7 +49,7 @@ export const BuilderFooter: React.FC<BuilderFooterProps> = props => {
   const named = missingName ? 'Name the setup first' : null;
   const saveBlocked = named ?? (overwrites !== null && !dirty ? 'Nothing changed yet' : invalid);
   const asNewBlocked = named ?? invalid;
-  const spinner = <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />;
+  const spinner = <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />;
   return (
     <div role="region" aria-label="Changes" data-testid="builder-footer"
       className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-lmu-rule bg-lmu-card px-4 py-3 shadow-xl">

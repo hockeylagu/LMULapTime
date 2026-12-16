@@ -12,6 +12,8 @@ import {
   buildPaceRows, buildSessionPaceRows, daysBefore, PACE_PERIOD_DAYS, paceScale, paceSessionTicks, paceTimeTicks, windowPaceRows,
   type PaceAxis, type PaceChartRow, type PacePeriod,
 } from './carsPaceSeries.js';
+import { plural } from '../../utils/format/countFormat.js';
+import { formatDayMonth } from '../../utils/format/dateFormat.js';
 
 export interface CarsPaceChartProps {
   pace: readonly CarClassPace[];
@@ -59,7 +61,7 @@ function Segment<T extends string>({ label, options, value, onChange }: SegmentP
 
 const tickLabel = (time: number, byDay: boolean): string => {
   const date = new Date(time);
-  if (byDay) return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(date);
+  if (byDay) return formatDayMonth(date);
   return new Intl.DateTimeFormat(undefined, date.getMonth() === 0 ? { month: 'short', year: '2-digit' } : { month: 'short' }).format(date);
 };
 
@@ -148,7 +150,7 @@ export const CarsPaceChart: React.FC<CarsPaceChartProps> = ({ pace, selectedCarC
             <div className="flex h-4 justify-between gap-4 text-[11px] leading-4 text-lmu-muted">
               <span className="whitespace-nowrap">{detailClass ? `Dots are the best lap of each ${bySession ? 'session' : 'driving day'}` : ''}</span>
               <span className="ml-auto whitespace-nowrap">
-                {scale.offScale > 0 ? `${scale.offScale} slower ${bySession ? 'session' : 'day'}${scale.offScale === 1 ? ' is' : 's are'} above the scale` : ''}
+                {scale.offScale > 0 ? `${scale.offScale} slower ${bySession ? 'session' : 'day'}${plural(scale.offScale, ' is', 's are')} above the scale` : ''}
               </span>
             </div>
           </>

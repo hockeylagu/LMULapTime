@@ -1,5 +1,6 @@
 import type { LiveDeployment } from '../../../../shared/types/liveStrategy.js';
 import type { PlanReadout } from './raceAction.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 /**
  * The deployment cell: the adjustment to make now, the setting change, the battery and the time until its lap average
@@ -18,7 +19,7 @@ export function deploymentReadout(deployment: LiveDeployment): PlanReadout {
   const label = (setting: number) => kw ? `${setting} kW` : `MAP ${setting}`;
   const { current, target, settlingLaps, next, changeSeconds, chargePercent: charge, edge, edgeSeconds } = deployment;
   const adjustment = current !== null && target !== null ? target - current : null;
-  const trend = settlingLaps > 0 ? `CHECK IN ${settlingLaps} LAP${settlingLaps === 1 ? '' : 'S'}`
+  const trend = settlingLaps > 0 ? `CHECK IN ${pluralize(settlingLaps, 'LAP', 'LAPS')}`
     : edge === null || edgeSeconds === null ? 'MEASURING' : `${edge}% ${edgeSeconds > 0 ? `IN ${clock(edgeSeconds)}` : 'NOW'}`;
   const hold = adjustment === 0;
   return {

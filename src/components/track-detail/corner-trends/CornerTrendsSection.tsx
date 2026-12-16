@@ -16,7 +16,7 @@ import {
 } from './cornerTrendRows.js';
 import { useCornerTrends } from './useCornerTrends.js';
 import { LoadError } from '../../common/LoadError.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface CornerTrendsSectionProps {
   /** The page's layout; null when the picked class has no session here (the card then says so). */

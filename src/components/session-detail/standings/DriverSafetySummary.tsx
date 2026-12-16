@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { DriverData } from '../../../../shared/types/index.js';
 import { formatElapsedSeconds } from '../../../../shared/domain/timing/timeFormat.js';
 import { getTrackLimitStandingsPillClasses, getWorstTrackLimitSeverity } from '../../../utils/trackLimits.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 const BADGE = 'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-mono font-medium whitespace-nowrap';
 
@@ -95,7 +96,7 @@ export const DriverSafetySummary: React.FC<{ driver: DriverData }> = ({ driver: 
         </span>
       )}
       {penCount > 0 && (
-        <span role="img" aria-label={`${penCount} ${penCount === 1 ? 'penalty' : 'penalties'}`}
+        <span role="img" aria-label={pluralize(penCount, 'penalty', 'penalties')}
           className={`${BADGE} bg-lmu-loss-strong/15 text-lmu-loss-soft border-lmu-loss-strong/40`}>
           <Ban className="w-3 h-3" aria-hidden="true" />
           <span aria-hidden="true">{penCount} Pen</span>

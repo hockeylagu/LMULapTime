@@ -6,6 +6,7 @@ import { formatAmount, resourceName } from './race/livePlanFormat.js';
 import { isWetCompound, SLIGHTLY_WET_WETNESS } from '../../../shared/domain/lapConditions.js';
 import { LIVE_TYRE_CHANGE_TREAD, LIVE_TYRE_TREAD_FLOOR } from '../../../shared/domain/live/liveInsights.js';
 import { requestDirectoryScan } from '../../api/useAppData.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 /**
  * The way back to the dashboard brings the session just driven along: its results XML, replay and telemetry are
@@ -153,7 +154,7 @@ export function garagePreparation(kind: LiveSessionKind | undefined, plan: LiveG
     length: plan.sessionMinutes !== null ? `${plan.forQualifying ? 'QUALIFYING ' : ''}${plan.sessionMinutes} MIN` : kind === 'race' ? 'LAPS AT THE START' : 'SESSION LENGTH UNKNOWN',
     stopPlan: kind !== 'race' || plan.sessionMinutes === null ? null
       : plan.stops === null ? 'STOPS UNKNOWN' : plan.stops === 0 ? 'NO STOP PLANNED'
-        : `${plan.stops} STOP${plan.stops === 1 ? '' : 'S'} PLANNED · ${plan.firstPitLap != null ? `PIT ~LAP ${plan.firstPitLap}` : 'PIT LAP UNKNOWN'}` };
+        : `${pluralize(plan.stops, 'STOP', 'STOPS')} PLANNED · ${plan.firstPitLap != null ? `PIT ~LAP ${plan.firstPitLap}` : 'PIT LAP UNKNOWN'}` };
 }
 
 /** The game's name for the track, as on its own screens (the same text in the bar and on every state screen). */

@@ -1,7 +1,7 @@
 import React, { Fragment } from 'react';
 import type { StripCell } from './cornerInsight.js';
 import { marksText } from './cornerCardText.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 /** Within this of the usual, a pass is "usual" (neither colour). */
 const SAME_SEC = 0.05;

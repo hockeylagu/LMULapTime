@@ -4,7 +4,7 @@ import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 import type { DetailedSession } from '../../../shared/types/session.js';
 import { getSessionTypeStyle } from '../common/sessionTypeStyles.js';
 import { classResult } from '../../../shared/domain/classResult.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
 
 /**
  * Session name (R1, Q1, P2) in its session type's hue (`SESSION_TYPE_STYLES`), at a fixed minimum

@@ -11,6 +11,7 @@ import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarOutline } from '../vehicle/CarOutline.js';
 import { carHref } from '../vehicle/carHref.js';
 import { useCarOutline } from '../vehicle/useCarOutline.js';
+import { formatDay } from '../../utils/format/dateFormat.js';
 
 export const formatKm = (km: number): string => Math.round(km).toLocaleString();
 
@@ -20,7 +21,7 @@ export const bestPaceTitle = (best: CarPaceLap, track: string): string => `Best 
 export const LastDriven: React.FC<{ timestamp: number | null }> = ({ timestamp }) => {
   if (!timestamp) return <>—</>;
   const date = new Date(timestamp);
-  return <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)}</time>;
+  return <time dateTime={date.toISOString()}>{formatDay(date)}</time>;
 };
 
 /**

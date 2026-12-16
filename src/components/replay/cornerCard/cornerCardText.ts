@@ -1,5 +1,5 @@
 import type { Gain, PassMarks } from './cornerInsight.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export const DASH = '–';
 /** A pass's marks in words; a lap that does not count for another reason (contact, off pace) says so. */

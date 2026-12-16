@@ -5,6 +5,7 @@ import type {
   CarSetupUse, SavedSetupSource, SetupCircuit, SetupConditionsTag, SetupSessionTag, SetupViewContent,
 } from '../../../../shared/types/cars/carSetup.js';
 import { setupCircuitName, type SetupSource } from '../SetupColumnHead.js';
+import { formatDayMonth } from '../../../utils/format/dateFormat.js';
 
 /**
  * A setup's identity as the builder's heading holds it: its name, track (circuit layout), session and conditions
@@ -76,10 +77,8 @@ export interface BuilderEntry {
   from: SavedSetupSource;
 }
 
-const dayText = (timestamp: number): string => new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(new Date(timestamp));
-
 /** What a driven setup goes by in the builder: a circuit's short name (its own by default) and its last drive ("Spa, Nov 30"). */
-const drivenText = (use: CarSetupUse, circuit: SetupCircuit = use): string => `${setupCircuitName(circuit)}, ${dayText(use.lastDrivenTimestamp)}`;
+const drivenText = (use: CarSetupUse, circuit: SetupCircuit = use): string => `${setupCircuitName(circuit)}, ${formatDayMonth(use.lastDrivenTimestamp)}`;
 
 /**
  * The name after the setup moves to another circuit (`next`): a copy of a driven setup still named as it opened (its

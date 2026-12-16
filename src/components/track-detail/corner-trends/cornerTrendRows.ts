@@ -1,5 +1,6 @@
 import { median } from '../../../../shared/domain/pitStops.js';
 import type { CornerTrend, CornerTrendsResponse } from '../../../../shared/types/corners/cornerTrends.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 /** The sessions the recent trend is fitted over: the last ones, so an old slow start never reads as progress. */
 export const RECENT_SESSIONS = 5;
@@ -71,7 +72,6 @@ export function sharedGraphSpanSec(corners: readonly CornerTrend[]): number {
 /** Seconds as the corner card shows them. */
 export const formatCornerSec = (value: number): string => value.toFixed(3);
 
-/** A signed gap in seconds, as the corner card signs it: "−0.120" quicker, "+0.045" slower, "±0.000" level. */
 /** A recent change smaller than this is level: a few hundredths is noise between sessions. */
 const LEVEL_SEC = 0.05;
 
@@ -125,5 +125,5 @@ export function missingSessionsText(trends: CornerTrendsResponse): string | null
   ].filter((part): part is string => part !== null);
   if (!parts.length) return null;
   const left = noReplay + waiting + tooFewPasses;
-  return `${left} of ${trends.sessions.total} sessions ${left === 1 ? 'has' : 'have'} no corner times: ${parts.join(', ')}.`;
+  return `${left} of ${trends.sessions.total} sessions ${plural(left, 'has', 'have')} no corner times: ${parts.join(', ')}.`;
 }

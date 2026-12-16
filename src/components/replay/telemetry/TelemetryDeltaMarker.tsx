@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { PointComparison } from '../../../utils/replayComparison.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
-import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../utils/signedFormat.js';
+import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../utils/format/signedFormat.js';
 import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface MarkerSpan {

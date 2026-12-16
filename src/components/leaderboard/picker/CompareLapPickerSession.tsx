@@ -5,7 +5,7 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { SessionTypeChip } from '../../session-list/SessionRowParts.js';
 import type { WeatherCondition } from '../../../../shared/types/index.js';
 import type { LapPickerSession } from './lapPickerModel.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 /** Conditions as quiet text, with a hue only when the track was not dry (as on the session header). */
 export const CONDITION_TEXT: Record<WeatherCondition, string> = {

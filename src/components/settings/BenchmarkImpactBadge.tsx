@@ -4,6 +4,7 @@ import { READOUT_LABEL } from './labelStyles.js';
 import { BenchmarkItemImpact } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 export interface BenchmarkImpactBadgeProps {
   impact?: BenchmarkItemImpact;
@@ -50,7 +51,7 @@ export const BenchmarkImpactBadge: React.FC<BenchmarkImpactBadgeProps> = ({ impa
           >
             <Sparkles className="w-3 h-3 text-lmu-muted shrink-0" />
             <span>
-              {categoryShiftsCount} {categoryShiftsCount === 1 ? 'lap' : 'laps'} changed category
+              {pluralize(categoryShiftsCount, 'lap')} changed category
             </span>
             {isExpanded ? (
               <ChevronUp className="w-3.5 h-3.5 ml-0.5" aria-hidden="true" />

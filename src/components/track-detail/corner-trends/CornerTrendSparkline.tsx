@@ -1,6 +1,8 @@
 import React from 'react';
 import type { CornerTrend } from '../../../../shared/types/corners/cornerTrends.js';
 import { formatCornerSec, graphTopSec, sessionMark, type SessionMark } from './cornerTrendRows.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
+import { formatDay } from '../../../utils/format/dateFormat.js';
 
 const WIDTH = 320;
 const HEIGHT = 48;
@@ -9,8 +11,6 @@ const PAD_Y = 6;
 
 /** The graph's box: at most 360 px wide so a trend still reads as a slope, centred in its column. */
 export const SPARKLINE_BOX = 'w-full max-w-[360px] mx-auto';
-
-export const dateOf = (timestamp: number) => new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
 const MARK_SHAPES: Record<SessionMark, string> = {
   race: 'rounded-full bg-current',
@@ -55,7 +55,7 @@ export const CornerTrendSparkline: React.FC<{ corner: CornerTrend; toneClass: st
           key={point.sessionId}
           className={`absolute -translate-x-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center ${index === points.length - 1 ? toneClass : ''}`}
           style={{ left: `${(x(index) / WIDTH) * 100}%`, top: `${(y(point.usualSec) / HEIGHT) * 100}%` }}
-          title={`${dateOf(point.timestamp)} · ${point.sessionType} · ${point.carType}\nUsual ${formatCornerSec(point.usualSec)} s, best ${formatCornerSec(point.bestSec)} s (${point.passCount} ${point.passCount === 1 ? 'lap' : 'laps'})`}
+          title={`${formatDay(point.timestamp)} · ${point.sessionType} · ${point.carType}\nUsual ${formatCornerSec(point.usualSec)} s, best ${formatCornerSec(point.bestSec)} s (${pluralize(point.passCount, 'lap')})`}
           data-testid="corner-trend-point"
         >
           <SessionMarkGlyph mark={sessionMark(point.sessionType, point.sessionName)} large={index === points.length - 1} />

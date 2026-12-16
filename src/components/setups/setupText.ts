@@ -1,4 +1,5 @@
 import type { CarSetupFile, CarSetupUse, SetupConditionsTag, SetupSessionTag, SetupSettingDiff, SetupWheel } from '../../../shared/types/cars/carSetup.js';
+import { plural, pluralize } from '../../utils/format/countFormat.js';
 
 /** What a slot of the setups page (`a`, `b`) shows: a driven setup by its id, one of the car's setup files, or a saved setup by its id. */
 export type SetupSlot = Pick<CarSetupUse, 'setupId'> | Pick<CarSetupFile, 'folder' | 'name'> | { savedId: number };
@@ -61,14 +62,14 @@ export const savedRuleHint = (fixed: boolean): string => (fixed
  * session): never "read the same". `shownDiffer`: a row shown by default differs too.
  */
 export function hiddenDifferencesText(count: number, shownDiffer: boolean): string {
-  const hidden = `${count} hidden ${count === 1 ? 'setting differs' : 'settings differ'}`;
-  const lists = `"All settings" shows ${count === 1 ? 'it' : 'them'}`;
+  const hidden = `${count} hidden ${plural(count, 'setting differs', 'settings differ')}`;
+  const lists = `"All settings" shows ${plural(count, 'it', 'them')}`;
   return shownDiffer ? `${hidden} too: ${lists}.` : `The settings either setup could change read the same, but ${hidden}: ${lists}.`;
 }
 
 /** Two setups under "All settings": the rows neither could change that read the same in both stay hidden. */
 export const hiddenSameText = (count: number): string =>
-  `Not shown: ${count} ${count === 1 ? 'setting' : 'settings'} not adjustable or locked, the same in both.`;
+  `Not shown: ${pluralize(count, 'setting')} not adjustable or locked, the same in both.`;
 
 const WHEEL_WORDS: Record<SetupWheel, string> = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' };
 const AXLES = [['front', 'FL', 'FR'], ['rear', 'RL', 'RR']] as const;

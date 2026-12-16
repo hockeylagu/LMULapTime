@@ -8,6 +8,7 @@ import {
   CORNER_NAMES, compoundTone, formatAmount, formatPerLap, formatSecondsRange, resourceName, tyreCallText,
   type CompoundTone,
 } from './livePlanFormat.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 /** `data` is a figure on a bottom line, read at speed; `muted` what only explains (a source, an unread MFD). */
 export type PlanTone = 'gain' | 'loss' | 'warn' | 'data' | 'muted' | CompoundTone | null;
@@ -48,8 +49,6 @@ export function forecastText(forecast: LiveForecast): string {
     ? ['RAIN', lap, `${forecast.chance}%`].filter(Boolean).join(' · ').replace('RAIN · ', 'RAIN ')
     : ['RAIN ENDS', lap].filter(Boolean).join(' ');
 }
-
-const lapsUnit = (laps: number): string => (laps === 1 ? 'LAP' : 'LAPS');
 
 /** The tread line of a tyre cell: at the pit or the finish when projected, else the worst tyre now. */
 function treadLine(tyres: LiveTyres | null): Pick<PlanReadout, 'detail' | 'detailTone'> {
@@ -203,7 +202,7 @@ export function racePlanView(snapshot: LiveSnapshot): RacePlanView {
   /** The lead's bottom line around a stop: the repair the MFD holds, else the stops still to make after this one. */
   const repair = pit?.mfd?.repair && !/^N\/A$/i.test(pit.mfd.repair) ? `REPAIR: ${pit.mfd.repair.replace(/^Repair /i, '').toUpperCase()}`
     : damage?.significant && !pit?.mfd?.repair ? 'REPAIR NOT READ' : undefined;
-  const moreStops = race && race.stopsAfterNext > 0 ? `+${race.stopsAfterNext} MORE ${race.stopsAfterNext === 1 ? 'STOP' : 'STOPS'}` : undefined;
+  const moreStops = race && race.stopsAfterNext > 0 ? `+${race.stopsAfterNext} MORE ${plural(race.stopsAfterNext, 'STOP', 'STOPS')}` : undefined;
   const stopDetail: Pick<PlanReadout, 'detail' | 'detailTone'> = repair ? { detail: repair, detailTone: 'warn' } : moreStops ? { detail: moreStops } : {};
 
   // Which advice leads (`racePlanMode`); the place of every readout stays the same in each.
@@ -254,7 +253,7 @@ export function racePlanView(snapshot: LiveSnapshot): RacePlanView {
     return {
       mode: 'saving',
       action: { label: 'SAVE TO FINISH', value: `${Math.max(1, Math.ceil(saving.savePercent))}`, unit: '%',
-        note: `OR PIT IN ${race.pitInLaps ?? 0} ${lapsUnit(race.pitInLaps ?? 0)}`, noteTone: 'data' },
+        note: `OR PIT IN ${race.pitInLaps ?? 0} ${plural(race.pitInLaps ?? 0, 'LAP', 'LAPS')}`, noteTone: 'data' },
       cells: [
         { label: `${name} / LAP TARGET`, value: formatPerLap(saving.targetPerLap, unit), unit, tone: 'warn',
           note: resource.perLap !== null ? `NOW ${formatPerLap(resource.perLap, unit)}${unit}` : undefined, noteTone: 'data',
@@ -268,6 +267,6 @@ export function racePlanView(snapshot: LiveSnapshot): RacePlanView {
   const pitInLaps = race.pitInLaps ?? 0;
   const lead: PlanReadout = pitInLaps === 0
     ? { label: 'PIT', value: 'THIS LAP', tone: 'warn' }
-    : { label: 'PIT IN', value: `${pitInLaps}`, unit: lapsUnit(pitInLaps) };
+    : { label: 'PIT IN', value: `${pitInLaps}`, unit: plural(pitInLaps, 'LAP', 'LAPS') };
   return stopView(mode === 'pit' ? 'pit' : 'stint', { ...lead, ...stopNote(pit, damage?.repairSeconds ?? null), ...stopDetail }, false);
 }

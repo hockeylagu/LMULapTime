@@ -1,7 +1,6 @@
 import React from 'react';
 import { Bookmark, FileText, type LucideIcon } from 'lucide-react';
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
+import { plural } from '../../utils/format/countFormat.js';
 
 /** One kind of name: its icon, the first name (the part that gives way) and " +N" for the others; screen readers get the list instead. */
 const NameGroup: React.FC<{ icon: LucideIcon; names: readonly string[]; testId: string }> = ({ icon: Icon, names, testId }) => (
@@ -20,8 +19,8 @@ const NameGroup: React.FC<{ icon: LucideIcon; names: readonly string[]; testId: 
 export const SetupNames: React.FC<{ saved: readonly string[]; files: readonly string[] }> = ({ saved, files }) => {
   if (saved.length === 0 && files.length === 0) return null;
   const lines = [
-    saved.length > 0 ? `${plural(saved.length, 'Saved setup', 'Saved setups')}: ${saved.join(', ')}` : null,
-    files.length > 0 ? `${plural(files.length, 'Setup file', 'Setup files')}: ${files.join(', ')}` : null,
+    saved.length > 0 ? `${plural(saved.length, 'Saved setup')}: ${saved.join(', ')}` : null,
+    files.length > 0 ? `${plural(files.length, 'Setup file')}: ${files.join(', ')}` : null,
   ].filter((line): line is string => line !== null);
   return (
     // The text sets the element's baseline (the icons centre themselves), so a line with a name is no taller than one without.

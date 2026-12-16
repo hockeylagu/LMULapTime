@@ -3,6 +3,7 @@ import { ArrowDown } from 'lucide-react';
 import type { Leaderboard } from '../../../../shared/types/leaderboard.js';
 import { boardLapId } from './leaderboardLaps.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 interface CompareBarProps {
   board: Leaderboard;
@@ -22,7 +23,7 @@ export const CompareBar: React.FC<CompareBarProps> = ({ board, comparedLapIds, o
         className="pointer-events-auto inline-flex items-center gap-3 rounded-xl border border-lmu-border bg-lmu-raised/95 px-4 py-2 text-xs text-lmu-text-soft shadow-lg shadow-black/40"
       >
         <span>
-          <span className="font-mono font-bold text-white">{count}</span> {count === 1 ? 'lap' : 'laps'} from the board in the comparison
+          <span className="font-mono font-bold text-white">{count}</span> {plural(count, 'lap')} from the board in the comparison
         </span>
         <button
           type="button"

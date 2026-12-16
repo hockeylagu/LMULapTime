@@ -4,7 +4,7 @@ import { PointComparison } from '../../../utils/replayComparison.js';
 import { findIndexAtDistance } from '../../../utils/lapAlignment.js';
 import { cornerName } from '../../../utils/cornerAnalysis/helpers.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface TelemetryCornerStripProps {
   corners: CornerSegmentComparison[];

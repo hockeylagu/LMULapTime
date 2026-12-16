@@ -7,7 +7,7 @@ import {
   formatSpeedDelta,
   formatTimeDelta,
 } from './CornerTableFormatters.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface RotationPhaseCardProps {
   corner: CornerSegmentComparison;

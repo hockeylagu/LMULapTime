@@ -2,7 +2,8 @@ import type { LiveSessionResult } from '../../../../shared/types/liveInsights.js
 import type { LiveSnapshot } from '../../../../shared/types/live.js';
 import { formatLapTime, UNKNOWN } from '../liveFormat.js';
 import { formatAmount, formatPerLap, resourceName } from '../race/livePlanFormat.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return <div className="min-w-0 border-l border-lmu-border pl-10">
@@ -15,7 +16,7 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
 /** `0.93`, `SET 0.95 · 8 LAPS`: the ratio the car really ran, against the setting it ran with. */
 function fuelRatioFigure(ratio: NonNullable<LiveSessionResult['fuelRatio']>) {
   return { value: ratio.ratio.toFixed(2),
-    note: [ratio.setting !== null ? `SET ${ratio.setting.toFixed(2)}` : null, `${ratio.laps} ${ratio.laps === 1 ? 'LAP' : 'LAPS'}`].filter(Boolean).join(' · ') };
+    note: [ratio.setting !== null ? `SET ${ratio.setting.toFixed(2)}` : null, pluralize(ratio.laps, 'LAP', 'LAPS')].filter(Boolean).join(' · ') };
 }
 
 /**

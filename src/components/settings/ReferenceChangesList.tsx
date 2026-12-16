@@ -3,9 +3,10 @@ import { FileText, CheckCircle2 } from 'lucide-react';
 import { ReferenceBenchmarkDiff } from '../../../shared/types/index.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { BenchmarkImpactBadge } from './BenchmarkImpactBadge.js';
-import { formatDateTime, formatNumber } from './settingsFormat.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
+import { formatNumber, plural } from '../../utils/format/countFormat.js';
+import { formatDateTime } from '../../utils/format/dateFormat.js';
 
 export interface ChangeCountsProps {
   addedCount: number;
@@ -54,8 +55,8 @@ export const ReferenceChangesList: React.FC<ReferenceChangesListProps> = ({ upda
         {hasChanges && (
           <p className="text-[11px] text-lmu-muted">
             <ChangeCounts addedCount={updateDiff.added.length} updatedCount={updateDiff.updated.length} removedCount={updateDiff.removed.length} />
-            {driven > 0 && <> · <span className="font-mono">{formatNumber(driven)}</span> of your session{driven === 1 ? '' : 's'} on these layouts</>}
-            {shifted > 0 && <> · <span className="font-mono">{formatNumber(shifted)}</span> {shifted === 1 ? 'lap' : 'laps'} changed pace category</>}
+            {driven > 0 && <> · <span className="font-mono">{formatNumber(driven)}</span> of your {plural(driven, 'session')} on these layouts</>}
+            {shifted > 0 && <> · <span className="font-mono">{formatNumber(shifted)}</span> {plural(shifted, 'lap')} changed pace category</>}
           </p>
         )}
       </div>
@@ -155,7 +156,7 @@ export const ReferenceChangesList: React.FC<ReferenceChangesListProps> = ({ upda
         <div className="py-1 text-xs text-lmu-muted flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-lmu-gain shrink-0" aria-hidden="true" />
           <span>
-            {updateDiff.totalEntries === 1 ? '' : 'All '}<span className="font-mono">{formatNumber(updateDiff.totalEntries)}</span> {updateDiff.totalEntries === 1 ? 'target' : 'targets'} matched the sheet.
+            {updateDiff.totalEntries === 1 ? '' : 'All '}<span className="font-mono">{formatNumber(updateDiff.totalEntries)}</span> {plural(updateDiff.totalEntries, 'target')} matched the sheet.
           </span>
         </div>
       )}

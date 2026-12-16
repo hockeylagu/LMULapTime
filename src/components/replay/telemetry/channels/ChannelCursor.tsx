@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatSigned } from '../../../../utils/signedFormat.js';
+import { formatSigned } from '../../../../utils/format/signedFormat.js';
 
 /** Leave the scrub line clear and move the readout to its left near the right edge. */
 export function cursorPlacement(cursorPct: number, layer: 'z-30' | 'z-50' = 'z-50') {

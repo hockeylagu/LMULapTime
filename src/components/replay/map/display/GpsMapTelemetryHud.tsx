@@ -3,7 +3,7 @@ import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js
 import { getSteerPercent } from '../../../../../shared/domain/vehicles/steering.js';
 import { TELEMETRY_COLORS } from '../../../../utils/themeColors.js';
 import { formatGear, formatReading, getStatusLabel, getStatusSubtext, hasReading, totalAcceleration } from './telemetryReadouts.js';
-import { formatSigned } from '../../../../utils/signedFormat.js';
+import { formatSigned } from '../../../../utils/format/signedFormat.js';
 
 export interface GpsMapTelemetryHudProps {
   primaryPoint?: ReplayTrajectoryPoint | null;

@@ -13,7 +13,8 @@ import { boardLapTelemetryRef } from './leaderboardLaps.js';
 import { buildTelemetryComparePath } from '../../../utils/telemetryCompareLink.js';
 import { FOCUS_RING, NAME_LINK } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 export const LEADERBOARD_COLUMNS = 11;
 
@@ -78,7 +79,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = (props) => {
           onClick={onShowAll}
           className={`${NAME_LINK} text-[11px] text-lmu-faint cursor-pointer`}
         >
-          {row.count} more driver{row.count === 1 ? '' : 's'}
+          {row.count} more {plural(row.count, 'driver')}
         </button>
       </td>
     </tr>

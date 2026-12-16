@@ -3,7 +3,7 @@ import React from 'react';
 import type { Leaderboard, LeaderboardEntry, LeaderboardScope } from '../../../../shared/types/leaderboard.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { getPaceCategoryFromPercentage } from '../../../../shared/domain/paceCategory.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface StandingHeaderProps {
   board: Leaderboard;

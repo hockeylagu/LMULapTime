@@ -1,5 +1,5 @@
 import { UNKNOWN } from './liveFormat.js';
-import { formatSigned, signedTone, type SignedTone } from '../../utils/signedFormat.js';
+import { formatSigned, signedTone, type SignedTone } from '../../utils/format/signedFormat.js';
 
 const TONE_CLASS: Record<SignedTone, string> = {
   gain: 'text-lmu-gain',

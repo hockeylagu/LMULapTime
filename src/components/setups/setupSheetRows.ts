@@ -2,7 +2,7 @@ import { compareSetups } from '../../../shared/domain/setups/setupCompare.js';
 import { isNotInGarageKey } from '../../../shared/domain/setups/setupKeys.js';
 import { isLockedRow } from '../../../shared/domain/setups/setupLocks.js';
 import type { SetupViewContent, SetupValue, SetupViewRow, SetupWheel } from '../../../shared/types/cars/carSetup.js';
-import { formatSigned } from '../../utils/signedFormat.js';
+import { formatSigned } from '../../utils/format/signedFormat.js';
 
 /** How a row lays out its values: one value, front and rear, or the four wheels. */
 export type SheetRowLayout = 'single' | 'axles' | 'wheels';

@@ -3,7 +3,8 @@ import { DetailedSession, DriverData, SessionWins } from '../../../../shared/typ
 import { lapClassPositions } from '../../../../shared/domain/lapPlaces.js';
 import { NotableFinish, WinMark, WinPanel } from '../../common/wins/WinPanels.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 export interface DriverRaceStandingsRowProps {
   session: DetailedSession;
@@ -14,7 +15,6 @@ export interface DriverRaceStandingsRowProps {
 
 const Overall: React.FC<{ position?: number | null; title: string }> = ({ position, title }) =>
   position ? <span className="text-[11px] leading-4 font-normal text-lmu-muted" title={title}>Overall P{position}</span> : null;
-
 
 /**
  * The race result of the selected driver, set on the summary's columns: the finish under the best lap,
@@ -78,7 +78,7 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
           label="Incidents"
           value={incidents}
           valueClass={incidents > 0 ? 'text-lmu-loss' : 'text-white'}
-          hint={penalties > 0 ? <span className="text-lmu-loss">{penalties} {penalties === 1 ? 'penalty' : 'penalties'}</span> : cleanRace ? undefined : 'no penalty'}
+          hint={penalties > 0 ? <span className="text-lmu-loss">{pluralize(penalties, 'penalty', 'penalties')}</span> : cleanRace ? undefined : 'no penalty'}
           title={`Contacts reported by the race log: ${incidents}\nPenalties: ${penalties}`}
           mark={cleanRace && <WinMark kind="clean" title="No contact, no track limit warning, no penalty">Clean race</WinMark>}
         />
@@ -86,7 +86,7 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
           label="Track limits"
           value={trackLimits}
           valueClass={trackLimits > 0 ? 'text-lmu-warn' : 'text-white'}
-          hint={`${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`}
+          hint={pluralize(warnings, 'warning')}
           title={`Track limit events from the race log: ${trackLimits}\nWarnings: ${warnings}`}
         />
       </div>

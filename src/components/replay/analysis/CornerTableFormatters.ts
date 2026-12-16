@@ -1,4 +1,4 @@
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export function speedDeltaClass(delta: number): string {
   if (Math.abs(delta) < 1) return 'text-lmu-muted';

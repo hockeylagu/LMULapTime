@@ -12,8 +12,9 @@ import { Modal } from '../../common/modal/Modal.js';
 import { StrategyPlanVsActual } from './StrategyPlanVsActual.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 import { LoadError } from '../../common/LoadError.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 import { IconButton } from '../../common/controls/IconButton.js';
+import { plural } from '../../../utils/format/countFormat.js';
 
 const CORNER_NAMES = { FL: 'front left', FR: 'front right', RL: 'rear left', RR: 'rear right' } as const;
 
@@ -124,7 +125,7 @@ function StrategySummary({ strategy }: { strategy: SessionStrategy }) {
       <SummaryStat
         label="Pit stops"
         value={stops.length}
-        hint={stops.length === 0 ? 'none' : `${stops.length === 1 ? 'lap' : 'laps'} ${stops.map(stop => stop.lap).join(', ')}`}
+        hint={stops.length === 0 ? 'none' : `${plural(stops.length, 'lap')} ${stops.map(stop => stop.lap).join(', ')}`}
       />
       <SummaryStat
         label={`${label} at finish`}

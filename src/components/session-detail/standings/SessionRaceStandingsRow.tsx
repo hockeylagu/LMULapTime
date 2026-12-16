@@ -5,7 +5,8 @@ import { CarIdentity } from '../../vehicle/CarIdentity.js';
 import { formatElapsedSeconds, formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { raceFinishSeconds } from './raceFinish.js';
 import { ROW_FOCUS_RING } from '../../common/buttonStyles.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 export interface SessionRaceStandingsRowProps {
   driver: DriverData;
@@ -58,7 +59,7 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
   const isNonFinisher = /dnf|dns|dq|retired|disqual/i.test(finishStatus);
   const finishGap = !isNonFinisher && d.position !== 1 && typeof leaderFinishTime === 'number' && finish !== null
     ? d.declaredLapsCount < leaderLaps
-      ? `+${leaderLaps - d.declaredLapsCount} Lap${leaderLaps - d.declaredLapsCount === 1 ? '' : 's'}`
+      ? `+${pluralize(leaderLaps - d.declaredLapsCount, 'Lap')}`
       : `+${Math.max(0, finish - leaderFinishTime).toFixed(3)}s`
     : '-';
   const raceTimeOrGap = d.position === 1 && !isNonFinisher ? raceTime : isNonFinisher ? finishStatus : finishGap;

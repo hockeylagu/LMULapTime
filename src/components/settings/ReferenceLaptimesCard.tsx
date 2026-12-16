@@ -12,8 +12,9 @@ import { apiErrorMessage } from '../../api/apiClient.js';
 import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
 import { Select } from '../common/dropdown/Select.js';
-import { formatDateTime, formatNumber, pluralize } from './settingsFormat.js';
 import { LoadError } from '../common/LoadError.js';
+import { formatNumber, plural, pluralize } from '../../utils/format/countFormat.js';
+import { formatDateTime } from '../../utils/format/dateFormat.js';
 
 const NO_HISTORY: BenchmarkDiffSummary[] = [];
 
@@ -110,7 +111,7 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
         <div className="space-y-1.5 min-w-0">
           {lastUpdated ? (
             <p className="text-xs text-lmu-text">
-              <span className="font-mono font-semibold">{formatNumber(entriesCount ?? 0)}</span> {(entriesCount ?? 0) === 1 ? 'target' : 'targets'} · updated{' '}
+              <span className="font-mono font-semibold">{formatNumber(entriesCount ?? 0)}</span> {plural(entriesCount ?? 0, 'target')} · updated{' '}
               <span className="font-mono font-semibold">{formatDateTime(lastUpdated)}</span>
               {latest && (
                 <>

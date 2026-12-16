@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface SectorTimes {
   s1: number | null;

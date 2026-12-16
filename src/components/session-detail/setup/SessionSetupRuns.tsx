@@ -1,9 +1,8 @@
 import React from 'react';
 import type { SessionSetupRun } from '../../../../shared/types/cars/carSetup.js';
 import { describeRunChanges } from '../../setups/setupText.js';
-
-const clock = (timestamp: number): string => new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date(timestamp));
-export const lapCount = (count: number): string => `${count} ${count === 1 ? 'lap' : 'laps'}`;
+import { pluralize } from '../../../utils/format/countFormat.js';
+import { formatClock } from '../../../utils/format/dateFormat.js';
 
 const Separator = () => <span aria-hidden="true" className="text-lmu-faint"> · </span>;
 
@@ -45,8 +44,8 @@ export const SessionSetupRuns: React.FC<{ runs: readonly SessionSetupRun[] }> = 
       {others.map(run => (
         <li key={run.run} data-testid="setup-run" className="grid grid-cols-[48px_56px_56px_minmax(0,1fr)] gap-x-3 py-1 leading-5">
           <span className="font-semibold text-lmu-text-soft whitespace-nowrap">Run {run.run}</span>
-          <span className="font-mono tabular-nums text-lmu-muted">{clock(run.startTimestamp)}</span>
-          <span className="font-mono tabular-nums text-lmu-muted whitespace-nowrap">{lapCount(run.laps)}</span>
+          <span className="font-mono tabular-nums text-lmu-muted">{formatClock(run.startTimestamp)}</span>
+          <span className="font-mono tabular-nums text-lmu-muted whitespace-nowrap">{pluralize(run.laps, 'lap')}</span>
           <span className="min-w-0"><RunChanges run={run} /></span>
         </li>
       ))}

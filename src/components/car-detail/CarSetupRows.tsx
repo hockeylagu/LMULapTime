@@ -8,6 +8,7 @@ import { circuitShortName } from './carSetupList.js';
 import { CopyEditLink } from './CopyEditLink.js';
 import { SetupCompareTick } from './SetupCompareTick.js';
 import { CELL, DrivenRuns, EditLink, FIGURE, KindCell, NameWithNote, NoneCell, ROW_LINK, RuleCell, useRowOpen } from './setupRowParts.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 const ROW = 'cursor-pointer hover:bg-lmu-cardHover transition-colors';
 
@@ -44,7 +45,7 @@ export const DrivenSetupRow: React.FC<TickProps & { carId: string; use: CarSetup
   const circuit = ordinal === null ? circuitShortName(use) : `${circuitShortName(use)} #${ordinal}`;
   const href = carSetupsHref(carId, { setupId: use.setupId });
   const named = use.savedNames.length + use.fileNames.length > 0;
-  const sessions = `${use.sessions.toLocaleString()} ${use.sessions === 1 ? 'session' : 'sessions'}`;
+  const sessions = pluralize(use.sessions, 'session');
   return (
     <tr data-testid="car-setup-entry" data-kind="driven" onClick={useRowOpen(href)} className={ROW}>
       <td className={CELL}><SetupCompareTick what={`the ${circuit} setup`} ticked={ticked} full={full} onTick={onTick} /></td>

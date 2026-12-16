@@ -3,6 +3,7 @@ import type { LapEvents } from '../../../../shared/domain/lapComparison.js';
 import { describeLapTraffic, describeNonRepresentative, type LapPlaces } from '../../../utils/lapTrafficText.js';
 import { describePitStopLap, type LapPitStop } from './pitStopText.js';
 import { formatRain } from '../../../../shared/domain/lapConditions.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 /** What the rest of the driver's race adds to a lap: the places it won or lost, the stop it is part of. */
 export interface LapDetailContext {
@@ -54,7 +55,7 @@ export function lapDetailSections(lap: LapData, context: LapDetailContext = {}):
     const count = Math.abs(places.from - places.to);
     sections.push({
       label: gained ? 'Position gained' : 'Position lost',
-      lines: [`P${places.from} → P${places.to} · ${count} ${count === 1 ? 'place' : 'places'} ${gained ? 'gained' : 'lost'}`],
+      lines: [`P${places.from} → P${places.to} · ${pluralize(count, 'place')} ${gained ? 'gained' : 'lost'}`],
     });
   }
   const traffic = inPits ? [] : describeLapTraffic(lap.traffic);

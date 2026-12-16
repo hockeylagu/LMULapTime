@@ -15,6 +15,7 @@ import {
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { recordedCondition, type SessionKind } from '../../../../shared/domain/compareLapScope.js';
 import { IconButton } from '../../common/controls/IconButton.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 export interface CompareLapPickerProps {
   /** The player's laps on this layout and class. */
@@ -106,7 +107,7 @@ export const CompareLapPicker: React.FC<CompareLapPickerProps> = ({ laps, anchor
               <span className="flex items-baseline justify-between gap-3">
                 <span aria-hidden="true">Laps</span>
                 <span className="font-mono font-normal normal-case tracking-normal text-[11px]" aria-live="polite">
-                  {lapCount} {lapCount === 1 ? 'lap' : 'laps'} · {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
+                  {pluralize(lapCount, 'lap')} · {pluralize(sessions.length, 'session')}
                 </span>
               </span>
             </div>

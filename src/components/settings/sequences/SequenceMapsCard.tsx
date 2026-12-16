@@ -6,8 +6,9 @@ import type { SequenceMapSummary } from '../../../../shared/types/corners/sequen
 import { SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { STICKY_HEADER_CELL, TABLE } from '../../common/table/tableStyles.js';
 import { FeedbackMessage, SettingsPanel } from '../SettingsPanel.js';
-import { formatDateTime, pluralize } from '../settingsFormat.js';
 import { useSequenceMaps } from './useSequenceMaps.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
+import { formatDateTime } from '../../../utils/format/dateFormat.js';
 
 const MAP_LAPS = 10;
 const HEAD = `${STICKY_HEADER_CELL} px-3 py-2`;
@@ -25,7 +26,7 @@ const OwnCheck: React.FC<{ map: SequenceMapSummary }> = ({ map }) => {
       className="font-mono text-lmu-text-soft"
       title={`Your 5 fastest laps group ${same} of the map's ${checked} sequences the same way. Where you start slowing sits more than 10 m from the map's start in ${startOff}. For information only: the map is not built from your laps.`}
     >
-      {same} of {checked} same{startOff > 0 && <span className="text-lmu-muted"> · {startOff} start{startOff === 1 ? '' : 's'} &gt;10 m off</span>}
+      {same} of {checked} same{startOff > 0 && <span className="text-lmu-muted"> · {pluralize(startOff, 'start')} &gt;10 m off</span>}
     </span>
   );
 };
@@ -77,7 +78,7 @@ const SequenceMapRow: React.FC<RowProps> = ({ map, regenerating, onRegenerate })
           title="Builds the map again from the class's 10 fastest laps now, then recomputes the corner times of every replay on this track"
           className={`${SECONDARY_BUTTON} disabled:opacity-50 disabled:cursor-not-allowed`}
         >
-          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
+          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />}
           {busy ? 'Rebuilding…' : 'Rebuild'}
         </button>
       </td>
@@ -134,7 +135,7 @@ export const SequenceMapsCard: React.FC = () => {
       {error !== null && !data ? (
         <FeedbackMessage feedback={{ tone: 'error', text: error instanceof Error ? error.message : 'Could not load the sequence maps' }} />
       ) : loading && !data ? (
-        <p className="text-xs text-lmu-muted">Loading sequence maps…</p>
+        <p role="status" className="text-xs text-lmu-muted">Loading sequence maps…</p>
       ) : maps.length === 0 ? (
         <p className="text-xs text-lmu-muted">No maps yet: a track and class gets one once 3 of its laps are stored from replays.</p>
       ) : (

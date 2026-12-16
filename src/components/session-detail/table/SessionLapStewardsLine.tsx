@@ -3,6 +3,7 @@ import { AlertTriangle, Ban, ShieldAlert } from 'lucide-react';
 import { DriverData } from '../../../../shared/types/index.js';
 import { formatElapsedSeconds } from '../../../../shared/domain/timing/timeFormat.js';
 import { getWorstTrackLimitSeverity, type TrackLimitSeverity } from '../../../utils/trackLimits.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 interface StewardsEvent {
   lapNumber?: number;
@@ -15,8 +16,6 @@ const TRACK_LIMIT_TEXT: Record<TrackLimitSeverity, string> = {
   warning: 'text-lmu-warn',
   serious: 'text-lmu-loss',
 };
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** The race log's events of the driver that no lap holds (reported before the first lap, or after the last). */
 function eventsOffLaps(driver: DriverData): StewardsEvent[] {
@@ -44,19 +43,19 @@ export const SessionLapStewardsLine: React.FC<{ driver: DriverData }> = ({ drive
         {incidents > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold text-lmu-loss">
             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-            {plural(incidents, 'incident', 'incidents')}
+            {pluralize(incidents, 'incident')}
           </span>
         )}
         {trackLimits > 0 && (
           <span className={`inline-flex items-center gap-1 font-semibold ${TRACK_LIMIT_TEXT[getWorstTrackLimitSeverity(driver.trackLimits)]}`}>
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-            {plural(trackLimits, 'track limit', 'track limits')}
+            {pluralize(trackLimits, 'track limit')}
           </span>
         )}
         {penalties > 0 && (
           <span className="inline-flex items-center gap-1 font-semibold text-lmu-loss">
             <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-            {plural(penalties, 'penalty', 'penalties')}
+            {pluralize(penalties, 'penalty', 'penalties')}
           </span>
         )}
       </p>

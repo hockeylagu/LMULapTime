@@ -1,7 +1,7 @@
 import React from 'react';
 import { Flag, ShieldCheck, Star, Trophy, Waves } from 'lucide-react';
 import type { SessionWinResult } from '../../../../shared/types/sessionWins.js';
-import { formatSigned } from '../../../utils/signedFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 const LABEL_CLASS = 'flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-wider text-lmu-personal-best';
 const PANEL_CLASS = 'wins-panel min-w-0 rounded-xl border border-lmu-personal-best/40 bg-lmu-personal-best/10 px-3 py-2';

@@ -7,6 +7,7 @@ import { SectionCard } from '../common/layout/SectionCard.js';
 import { formatKm } from './CarCard.js';
 import { classLabel } from './CarClassSection.js';
 import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from './carsPanelRows.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 const COLUMNS = 'grid-cols-[64px_minmax(0,1fr)_48px_84px]';
 
@@ -16,7 +17,7 @@ const COLUMNS = 'grid-cols-[64px_minmax(0,1fr)_48px_84px]';
  * and sessions stand in the hover.
  */
 const ClassRow: React.FC<{ share: CarClassShare; maxLaps: number; quiet: boolean; current: boolean; onSelect: () => void }> = ({ share, maxLaps, quiet, current, onSelect }) => (
-  <li data-testid="class-split-row" className={PANEL_ROW} title={`${formatKm(share.km)} km in ${share.sessions.toLocaleString()} ${share.sessions === 1 ? 'session' : 'sessions'}`}>
+  <li data-testid="class-split-row" className={PANEL_ROW} title={`${formatKm(share.km)} km in ${pluralize(share.sessions, 'session')}`}>
     <button type="button" aria-pressed={current} onClick={onSelect}
       className={`group grid h-full ${COLUMNS} items-center gap-x-3 rounded-lg -mx-1.5 px-1.5 text-left cursor-pointer hover:bg-lmu-cardHover transition-colors ${FOCUS_RING}`}
       style={{ width: 'calc(100% + 0.75rem)' }}>
@@ -64,7 +65,7 @@ export const CarsClassSplit: React.FC<{ classSplit: readonly CarClassShare[]; se
         })}
       </ul>
       {undriven > 0 && (
-        <p className="text-[11px] text-lmu-muted mt-2.5">{undriven} {undriven === 1 ? 'class' : 'classes'} not driven yet</p>
+        <p className="text-[11px] text-lmu-muted mt-2.5">{pluralize(undriven, 'class', 'classes')} not driven yet</p>
       )}
       </div>
     </SectionCard>

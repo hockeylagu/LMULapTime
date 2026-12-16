@@ -5,6 +5,7 @@ import { CarLogo } from '../../vehicle/CarLogo.js';
 import type { RaceClock } from './raceClock.js';
 import { raceStandingsAt, type RaceGap, type RaceStandingsIndex } from './raceStandings.js';
 import { raceClassTone } from './raceClassTone.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 /** The tower refreshes ten times a second of replay time (the pose rate), not every frame. */
 const STEPS_PER_SEC = 10;
@@ -13,7 +14,7 @@ export function formatRaceGap(gap: RaceGap | null, isRace: boolean): string {
   if (!gap) return '';
   if (gap.kind === 'out') return gap.status;
   if (gap.kind === 'leader') return isRace ? 'Leader' : '';
-  if (gap.kind === 'laps') return `+${gap.laps} ${gap.laps === 1 ? 'lap' : 'laps'}`;
+  if (gap.kind === 'laps') return `+${pluralize(gap.laps, 'lap')}`;
   if (gap.sec < 60) return `+${gap.sec.toFixed(3)}`;
   const tenths = Math.round(gap.sec * 10);
   const seconds = (tenths % 600) / 10;

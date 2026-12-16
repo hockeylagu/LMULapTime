@@ -10,6 +10,7 @@ import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { PeripheralDevicePickers } from './PeripheralDevicePickers.js';
 import { PresetMappingTable } from './PresetMappingTable.js';
 import { PeripheralSelectionStatus } from './PeripheralSelectionStatus.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 export function PeripheralsCard() {
   const [status, setStatus] = useState<PeripheralStatus | null>(null);
@@ -128,7 +129,7 @@ export function PeripheralsCard() {
             {unused.length > 0 && <div role="status" className="flex items-start gap-2">
               <AlertTriangle size={16} className="mt-0.5 shrink-0 text-lmu-warn" aria-hidden="true" />
               <div className="min-w-0 space-y-1">
-                <p className="text-sm font-semibold text-lmu-warn">{unused.length} {unused.length === 1 ? 'preset is' : 'presets are'} not assigned to a car or class default</p>
+                <p className="text-sm font-semibold text-lmu-warn">{pluralize(unused.length, 'preset is', 'presets are')} not assigned to a car or class default</p>
                 <p className="break-words text-xs text-lmu-text-soft">{unused.map(preset => preset.name).join(', ')}</p>
               </div>
             </div>}

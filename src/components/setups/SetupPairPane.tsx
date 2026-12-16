@@ -4,6 +4,7 @@ import { CompoundSquare } from '../common/tyres/CompoundDot.js';
 import { SetupMeter } from './SetupMeter.js';
 import { SettingName } from './SettingName.js';
 import { nameHover, pairLabels, rowPairs, samePair, SLOT_NAMES, stepsText, stepsTone, type SheetCell, type SheetGroup, type SheetPair, type SheetRow } from './setupSheetRows.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 /** Per position of a pane: the marker, A's value, the arrow, B's value and the steps between them. */
 const SLOT_COLUMNS = 5;
@@ -63,12 +64,11 @@ const Arrow: React.FC<{ pair: SheetPair; changed: boolean }> = ({ pair, changed 
 );
 
 const Steps: React.FC<{ pair: SheetPair; changed: boolean }> = ({ pair, changed }) => (changed && pair.steps !== null ? (
-  <span title={`${Math.abs(pair.steps)} ${Math.abs(pair.steps) === 1 ? 'position' : 'positions'} ${pair.steps > 0 ? 'up' : 'down'} from A`}>{stepsText(pair.steps)}</span>
+  <span title={`${pluralize(Math.abs(pair.steps), 'position')} ${pair.steps > 0 ? 'up' : 'down'} from A`}>{stepsText(pair.steps)}</span>
 ) : null);
 
 const STEPS = 'whitespace-nowrap font-mono tabular-nums';
 
-/** Both sides read the same and both were recorded: the value shows once, so only a difference draws the B side. */
 /**
  * How a pair reads: `same` (the value once), `count` (A's value and B's clicks from it, B's value on hover: a setup
  * difference with a known count), `hover` (A's value alone, B's on hover: a per-run difference, never counted) or

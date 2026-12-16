@@ -5,7 +5,7 @@ import { ApiError, apiErrorMessage, postJson } from '../../api/apiClient.js';
 import { invalidateReferenceLaptimes } from '../../api/referenceApi.js';
 import { isDemoMode } from '../../api/anonymizeData.js';
 import { SettingsFeedback } from './SettingsPanel.js';
-import { pluralize } from './settingsFormat.js';
+import { pluralize } from '../../utils/format/countFormat.js';
 
 interface ReferenceRefreshResponse {
   success?: boolean;

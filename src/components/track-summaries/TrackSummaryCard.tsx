@@ -9,6 +9,8 @@ import { PaceCategory, TrackSummary } from '../../../shared/types/index.js';
 import { TrackCircuitLayout } from '../track-detail/TrackCircuitLayout.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
+import { pluralize } from '../../utils/format/countFormat.js';
+import { formatDay } from '../../utils/format/dateFormat.js';
 
 interface TrackSummaryCardProps {
   track: TrackSummary;
@@ -117,8 +119,8 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
             )}
           </div>
           <p className="shrink-0 whitespace-nowrap text-[11px] text-lmu-muted">
-            <span>{`${t.sessionsCount} ${t.sessionsCount === 1 ? 'session' : 'sessions'} · ${t.totalLaps} ${t.totalLaps === 1 ? 'lap' : 'laps'}`}</span>
-            {validLastDriven && <span> · Last driven <time dateTime={validLastDriven.toISOString()}>{new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(validLastDriven)}</time></span>}
+            <span>{`${pluralize(t.sessionsCount, 'session')} · ${pluralize(t.totalLaps, 'lap')}`}</span>
+            {validLastDriven && <span> · Last driven <time dateTime={validLastDriven.toISOString()}>{formatDay(validLastDriven)}</time></span>}
           </p>
         </div>
       )}

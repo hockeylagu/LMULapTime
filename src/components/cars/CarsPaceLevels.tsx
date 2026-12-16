@@ -7,6 +7,8 @@ import { PaceBadge } from '../common/PaceBadge.js';
 import { TEXT_LINK } from '../common/buttonStyles.js';
 import { ClassStroke } from './CarsPaceTooltip.js';
 import { levelMove, paceDayTime, type PaceChartRow, type PacePeriod } from './carsPaceSeries.js';
+import { pluralize } from '../../utils/format/countFormat.js';
+import { formatDayMonth } from '../../utils/format/dateFormat.js';
 
 const PERIOD_SPAN: Record<Exclude<PacePeriod, 'all'>, string> = { year: ' in a year', quarter: ' in 3 months', month: ' in a month', week: ' in a week' };
 
@@ -23,10 +25,10 @@ function monthSpan(since: number, until: number): string {
 function changeText(series: CarClassPace, rows: readonly PaceChartRow[], period: PacePeriod): string {
   const lastDay = series.days.at(-1)?.day;
   if (period !== 'all' && lastDay && !rows.some(row => row.bests[series.carClass])) {
-    return `Last rated lap ${format(paceDayTime(lastDay), { day: 'numeric', month: 'short' })}`;
+    return `Last rated lap ${formatDayMonth(paceDayTime(lastDay))}`;
   }
   const moved = levelMove(rows, series.carClass);
-  if (!moved) return `${series.circuits.length} ${series.circuits.length === 1 ? 'circuit' : 'circuits'} counted`;
+  if (!moved) return `${pluralize(series.circuits.length, 'circuit')} counted`;
   const size = `${Math.abs(moved.change).toFixed(1)}%`;
   const span = period === 'all' ? monthSpan(moved.since, moved.until) : PERIOD_SPAN[period];
   if (moved.change <= -0.1) return `${size} closer${span}`;

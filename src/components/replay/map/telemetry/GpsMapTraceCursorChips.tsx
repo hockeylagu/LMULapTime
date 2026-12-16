@@ -1,7 +1,7 @@
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/index.js';
 import type { PointComparison } from '../../../../utils/replayComparison.js';
 import { cursorPlacement, DeltaValue } from '../../telemetry/channels/ChannelCursor.js';
-import { formatSigned } from '../../../../utils/signedFormat.js';
+import { formatSigned } from '../../../../utils/format/signedFormat.js';
 
 interface Props {
   channel: 'speed' | 'pedals' | 'delta';

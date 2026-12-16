@@ -6,7 +6,7 @@ import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import { useStoredToggle } from '../useStoredToggle.js';
 import { GpsMapLapSelectors, lapTimingColumns } from './GpsMapLapSelectors.js';
 import type { LiveSectorSplit } from './liveSectorSplit.js';
-import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../../utils/signedFormat.js';
+import { formatSigned, SIGNED_TONE_TEXT, signedTone } from '../../../../utils/format/signedFormat.js';
 
 export interface GpsMapLapTimingPanelProps {
   primaryLapSummary?: ReplayLapSummary;

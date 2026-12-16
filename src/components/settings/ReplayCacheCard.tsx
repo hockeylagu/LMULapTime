@@ -20,7 +20,7 @@ import {
 } from './replays/replayModel.js';
 import { ReplayCacheState } from './replays/useReplayCache.js';
 import { SettingsPanel } from './SettingsPanel.js';
-import { formatBytes, formatNumber, pluralize } from './settingsFormat.js';
+import { formatBytes, formatNumber, plural, pluralize } from '../../utils/format/countFormat.js';
 
 /** Settings-scoped query params, kept apart from `section` and from other pages' params. */
 export const REPLAY_PARAMS = { view: 'replayView', filter: 'replayFilter', sort: 'replaySort' } as const;
@@ -91,8 +91,8 @@ export const ReplayCacheCard: React.FC<ReplayCacheCardProps> = ({ replay: cache,
     >
       {counts && counts.total > 0 && (
         <p className="text-xs text-lmu-muted">
-          <Readout>{formatNumber(counts.total)}</Readout> {counts.total === 1 ? 'replay' : 'replays'} · <Readout>{formatNumber(counts.onDisk)}</Readout> on disk ·{' '}
-          <Readout>{formatNumber(counts.archived)}</Readout> kept after LMU deleted {counts.archived === 1 ? 'it' : 'them'} ·{' '}
+          <Readout>{formatNumber(counts.total)}</Readout> {plural(counts.total, 'replay')} · <Readout>{formatNumber(counts.onDisk)}</Readout> on disk ·{' '}
+          <Readout>{formatNumber(counts.archived)}</Readout> kept after LMU deleted {plural(counts.archived, 'it', 'them')} ·{' '}
           <Readout>{formatBytes(counts.fileSizeBytes)}</Readout> stored as <Readout>{formatBytes(counts.compressedSizeBytes)}</Readout>
         </p>
       )}
@@ -138,7 +138,7 @@ export const ReplayCacheCard: React.FC<ReplayCacheCardProps> = ({ replay: cache,
             <>
               <ReplayCacheTable rows={shownRows} sort={sort} onSort={toggleSort} />
               <TablePagination page={page} pageCount={pageCount} start={start} end={start + shownRows.length} total={rows.length}
-                noun={rows.length === 1 ? 'replay' : 'replays'} label="Replay pages" onPageChange={next => setPaging({ key: listKey, page: next })} />
+                noun={plural(rows.length, 'replay')} label="Replay pages" onPageChange={next => setPaging({ key: listKey, page: next })} />
             </>
           ) : (
             <div className="py-6 text-center text-xs text-lmu-muted space-y-3">

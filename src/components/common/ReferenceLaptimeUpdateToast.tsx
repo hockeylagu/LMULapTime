@@ -3,6 +3,7 @@ import { CheckCircle2, Settings, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { FOCUS_RING } from './buttonStyles.js';
 import { IconButton } from './controls/IconButton.js';
+import { plural } from '../../utils/format/countFormat.js';
 
 export interface ReferenceLaptimeUpdateToastProps {
   updatedCount: number;
@@ -19,7 +20,7 @@ export const ReferenceLaptimeUpdateToast: React.FC<ReferenceLaptimeUpdateToastPr
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold">Reference lap times updated</p>
         <p className="mt-1 text-xs text-lmu-muted">
-          {updatedCount} existing benchmark{updatedCount === 1 ? '' : 's'} changed.
+          {updatedCount} existing {plural(updatedCount, 'benchmark')} changed.
         </p>
         <Link
           to="/settings?section=reference-benchmarks"
