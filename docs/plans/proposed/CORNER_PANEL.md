@@ -41,7 +41,7 @@ Allow a long sequence list to scroll with the tabs visible. Leave spare space wh
 |---|---|---|
 | Insight, single lap | Up to two existing session focus cues, then track order with time and change vs usual | Time and minimum speed vs usual, any measured mistake, one relevant focus cue and pass history. Class comparison collapsed. |
 | Insight, compare | Up to three biggest losses with focus marks, then track order with time and signed delta | Net sequence delta, entry/exit only when reconciled, one measured difference and any important caveat. Focus and history collapsed. |
-| Race replay | Keep the compact map/3D overlay following the selected car. No full sidebar forced over the race. | Current pass vs that car's usual, traffic/incident marks, history and optional class gap. Expand on demand using the same views for that driver. |
+| Race replay | Compact map/3D overlay follows the car. Expand in place of the standings tower. | Current pass vs that car's usual, traffic/incident marks, history and optional class gap. Expanded review offers all three tabs. |
 | Consistency | Sequence spread in seconds, largest first, count and lap exclusions. Official turns optional. | Passes in lap order, best/median/slowest, spread of braking, minimum speed and throttle when available. Open a measured pass. Sector summary collapsed. |
 | Technique | Short sequence picker, with a prompt to select one | Entry, rotation and exit for this sequence. Show a few measured inputs per phase, with the loaded baseline if present. Single lap shows absolute values. Keep specialist measurements in telemetry. |
 
@@ -68,11 +68,12 @@ sequences within one lap unchanged.
 - Show the usual time, selected lap number, pass time, signed difference from usual and time spread
   (standard deviation) in seconds. Keep the same reference even when the headline compares two laps.
   Use the driver's existing condition-matched pass history and median from Corner Insight. Label the
-  condition and separate wet and dry samples. In Consistency, exclusions affect the displayed spread
-  and sample count only. Keep the usual line fixed. The chart consumes shared results without
+  condition and separate wet and dry samples. In Consistency, use the filtered spread and sample
+  count. Keep the usual line and individual pass deviations fixed. The chart consumes shared results without
   calculating a second median, spread or eligibility rule.
 - With fewer than three eligible passes, keep selectable lap numbers and absolute times. Omit the
   reference line and deviations. Show spread from two eligible passes. With none measured, omit the chart.
+  This threshold uses the unfiltered eligible set for usual and the active sample set for spread.
 - Fit the full chart in the panel. In the current 288 px map/3D card, use the same chart with fewer
   tick labels and a compact readout. Allow the card to grow beyond its current 236 px height as needed.
   Keep the selected lap visible, preserve access to every lap on long stints and avoid covering playback
@@ -87,14 +88,69 @@ Validate boundaries on map refresh. SQ number, car slot and lap number alone are
 | Event | Result |
 |---|---|
 | Open Corners | Insight overview unless a valid explicit corner link or existing selection is present. No automatic pick of the biggest loss. |
-| Select from strip, row, focus cue or map | Use the same selection, highlight the interval on map and traces, seek once to the sequence minimum as today, or entry if unmeasured. Keep the active tab. Preserve strip navigation with the sidebar closed. Map selection opens Corners. |
+| Select from strip, row, focus cue or map | Highlight the interval on map and traces. Issue one seek using the destination rules below. Keep the active tab. Strip navigation works without opening the sidebar. Map selection opens Corners. |
 | Open a debrief, trend or leaderboard link | Resolve in the requested lap pair once ready, open Insight at the requested corner. Resolve an official turn to its containing sequence and retain the turn label. An invalid link leaves the overview with a short reason. |
-| Click the selected sequence again, use All sequences or Escape | Clear the manual selection and range, restore overview scroll and keyboard focus. Do not seek. Escape dismisses an open dialog or fullscreen first. Closing the pane alone preserves selection. |
+| Click the selected sequence again, use All sequences or clear with Escape | Clear the manual selection and range, restore overview scroll and keyboard focus. Do not seek. Closing the pane alone preserves the tab and selection. |
 | Switch tabs, scrub or play | Keep manual selection until explicitly changed. Switching tabs never seeks. Without a selection, the sidebar stays on overview. Compact map/3D overlays follow playback. Manual selection takes priority in an open panel. Avoid simultaneous duplicate cards. |
 | Change lap, driver or baseline | Keep tab. Re-resolve the primary selection by identity, including when adding/removing a baseline. Clear if the primary layout, class, grouping or boundaries no longer match. Incompatible baseline disables comparison only. Drop stale values immediately. |
-| Pick a history pass | Keep sequence and tab. Change primary lap at that pass's entry, retaining the baseline. In race mode seek the session clock to that pass. A deliberate pass pick must win over the normal minimum-speed seek. |
+| Pick a history pass | Keep sequence and tab. Change primary lap at that pass's entry, retaining the baseline. In race mode seek the session clock to the pass entry. A deliberate pass pick overrides every automatic seek. |
 | Race follow | Follow the current car and clock by default. Manual selection in expanded review holds that sequence. Return to follow explicitly or when changing followed car. Never transfer personal coaching to a rival. |
 | Filter consistency | Scope exclusions to session, driver and conditions. Preserve them across tabs for that scope. Recompute only the filtered statistics, never session usual, focus, race history or target. |
+
+### Navigation contract
+
+- Extend `src/utils/telemetryCompareLink.ts` and `ReplayInspectorPage.tsx` together. Keep `corner` as
+  the one-based index into the resolved primary layout's corner list. Add optional `turnId` for an
+  official placed turn's **internal ID**, including zero. Never derive it from the displayed T number.
+  Emit both when the debrief, trends or leaderboard knows the exact turn, otherwise emit only the
+  index. Remove stale parameters when building a link. Preserve unrelated query and return state.
+- Accept only one value per supplied key, all decimal digits, safe integers, `corner >= 1` and
+  `turnId >= 0`. Reject malformed values. Resolve a supplied turn first against the primary layout and
+  class. Its unique containing sequence wins over a stale index after regrouping. With official turns
+  only, select the turn itself. Never guess from the index if the requested turn is missing or ambiguous.
+  Index-only links must be in range. Invalid requests end at the overview with a reason and no seek.
+- Resolve a link once after primary placement and comparison loading settle. A failed, removed or
+  incompatible baseline must release the pending request. Open the valid primary selection with a
+  comparison-unavailable message and retain Retry for load errors. Missing primary placement ends
+  the request with its own reason. A manual selection or new navigation cancels any pending link.
+
+### One seek and one Escape action
+
+- The selection owner decides whether to seek. Remove unconditional jump calls from
+  `TelemetryCornerStrip` and table/shortcut handlers, and the close-time clear in `ReplayInspectorSidebar`.
+  Pass the resolved primary `layoutKey` through `ReplayInspectorModalBody` to the sidebar and map.
+- A history pick lands at recorded entry, including in 3D. Convert the replay clock to the destination
+  lap clock once. Keep the intent until the correct lap is ready. A missing destination disables the
+  jump with a reason. A later request supersedes it.
+- A new explicit corner pick in the active lap 3D view uses `cornerFocusRange` (the existing lead-in
+  before braking, bounded by entry). Other lap picks use the primary minimum, falling back to entry.
+  Expanded race picks use the followed car's pass entry on the current lap when available.
+  Rebinding a selection, changing a baseline or camera, or opening a tab never initiates a seek.
+  Separate `useCornerFocus` framing, marks and loop updates from seeking. A changed stretch must not
+  override a requested landing or cause a second seek. Preserve subsequent loop playback.
+- Handle Escape once, in order, skipping inactive states. Dismiss the top dialog/menu, cancel a drag
+  or pan, exit fullscreen, clear marker A in the active telemetry scope, clear manual corner selection,
+  then fall through to existing replay navigation. Coordinate `useReplayKeys` and
+  `useTelemetryStripInteraction` so registration order cannot trigger two actions.
+
+### Race and overlay ownership
+
+- In `race/RaceReplayView.tsx`, expand from the compact card into the right column instead of
+  `RaceStandingsTower`. Use the 490 px reference width where space allows, shrinking to the tower's
+  320 px width on narrower layouts. Keep the scene, clock, HUD, playback bar and header driver picker
+  mounted. Collapse restores standings and follow without moving time. With no car, prompt to follow one.
+- Expanded review follows the current pass until a manual pick holds a sequence. Offer **Follow car**
+  to release it. A hold keeps the sequence while the clock determines the lap. If the lap has no
+  matching pass, show unavailable instead of substituting a nearby lap. A new followed car clears
+  the hold and stale measurements. Keep the active tab.
+  Insight and Consistency use recorded passes. Only Technique requests the followed lap's trajectory
+  for analysis. Reuse the lap resolution and cancellable VCR loading in `view3d/race/useRaceCockpitLap.ts`.
+  Share matching cockpit data by session, slot, driver/lap ordinals, source and resolution. Do not
+  fetch cockpit extras for Technique. On failure keep pass views available and allow a local retry.
+- Render one visible insight at a time. Suppress embedded 3D's compact card while the pane is visible,
+  even above 640 px. Keep the existing narrow-scene guard. Fullscreen map/3D may show the compact
+  card when the pane is out of view. Suppress both race overlays during expanded review. Keep one
+  active K handler and preserve the saved card preference through suppression.
 
 ## One calculation for each question
 
@@ -109,7 +165,7 @@ Keep server-owned analysis on the server. Move genuinely shared pure math from c
 | Which corner? | Resolve the exact layout with `getCircuitSpecification`. Use `loadLayoutCorners` / `placedLayoutCorners` and the class sequence map for all placements, labels and links. Official turns are the existing fallback without a sequence map. Invalidate all dependent selections and caches on map changes. |
 | Where did this lap gain time against another? | `computeLapSegmentComparisons` in `src/utils/cornerAnalysis/segmentComparisons.ts` uses the same cumulative trace as telemetry. Feed one lap-pair result to strip, panel, lap map/3D Compare and leaderboard. Replace the overlay's independent pass subtraction for this headline. Include the initial straight in reconciliation. Keep official lap times authoritative. |
 | Which losses lead? | Use the leaderboard's `rankDebriefCorners` with the same pair-only inputs, `comparisonConfidence`, limit and minimum loss on every pair shortlist. Retire the table's separate 0.08 s cutoff in favour of the existing 0.03 s rule. Keep all measured segments in track order below. Session focus has its own ranking. |
-| Where within a sequence? | Reuse the trace's phase intervals. For the compact split combine entry and rotation through the minimum, then exit. Only show for complete contiguous coverage that sums to the headline within rounding. Keep per-turn `cornerLapDifference` / `compareLapTurn` for the strongest measured observation and traffic/ABS notes. Never total those turn findings as the SQ delta. |
+| Where within a sequence? | Read entry-to-minimum and minimum-to-exit directly from the unrounded trace. Show only complete reconciled splits. Keep per-turn `cornerLapDifference` / `compareLapTurn` for the strongest measured observation and traffic/ABS notes. Never total those turn findings as the SQ delta. |
 | What was measured on this pass? | `fetchSessionSequencePasses` for SQ and `fetchSessionCornerPasses` for official turns. Use `passSec`, `toApexSec`, `fromApexSec` in `turnUsual.ts` for recorded durations. Reuse `indexCornerInsight`, `lapInsightAt` and `cornerInsightAt` for usual, pass history, best and same-session class gap in panel, map, 3D and race. Compare mode uses the lap pair above. |
 | What counts as usual? | Extract the existing `lapCounts` and condition grouping from `cornerInsight.ts` for reuse with `COUNTS_IN_CORNERS`, parser flags and shared `median`. Exclude lap one, invalid and pit/out laps and excluded reasons. Retain marked traffic as the existing corner policy specifies. Require three eligible passes per metric for a replay usual, within driver, session, segment and conditions. Class gap compares eligible usuals in the same class and session only. |
 | How repeatable? | Reuse `useCornerConsistency`, `passMetrics`, `computeCornerConsistencyStats` and `computeMetricStat`. Population standard deviation in seconds, at least two eligible samples per metric, ties in track order. Reuse this spread in Insight for the identical sample set. Label mean and median distinctly. Fastest/slowest details use those exact passes, leaving missing channels empty. |
@@ -124,6 +180,63 @@ them. Never substitute a class gap for a target cost, a session median for a loa
 sequence minimum for a turn cue. If the same named measure still disagrees, resolve the discrepancy
 in its owner before rollout.
 
+### Precision and physical distances
+
+- Start at `computeLapComparisons` in `src/utils/replayComparison.ts`. It currently rounds both the
+  finish-line delta and intermediate samples to milliseconds. Keep the raw values from the existing
+  interpolation, with the same start/finish anchors. Feed that one series to telemetry and segmentation.
+  Preserve displayed precision and explicit start-line zero. Do not turn an invalid interval into
+  evidence for a zero loss. In `src/utils/sessionDebrief.ts`, rank on unrounded loss and priority.
+  The 0.030 s threshold includes equality. A 0.0296 s loss may display as +0.030 s in track order
+  but does not qualify for the shortlist. Test this distinction on every consumer.
+- In `segmentComparisons.ts` retain the original interval boundaries and cumulative trace values
+  until reconciliation. Account for every uncovered interval, including initial, intermediate and
+  trailing straights shorter than `MIN_STRAIGHT_LENGTH_M` (5 m). Keep these short intervals out of
+  the visible strip and shortlist. Include their contribution in the total exactly once. Never assign
+  residual time to a neighbouring corner. Use the trace endpoint difference for the comparison total.
+- Subtract trace values at the start, primary minimum and end directly. Do not add rounded entry
+  and rotation values. Reconcile continuous intervals at full precision (absolute tolerance 0.000001 s).
+  Suppress the split for a missing minimum, gaps, overlaps or failed reconciliation. Round only for
+  display. A 0.001 s difference between independently displayed terms is acceptable. Apply the
+  leaderboard threshold to the same raw delta everywhere, then format with the shared formatter.
+- Test the seam before changing distance math. `server/corners/cornerPasses.ts` stores distances
+  relative to an unwrapped lap, which can include negative values. Preserve signed subtraction on
+  a continuous axis. Use `lapGapM` for cyclic station differences after aligning origins. Never wrap
+  an elapsed time. Test both sides of the line and ordinary mid-lap measurements.
+
+### Shared data, sample isolation and refresh
+
+1. Use the resolved primary `LayoutCorners.kind` for the default pass request. If the class has no
+   sequence map, explicitly request official turns and turn passes, even if a different class in the
+   same replay has sequences. Label the fallback as turns. Respect an explicit Turns choice in
+   Consistency. A network error or pending rebuild is not evidence that a map is absent.
+2. Reuse an in-flight or loaded all-car response for matching session, segment kind and map generation.
+   Use a scoped request when only that driver is needed and no compatible response exists. Never
+   use a driver-only result as the field. Before `computeCornerConsistencyStats`, resolve the driver's
+   slot through the session roster and restrict passes, lap metadata and contacts to that slot and
+   the relevant class map. Match segment membership and the selected condition. A slot of zero is
+   valid. Never select the first returned car or join the field on lap number alone. Keep other cars
+   separate for traffic labels and same-class comparisons.
+3. Build **eligible** samples from the shared corner rule. Keep traffic when allowed and retain
+   `nonRepresentativeReason` plus pass marks for explanatory text. Exclude the opposite condition
+   from chart points and aggregates. A missing lap record cannot qualify as dry. Keep same-condition
+   excluded passes inspectable. Use the existing population standard deviation from two values,
+   independent of the three-value usual gate. Add a median to the statistic using the shared helper.
+4. Build **included** samples by subtracting the user's exclusions from eligible samples. Replace
+   the blanket reason exclusion in `useConsistencyLapSelection` for corners. Key manual choices by
+   session, driver and condition. Re-inclusion restores only eligible passes. Filtered spread, ranking,
+   counts and best/median/slowest use included samples. The chart line, signed deviations and scale
+   stay tied to the original series. Preserve the separate sector/lap pace policy. No filtered set
+   feeds coaching or class comparisons.
+5. Select fastest and slowest passes by time, earliest lap on ties. Return nullable channel values
+   for those passes. Remove the unrelated extrema fallback from `applyTimeRelativeBestWorst`. Calculate
+   per-metric spread and count from present measurements only. A missing value stays missing.
+6. On `onSequenceMapsChanged`, advance a shared generation, evict affected cached results and
+   notify mounted consumers including `useLapSegments`, `useCornerInsightIndex`, consistency and
+   conclusions. Reload layout and pass data together. Cancel or discard stale resolutions, including
+   writes to the cache. Old cleanup must never delete a newer pending request. Revalidate the held
+   selection against the new map before displaying it. A blank/loading state must not trigger a seek.
+
 ## Partial data
 
 | Situation | Behaviour |
@@ -131,7 +244,8 @@ in its owner before rollout.
 | Loading, unavailable or failed | Render ready sections independently. Show local loading status, the supplied unavailable reason or the API error with Retry. Ignore cancelled and stale requests. No previous lap's values during a switch. |
 | Only one pass, or two | Show absolute time, available speeds and history. Say how many of three eligible passes are available for usual. Two allow spread. One allows no spread. Never show a zero delta for missing history. |
 | No focus, rival, class reference or player evidence | Omit the corresponding section. Keep actual measurements. No player advice on another driver or dry coaching presented as wet advice. No qualifying loss means a quiet summary and the full list. |
-| Missing baseline pass or incompatible boundaries | Keep the selected lap and valid measurements. Show why the requested comparison is unavailable, suppress that delta and its ranking. If both trajectories are compatible, a missing pass record alone only removes pass-based explanations. |
+| Baseline fails or is incompatible | Compute primary-only segments for navigation. Suppress pair deltas, shortlist and comparison cues, explain why and allow retry or removal. Never display a self-comparison as a zero gap. |
+| Compatible trajectories but missing pass record | Keep the trace delta and ranking. Omit unavailable pass-based evidence only. |
 | Missing sequence map, geometry or replay | Use verified official turns if available. Without reliable placement keep the rest of telemetry usable and explain why corner navigation is unavailable. Recorded passes can still be reviewed without a linked trace. |
 | Missing channels, flat turns, traffic or incidents | Omit unavailable detail, use a dash for missing table cells, retain measured zero. Say “No braking” only with evidence. Keep compromised passes inspectable and marked, with their eligibility unchanged. |
 
@@ -140,6 +254,15 @@ in its owner before rollout.
 Work in order. Check off a phase when its acceptance checks pass. Paths under the replay feature
 are relative to [src/components/replay](../../../src/components/replay/). Use synthetic fixtures in
 the matching test directories. No local game installation or personal replay belongs in the fixtures.
+
+### 0. Lock the integration contracts
+
+- [ ] Add failing tests for the navigation and race rules before changing the existing wiring.
+  Cover a legacy index, turn ID zero, valid turn with stale index, ambiguous membership, malformed,
+  duplicate and out-of-range parameters, missing placement and failed or removed baseline.
+- [ ] **Pass when** the tests distinguish a deliberate history entry from a minimum or 3D lead-in,
+  require one action per Escape, and cover expand/collapse with the same race clock. The expected
+  outcomes are fixed above. Make these tests green in phases 2 and 4.
 
 ### 1. Establish the shared measurements
 
@@ -150,8 +273,11 @@ the matching test directories. No local game installation or personal replay bel
   `analysis/useCornerConsistency.ts` and `src/components/leaderboard/debrief/loadLapDebrief.ts`.
   Share requests by scope, reuse trajectories, invalidate on map changes and load detailed evidence lazily.
 - [ ] **Pass when** the same inputs produce identical pair rankings and deltas across consumers.
-  Test 0.029/0.030 s, net gains with an entry loss, line wrap, initial straight, missing phases, changed
-  grouping and resolution. Reconcile before display rounding. Verify no requests per row or per playback tick.
+  Test 0.029, 0.0296 and 0.030 s, a 4 m hidden straight, entry loss with net gain, seam distances,
+  rounding drift, missing phases and resolution changes. Verify no requests per row or playback tick.
+- [ ] **Isolation checks** include two cars with identical lap and segment numbers, two classes with
+  only one mapped, wet/dry transitions, traffic, null channels on the fastest pass and a late response
+  after a map rebuild. Verify actual refresh while mounted and no stale cache on remount.
 
 ### 2. Coordinate selection
 
@@ -159,7 +285,8 @@ the matching test directories. No local game installation or personal replay bel
   history and links to the same transitions. Separate selecting a location from requesting a seek.
 - [ ] **Pass when** each event in the selection table has a regression test. Include selecting twice,
   Escape precedence, focus restoration, closed pane, late loads, changing baseline, class/layout changes
-  and history seeking once to entry. Preserve the active tab across compatible changes.
+  and history seeking once to entry. Preserve the active tab across compatible changes. Verify
+  `useCornerFocus` never overrides a history seek after the destination trajectory loads.
 
 ### 3. Deliver Insight and the shared history
 
@@ -182,7 +309,9 @@ the matching test directories. No local game installation or personal replay bel
   car until manual selection. Collapsing returns to follow without resetting playback.
 - [ ] **Pass when** an identical fixture has the same deviations and unfiltered spread in all views.
   Check filtering leaves usual unchanged, pit separators, keyboard picks, race clock seeks, rival
-  isolation, no duplicate overlays and no loss of map/3D controls. Run the existing lap and race card tests.
+  isolation, no duplicate overlays and no loss of map/3D controls. Test embedded 3D above 640 px,
+  fullscreen, race tower restoration, cockpit request sharing, failed Technique loading and switching
+  drivers mid-request. Run the existing lap and race card tests.
 
 ### 5. Verify and close
 
