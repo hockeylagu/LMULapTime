@@ -2,17 +2,30 @@ import React from 'react';
 
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
+import { formatSectorTime } from '../../live/liveFormat.js';
 import { PaceCategory } from '../../../../shared/types/index.js';
+
+/** Your best lap in scope and its rating. */
+export interface YourBest {
+  timeStr: string;
+  paceCat?: PaceCategory | null;
+  pacePct?: number | null;
+}
+
+/** Your best time in each sector, from any clean lap in scope, and their theoretical best (the three added up). */
+export interface BestSectorTimes {
+  s1: number | null;
+  s2: number | null;
+  s3: number | null;
+  theoretical: number | null;
+}
 
 export interface ImprovementStatsBannerProps {
   trackDataCount: number;
   selectedCarModel: string;
   selectedCarClass: string;
-  yourBest?: {
-    timeStr: string;
-    paceCat?: PaceCategory | null;
-    pacePct?: number | null;
-  };
+  yourBest?: YourBest;
+  bestSectors?: BestSectorTimes | null;
   bestLapTimeInTrack: number | null;
   totalImprovement: number | null;
   firstValidSessionBestLap: number | null;
@@ -27,6 +40,12 @@ export interface ImprovementStatsBannerProps {
 /** A value the sessions do not give, the same on every tile (a class with no session here shows the row of them). */
 const EMPTY = '—';
 
+const SECTORS = [
+  { key: 's1', label: 'S1', color: 'text-lmu-gold' },
+  { key: 's2', label: 'S2', color: 'text-lmu-blue' },
+  { key: 's3', label: 'S3', color: 'text-lmu-green' },
+] as const;
+
 function formatAveragePosition(position: number | null | undefined): string {
   if (position === null || position === undefined) return EMPTY;
   return `P${Number.isInteger(position) ? position : position.toFixed(1)}`;
@@ -37,6 +56,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
   selectedCarModel,
   selectedCarClass,
   yourBest,
+  bestSectors,
   bestLapTimeInTrack,
   totalImprovement,
   firstValidSessionBestLap,
@@ -49,7 +69,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
 }) => {
   const bestText = yourBest?.timeStr && yourBest.timeStr !== EMPTY ? yourBest.timeStr : bestLapTimeInTrack ? formatTime(bestLapTimeInTrack) : EMPTY;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
       <div className="bg-lmu-card border border-lmu-border p-4 rounded-xl flex items-center justify-between">
         <div>
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Total Sessions</p>
@@ -101,6 +121,25 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
               />
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="bg-lmu-card border border-lmu-border p-4 rounded-xl flex items-center justify-between">
+        <div className="min-w-0 flex-1" title="Your best time in each sector, from any clean lap: not always from your best lap">
+          <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Best Sectors</p>
+          <div className="grid grid-cols-3 gap-2 mt-1">
+            {SECTORS.map(({ key, label, color }) => (
+              <div key={key}>
+                <p className={`text-[10px] uppercase tracking-wider font-semibold ${color}`}>{label}</p>
+                <p className="text-base font-semibold text-lmu-text-soft font-mono">{formatSectorTime(bestSectors?.[key])}</p>
+              </div>
+            ))}
+          </div>
+          {bestSectors?.theoretical ? (
+            <p className="text-[11px] text-lmu-muted mt-0.5">
+              Theoretical <span className="font-mono">{formatTime(bestSectors.theoretical)}</span>
+            </p>
+          ) : null}
         </div>
       </div>
 

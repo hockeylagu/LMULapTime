@@ -277,6 +277,28 @@ describe('TrackDetail component', () => {
     expect(screen.getAllByText('P9').length).toBeGreaterThan(0);
   });
 
+  it('shows your best sectors in their own card, with the theoretical best', async () => {
+    mockTrackFetch({
+      ...mockTrackDataWithMultipleClasses,
+      summary: { bestLapTime: 100, bestLapCar: 'Oreca 07', bestLapClass: 'Hyper', bestS1: 30.1, bestS2: 34.2, bestS3: 35.3, theoreticalBest: 99.6 },
+    });
+
+    render(
+      <TrackDetail
+        trackName="Spa"
+        onBack={vi.fn()}
+        onSelectSession={vi.fn()}
+        selectedCarClass="Hyper"
+        setSelectedCarClass={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('30.100')).toBeInTheDocument();
+    expect(screen.getByText('34.200')).toBeInTheDocument();
+    expect(screen.getByText('35.300')).toBeInTheDocument();
+    expect(screen.getByText('1:39.600')).toBeInTheDocument();
+  });
+
   it('opens replay telemetry from the track sessions list', async () => {
     const onOpenReplay = vi.fn();
     render(

@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { compareSessions } from '../../../../shared/domain/sessions/sessionOrder.js';
 import { matchesTrack } from '../../../../shared/domain/paceCategory.js';
-import { PaceCategory } from '../../../../shared/types/index.js';
 import { ImprovementHeader } from './ImprovementHeader.js';
-import { ImprovementStatsBanner } from './ImprovementStatsBanner.js';
+import { ImprovementStatsBanner, type BestSectorTimes, type YourBest } from './ImprovementStatsBanner.js';
 import { ImprovementChartControls, ImprovementMetric, TimeRangeFilter } from './ImprovementChartControls.js';
 import { ImprovementPaceChart } from './ImprovementPaceChart.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
@@ -28,11 +27,8 @@ export interface ImprovementChartProps {
   hideEmpty?: boolean;
   setHideEmpty?: (hide: boolean) => void;
   embedded?: boolean;
-  yourBest?: {
-    timeStr: string;
-    paceCat?: PaceCategory | null;
-    pacePct?: number | null;
-  };
+  yourBest?: YourBest;
+  bestSectors?: BestSectorTimes | null;
   qualifyingAveragePosition?: number | null;
   finishAveragePosition?: number | null;
   onSelectSession?: (sessionId: string) => void;
@@ -55,6 +51,7 @@ export const ImprovementChart: React.FC<ImprovementChartProps> = ({
   hideEmpty = true,
   embedded = false,
   yourBest,
+  bestSectors,
   qualifyingAveragePosition,
   finishAveragePosition,
   onSelectSession,
@@ -149,6 +146,7 @@ export const ImprovementChart: React.FC<ImprovementChartProps> = ({
         selectedCarModel={selectedCarModel}
         selectedCarClass={selectedCarClass}
         yourBest={yourBest}
+        bestSectors={bestSectors}
         bestLapTimeInTrack={bestLapTimeInTrack}
         totalImprovement={totalImprovement}
         firstValidSessionBestLap={firstValidSession?.bestLapTime ?? null}

@@ -160,6 +160,12 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
           paceCat: currentClassDriverStats.bestPaceCat,
           pacePct: currentClassDriverStats.bestPacePct,
         }}
+        bestSectors={data.summary ? {
+          s1: data.summary.bestS1,
+          s2: data.summary.bestS2,
+          s3: data.summary.bestS3,
+          theoretical: data.summary.theoreticalBest,
+        } : null}
         qualifyingAveragePosition={data.positions.qualifyingAveragePosition}
         finishAveragePosition={data.positions.finishAveragePosition}
       />
