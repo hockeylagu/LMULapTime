@@ -66,6 +66,11 @@ const FORECAST_SESSION: Record<LiveSessionKind, string | null> = {
 /** Valid laps kept per event for the garage plan's lap time. */
 const EVENT_LAPS = 20;
 const GREEN = 5;
+/**
+ * The clock has run out: the lap under way still runs flat out to the line (Le Mans qualifying 2026-12-16: the only
+ * flying lap ended 81 s after it, and the race garage fell back to the game's estimate, 30 % high).
+ */
+const CHECKERED = 8;
 /** Raw 0-255 rain below which a wet track counts as dry again (wet from RAIN_WET_MIN or Damp, `liveTrackWet`). */
 const DRY_AGAIN_MAX = 7;
 /** VE history off the game's estimate by more than this share was another event's energy setting (`historyFitsEvent`). */
@@ -350,7 +355,7 @@ export class LiveStrategyTracker {
   private followLaps(reading: LiveScoringReading, latestLap: LiveLapRecord | null): void {
     const player = reading.player;
     if (!player) return;
-    if (player.inPits || (reading.gamePhase !== GREEN && reading.gamePhase !== 9)) this.lapExcluded = true;
+    if (player.inPits || (reading.gamePhase !== GREEN && reading.gamePhase !== CHECKERED && reading.gamePhase !== 9)) this.lapExcluded = true;
     // Every reading feeds the battery measurement; yellow and safety car laps count, the pit lane does not.
     this.deployment.sample(reading.currentEt, player.totalLaps * reading.trackLength + player.lapDist, reading.trackLength, player.inPits);
     if (this.completedLaps === null) {

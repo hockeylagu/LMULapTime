@@ -177,6 +177,21 @@ describe('LiveStrategyTracker', () => {
     expect(context(tracker, at(350))?.resource).toMatchObject({ perLapSource: 'measured', lapsMeasured: 1 });
   });
 
+  it('measures the lap that ends after the clock ran out (Le Mans qualifying 2026-12-16: the only flying lap)', () => {
+    const tracker = new LiveStrategyTracker();
+    for (let et = 0; et <= 310; et += 1) {
+      // The clock runs out at 250 s, halfway round lap 3: the game's checkered phase (8) until the line at 300 s.
+      const reading = at(et, et >= 250 ? { gamePhase: 8 } : {});
+      context(tracker, reading);
+      if (et % 3 === 0) {
+        tracker.applyCar(veCar((90 - (VE_PER_LAP * et) / LAP) / 100));
+        context(tracker, reading);
+      }
+    }
+    expect(tracker.observations().ve?.lap).toBe(3);
+    expect(context(tracker, at(310, { gamePhase: 8 }))?.resource).toMatchObject({ perLapSource: 'measured', lapsMeasured: 2 });
+  });
+
   it('uses the game estimate before a lap, then the measured VE per lap, and plans the stop of a timed race', () => {
     const tracker = new LiveStrategyTracker();
     tracker.applyRest({ type: 'tireManagement', vePerLap: 2.9, fuelPerLap: 2.1, newSets: 40, selected: null });
