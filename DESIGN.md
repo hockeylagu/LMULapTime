@@ -222,15 +222,30 @@ Motion reports state and keeps continuity. A driver scrubbing a lap is reading t
 
 The palette is a cold, near-black instrument panel with one hot brand red and a small set of signal hues that each mean exactly one thing.
 
-There is one color vocabulary: the `lmu-*` tokens in `tailwind.config.js` (`theme.extend.colors.lmu`), mirrored for charts and SVG in `src/utils/themeColors.ts`. Colors are named for what they mean, never for their hue. Raw Tailwind palette classes (`text-emerald-400`, `bg-slate-800`) are not used; a new need gets a role here first, then the component uses the role.
+There is one color vocabulary: the `lmu-*` tokens in `src/index.css` (`@theme`), mirrored for charts and SVG in `src/utils/themeColors.ts`. It has two layers:
+
+- **Palette:** the hue tokens and families (gold, blue, cyan, green, aqua, azure, indigo, violet, purple, orange, teal, gray). They feed the role layer and the single-place tables (`carClassTone.ts`, `paceCategoryStyles.ts`, `sessionTypeStyles.ts`, the `themeColors.ts` tables). Components never use a hue token.
+- **Roles:** tokens named for a meaning, each an alias of a palette value (`--color-lmu-sector-1: var(--color-lmu-gold)`). Components use a role. Two meanings that share a colour get two roles pointing at the same value, so one meaning can be recoloured in one line of `index.css` without touching the other. Signals (gain, loss, warn, info), records, the accent, the text tiers and the surfaces already name their meaning and are used directly.
+
+Raw Tailwind palette classes (`text-emerald-400`, `bg-slate-800`), `white`/`black` utilities and inline hex are not used in components. White and black needs have roles: `lmu-text` for text, `lmu-wash` for hover washes and light hairlines, `lmu-cursor` for the scrub line, `lmu-on-signal` for text on a solid signal fill, `lmu-chip`, `lmu-scrim` and `lmu-shade` for translucent blacks. A new need gets a role in `index.css` first, then the component uses the role.
+
+### Red or blue
+Red answers "which one is mine, which one is chosen, what commits": it is a state colour. Blue answers "what is this data": it is never identity or selection. There is no primary blue; pick the blue role by meaning: the primary trace and data highlights are `lmu-info`, the session-best lap `lmu-session-best`, sector 2 `lmu-sector-2`, wet conditions `lmu-wet`, a channel its own role. Short form: red is you and your choices, blue is the data, amber is the other one (rival, baseline), gold is first (S1, P1, personal best), rose and emerald are lost and gained.
 
 ### Primary
 - **Pit Lane Red** (`lmu-accent`): brand wordmark, active nav tab, selected segment, primary buttons, pit stop badges, focus outlines, scrollbar hover, text selection. The fill is tuned so white text on it passes 4.5:1. Red *text* on a dark surface uses **Pit Lane Red Text** (`lmu-accent-text`), which passes on every surface and on its own 20% tint. **Pit Lane Red Soft** and **Deep** (`lmu-accent-soft`, `lmu-accent-deep`, Tailwind red 300 and 950) exist only to build the race chip. Red is the one "this is selected / this is us" color; its one category use is the race session chip.
 
 ### Secondary
-- **Sector Gold** (`lmu-gold`): sector 1, first place and compare lap 1. Paired with `lmu-blue` (sector 2) and `lmu-green` (sector 3) through `SECTOR_COLORS`.
-- **Timing Blue** (`lmu-blue`) and **Pale Timing Cyan** (`lmu-cyan`): sector 2 and informational chips. On a `lmu-blue` tint, the label is `lmu-cyan`.
-- **Sector Teal** (`lmu-green`): sector 3 and a secondary positive state.
+- **Sector Gold** (`lmu-sector-1`, palette gold): sector 1. Gold is also `lmu-first` (P1, laps led), `lmu-marker` (the A marker), `lmu-base-lap` and `lmu-partial-lap`, each its own role. Paired with sector 2 and 3 through `SECTOR_COLORS`.
+- **Timing Blue** (`lmu-sector-2`, palette blue) and **Pale Timing Cyan** (`lmu-sector-2-text`): sector 2; on a sector 2 tint, the label is `lmu-sector-2-text`.
+- **Sector Teal** (`lmu-sector-3`, palette green): sector 3. The same teal is `lmu-lap-faster` in lap comparisons.
+
+### Conditions, energy and work
+- **Wet** (`lmu-wet`, the wet-tyre sky, the info family): rain, wet track, wet tyres, the wet compound, wet weather and forecasts, everywhere.
+- **Energy** (`lmu-energy`, aqua): Virtual Energy, in the telemetry channel and the strategy cards.
+- **Busy:** `lmu-busy` (red) for full-page, 3D and race-map loading; `lmu-busy-inline` (sky) for inline spinners and scan progress.
+- **Balance** (`lmu-balance`, sky): the handling balance channel. Its oversteer labels stay warn.
+- Channel, corner-phase, HUD, temperature and setup-step roles (`lmu-rpm`, `lmu-yaw-rate`, `lmu-corner-entry`, `lmu-pit-limiter`, `lmu-setup-higher`, …) are listed with their palette values in `src/index.css`.
 
 ### Tertiary: lap records
 - **Personal Best Gold** (`lmu-personal-best`): a personal record on the same layout and in the same class. It takes precedence when the lap is also the session best.
@@ -247,7 +262,7 @@ Each family has four steps plus a faded one:
 | deep | `bg-lmu-gain-deep/40` | Tinted wells behind a panel's content |
 | faded | `text-lmu-gain-faded` | The base hue at `oklch(62% 0.06 h)`: unselected colored filters, still 4.5:1 on `lmu-bg` |
 
-Most families use Tailwind v4's 300/400/500/950 steps. Retune a role in `tailwind.config.js`, never in a component.
+Most families use Tailwind v4's 300/400/500/950 steps. Retune a role in `src/index.css`, never in a component.
 
 - **Signals**, one fixed meaning each:
   - **Gain** (`lmu-gain`, emerald): time gained, clean laps, positive trends, places won.
@@ -290,7 +305,7 @@ Two cases fail and must not be used:
 - **White on a solid strong fill.** Sky and rose fills fail with white text. A solid signal fill carries `lmu-deep` text, like a flag on a timing board.
 
 ### Named Rules
-**The Signal Rule.** Every signal family means one fixed thing: gain is time gained, loss is time lost, warn is a warning or an uncertain value, info is data, and gold, blue and teal are sectors 1, 2 and 3. Data families only separate categories. Never use a signal color decoratively, and never let two signals trade meanings between views. A scale label or legend is neutral text; the channel's color lives on its trace or swatch.
+**The Signal Rule.** Every signal family means one fixed thing: gain is time gained, loss is time lost, warn is a warning or an uncertain value, info is data, and the sector roles are sectors 1, 2 and 3. Data families only separate categories. Never use a signal color decoratively, and never let two signals trade meanings between views. A scale label or legend is neutral text; the channel's color lives on its trace or swatch.
 
 **The One Red Rule.** Pit Lane Red marks identity and the current selection. A screen shows it on the active tab, the selected control, your own row and at most a handful of alerts. It never fills a panel. Identity is red, never gold or amber: gold belongs to P1 and personal bests, amber to the rival.
 
@@ -392,7 +407,7 @@ Every choice of a few and every filter row control is built from `common/control
 ### Status Pills & Badges
 - **Style:** 4px radius, 2px × 8px padding, 10–12px bold label, the family's `strong` step at about 15–20% background with a 30% border and its `soft` or base step as text.
 - **Session type chip** (`common/sessionTypeStyles.ts`), rising with the stakes: practice neutral (`lmu-raised` chip, muted dot), qualifying amber (`lmu-warn` tint), race red (`lmu-accent-deep` 60% fill, `lmu-accent-soft` text, `lmu-accent` 70% border, reading at least as strong as qualifying). Warm-up and other types stay neutral. The chip (R1, Q1, P1) has a 34px minimum width so names line up.
-- **Lap status** (`LapStatusBadge`): the canonical lap status. Pit stop is red, out lap is cyan; start, pit and out icons are neutral, valid is gain, incomplete is warn, and inferred and invalid are told apart by icon and color. Reuse it rather than re-deriving it.
+- **Lap status** (`LapStatusBadge`): the canonical lap status. Pit stop is red (`lmu-pit-stop`), out lap is cyan (`lmu-out-lap`); start, pit and out icons are neutral, valid is gain, an inferred lap reads "Incomplete" in warn and a partial lap reads it in gold (`lmu-partial-lap`), told apart by icon and color. Reuse it rather than re-deriving it.
 - **Pace badge** (`PaceBadge`, `PACE_CATEGORY_STYLES`): flat and identical everywhere: a 6px dot and the category name in its pace color, the percentage in muted mono, no box, fill or emoji. It never wraps (the lap table reserves 176px for it). It shares its dot with the benchmark ladder and ranked lists.
 - **Car class** (`CarClassBadge`): fixed per-class colors, always beside the class name: Hypercar loss rose, LMP2 info sky, LMP3 purple, GT3 gain emerald, GTE warn amber, unknown muted. The race map, minimap, standings tower and the Cars page take the same hues: `common/carClassTone.ts` is every class colour, the badge's included. These are accepted as they are: LMP3 purple is its badge's colour, not a best-lap mark. The ELMS corner fades with its pill.
 - **Identity tags:** your row carries a filled red "You" tag; the rival an outlined amber "Rival" tag. In classifications "(You)" is muted text.
