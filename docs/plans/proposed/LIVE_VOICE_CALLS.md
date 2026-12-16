@@ -158,7 +158,7 @@ Race director calls (2026-12-08)
   (1.5 starts classes apart online), pit lane open and closed, penalties, the blue flag ("stay predictable", at most
   every 120 s), and a text-only time remaining. Built in `liveCalls.ts` and `radio/field/`:
   - "Formation lap in 60 seconds.", "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys
-    `start-60`, `start-30`, `start-10`): race, on the grid (game phase 0, lifecycle `starting`), from the session
+    `start-60`, `start-30`, `start-10`): race, on the grid (game phase 0, lifecycle `starting` or `garage`), from the session
     clock: in phase 0 `endSeconds - elapsedSeconds` is the seconds to the formation lap (both online Road Atlanta races
     of 2026-12-01, recordings f6cec8a4 and 668d7e63: `endSeconds` 64 on the grid, the formation from 67 s; Watkins Glen
     offline read 63). Each only within 3 s after its mark, so a late join says no stale one; the driver often gets in
@@ -166,7 +166,7 @@ Race director calls (2026-12-08)
     driver: "we are missing the formation lap in 60 sec, the game call that").
   - The countdown's first call (2026-12-09, the driver: "the 60s will be close so, i still want a call when the
     countdown begins"; online the driver gets in with 5-20 s left, joined at 48-59 s of 64 at Road Atlanta): said once
-    as the countdown is first seen with the player in the car (race, phase 0, lifecycle `starting`, in realtime,
+    as the countdown is first seen, in the garage or the car (race, phase 0, lifecycle `garage` or `starting`,
     `endSeconds` known; `startOpening` in `liveCalls.ts`, kept by `FieldWatch` from that first reading). The rule, on
     the seconds left then: inside a mark's 3 s window, that mark; from 60 s, the whole minutes rounded down, "Formation
     lap in 1 minute." (keyed `start-60`, so the 60 s mark is not said again) up to "Formation lap in 10 minutes."
@@ -177,7 +177,11 @@ Race director calls (2026-12-08)
     reading, not judged on each: judged again, the next mark's key came early ("in 30 seconds" with 39 s left after "in
     40 seconds"). A key both the field and the snapshot propose is one call in the scheduler.
   - "Formation lap. Pit lane closed." (P1, key `formation`): race, game phase 3. The start calls are said before the
-    green (lifecycle `starting`), unlike every other call.
+    green (lifecycle `starting`) and in the garage, unlike every other call (garage since 2026-12-15, the driver: "the
+    time until the formation lap should be called when in the garage too, not only in the car, same thing for the pit
+    open"). In the garage no pedal samples come, so the scheduler runs on the scoring reading's session clock there.
+    The start calls and "Pit lane open." are keyed by the session (`sessionCallKey`), not the run, and the garage
+    before the session's first drive belongs to the run that drive opens: getting in says none of them again.
   - The green flag by class, as the game says it (driver, 2026-12-08: "can we have the same green flag call of the
     multiclass like the game does?"; LMU 1.5's `GreenFlag` event says the class, then "green flag", as each class
     starts). `GreenFlagWatch` (`radio/field/greenFlagCall.ts`), race, first lap: a class is green when its first car's
@@ -191,7 +195,7 @@ Race director calls (2026-12-08)
     `mIndividualPhase` per class online (no 1.5 online race recorded yet). The race's pit lane opens at the green,
     so no second call.
   - "Pit lane open." (P1, key `pit-lane-open`, `FieldWatch`): practice and qualifying, once, when the game phase turns
-    green with the player in the garage or the pits; a green seen from the monitor is said on getting in the car, and
+    green with the player in the garage or the pits, said there, the garage's monitor included (2026-12-15), and
     nothing once the player is out on track.
   - Time left (P3, keys `to-go-<seconds>`, the rule of "Ten minutes to go."): "Thirty minutes to go.", "Ten minutes
     to go.", "Five minutes to go.", each only in a race longer than the mark plus 5 minutes (a 30-minute race does not
@@ -273,11 +277,11 @@ The scheduler and the call modules own the details in their comments; these are 
 - Numbers: energy in percent, fuel in whole litres, fuel ratio to two decimals, deployment as kW or map position.
 - Priorities: P1 at once (cuts a P2/P3, waits for another P1); P2/P3 in a slot, one call per slot, dropped when stale
   or no longer true; at most 2 P3 a lap. A P2/P3 key is said once a run; a P1 may come back after 60 s (a stop not
-  taken). Reset on a new run or session.
+  taken). Reset on a new run or session; the session's first run continues the garage before it.
 - Silence on the race's first lap except P1 and incident calls; no strategy, deployment or battle calls on the
   out-lap or in qualifying flying laps except the clock. Only while driving in realtime, not in formation,
   countdown or pause, except the start calls ("Formation lap in 10 seconds.", "Formation lap. Pit lane closed.",
-  2026-12-08).
+  2026-12-08) and "Pit lane open.", which the garage hears too (2026-12-15).
 - Chrome plays audio only after a click in the page; after a reload with the voice on, the dashboard shows one
   "Click to enable radio" notice. Calls no page could say (`no-client`, `locked`) are proposed again while they
   still apply once a page can speak.

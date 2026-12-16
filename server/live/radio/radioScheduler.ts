@@ -1,4 +1,5 @@
 import type { LiveCall } from '../../../shared/domain/live/radio/liveCalls.js';
+import { isLiveOnTrack } from '../../../shared/domain/live/liveLifecycle.js';
 import type { LivePedalSample, LiveRadioCallEvent, LiveRadioOutcome, LiveRadioPageOutcome, LiveSnapshot } from '../../../shared/types/live.js';
 
 /**
@@ -115,9 +116,11 @@ export class RadioScheduler {
   /**
    * The field's calls (incidents, traffic, the rejoin), proposed with every scoring reading. The snapshot's calls are
    * proposed again with them: the session clock moves in the held snapshot without publishing one, and the clock calls
-   * (formation lap marks, minutes to go) have windows of seconds.
+   * (formation lap marks, minutes to go) have windows of seconds. Off track no pedal samples come: the reading's
+   * session clock `t` runs the radio there (the formation countdown and "Pit lane open." in the garage).
    */
-  public observeField(calls: LiveCall[]): void {
+  public observeField(t: number, calls: LiveCall[]): void {
+    if (this.snapshot && !isLiveOnTrack(this.snapshot.lifecycle)) this.clock = t;
     this.remember();
     this.fieldCalls = this.enabled ? calls : [];
     this.strategyCalls = this.enabled && this.snapshot ? this.propose(this.snapshot) : [];
@@ -128,6 +131,9 @@ export class RadioScheduler {
     this.snapshot = snapshot;
     const session = snapshot.session;
     const run = session ? `${snapshot.audit?.runId ?? ''}|${session.sessionCode}` : null;
+    // The session's recording, and with it the run, opens on getting in: the garage before belongs to that run, so a
+    // call said there is not said again in the car.
+    if (run !== this.run && session && snapshot.audit?.runId && this.run === `|${session.sessionCode}`) this.run = run;
     if (run !== this.run) this.reset(run);
     const laps = session?.playerLapsCompleted ?? null;
     if (laps !== this.laps) {

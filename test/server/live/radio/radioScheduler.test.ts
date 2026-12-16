@@ -36,7 +36,7 @@ function setup({ clients = true, enabled = true, hears = true } = {}) {
   // As live: the run's snapshot, then its pedal samples (a new run starts with no clock).
   scheduler.observeSnapshot(snap());
   scheduler.observePedal({ t, throttle: 0.3, brake: 0.5 });
-  const field = (calls: LiveCall[]) => { scheduler.observeField(calls); };
+  const field = (calls: LiveCall[]) => { scheduler.observeField(t, calls); };
   return { scheduler, page, log, outcomes, sent, propose, field, drive, line, said: () => sent.map(event => event.text) };
 }
 const call = (key: string, priority: LiveCall['priority']): LiveCall => ({ key, text: `${key}.`, priority, family: 'strategy' });
@@ -312,20 +312,28 @@ describe('radio scheduler', () => {
 });
 
 /** The grid from `left` seconds before the formation lap, the field read five times a second: every call said. */
-const countdown = (left: number) => {
+/** The grid from `left` seconds to the formation lap; with `getIn`, in the garage (no run, no pedals) until that many seconds are left. */
+const countdown = (left: number, getIn = left) => {
   const sent: string[] = [];
   const scheduler = new RadioScheduler({
     log: () => 1, settle: () => undefined, send: event => { sent.push(event.text); return true; }, recordingId: () => 'rec-1',
   }, true, liveCalls);
   const field = new FieldWatch();
-  const snapshot: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' },
-    session: liveSession({ kind: 'race', gamePhase: 0, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 64 - left }) };
-  scheduler.observePedal({ t: 64 - left, throttle: 0, brake: 1 });
+  const garage: LiveSnapshot = { ...liveSnapshot({ strategy: liveStrategy() }), lifecycle: 'garage', audit: null,
+    session: liveSession({ kind: 'race', gamePhase: 0, inRealtime: false, playerLapsCompleted: 0, endSeconds: 64, elapsedSeconds: 64 - left }) };
+  const car: LiveSnapshot = { ...garage, lifecycle: 'starting', audit: { runId: 'run-1', status: 'recording' }, session: { ...garage.session!, inRealtime: true } };
+  let snapshot = getIn < left ? garage : car;
   scheduler.observeSnapshot(snapshot);
+  if (snapshot === car) scheduler.observePedal({ t: 64 - left, throttle: 0, brake: 1 });
   for (let elapsed = 64 - left; elapsed <= 64; elapsed += 0.2) {
+    if (snapshot === garage && 64 - elapsed <= getIn) {
+      snapshot = car;
+      snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
+      scheduler.observeSnapshot(snapshot);
+    }
     snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
-    scheduler.observePedal({ t: elapsed, throttle: 0, brake: 1 });
-    scheduler.observeField(field.observe(elapsed, 3000, 0, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: [] },
+    if (snapshot === car) scheduler.observePedal({ t: elapsed, throttle: 0, brake: 1 });
+    scheduler.observeField(elapsed, field.observe(elapsed, 3000, 0, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: [] },
       { snapshot, pitLaneSeconds: null, turnAt: () => null }));
   }
   return sent;
@@ -345,7 +353,7 @@ describe('radio scheduler clock calls', () => {
     // As the live service does: the clock is replaced on the held snapshot, none is published.
     for (let elapsed = 25; elapsed <= 54; elapsed += 0.25) {
       snapshot.session = { ...snapshot.session!, elapsedSeconds: elapsed };
-      scheduler.observeField([]);
+      scheduler.observeField(elapsed, []);
     }
     expect(sent).toEqual(['Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
   });
@@ -358,5 +366,13 @@ describe('radio scheduler clock calls', () => {
     // Joined inside a mark's window: the mark, once.
     expect(countdown(29)).toEqual(['Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
     expect(countdown(4)).toEqual([]);
+  });
+
+  it('counts down in the garage too, and getting in says nothing twice (driver, 2026-12-15)', () => {
+    expect(countdown(150, 0)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 60 seconds.', 'Formation lap in 30 seconds.',
+      'Formation lap in 10 seconds.']);
+    expect(countdown(150, 15)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 60 seconds.', 'Formation lap in 30 seconds.',
+      'Formation lap in 10 seconds.']);
+    expect(countdown(44, 29)).toEqual(['Formation lap in 40 seconds.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
   });
 });

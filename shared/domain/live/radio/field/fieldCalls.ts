@@ -1,6 +1,6 @@
 import type { LiveSessionKind, LiveSnapshot } from '../../../../types/live.js';
 import type { LiveFieldReading, LivePrivateSessions } from '../../../../types/liveField.js';
-import { START_OPENING_MAX_MINUTES, startOpening, type LiveCall } from '../liveCalls.js';
+import { START_OPENING_MAX_MINUTES, sessionCallKey, startOpening, type LiveCall } from '../liveCalls.js';
 import { racePlanMode } from '../racePlanMode.js';
 import { FieldTrack, type PitLaneEnds } from './fieldTrack.js';
 import { GreenFlagWatch } from './greenFlagCall.js';
@@ -40,7 +40,7 @@ function alone(kind: LiveSessionKind, sessions: LivePrivateSessions | null): boo
  * The calls from the whole field, read at the scoring rate (plan steps 3 and 4): incidents ahead and the game's
  * sector yellows, multiclass traffic, and where the player rejoins after the stop. Incident calls speak on the race's
  * first lap too; traffic and the blue flag trigger do not. Only on a green track while driving in realtime, and never in a
- * private session; "Pit lane open." in the garage too, the countdown's first call on the grid (`startOpening`), the
+ * private session; "Pit lane open." and the countdown's first call (`startOpening`) in the garage too, the
  * race's green flag by class (`GreenFlagWatch`) and the leader's last lap (`LeaderLastLapWatch`), under yellow too.
  */
 export class FieldWatch {
@@ -54,8 +54,8 @@ export class FieldWatch {
   private phaseSession: string | null = null;
   private phase: number | null = null;
   private pitOpen = false;
-  /** The run, and the countdown's first call kept from the first grid reading in the car: null for none, undefined before. */
-  private openingRun: string | null = null;
+  /** The session, and the countdown's first call kept from its first grid reading: null for none, undefined before. */
+  private openingSession: string | null = null;
   private opening: { event: string; text: string } | null | undefined = undefined;
 
   public observe(t: number, trackLength: number, gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
@@ -88,9 +88,10 @@ export class FieldWatch {
 
   /**
    * "Pit lane open." in practice and qualifying, as LMU 1.5's race director says it (2026-12-08): once, when the green
-   * phase begins with the player in the garage or the pits, proposed while the player sits in the car in the pits (P1),
-   * so a green seen from the monitor is said on getting in. Kept per session, not per run: the recording, and with it
-   * the run, starts only in the car. In the race the pit lane opens at the green, which the green flag call covers.
+   * phase begins with the player in the garage or the pits, proposed while the player stays there (P1), the garage's
+   * monitor included (driver, 2026-12-15). Kept and keyed per session, not per run: the recording, and with it the
+   * run, starts only in the car, so getting in does not say it again. In the race the pit lane opens at the green,
+   * which the green flag call covers.
    */
   private pitLaneOpen(gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
     const snapshot = context.snapshot;
@@ -107,32 +108,31 @@ export class FieldWatch {
     const inPits = snapshot?.lifecycle === 'garage' || player?.inPits === true || player?.inGarage === true;
     if (greenBegins && (session?.kind === 'practice' || session?.kind === 'qualifying') && inPits) this.pitOpen = true;
     if (!inPits || gamePhase !== GREEN_PHASE) this.pitOpen = false;
-    if (!this.pitOpen || !snapshot || !session?.inRealtime) return [];
-    return [{ key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, 'pit-lane-open'].join('|'),
-      text: 'Pit lane open.', priority: 1, family: 'clock' }];
+    if (!this.pitOpen || !snapshot) return [];
+    return [{ key: sessionCallKey(snapshot, 'pit-lane-open'), text: 'Pit lane open.', priority: 1, family: 'clock' }];
   }
 
   /**
-   * The countdown's first call (`startOpening`), from the seconds left at the first grid reading with the player in
-   * the car, kept for the run and proposed while the grid lasts (P1, the scheduler says it once). Kept, not judged
-   * again: on a later reading the next mark's key would come early ("in 30 seconds" with 39 s left after "in 40
-   * seconds"). Keyed as the mark when it says one, so the mark call (`liveCalls`) is not said again.
+   * The countdown's first call (`startOpening`), from the seconds left at the session's first grid reading, in the
+   * garage or the car (driver, 2026-12-15), kept while the grid lasts and proposed through it (P1, the scheduler says
+   * it once). Kept, not judged again: on a later reading the next mark's key would come early ("in 30 seconds" with
+   * 39 s left after "in 40 seconds"), and getting in would say a second opening. Keyed as the mark when it says one,
+   * so the mark call (`liveCalls`) is not said again.
    */
   private startOpen(t: number, gamePhase: number, snapshot: LiveSnapshot | null): LiveCall[] {
     const session = snapshot?.session;
-    const run = session ? `${snapshot.identity?.layoutKey ?? ''}|${session.sessionCode}|${snapshot.audit?.runId ?? ''}` : null;
-    if (run !== this.openingRun) {
-      this.openingRun = run;
+    const sessionKey = session && gamePhase === BEFORE_PHASE ? `${snapshot.identity?.layoutKey ?? ''}|${session.sessionCode}` : null;
+    if (sessionKey !== this.openingSession) {
+      this.openingSession = sessionKey;
       this.opening = undefined;
     }
-    if (!snapshot || !session || session.kind !== 'race' || gamePhase !== BEFORE_PHASE || snapshot.lifecycle !== 'starting'
-      || !session.inRealtime || session.endSeconds === null) return [];
+    if (!snapshot || !session || session.kind !== 'race' || gamePhase !== BEFORE_PHASE
+      || (snapshot.lifecycle !== 'starting' && snapshot.lifecycle !== 'garage') || session.endSeconds === null) return [];
     const left = session.endSeconds - t;
     // Past the longest opening the countdown is not yet called: the first reading inside it is.
     if (this.opening === undefined && left < (START_OPENING_MAX_MINUTES + 1) * 60) this.opening = startOpening(left);
     if (!this.opening) return [];
-    return [{ key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, this.opening.event].join('|'),
-      text: this.opening.text, priority: 1, family: 'clock' }];
+    return [{ key: sessionCallKey(snapshot, this.opening.event), text: this.opening.text, priority: 1, family: 'clock' }];
   }
 
   /** The faster cars that went by with no call behind since the last take (`TrafficMiss`). */

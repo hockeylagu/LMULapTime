@@ -59,21 +59,25 @@ export function deploymentText(deployment: LiveDeployment | null | undefined): s
  * Every call that applies to a snapshot, most important first: radio adds a decision or consequence, routine dashboard
  * values stay silent. The scheduler says the first one not yet said, so a call heard once lets the next one through.
  * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused,
- * the start calls also before the green;
+ * the start calls also before the green and in the garage;
  * on the race's first lap only P1 calls. Keys carry the run and session, so a new run never inherits an old call;
  * calls that hold for a whole stop carry the stop, so a moving value does not repeat them.
  */
 export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   const session = snapshot?.session;
-  if (!snapshot || (snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session || !session.inRealtime
-    || session.gamePhase === 9 || !snapshot.strategy) return [];
-  const strategy = snapshot.strategy;
+  if (!snapshot || !session || session.gamePhase === 9) return [];
   const calls: LiveCall[] = [];
+  // The start calls in the garage too (driver, 2026-12-15), keyed by the session alone: the run's recording opens
+  // only on getting in, and a call said in the garage is not said again in the car.
+  if (snapshot.lifecycle === 'garage' || snapshot.lifecycle === 'starting' || snapshot.lifecycle === 'driving') {
+    startCalls(session, (event, text, priority, family) => calls.push({ key: sessionCallKey(snapshot, event), text, priority, family }));
+  }
+  if ((snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session.inRealtime || !snapshot.strategy) return calls;
+  const strategy = snapshot.strategy;
   const call = (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily = 'strategy', waitSeconds?: number) => calls.push({
     key: [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, event].join('|'), text, priority, family,
     ...(waitSeconds !== undefined ? { waitSeconds } : {}),
   });
-  startCalls(session, call);
   // Before the green (grid, formation, countdown) only the start calls.
   if (snapshot.lifecycle === 'starting') return calls;
   const mode = racePlanMode(strategy);
@@ -195,6 +199,10 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
 
 type CallSink = (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void;
 
+/** The key of a call said once a session, in the garage or the car: no run, which opens only on getting in. */
+export const sessionCallKey = (snapshot: LiveSnapshot, event: string): string =>
+  [snapshot.identity?.layoutKey, snapshot.session?.sessionCode, event].join('|');
+
 /** rF2 game phases (`LiveSessionInfo.gamePhase`): before the session (the grid) and the formation lap. */
 const BEFORE_PHASE = 0;
 const FORMATION_PHASE = 3;
@@ -206,7 +214,7 @@ export const START_OPENING_MAX_MINUTES = 10;
 const startMarkText = (mark: number): string => `Formation lap in ${mark} seconds.`;
 
 /**
- * The first call of the countdown, from the seconds left when it is first seen with the player in the car (driver,
+ * The first call of the countdown, from the seconds left when it is first seen, in the garage or the car (driver,
  * 2026-12-09: "the 60s will be close so, i still want a call when the countdown begins"; online the driver gets in with
  * 5-20 s left): inside a mark's window, that mark; from 60 s the whole minutes rounded down, "Formation lap in 1
  * minute." keyed as the 60 s mark so that mark is not said again; below, the seconds rounded down to 5, said as the

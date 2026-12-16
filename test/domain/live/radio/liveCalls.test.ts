@@ -14,7 +14,7 @@ const deployment = (patch: Partial<LiveDeployment> = {}): LiveDeployment => ({
 const track = (avgPathWetness: number, wetnessTrend: 'rising' | 'falling' | 'steady', kind: 'race' | 'qualifying' | 'practice' = 'race') =>
   liveCalls({ ...snapshot(), session: liveSession({ kind }), weather: { trackTempC: 20, trackTempTrend: 'steady', raining: 0, avgPathWetness, wetnessTrend } });
 
-const start = (lifecycle: 'starting' | 'driving', patch: Parameters<typeof liveSession>[0]) =>
+const start = (lifecycle: 'garage' | 'starting' | 'driving', patch: Parameters<typeof liveSession>[0]) =>
   liveCalls({ ...snapshot(), lifecycle, session: liveSession({ playerLapsCompleted: 0, ...patch }) });
 const grid = (left: number, patch: Parameters<typeof liveSession>[0] = {}) =>
   start('starting', { gamePhase: 0, endSeconds: 64, elapsedSeconds: 64 - left, ...patch });
@@ -328,6 +328,10 @@ describe('radio calls', () => {
     const formation = start('starting', { gamePhase: 3 });
     expect(formation).toMatchObject([{ text: 'Formation lap. Pit lane closed.', priority: 1 }]);
     expect(formation[0].key).toContain('formation');
+    // In the garage too, keyed by the session: the run opens only on getting in (driver, 2026-12-15).
+    const garage = start('garage', { gamePhase: 3, inRealtime: false });
+    expect(garage.map(call => call.text)).toEqual(['Formation lap. Pit lane closed.']);
+    expect(garage[0].key).toBe(formation[0].key);
     // The green flag is the field's (GreenFlagWatch).
     expect(start('driving', { gamePhase: 5 })).toEqual([]);
     expect(start('starting', { gamePhase: 3, kind: 'practice' })).toEqual([]);

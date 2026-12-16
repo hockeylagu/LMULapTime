@@ -108,9 +108,10 @@ const pitOpen = (kind: 'practice' | 'qualifying' | 'race', patch: Partial<LiveFi
   const watch = new FieldWatch();
   const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
   const context = { snapshot: { ...base, session: { ...base.session!, kind } }, pitLaneSeconds: null, turnAt: () => null };
-  const field = { sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true, ...patch })] };
-  return phases.flatMap((phase, index) => watch.observe(index, LENGTH, phase, field, context));
+  return phases.flatMap((phase, index) => watch.observe(index, LENGTH, phase, playerField(patch), context));
 };
+const playerField = (patch: Partial<LiveFieldCar>) =>
+  ({ sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true, ...patch })] });
 
 describe('field calls', () => {
   it('calls the field in a public qualifying only, and in practice unless it is private', () => {
@@ -475,6 +476,19 @@ describe('field calls', () => {
     expect(pitOpen('race', { inPits: true })).toEqual([]);
     expect(pitOpen('practice', {})).toEqual([]);
     expect(pitOpen('practice', { inPits: true }, [5, 5])).toEqual([]);
+  });
+
+  it('says the pit lane open on the garage monitor, keyed by the session so getting in does not repeat it (driver, 2026-12-15)', () => {
+    const watch = new FieldWatch();
+    const base = liveSnapshot();
+    const garage = { ...base, lifecycle: 'garage' as const, audit: null, session: { ...base.session!, kind: 'practice' as const, inRealtime: false } };
+    const observe = (t: number, phase: number, snapshot: LiveSnapshot, patch: Partial<LiveFieldCar>) =>
+      watch.observe(t, LENGTH, phase, playerField(patch), { snapshot, pitLaneSeconds: null, turnAt: () => null });
+    expect(observe(0, 0, garage, { inGarage: true })).toEqual([]);
+    const heard = observe(1, 5, garage, { inGarage: true });
+    expect(heard).toMatchObject([{ text: 'Pit lane open.', priority: 1 }]);
+    const inCar = { ...garage, lifecycle: 'driving' as const, audit: { runId: 'run', status: 'recording' as const }, session: { ...garage.session, inRealtime: true } };
+    expect(observe(2, 5, inCar, { inPits: true }).map(call => call.key)).toEqual(heard.map(call => call.key));
   });
 
   it('says "Another" for a second car of the same make just after the first (Spa race 2026-11-30)', () => {
