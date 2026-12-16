@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { toggleTraceChannel, useDockChannel, useTraceShown, useTraceViewOpen } from '../../map/telemetry/dockChannel.js';
+import { dockChannelSetting, toggleTraceChannel, traceShownSetting, useTraceViewOpen } from '../../map/telemetry/dockChannel.js';
+import { useStoredSetting } from '../../../../utils/storedSetting.js';
 import type { TelemetryChannelId } from '../presets/telemetryPresets.js';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
 
@@ -13,7 +14,7 @@ const TITLE = 'font-black text-[10px] tracking-wider flex items-center gap-1';
  * the one shown (driver, 2026-11-28: pick the trace from the charts beside the 3D view, not only from a menu).
  */
 export function ChannelTitle({ className, children }: { className: string; children: ReactNode }) {
-  const channel = useContext(ChannelTitleContext), viewOpen = useTraceViewOpen(), traceShown = useTraceShown(), dockChannel = useDockChannel();
+  const channel = useContext(ChannelTitleContext), viewOpen = useTraceViewOpen(), traceShown = useStoredSetting(traceShownSetting), dockChannel = useStoredSetting(dockChannelSetting);
   const shown = traceShown && dockChannel === channel;
   if (!channel || !viewOpen) return <span className={`${className} ${TITLE}`}>{children}</span>;
   return (

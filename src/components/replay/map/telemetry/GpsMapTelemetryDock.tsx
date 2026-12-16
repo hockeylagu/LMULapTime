@@ -17,7 +17,8 @@ import { ChartZoomControls } from '../../telemetry/ChartZoomControls.js';
 import { GpsMapTraceCursorChips } from './GpsMapTraceCursorChips.js';
 import { TELEMETRY_COLORS } from '../../../../utils/themeColors.js';
 import { Select } from '../../../common/dropdown/Select.js';
-import { setDockChannel, shownDockChannel, useDockChannel } from './dockChannel.js';
+import { dockChannelSetting, shownDockChannel } from './dockChannel.js';
+import { useStoredSetting } from '../../../../utils/storedSetting.js';
 
 const NO_COMPARISONS: PointComparison[] = [];
 
@@ -44,7 +45,7 @@ interface Props {
 /** One short trace, independent of the inspector's full telemetry presets. */
 export function GpsMapTelemetryDock({ points, baselinePoints, comparisons: sceneComparisons, currentIndex, onSelectIndex, trackLengthM, source, sectors,
   isPlaying, onTogglePlay, traceHidden: collapsed, onToggleTrace, hud, curtain }: Props) {
-  const channel = useDockChannel();
+  const channel = useStoredSetting(dockChannelSetting);
   const contentId = useId();
   const hasBaseline = Boolean(baselinePoints?.length);
   const activeChannel = shownDockChannel(channel, hasBaseline);
@@ -89,13 +90,13 @@ export function GpsMapTelemetryDock({ points, baselinePoints, comparisons: scene
         ] as const).map(item => <button key={item.value} type="button"
           aria-pressed={activeChannel === item.value} disabled={item.value === 'delta' && !hasBaseline}
           title={item.value === 'delta' && !hasBaseline ? 'Select a comparison lap to show delta' : `Show ${item.label.toLowerCase()} trace`}
-          onClick={() => setDockChannel(item.value)}
+          onClick={() => dockChannelSetting.set(item.value)}
           className={`${buttonClass} font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${activeChannel === item.value ? 'bg-lmu-raised text-lmu-text' : ''}`}>
           {item.label}
         </button>)}
         <Select<TelemetryChannelId> value={compactChannel ? null : activeChannel} aria-label="More telemetry channels"
           placeholder="More" title="More telemetry channels" className={compactChannel ? 'w-24' : 'w-48'} align="start"
-          onChange={setDockChannel}
+          onChange={dockChannelSetting.set}
           options={AVAILABLE_TELEMETRY_CHANNELS.filter(item => item.id !== 'speed' && item.id !== 'delta')
             .map(item => ({ value: item.id, label: item.name }))} />
         {curtain && <button type="button" aria-pressed={curtain.shown} onClick={curtain.onToggle}

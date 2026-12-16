@@ -2,7 +2,8 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { useReplayInspectorData } from './useReplayInspectorData.js';
 import { ReplayPlaybackCursorContext } from './replayPlaybackCursor.js';
 import { useCornerConsistency } from '../analysis/useCornerConsistency.js';
-import { useConsistencySegments } from '../analysis/consistencySegments.js';
+import { consistencySegments } from '../analysis/consistencySegments.js';
+import { useStoredSetting } from '../../../utils/storedSetting.js';
 import { MapColorMode } from '../map/replayMapUtils.js';
 import { getTrajectoryDistances, findIndexAtDistance } from '../../../utils/lapAlignment.js';
 import { useLapSegments } from './useLapSegments.js';
@@ -152,14 +153,11 @@ export const ReplayInspectorContent: React.FC<ReplayInspectorContentProps> = ({
     [trajectory, excludedConsistencyLaps]
   );
 
-  const primaryDists = useMemo(
-    () => (trajectory?.points ? getTrajectoryDistances(trajectory.points, trajectory.trackLengthM) : []),
-    [trajectory]
-  );
+  const primaryDists = useMemo(() => (trajectory?.points ? getTrajectoryDistances(trajectory.points, trajectory.trackLengthM) : []), [trajectory]);
 
   // The panel's corners (sequences or turns), placed on the displayed lap: each apex and the lap's corner holding it.
   const cornerPlacement = useMemo(() => ({ dists: primaryDists, corners: cornerSegments }), [primaryDists, cornerSegments]);
-  const panelSegments = useConsistencySegments();
+  const panelSegments = useStoredSetting(consistencySegments);
   const {
     cornerStats: cornerConsistencyStats, isLoading: isCornerConsistencyLoading, unavailableReason: cornerConsistencyUnavailableReason,
   } = useCornerConsistency(

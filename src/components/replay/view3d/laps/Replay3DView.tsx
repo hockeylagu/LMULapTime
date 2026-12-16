@@ -30,8 +30,10 @@ import { CornerFocusBar } from './CornerFocusBar.js';
 import { CornerCardButton, CORNER_CARD_UNDER_FULLSCREEN_MINIMAP, CORNER_CARD_UNDER_MINIMAP } from '../../cornerCard/CornerInsightCard.js';
 import { LapCornerCard } from '../../cornerCard/LapCornerCard.js';
 import {
-  openTraceView, setDockChannel, setTraceShown, shownDockChannel, useDockChannel, useTraceShown, type DockChannel,
+  dockChannelSetting, openTraceView, shownDockChannel, traceShownSetting, type DockChannel,
 } from '../../map/telemetry/dockChannel.js';
+import { useStoredSetting } from '../../../../utils/storedSetting.js';
+
 import { lapCurtains } from './traceValues.js';
 import { TraceLegend } from './TraceLegend.js';
 import { TraceHover } from './TraceHover.js';
@@ -71,11 +73,11 @@ export default function Replay3DView({trajectory, baseline, currentIndex, onSele
   const [showLines, toggleLines] = useStoredToggle('lmu-3d-racing-lines-v1', true);
   const ghostSync = useGhostSync(), syncControls = ghostSyncControls(ghostSync);
   // The curtain stands the bottom trace's channel while its 3D button is on (driver, 2026-11-28).
-  const traceShown = useTraceShown(), toggleTraceShown = () => setTraceShown(!traceShown);
+  const traceShown = useStoredSetting(traceShownSetting), toggleTraceShown = () => traceShownSetting.set(!traceShown);
   useEffect(() => openTraceView(), []);
-  const dockChannel = shownDockChannel(useDockChannel(), Boolean(baseline)), traceChannel = traceShown ? dockChannel : null;
-  const traceControls = {traceShown, traceChannel: dockChannel, onHideTrace: () => setTraceShown(false),
-    onShowTrace: (channel: DockChannel) => { setDockChannel(channel); setTraceShown(true); }};
+  const dockChannel = shownDockChannel(useStoredSetting(dockChannelSetting), Boolean(baseline)), traceChannel = traceShown ? dockChannel : null;
+  const traceControls = {traceShown, traceChannel: dockChannel, onHideTrace: () => traceShownSetting.set(false),
+    onShowTrace: (channel: DockChannel) => { dockChannelSetting.set(channel); traceShownSetting.set(true); }};
   const estimatedForce = useMemo(() => traceChannel === 'steer-force'
     && [trajectory, baseline].some(lap => lap?.points.some(point => point.driverForceEstimated)), [traceChannel, trajectory, baseline]);
   const shownTrace = useMemo(() => (traceChannel ? lapCurtains(traceChannel, trajectory, baseline) : null), [traceChannel, trajectory, baseline]);

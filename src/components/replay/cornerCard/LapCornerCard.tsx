@@ -3,7 +3,9 @@ import type { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { ReplayFullscreenControlsContext } from '../inspector/replayFullscreenControls.js';
 import { currentPass, lapClockToReplay, lapInsightAt, type StripCell } from './cornerInsight.js';
 import { CornerInsightCard } from './CornerInsightCard.js';
-import { useCornerCardCompare, useCornerCardShown } from './cornerCardShown.js';
+import { cornerCardCompare, useCornerCardShown } from './cornerCardShown.js';
+import { useStoredSetting } from '../../../utils/storedSetting.js';
+
 import { useCornerInsightIndex } from './useCornerInsightIndex.js';
 
 interface Props {
@@ -24,7 +26,7 @@ interface Props {
  */
 export const LapCornerCard: React.FC<Props> = ({ trajectory, baseline, timeSec, active, className }) => {
   const shown = useCornerCardShown(active);
-  const compareOn = useCornerCardCompare();
+  const compareOn = useStoredSetting(cornerCardCompare);
   const { sessionId, driverSlot: slot, currentLap: lapNumber } = trajectory;
   const { index, reason, loading } = useCornerInsightIndex(shown ? sessionId : null);
   const versusMode = baseline ? compareOn : undefined;

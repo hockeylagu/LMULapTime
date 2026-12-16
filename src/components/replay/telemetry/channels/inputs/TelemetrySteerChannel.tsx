@@ -1,4 +1,5 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useStoredToggle } from '../../../map/useStoredToggle.js';
 import { Compass } from 'lucide-react';
 import { ReplayTrajectoryPoint } from '../../../../../../shared/types/index.js';
 import { PointComparison } from '../../../../../utils/replayComparison.js';
@@ -71,35 +72,8 @@ export const TelemetrySteerChannel: React.FC<TelemetrySteerChannelProps> = React
   const lapScale = steerTraceScale(scaleMode, range, fittedDegrees, steeringWheelRanges.lap);
   const baselineScale = steerTraceScale(scaleMode, range, fittedDegrees, steeringWheelRanges.baseline);
 
-  const [showBalance, setShowBalance] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('lmu_telemetry_steer_balance_overlay');
-      return saved === null ? true : saved !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  const [showScrub, setShowScrub] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('lmu_telemetry_steer_scrub_overlay');
-      return saved === null ? true : saved !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  const handleToggleBalance = () => setShowBalance((prev) => !prev);
-  const handleToggleScrub = () => setShowScrub((prev) => !prev);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('lmu_telemetry_steer_balance_overlay', String(showBalance));
-      localStorage.setItem('lmu_telemetry_steer_scrub_overlay', String(showScrub));
-    } catch {
-      // Ignore
-    }
-  }, [showBalance, showScrub]);
+  const [showBalance, handleToggleBalance] = useStoredToggle('lmu_telemetry_steer_balance_overlay', true);
+  const [showScrub, handleToggleScrub] = useStoredToggle('lmu_telemetry_steer_scrub_overlay', true);
 
   // Detect handling balance limit events across the full lap
   const events = useMemo(() => {

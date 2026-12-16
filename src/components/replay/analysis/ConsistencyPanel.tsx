@@ -9,7 +9,8 @@ import { consistencyClass, MetricRow, LeastConsistentBadge } from './Consistency
 import { EMPTY_ARRAY } from '../../../utils/emptyDefaults.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import type { CornerSegmentKind } from '../../../../shared/types/corners/cornerPasses.js';
-import { setConsistencySegments, useConsistencySegments } from './consistencySegments.js';
+import { consistencySegments } from './consistencySegments.js';
+import { useStoredSetting } from '../../../utils/storedSetting.js';
 
 export interface ConsistencyPanelProps {
   stats: LapConsistencyStats;
@@ -37,9 +38,9 @@ const NO_EXCLUDED_LAPS = new Set<number>();
 
 /** Sequences (as the class drives them, the corner card's corners) or the official turns, one by one. */
 function SegmentSwitch() {
-  const segments = useConsistencySegments();
+  const segments = useStoredSetting(consistencySegments);
   const option = (value: CornerSegmentKind, label: string, title: string) => (
-    <button type="button" aria-pressed={segments === value} title={title} onClick={() => setConsistencySegments(value)}
+    <button type="button" aria-pressed={segments === value} title={title} onClick={() => consistencySegments.set(value)}
       className={`rounded px-1.5 py-0.5 font-sans font-semibold transition-colors cursor-pointer ${segments === value ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'} ${FOCUS_RING}`}>{label}</button>
   );
   return (
@@ -139,7 +140,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
         <div className="flex items-center gap-1.5 px-3 py-2 mt-1 text-[11px] font-mono text-lmu-muted border-t border-b border-lmu-border/60">
           <Flag className="w-3 h-3" />
           <span>Corner Consistency</span>
-          {isLoadingCornerStats && <Loader2 className="w-3 h-3 animate-spin ml-1" />}
+          {isLoadingCornerStats && <Loader2 className="w-3 h-3 animate-spin motion-reduce:animate-none ml-1" />}
           <SegmentSwitch />
         </div>
 

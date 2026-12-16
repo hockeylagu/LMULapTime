@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchSessionSequencePasses } from '../../../../src/api/replayApi.js';
 import { LapCornerCard } from '../../../../src/components/replay/cornerCard/LapCornerCard.js';
-import { setCornerCardCompare } from '../../../../src/components/replay/cornerCard/cornerCardShown.js';
+import { cornerCardCompare } from '../../../../src/components/replay/cornerCard/cornerCardShown.js';
 import { forgetCornerInsightIndex } from '../../../../src/components/replay/cornerCard/useCornerInsightIndex.js';
 import { ReplayFullscreenControlsContext, type ReplayFullscreenControls } from '../../../../src/components/replay/inspector/replayFullscreenControls.js';
 import type { ReplayLapSummary, ReplayTrajectoryData } from '../../../../shared/types/index.js';
@@ -57,7 +57,7 @@ describe('LapCornerCard', () => {
   });
 
   it('measures against the compare lap of another session, and switches back to the usual', async () => {
-    setCornerCardCompare(true);
+    cornerCardCompare.set(true);
     // The compare lap: car #7's lap 5 in session s2, 0.1 s faster on the way in, braking 10 m later, 4 km/h more at the apex.
     const theirs: CornerPass = { ...pass(5, 3.9), slot: 2, minSpeedSec: 501.9, minSpeedKmh: 104, brakeM: 160 };
     const other: SessionCornerPasses = { ...PASSES, cars: [{ slot: 2, name: 'Other', carClass: 'GT3', carNumber: '7' }], passes: [theirs], laps: [] };
@@ -78,7 +78,7 @@ describe('LapCornerCard', () => {
   });
 
   it('says the compare lap is loading, then why its session has no corner times, asking again on the next mount', async () => {
-    setCornerCardCompare(true);
+    cornerCardCompare.set(true);
     let answer!: (passes: SessionCornerPasses) => void;
     vi.mocked(fetchSessionSequencePasses).mockImplementation(sessionId => (sessionId === 's2'
       ? new Promise(resolve => { answer = resolve; }) : Promise.resolve(PASSES)));

@@ -4,7 +4,7 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { turnDisplayName } from '../../../utils/cornerConsistency.js';
 import type { CornerInsight, StripCell, Versus } from './cornerInsight.js';
 import { CornerStrip } from './CornerStrip.js';
-import { setCornerCardCompare, toggleCornerCard, useCornerCardShown } from './cornerCardShown.js';
+import { cornerCardCompare, toggleCornerCard, useCornerCardShown } from './cornerCardShown.js';
 import { DASH, howText, marksText } from './cornerCardText.js';
 import { formatSigned } from '../../../utils/signedFormat.js';
 import { IconButton } from '../../common/controls/IconButton.js';
@@ -133,7 +133,7 @@ function VersusBody({ insight, note, onPick }: { insight: CornerInsight; note?: 
 /** The header's switch between the car's usual and the compare lap. */
 function ModeSwitch({ versusMode }: { versusMode: boolean }) {
   const option = (on: boolean, label: string, title: string) => (
-    <button type="button" aria-pressed={versusMode === on} title={title} onClick={() => setCornerCardCompare(on)}
+    <button type="button" aria-pressed={versusMode === on} title={title} onClick={() => cornerCardCompare.set(on)}
       className={`rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors ${versusMode === on ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'} ${FOCUS_RING}`}>{label}</button>
   );
   return <div role="group" aria-label="Measure against" className="flex shrink-0 items-center">

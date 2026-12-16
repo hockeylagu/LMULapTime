@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ChannelTitle, ChannelTitleContext } from '../../../../../src/components/replay/telemetry/channels/ChannelTitle.js';
-import { openTraceView, setDockChannel, setTraceShown } from '../../../../../src/components/replay/map/telemetry/dockChannel.js';
+import { dockChannelSetting, openTraceView, traceShownSetting } from '../../../../../src/components/replay/map/telemetry/dockChannel.js';
 
 const chart = (id: 'speed' | 'brake') => (
   <ChannelTitleContext.Provider value={id}><ChannelTitle className="text-lmu-info">{id.toUpperCase()}</ChannelTitle></ChannelTitleContext.Provider>
@@ -10,7 +10,7 @@ const chart = (id: 'speed' | 'brake') => (
 const noop = () => {};
 
 it('stands its chart as the 3D trace while a 3D view is open, and a second click brings the racing line back', () => {
-  setTraceShown(false); setDockChannel('speed');
+  traceShownSetting.set(false); dockChannelSetting.set('speed');
   render(<>{chart('speed')}{chart('brake')}</>);
   // No 3D view: a plain title.
   expect(screen.queryByRole('button')).toBeNull();

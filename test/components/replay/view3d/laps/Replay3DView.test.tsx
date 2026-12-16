@@ -12,7 +12,7 @@ import type { ReplayTrajectoryData } from '../../../../../shared/types/replay.js
 import { createPlaybackCursor, ReplayPlaybackCursorContext } from '../../../../../src/components/replay/inspector/replayPlaybackCursor.js';
 import { ReplayFullscreenControlsContext, type ReplayFullscreenControls } from '../../../../../src/components/replay/inspector/replayFullscreenControls.js';
 import type { CornerSegmentComparison } from '../../../../../src/utils/cornerAnalysis/types.js';
-import { setDockChannel, setTraceShown } from '../../../../../src/components/replay/map/telemetry/dockChannel.js';
+import { dockChannelSetting, traceShownSetting } from '../../../../../src/components/replay/map/telemetry/dockChannel.js';
 
 const scene = vi.hoisted(() => ({wheelMotion: 'Replay-estimated wheel roll', cursor: vi.fn(), beforeFrame: vi.fn(), mode: vi.fn(), reset: vi.fn(), overview: vi.fn(), frameStretch: vi.fn(), showMarks: vi.fn(), center: vi.fn(), zoom: vi.fn(), dispose: vi.fn(), colorLines: vi.fn(), fadeLines: vi.fn(), showTrace: vi.fn(), pickTrace: vi.fn(async () => null), hoverTrace: vi.fn(), holdKey: vi.fn(), releaseKeys: vi.fn(), syncGhost: vi.fn(), updateLaps: vi.fn(async () => true), roadWater: vi.fn()}));
 vi.mock('../../../../../src/components/replay/view3d/laps/replayScene.js', () => ({createReplayScene: vi.fn(async () => scene), lapFirstStation: () => 0}));
@@ -460,7 +460,7 @@ it('repeats a picked corner from its entry, keeping the camera until the corner 
 });
 
 it('stands the bottom trace as curtains in place of the lines with its 3D button, remembered; off brings the lines back', async () => {
-  setTraceShown(false); setDockChannel('speed');
+  traceShownSetting.set(false); dockChannelSetting.set('speed');
   const {map} = await setup();
   fireEvent.keyDown(map, {key: 'm'});
   const button = screen.getByRole('button', {name: '3D trace'});

@@ -35,7 +35,7 @@ import { createNightSwitch, DAY_STATE, type NightState, type NightSwitch } from 
 import { createNearTrackLights, switchTrackLights } from '../night/trackLightProgram.js';
 import { createCarSpots, type SpotCar } from '../night/carSpots.js';
 import { setCockpitFrame } from '../night/cockpitLight.js';
-import { onSceneTimeOfDay, shownDaylight } from './timeOfDay.js';
+import { sceneTimeOfDay, shownDaylight } from './timeOfDay.js';
 import { NO_LOAD_PROGRESS, type SceneLoadProgress } from './loadProgress.js';
 import { createSceneryGround, type SurfaceHeight } from '../scenery/sceneryGround.js';
 import type { StreamView } from '../scenery/residency.js';
@@ -539,7 +539,7 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   };
   // The session's clock, kept for the viewer's switch between its own time and the daylight.
   let sessionClock = daylightClock;
-  const stopTimeOfDay = onSceneTimeOfDay(() => { if (!disposed) { light(shownDaylight(sessionClock), true); exposure.reset(); } });
+  const stopTimeOfDay = sceneTimeOfDay.subscribe(() => { if (!disposed) { light(shownDaylight(sessionClock), true); exposure.reset(); } });
   const shell: SceneShell = {
     renderer, scene, rig, origin, get drawnView() { return drawnView; }, get drawnSize() { return {width: viewportWidth, height: viewportHeight}; }, surfaceHeight: ground.surfaceHeight, carTextures, carTemplates: createCarTemplates(), keptCar,
     get started() { return started; },
