@@ -3,6 +3,44 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
+## 2026-12-16 — GTE, Le Mans (Corvette C8.R GTE)
+
+**Session**: qualifying `95Q1`, race `2026_12_16_14_29_53-92R1` (20 min, dry, GTE only, 20 cars, grid 7 → 11, 6 laps).
+No stop. Capture `1f2357c8` (verified), replay `Circuit de la Sarthe R1 55.Vcr` and native DuckDB linked. Model version 31.
+The Indianapolis GT3 race the same day (`2026_12_16_13_40_28-72R1`) is not reviewed here.
+
+| # | Box | Result |
+|---|---|---|
+| 1 | Fuel/VE per lap | OK: laps 3–4 measured +1.1 / −0.7 %; lap 2 on the game's 8.42 (+29.5 %, excluded) |
+| 2 | Laps | OK: 6 planned, 6 run; the total held from the green to the flag (no change) |
+| 3 | Start load | Miss (Mechanism): 2.39 laps at the flag against a 0.19 reserve; the garage needed 55 on the game's 8.46 L/lap against 6.50 raced, the driver set 54 |
+| 4 | Formation lap | OK: 0.73 L = 0.11 lap |
+| 5 | Stops | n/a: no stop |
+| 6 | Tyre wear | n/a: no wear model for the Corvette here |
+| 7 | Incidents | Lap 5 invalid (250.6, +11 s on the best); lap 2 sector 3 +8 s (flagged traffic); slip events on laps 1–2 (FL 0.72 s lockup, rears 0.62 s) |
+| 8 | Weather | n/a: dry |
+| 9 | Data | Miss (Mechanism): the garage had no use per lap: qualifying's only flying lap (lap 2, 239.848) crossed the line after the clock ran out (game phase 8 from 450 s), and `followLaps` leaves out every lap not run under phase 5 or 9; the earlier Le Mans GTE races (August) predate the live captures |
+| 10 | Forecast bias | n/a: first Corvette race here with forecasts |
+| 11 | Result | 7 → 8 on lap 1, 10 on lap 2 (sector 3), 9 on lap 4, 12 on lap 5 (invalid lap), 11 at the flag |
+| 12 | Traffic | OK: lap 2 flagged (gaps 1.8 s ahead, 2.1 s behind); the field in 1–2 s gaps to lap 4 |
+| 13 | Driving | Best 239.351 (PB here, was 239.77 in practice) against the class best 235.121 (+4.2 s), theoretical 239.245, consistency 99.7; qualifying 239.848 against the pole 236.188 (+3.7 s). Takeaways: lap 5 (+11 s, invalid) and lap 2 sector 3 (+8 s) |
+| 14 | App output | Not opened |
+| 15 | Deployment | n/a: no battery |
+| 16 | Last change | n/a: the Fuji review changed nothing; the 12-10 clear hold acted (3 clears, none doubled) |
+| 17 | Radio | OK: 31 calls, 25 spoken, 6 car-off calls expired (P2, off the road); each clear (Michelin twice, Dunlop) came 2–6 s after its slow-car call as the car went off, and that car's own "car off" then expired unheard |
+
+**Findings**: one mechanism, two boxes (3, 9): a qualifying or practice lap that ends after the clock runs out is a
+full flying lap, but the meter drops it. With a 7-minute qualifying at Le Mans that was the only lap, so the race
+started on the game's +30 % estimate (about 13 L more than needed).
+
+**Changed**: `followLaps` (`shared/domain/live/liveStrategyTracker.ts`) counts laps under the checkered phase (8) like
+green ones; `LIVE_MODEL_VERSION` 31 → 32. Test: the lap ending after the clock is measured
+(`test/domain/live/liveStrategyTracker.test.ts`). Expected next time: the race garage on the qualifying lap's use (about
+6.5 L/lap here), need ≈ 42 L instead of 55.
+
+**Watch list**: carried from 12-15 unchanged, plus: the next race after a qualifying cut short by the clock uses that lap
+(box 16).
+
 ## 2026-12-15 — LMP3, Fuji Chicane (Ginetta G61-LT-P325 Evo)
 
 **Session**: qualifying `62Q1`, race `2026_12_15_22_14_07-91R1` (20 min, dry, LMP3 only, 20 cars, grid 4 → 2, 13 laps).
