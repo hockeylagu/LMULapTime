@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corner analysis · Visual references</title>
+<style>
+body{background:#111620;color:#eaf0f9;font:14px/1.5 "Segoe UI",sans-serif;margin:20px auto;padding:0 12px;max-width:1020px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:16px 0 8px}
+p{color:#b4c1d3;margin:6px 0}a{color:#83d0ff}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(490px,100%),1fr));gap:16px}
+section{min-width:0;max-width:490px;width:100%;margin:0 auto;align-self:start}
+.panel{color-scheme:dark;--edge:#232a36;--sub:#a0adc1;--gain:#38d9a5;--loss:#ff8091;--blue:#65ccff;--amber:#fac56d;--pad:16px;--gap:15px;background:#0b0e14;color:#f5f7fb;font:13px/1.45 "Segoe UI",Arial,sans-serif;width:min(490px,100%);height:var(--h,640px);border:1px solid var(--edge);margin:auto;overflow:auto;scrollbar-width:thin;scrollbar-color:#435068 #0b0e14;container-type:inline-size}
+.panel,.panel *{box-sizing:border-box}
+.panel :is(.item,summary){color:inherit;font:inherit;cursor:default}
+.panel .item{border:0;background:transparent;padding:0;text-align:inherit}
+.panel .item:hover,.panel summary:hover{background:#182130}
+.panel :focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.panel nav{display:flex;gap:4px;padding:6px 12px;background:#0b0e14;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--edge)}
+.panel nav .item{flex:1;border-radius:4px;color:var(--sub);font:600 12px "Segoe UI",sans-serif;text-align:center;height:30px}
+.panel .item[data-selected=true]{background:#1d2a3e;color:white;font-weight:600}
+.panel .block{padding:var(--gap) var(--pad);border-bottom:1px solid var(--edge)}
+.panel .rw{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel .sub{color:var(--sub);font-size:12px}
+.panel .lab{color:var(--sub);font:bold 10.5px/16px "Segoe UI",sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.panel .num{font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+.panel .headline{font-size:17px;font-weight:600;line-height:24px}
+.panel .big{font-size:24px;font-weight:600;letter-spacing:-.04em;line-height:34px}
+.panel .good{color:var(--gain)}
+.panel .bad{color:var(--loss)}
+.panel .sky{color:var(--blue)}
+.panel .warn{color:var(--amber)}
+.panel .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.panel .space{margin-top:8px}
+.panel .tag{display:inline-block;background:#1d2736;color:#d0d9ea;padding:2px 6px;font-size:10px;font-weight:650;letter-spacing:.05em;border-radius:4px;vertical-align:2px}
+.panel .bar{display:flex;gap:3px;height:7px;margin:10px 0 14px}
+.panel .bar i{background:var(--loss);border-radius:1px}
+.panel .bar i+i{background:#ad5368}
+.panel summary{padding:12px var(--pad);font-weight:600;font-size:12px;color:#ced8e7;border-bottom:1px solid var(--edge)}
+.panel summary::marker{color:var(--sub)}
+.panel .list{padding:0 var(--pad) var(--gap);border-bottom:1px solid var(--edge)}
+.panel .grid{width:100%;display:grid;align-items:center;grid-template-columns:1fr 1.25fr 1fr .92fr;gap:10px;min-height:32px;padding:0 6px;border-bottom:1px solid #171e29;text-align:right;font-size:12px}
+.panel .grid>:first-child{text-align:left}
+.panel .grid .track{background:#212c3d;height:5px;border-radius:1px}
+.panel .track i{background:#8296b4;height:100%;display:block}
+.panel [data-selected=true] .track i{background:var(--blue)}
+.panel .phase{background:#151a23;padding:5px var(--pad);color:#cfdaea;font-size:12px;font-weight:600}
+.panel .tech{grid-template-columns:1.35fr .8fr .8fr 1fr;padding:0 var(--pad);min-height:31px}
+.panel .tech span:nth-child(3){color:#bac6d6}
+.panel .tech span:nth-child(4){color:#e5eaf3}
+.panel .action{color:var(--blue);font-weight:600;font-size:12px;padding:5px 0}
+@container(max-width:390px){.panel .grid{gap:4px;font-size:11px;padding:0 5px}.panel .big{font-size:21px}.panel .block{padding:12px}.panel .list{padding:0 8px 10px}}
+.panel .jump{display:flex;align-items:center;justify-content:space-between;padding:8px 5px;width:100%;border-radius:4px;gap:8px;text-align:left}
+.panel .jump+.jump{border-top:1px solid #1c222e}
+.panel .jump small{display:block;font-size:12px;color:#c4cedf;margin-top:2px}
+.panel .jump .num{white-space:nowrap}
+.panel .overview{display:grid;grid-template-columns:1.3fr .8fr 1fr 1fr;align-items:center;width:100%;min-height:32px;border-bottom:1px solid #1c232f;text-align:right;padding:0 5px;gap:8px}
+.panel .overview>:first-child{text-align:left;white-space:nowrap}
+.panel .overview .num{font-size:12px;white-space:nowrap}
+.panel .overview .axis{position:relative;height:6px;background:linear-gradient(90deg,transparent 49%,#64748b 49%,#64748b 51%,transparent 51%)}
+.panel .overview .axis i{position:absolute;height:100%;border-radius:1px}
+.panel .goal{display:inline-block;width:18px;text-align:left;color:#dbe4f2}
+.panel .overview.lab{min-height:27px;letter-spacing:.025em}
+@container(max-width:390px){.panel .overview{grid-template-columns:1.2fr 1fr .5fr 1fr;gap:4px;font-size:11px}.panel .overview .num{font-size:11px}.panel .goal{width:12px}.panel .overview .sub{font-size:10px}}
+
+
+.history .box{background:#0b0e14;color:#eef2f8;max-width:490px;margin:auto;padding:14px 15px;box-sizing:border-box;font:12px/1.45 "Segoe UI",sans-serif;color-scheme:dark;border:1px solid #232a36}
+.history .line{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;color:#b2bfd0}
+.history .cap{font-size:11px;font-weight:650;letter-spacing:.055em}
+.history .mono,.history .point{font:12px Consolas,monospace;font-variant-numeric:tabular-nums}
+.history .plot{display:grid;grid-template-columns:46px 1fr;margin:10px 0 8px}
+.history .axis{position:relative;font-size:11px;color:#a0adc1}
+.history .axis span{position:absolute;transform:translateY(-50%)}
+.history .laps{display:flex;position:relative;isolation:isolate;height:109px}
+.history .laps:before{content:"";position:absolute;left:0;right:0;top:68px;border-top:1px dashed #758295;z-index:-1}
+.history .point{flex:1;min-width:0;border:0;background:transparent;color:#b4bfd1;position:relative;padding:0;border-radius:4px;cursor:default}
+.history .point:hover{background:#ffffff0d}
+.history .point[data-selected=true]{color:#77d3ff;background:#57beff16;font-weight:700}
+.history .point span{position:absolute;bottom:3px;left:50%;transform:translateX(-50%)}
+.history .point i{position:absolute;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:6px;height:6px;background:currentColor}
+.history .point[data-selected=true] i{width:8px;height:8px;outline:1px solid currentColor;outline-offset:2px}
+.history .point b{position:absolute;width:2px;left:calc(50% - 1px);background:currentColor;opacity:.5}
+.history .read{border-top:1px solid #232a36;padding-top:9px;color:#edf3fb}
+.history .mark{color:#77d3ff}
+
+.panel nav .item{display:grid;place-content:center}
+.panel .history{padding:12px 16px;border-bottom:1px solid var(--edge)}
+.panel .history .point{display:block}
+.panel .history .pit{border-right:1px solid #8793a4}
+.panel .history .point[data-selected=true]{color:#77d3ff;background:#57beff16}
+.panel .history .axis{background:none;height:auto}
+.panel summary{cursor:pointer}
+.panel.compact{width:min(288px,100%);height:auto;--pad:12px;--gap:10px}
+.compact .history{padding:10px}
+.compact .point:nth-child(even):not([data-selected=true]) span{visibility:hidden}
+.compact .headline{font-size:14px}
+.compact .big{font-size:18px}
+</style>
+<h1>Corner analysis · Visual references</h1>
+<p>Layout examples with illustrative data. Panels are 490 × 640 px at full width. Expand disclosure rows to inspect details.
+Use the <a href="CORNER_PANEL.md">implementation plan</a> for interactions and calculation rules.</p>
+<main></main>
+<script>
+// Presentation fixtures only. The application supplies real values and navigation.
+const times=[14830,14520,14602,14346,14369,14442,15414,14494,14650,14503,14733,14892,14483]
+const mins=[73,77,76,78,75,77,72,77,74,77,74,73,77]
+const raceTimes=[14330,14190,14257,14235,14210,14276,14401,14206,14224,14242,14661,14200,14250]
+const fmt=n=>(n/1000).toFixed(3)
+const sign=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n)
+const delta=n=>'<b class="num '+(n>0?'bad':n<0?'good':'')+'">'+(n>0?'+':n<0?'−':'±')+fmt(Math.abs(n))+' s</b>'
+const row=(l,r)=>'<div class="rw"><span>'+l+'</span><span>'+r+'</span></div>'
+const lab=s=>'<span class="lab">'+s+'</span>'
+const sub=s=>'<span class="sub">'+s+'</span>'
+const space=s=>'<div class="space">'+s+'</div>'
+const block=s=>'<div class="block">'+s+'</div>'
+const details=(name,s)=>'<details><summary>'+name+'</summary>'+block(s)+'</details>'
+const focus=()=>block(row(lab('Session focus · T2'),sub('vs target  ')+delta(130))+space('<b style="font-size:15px">Carry 2 km/h more through T2</b>')+space(sub('Usual minimum at T2  ' )+'<span class="num">129 → 131 km/h</span>')+sub('Over-slowing on 7 of 12 measured passes.'))
+const heading=(context,r='')=>row('<span class="headline">SQ1</span> &nbsp; <span class="sub">T1 – T2</span>',r)+space(sub(context))
+const stat=(label,val,unit,change)=>'<div>'+lab(label)+'<div class="num big">'+val+' <span class="sub">'+unit+'</span></div>'+change+'</div>'
+const grid=(items,cls='')=>'<div class="grid '+cls+'">'+items.map(x=>'<span>'+x+'</span>').join('')+'</div>'
+
+function show(title, body, tab=0, compact=false) {
+  const tabs=['Insight','Consistency','Technique'].map((name,i)=>
+    '<span class="item" data-selected="'+(i===tab)+'">'+name+'</span>').join('')
+  const section=document.createElement('section')
+  section.innerHTML='<h2>'+title+'</h2><div class="panel'+(compact?' compact':'')+'">'+
+    (compact?'':'<nav>'+tabs+'</nav>')+body+'</div>'
+  document.querySelector('main').append(section)
+}
+function example(compare=false,race=false){
+const lap=race?12:6, samples=race?raceTimes:times, usual=race?14242:14520
+const context=()=>race?'Race replay · GT3 · Lap 12':compare?'Lap 6 vs #63 · Lap 12':'Lap 6 vs your usual'
+const labels=['T1–T2','T3','T4','T5–T6','T7–T8','T9','T10','T11–T12']
+const actual=[14369,7103,5757,15900,11270,6355,8505,19206]
+const gaps=compare?[238,124,-41,312,184,-32,46,-103]:[-151,-42,-141,212,128,-31,86,-102]
+const cues=['Carry 2 km/h more through T2','','','','Turn in 12 m earlier for T8','','','']
+const goal=i=>cues[i]?'<span aria-label="Session focus" class="goal">◎</span>':'<span class="goal"></span>'
+function overview(){
+const header=row('<b class="headline">Lap 6</b> '+sub(compare?' vs #63 · Lap 12':' · 13 counted passes'),compare?'<span>'+sub('Whole lap ')+delta(728)+'</span>':sub('Dry · 8 sequences'))
+const top=compare?[3,0,4]:[0,4]
+const jumps=top.map(i=>'<div class="item jump" data-open="'+i+'"><span><b>SQ'+(i+1)+'</b> &nbsp; '+sub(labels[i])+(compare?(cues[i]?' &nbsp; <span class="tag">◎ FOCUS</span>':''):'<small>'+cues[i]+'</small>')+'</span>'+(compare?delta(gaps[i]):'<span class="num">+'+(i===0?'0.13':'0.09')+' s/lap</span>')+'</div>').join('')
+const cap=row(lab(compare?'Biggest losses':'Session focus'),sub(compare?'vs #63 · Lap 12':'vs target'))
+const columns='<div class="overview lab"><span>Sequence</span><span>Time (s)</span><span></span><span>'+(compare?'Δ (s)':'vs usual')+'</span></div>'
+const max=Math.max(...gaps.map(Math.abs))
+const rows=actual.map((time,i)=>{
+const g=gaps[i],w=Math.abs(g)/max*49
+return '<div class="item overview" data-row="'+i+'"><span>'+goal(i)+'<b>SQ'+(i+1)+'</b> '+sub(labels[i])+'</span><span class="num">'+fmt(time)+'</span><span class="axis"><i style="width:'+w+'%;left:'+(g>0?50:50-w)+'%;background:var(--'+(g>0?'loss':'gain')+')"></i></span><span class="num '+(g>0?'bad':'good')+'">'+(g>0?'+':'−')+fmt(Math.abs(g))+'</span></div>'
+}).join('')
+return block(header)+block(cap+space(jumps))+'<div class="list" style="padding-top:12px">'+row(lab('Track order'),sub('◎ Session focus'))+columns+rows+'</div>'+ (compare?'<div style="padding:9px 16px">'+row(sub('Start straight · 578 m'),delta(0))+'</div>':'')
+}
+
+function history(){
+  const points=samples.map((t,i)=>{
+    const y=68-(t-usual)*.069
+    return '<div class="point'+(race&&i===5?' pit':'')+'" data-selected="'+(i+2===lap)+'">'+
+      '<b style="top:'+Math.min(y,68)+'px;height:'+Math.abs(y-68)+'px"></b>'+
+      '<i style="top:'+y+'px"></i><span>'+(i+2)+'</span></div>'
+  }).join('')
+  const d=samples[lap-2]-usual
+  return '<div class="history">'+row(lab('SQ1 · Dry'),sub('Usual '+fmt(usual)+' s'))+
+    '<div class="plot"><div class="axis"><span style="top:8px">Slower</span><span style="top:68px">Usual</span>'+
+    '<span style="top:88px">Faster</span></div><div class="laps">'+points+'</div></div>'+
+    '<div class="line read"><span class="mark">Lap '+lap+' · '+fmt(samples[lap-2])+' s ('+
+    (d>0?'+':'−')+fmt(Math.abs(d))+' s)</span><span class="mono">Spread ±'+(race?'0.123':'0.276')+' s</span></div></div>'
+}
+function insight(){
+const t=samples[lap-2],v=mins[lap-2]+(race?2:0),d=t-(compare?14131:usual),m=compare?79:77
+const top=block(heading(context(),race?'<span class="tag">FOLLOWING #46</span>':'<span class="tag">◎ FOCUS</span>')+'<div class="two">'+stat('Sequence time',fmt(t),'s',delta(d))+stat('Min speed · T1',v,'km/h','<span class="num">'+sign(v-m)+' km/h</span>')+'</div>')
+if(compare)return top+block(row(lab('Entry')+' &nbsp; '+delta(182),delta(56)+' &nbsp; '+lab('Exit'))+'<div class="bar"><i style="width:76.5%"></i><i style="flex:1"></i></div><b>Most of the loss is on entry to T1.</b>'+space(sub('You braked 12 m earlier than #63.')))+details('Session focus · T2 · Over-slowing','Carry 2 km/h more through T2. Your usual is 129 km/h against a target of 131 km/h.')+'<details><summary>Pass history · 13 laps</summary>'+history()+'</details>'
+if(race)return top+block(row(lab('Pass context'),lap===12?'<b class="warn">Traffic · T1</b>':sub('No traffic flagged'))+space(lap===12?'#46 followed #21 into T1 at a gap of 0.4 s.':'No incident recorded through this sequence.')+space(sub('Stint '+(lap>7?'2':'1')+' · Dry · '+(lap>7?'Pit stop after lap 7':'Before pit stop'))))+history()+details('Class comparison · 0.112 s to find',row('Usual through SQ1 · #46','14.242 s')+space(row('Fastest GT3 usual · #21','14.130 s')))
+return top+focus()+history()+details('Class comparison · 0.312 s to find',row('Fastest GT3 usual · #21','14.208 s')+space(sub('Second largest gap across 8 sequences.')))
+}
+
+function technique(){
+const v=mins[lap-2]+(race?2:0),m=compare?79:77
+const groups=[['Entry · T1',['Brake before min','185 m','173 m','12 m earlier'],['Turn-in before min','70 m','66 m','4 m earlier'],['Trail braking','60 m','57 m','+3 m']],['Rotation · T1',['Min speed (km/h)',v,m,sign(v-m)],['Peak yaw (°/s)','38.2','39.8','−1.6'],['Inside margin','1.0 m','0.7 m','+0.3 m']],['Exit · T2',['Full throttle','27 m','22 m','5 m later'],['Speed (km/h)','220','222','−2'],['Outside margin','0.6 m','0.5 m','+0.1 m']]]
+return block(heading(context(),delta(samples[lap-2]-(compare?14131:usual))))+grid(['Measurement','L'+lap,compare?'#63 L12':'Usual','Difference'],'tech lab')+groups.map(([name,...rows])=>'<div class="phase">'+name+'</div>'+rows.map(arr=>grid(arr.map((x,i)=>i?'<span class="num">'+x+'</span>':x),'tech')).join('')).join('')+details('Timing and geometry',row('T1 · Right','167°')+row('Sequence length','630 m')+row('Trail braking','2.13 s'))
+}
+
+const back='<div class="action" style="padding:8px 16px">‹ &nbsp; All sequences</div>'
+const ranking=block(row('<b class="headline">Time spread</b>',sub('Dry · 13 of 13 laps ▾'))+
+  space(row('Sequences &nbsp; '+sub('Turns'),sub('Standard deviation · seconds'))))+
+  '<div class="list">'+grid(['Sequence','','Avg (s)','Spread (s)'],'lab')+
+  [276,139,74,212,96,41,183,58].map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v).map(({v,i})=>
+    grid(['SQ'+(i+1),'<span class="track" style="display:block"><i style="width:'+v/2.76+'%"></i></span>',
+      fmt([14637,7145,5898,15900,11270,6355,8505,19206][i]),'±'+fmt(v)],'num')).join('')+'</div>'+
+  details('Sector consistency',row('Sector 1','±1.649 s')+row('Sector 2','±0.202 s')+row('Sector 3','±0.128 s'))
+const variation=block(heading('13 included passes · Dry'))+history()+
+  block(row(lab('Best · L5'),lab('Median')+' &nbsp; &nbsp; &nbsp; '+lab('Slowest · L8'))+
+  space(row('14.346 s','14.520 s &nbsp; &nbsp; &nbsp; &nbsp; 15.414 s')))+
+  block(lab('Variation by input')+space(row('Brake point','±10 m'))+space(row('Minimum speed','±2 km/h'))+space(row('Throttle point','±6 m')))
+const picker=block('<b>Select a sequence to inspect its technique.</b>')+
+  labels.map((label,i)=>block(row('SQ'+(i+1)+' &nbsp; '+sub(label),'›'))).join('')
+return {overview,insight,technique,history,ranking,variation,picker,back}
+}
+const solo=example(),pair=example(true),race=example(false,true)
+show('Single lap · Overview',solo.overview())
+show('Compare · Overview',pair.overview())
+show('Single lap · Selected',solo.back+solo.insight())
+show('Compare · Selected',pair.back+pair.insight())
+show('Consistency · Overview',solo.ranking,1)
+show('Consistency · Selected',solo.back+solo.variation,1)
+show('Technique · Picker',solo.picker,2)
+show('Technique · Selected',pair.back+pair.technique(),2)
+show('Race · Expanded review',race.insight())
+show('Map and 3D · Compact race overlay',block(heading('#46 · L12 vs usual')+
+  '<div class="two">'+stat('Time','14.661','s',delta(419))+stat('Min speed',76,'km/h','−1 km/h')+'</div>')+
+  block(row('<span class="warn">Traffic · T1</span>',sub('0.4 s behind #21')))+race.history()+
+  details('Class comparison · 0.112 s to find','Fastest GT3 usual · 14.130 s'),0,true)
+</script>
+</html>
