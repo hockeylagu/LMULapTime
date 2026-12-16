@@ -109,6 +109,26 @@ function makeTrends(wins: SessionWins | null, sessionType: 'Race' | 'Qualifying'
 }
 
 describe('Session wins UI components', () => {
+  it('compares each best sector with your best on the layout and class, on hover', () => {
+    const driver = makeDriver();
+    render(
+      <DriverPerformancePanel
+        session={makeSession(driver)}
+        selectedDriver={driver}
+        isMultiClass={false}
+        isCurrentSessionAllTimePB={false}
+        allTimeCategoryTrackPB={107.1}
+        personalBest={{ bestLapTime: 107.1, bestS1: 33.9, bestS2: 35.6, bestS3: null }}
+      />
+    );
+
+    const sectors = screen.getByText('Best sectors').parentElement!;
+    const [s1, s2, s3] = Array.from(sectors.querySelectorAll(':scope > span')).slice(1);
+    expect(s1).toHaveAttribute('title', 'Your best S1 on this layout in LMP2: 0:33.900\nThis session: +0.113');
+    expect(s2).toHaveAttribute('title', 'Your best S2 on this layout in LMP2');
+    expect(s3).not.toHaveAttribute('title');
+  });
+
   it('renders Win + PB as a single Victory-first gold panel with P1 shown once and highlights', () => {
     const driver = makeDriver();
     const wins: SessionWins = {

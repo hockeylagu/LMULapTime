@@ -9,6 +9,7 @@ import { DriverRaceStandingsRow } from '../standings/DriverRaceStandingsRow.js';
 import { DriverTimingMetricsRow } from './DriverTimingMetricsRow.js';
 import { BestLapBlock } from './BestLapBlock.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
+import type { PersonalBest } from '../../../../shared/types/sessionSummaries.js';
 
 export interface DriverPerformancePanelProps {
   session: DetailedSession;
@@ -16,6 +17,8 @@ export interface DriverPerformancePanelProps {
   isMultiClass: boolean;
   isCurrentSessionAllTimePB: boolean;
   allTimeCategoryTrackPB: number | null;
+  /** The driver's records on this layout and class, from every session there; null until known. */
+  personalBest?: PersonalBest | null;
   sessionWins?: SessionWins | null;
 }
 
@@ -28,6 +31,7 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
   isMultiClass,
   isCurrentSessionAllTimePB,
   allTimeCategoryTrackPB,
+  personalBest,
   sessionWins,
 }) => {
   const isRaceSession =
@@ -84,7 +88,7 @@ const DriverPerformanceContent: React.FC<DriverPerformancePanelProps & { selecte
       }
       actions={
         <div className="flex flex-wrap items-center gap-4">
-          <BestSectors driver={selectedDriver} />
+          <BestSectors driver={selectedDriver} personalBest={personalBest ?? null} />
           {abnormalFinish && (
             <span className="px-2 py-0.5 rounded text-xs font-bold border bg-lmu-loss-deep/60 text-lmu-loss-soft border-lmu-loss-strong/40">
               {abnormalFinish}

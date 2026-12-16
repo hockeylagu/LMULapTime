@@ -8,12 +8,13 @@ import type { WeekendSessionLink } from '../../../shared/domain/sessions/weekend
 import { ApiError, apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
 import { loadReferenceLaptimes, peekReferenceLaptimes } from '../../api/referenceApi.js';
 import { useRequest } from '../../api/useRequest.js';
+import type { PersonalBest } from '../../../shared/types/sessionSummaries.js';
 
 type SessionDetailResponse = DetailedSession & {
   historyContext?: {
     ready?: boolean;
     relatedSessions: WeekendSessionLink[];
-    personalBests: Array<{ driverOrdinal: number; bestLapTime: number | null }>;
+    personalBests: Array<PersonalBest & { driverOrdinal: number }>;
     sessionWins?: SessionWins | null;
   };
 };
@@ -101,7 +102,7 @@ export function useSessionDetailData({
   const answeredByDetail = driverOrdinal !== undefined && driverOrdinal === playerOrdinal && (!!playerBest || history?.ready === false);
   const personalBestAnswer = useRequest(
     session && driverOrdinal !== undefined && !answeredByDetail ? { sessionId: session.id, driverOrdinal } : null,
-    (request, signal) => fetchJson<{ bestLapTime: number | null; ready: boolean }>(
+    (request, signal) => fetchJson<PersonalBest & { ready: boolean }>(
       `/api/sessions/${encodeURIComponent(request.sessionId)}/drivers/${request.driverOrdinal}/personal-best`, { signal }),
     { refresh: revision });
   const personalBestError = personalBestAnswer.error ? apiErrorMessage(personalBestAnswer.error, 'Could not load the driver personal best.') : null;
@@ -146,9 +147,11 @@ export function useSessionDetailData({
       ? 'lapTime'
       : chartMetric;
 
-  const allTimeCategoryTrackPB = answeredByDetail
-    ? (history?.ready === false ? null : playerBest?.bestLapTime ?? null)
-    : personalBestAnswer.data?.ready ? personalBestAnswer.data.bestLapTime : null;
+  // The driver's records on this layout and class, from every session there (this one included).
+  const personalBest: PersonalBest | null = answeredByDetail
+    ? (history?.ready === false ? null : playerBest ?? null)
+    : personalBestAnswer.data?.ready ? personalBestAnswer.data : null;
+  const allTimeCategoryTrackPB = personalBest?.bestLapTime ?? null;
 
   const isCurrentSessionAllTimePB =
     selectedDriver?.bestLapTime !== null &&
@@ -242,6 +245,7 @@ export function useSessionDetailData({
     isMultiClass,
     activeChartMetric,
     allTimeCategoryTrackPB,
+    personalBest,
     isCurrentSessionAllTimePB,
     sessionWins,
     refEntry,

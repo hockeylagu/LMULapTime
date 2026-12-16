@@ -281,7 +281,7 @@ describe('sessionRoutes and filterSessions', () => {
       expect(response.body).toHaveProperty('playerDriver.driverOrdinal', 0);
       expect(response.body).toHaveProperty('drivers.0.driverOrdinal', 0);
       expect(response.body).toHaveProperty('drivers.0.laps.0.lapOrdinal', 0);
-      expect(response.body).toHaveProperty('historyContext.personalBests', [{driverOrdinal:0,bestLapTime:120}]);
+      expect(response.body).toHaveProperty('historyContext.personalBests', [{driverOrdinal:0,bestLapTime:120,bestS1:30,bestS2:45,bestS3:45}]);
       expect(response.headers['cache-control']).toBe('no-store');
     });
     it("marks a session as a guest's and back, validating the body and the session", async () => {
@@ -317,7 +317,7 @@ describe('sessionRoutes and filterSessions', () => {
     it('loads a driver PB on demand and validates its session and ordinal', async () => {
       const response = await request(app).get('/api/sessions/sess_1/drivers/0/personal-best');
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ driverOrdinal: 0, bestLapTime: 120, ready: true });
+      expect(response.body).toEqual({ driverOrdinal: 0, bestLapTime: 120, bestS1: 30, bestS2: 45, bestS3: 45, ready: true });
       expect(response.headers['cache-control']).toBe('no-store');
       const hydrateSession = vi.spyOn(sessionDb, 'getSessionById');
       const aliasResponse = await request(app).get('/api/sessions/sess_1.xml/drivers/0/personal-best');

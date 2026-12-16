@@ -47,6 +47,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
     isMultiClass,
     activeChartMetric,
     allTimeCategoryTrackPB,
+    personalBest,
     isCurrentSessionAllTimePB,
     sessionWins,
     refEntry,
@@ -106,6 +107,7 @@ export const SessionDetail: React.FC<SessionDetailProps> = ({
         isMultiClass={isMultiClass}
         isCurrentSessionAllTimePB={isCurrentSessionAllTimePB}
         allTimeCategoryTrackPB={allTimeCategoryTrackPB}
+        personalBest={personalBest}
         sessionWins={sessionWins}
       />
 

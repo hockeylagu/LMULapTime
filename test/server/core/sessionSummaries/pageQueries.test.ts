@@ -22,6 +22,9 @@ function fixture(id: string, timestamp: number): DetailedSession {
     driversCount: 1, playerDriver: driver, drivers: [driver], weather: { condition: 'Dry', timeOfDay: 'Daytime', weatherString: 'Sunny' } };
 }
 
+/** The fixture driver's best sectors. */
+const FIXTURE_SECTORS = { bestS1: 30, bestS2: 30, bestS3: 30 };
+
 describe('paged session queries', () => {
   it('scopes an unknown populated course by its exact venue and course fields', () => {
     const exact = sessionWhere({ trackVenue: 'Mod Ring', trackCourse: 'Short Course' });
@@ -120,11 +123,30 @@ describe('paged session queries', () => {
       otherLayout.trackLengthMeters = 5700;
       otherLayout.drivers[0].bestLapTime = 80;
       for (const value of [session, otherLayout]) upsertSession(db, value, value.filePath, 1, 1);
-      expect(querySessionContext(db, session).personalBests).toEqual([{ driverOrdinal: 1, bestLapTime: 90 }]);
-      expect(querySessionPersonalBest(db, session, 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ready: true });
+      expect(querySessionContext(db, session).personalBests).toEqual([{ driverOrdinal: 1, bestLapTime: 90, ...FIXTURE_SECTORS }]);
+      expect(querySessionPersonalBest(db, session, 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ...FIXTURE_SECTORS, ready: true });
       expect(querySessionPersonalBestById(db, session.id, 0)).toEqual(querySessionPersonalBest(db, session, 0));
       session.playerDriver = undefined;
-      expect(querySessionContext(db, session).personalBests).toEqual([{ driverOrdinal: 1, bestLapTime: 90 }]);
+      expect(querySessionContext(db, session).personalBests).toEqual([{ driverOrdinal: 1, bestLapTime: 90, ...FIXTURE_SECTORS }]);
+    } finally { db.close(); }
+  });
+
+  it('gives each sector its fastest from every session of the layout and class, not only from the best lap', () => {
+    const db = new Database(':memory:');
+    try {
+      initDbSchema(db);
+      const current = fixture('sectors-a', 1);
+      const fastS1 = fixture('sectors-b', 2);
+      fastS1.drivers[0].bestLapTime = 91;
+      fastS1.drivers[0].bestS1 = 29.5;
+      fastS1.drivers[0].laps = fastS1.drivers[0].laps?.map(lap => ({ ...lap, lapTime: (lap.lapTime ?? 0) + 1, s1: 29.5, s3: (lap.lapTime ?? 0) - 58.5 }));
+      const otherLayout = fixture('sectors-c', 3);
+      otherLayout.trackCourse = 'Curva Grande';
+      otherLayout.trackLengthMeters = 5700;
+      otherLayout.drivers[0].bestS2 = 20;
+      otherLayout.drivers[0].laps = otherLayout.drivers[0].laps?.map(lap => ({ ...lap, s2: 20 }));
+      for (const value of [current, fastS1, otherLayout]) upsertSession(db, value, value.filePath, 1, 1);
+      expect(querySessionPersonalBestById(db, current.id, 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, bestS1: 29.5, bestS2: 30, bestS3: 30, ready: true });
     } finally { db.close(); }
   });
 
@@ -140,7 +162,7 @@ describe('paged session queries', () => {
       otherCourse.trackCourse = 'Layout B';
       otherCourse.drivers[0].bestLapTime = 80;
       for (const value of [session, otherCourse]) upsertSession(db, value, value.filePath, 1, 1);
-      expect(querySessionPersonalBestById(db, session.id, 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ready: true });
+      expect(querySessionPersonalBestById(db, session.id, 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ...FIXTURE_SECTORS, ready: true });
       expect(querySessionPersonalBestById(db, session.id, 1)).toBeNull();
     } finally { db.close(); }
   });
@@ -177,7 +199,7 @@ describe('paged session queries', () => {
       expect(queryLivePersonalBest(db, 'Player', 'monza_gp', 'Hyper')).toBe(85);
       markGuestSession(db, 'guest', true, 1);
       expect(queryLivePersonalBest(db, 'Player', 'monza_gp', 'Hyper')).toBe(90);
-      expect(querySessionPersonalBestById(db, 'guest', 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ready: true });
+      expect(querySessionPersonalBestById(db, 'guest', 0)).toEqual({ driverOrdinal: 0, bestLapTime: 90, ...FIXTURE_SECTORS, ready: true });
       expect(querySessionPage(db, {}).sessions.map(session => session.id)).toEqual(['guest', 'own']);
     } finally { db.close(); }
   });

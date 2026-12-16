@@ -3,6 +3,12 @@ import type { SessionMetadata, DriverData } from './session.js';
 
 export const SESSION_SUMMARY_PROJECTION_VERSION = 8;
 
+/** A driver's records on one layout and class, from every session there: the fastest lap and each sector's fastest. */
+export interface PersonalBest {
+  bestLapTime: number | null;
+  bestS1: number | null; bestS2: number | null; bestS3: number | null;
+}
+
 export interface SessionLapProjection {
   sessionId: string; driverOrdinal: number; lapOrdinal: number; lapNumber: number;
   lapTime: number | null; s1: number | null; s2: number | null; s3: number | null;

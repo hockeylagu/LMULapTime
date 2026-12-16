@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { DriverData } from '../../../../shared/types/index.js';
 import type { SessionTruePacePbWin, SessionWinHighlight } from '../../../../shared/types/sessionWins.js';
+import type { PersonalBest } from '../../../../shared/types/sessionSummaries.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { formatSessionHighlight, formatTruePaceHighlight, type FormattedHighlight } from './formatHighlight.js';
 
@@ -91,17 +92,27 @@ export const DashboardHighlights: React.FC<{
   );
 };
 
-export const BestSectors: React.FC<{ driver: DriverData }> = ({ driver }) => (
+/** The hover of one sector: your best there on this layout and class, and how far this session's is from it. */
+function sectorBestHint(label: string, time: number | null, best: number | null, carClass: string): string | undefined {
+  if (time === null || best === null || !(time > 0) || !(best > 0)) return undefined;
+  const scope = `on this layout in ${carClass || 'this class'}`;
+  const gap = time - best;
+  if (gap < 0.0005) return `Your best ${label} ${scope}`;
+  return `Your best ${label} ${scope}: ${formatTime(best)}\nThis session: +${gap.toFixed(3)}`;
+}
+
+export const BestSectors: React.FC<{ driver: DriverData; personalBest?: PersonalBest | null }> = ({ driver, personalBest }) => (
   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
     <span className="text-[10px] font-semibold uppercase tracking-wider text-lmu-muted">Best sectors</span>
     {(
       [
-        ['S1', driver.bestS1],
-        ['S2', driver.bestS2],
-        ['S3', driver.bestS3],
+        ['S1', driver.bestS1, personalBest?.bestS1 ?? null],
+        ['S2', driver.bestS2, personalBest?.bestS2 ?? null],
+        ['S3', driver.bestS3, personalBest?.bestS3 ?? null],
       ] as const
-    ).map(([label, time]) => (
-      <span key={label} className="flex items-baseline gap-1.5 text-xs text-lmu-muted">
+    ).map(([label, time, best]) => (
+      <span key={label} className="flex items-baseline gap-1.5 text-xs text-lmu-muted"
+        title={sectorBestHint(label, time, best, driver.carClass)}>
         {label}
         <strong className="font-mono text-sm text-lmu-text">{formatTime(time)}</strong>
       </span>

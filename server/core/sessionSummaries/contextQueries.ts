@@ -1,6 +1,6 @@
 import type { Database } from 'better-sqlite3';
 import type { DetailedSession, ReferenceLaptimeEntry } from '../../../shared/types/index.js';
-import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
+import type { PersonalBest, SessionCard } from '../../../shared/types/sessionSummaries.js';
 import { findWeekendSessions } from '../../../shared/domain/sessions/weekendSessions.js';
 import { isSessionSummaryReady } from './store.js';
 import { readSessionCards } from './cards.js';
@@ -20,21 +20,26 @@ function sessionScope(db: Database, session: DetailedSession): PersonalBestScope
   return personalBestScope(source.layout_key,session.trackVenue,session.trackCourse);
 }
 
-function queryPersonalBest(db: Database, scope: PersonalBestScope, carClass: string, driverId: number): number | null {
-  const best = db.prepare(`SELECT min(d.best_lap_time) best FROM sessions s
-    CROSS JOIN session_drivers d ON d.session_id=s.id
-    WHERE ${scope.where} AND d.driver_class=? AND d.driver_id=? AND d.best_lap_time>0 AND ${notGuestPlayer('d')}`);
-  return (best.get(...scope.args,carClass,driverId) as { best: number | null }).best;
+const NO_PERSONAL_BEST: PersonalBest = { bestLapTime: null, bestS1: null, bestS2: null, bestS3: null };
+
+/** The fastest lap and each sector's fastest of the driver on the layout and class, guest sessions left out. */
+function queryPersonalBest(db: Database, scope: PersonalBestScope, carClass: string, driverId: number): PersonalBest {
+  const best = db.prepare(`SELECT min(CASE WHEN d.best_lap_time>0 THEN d.best_lap_time END) bestLapTime,
+      min(CASE WHEN d.best_s1>0 THEN d.best_s1 END) bestS1, min(CASE WHEN d.best_s2>0 THEN d.best_s2 END) bestS2,
+      min(CASE WHEN d.best_s3>0 THEN d.best_s3 END) bestS3
+    FROM sessions s CROSS JOIN session_drivers d ON d.session_id=s.id
+    WHERE ${scope.where} AND d.driver_class=? AND d.driver_id=? AND ${notGuestPlayer('d')}`);
+  return best.get(...scope.args,carClass,driverId) as PersonalBest;
 }
 
 export function querySessionPersonalBest(db: Database, session: DetailedSession, driverOrdinal: number) {
-  if (!isSessionSummaryReady(db)) return { driverOrdinal, bestLapTime: null, ready: false };
+  if (!isSessionSummaryReady(db)) return { driverOrdinal, ...NO_PERSONAL_BEST, ready: false };
   const driverId = (db.prepare('SELECT driver_id FROM session_drivers WHERE session_id=? AND driver_ordinal=?')
     .get(session.id, driverOrdinal) as { driver_id: number } | undefined)?.driver_id;
-  if (driverId === undefined) return { driverOrdinal, bestLapTime: null, ready: true };
+  if (driverId === undefined) return { driverOrdinal, ...NO_PERSONAL_BEST, ready: true };
   const driver = session.drivers[driverOrdinal];
-  if (!driver) return { driverOrdinal, bestLapTime: null, ready: true };
-  return { driverOrdinal, bestLapTime: queryPersonalBest(db, sessionScope(db, session), driver.carClass, driverId), ready: true };
+  if (!driver) return { driverOrdinal, ...NO_PERSONAL_BEST, ready: true };
+  return { driverOrdinal, ...queryPersonalBest(db, sessionScope(db, session), driver.carClass, driverId), ready: true };
 }
 
 /** Reads only the selected driver's identity and session layout for the on-demand PB endpoint. */
@@ -46,13 +51,13 @@ export function querySessionPersonalBestById(db: Database, sessionId: string, dr
       driver_class: string;
     } | undefined;
   if (!target) return null;
-  if (!isSessionSummaryReady(db)) return { driverOrdinal, bestLapTime: null, ready: false };
+  if (!isSessionSummaryReady(db)) return { driverOrdinal, ...NO_PERSONAL_BEST, ready: false };
 
   const scope = personalBestScope(target.layout_key,target.track_venue,target.track_course);
   const carClass = target.driver_class;
   return {
     driverOrdinal,
-    bestLapTime: queryPersonalBest(db,scope,carClass,target.driver_id),
+    ...queryPersonalBest(db,scope,carClass,target.driver_id),
     ready: true,
   };
 }
@@ -65,7 +70,7 @@ export function querySessionPersonalBestById(db: Database, sessionId: string, dr
 export function queryLivePersonalBest(db: Database, playerName: string, layoutKey: string, carClass: string): number | null {
   if (!playerName || layoutKey === 'unknown' || !isSessionSummaryReady(db)) return null;
   const driver = db.prepare('SELECT driver_id FROM drivers WHERE name=?').get(playerName) as { driver_id: number } | undefined;
-  return driver ? queryPersonalBest(db, personalBestScope(layoutKey, '', ''), carClass, driver.driver_id) : null;
+  return driver ? queryPersonalBest(db, personalBestScope(layoutKey, '', ''), carClass, driver.driver_id).bestLapTime : null;
 }
 
 export function querySessionContext(
@@ -87,7 +92,7 @@ export function querySessionContext(
     : markedPlayers.length === 1 ? session.drivers.indexOf(markedPlayers[0]) : undefined;
   const driverOrdinal = playerOrdinal;
   const result = typeof driverOrdinal === 'number' ? querySessionPersonalBest(db, session, driverOrdinal) : null;
-  const personalBests = result ? [{ driverOrdinal, bestLapTime: result.bestLapTime }] : [];
+  const personalBests = result ? [{ driverOrdinal, bestLapTime: result.bestLapTime, bestS1: result.bestS1, bestS2: result.bestS2, bestS3: result.bestS3 }] : [];
   return {relatedSessions,personalBests,sessionWins,ready:true};
 }
 
