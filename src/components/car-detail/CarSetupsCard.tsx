@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { GitCompareArrows, SlidersHorizontal } from 'lucide-react';
 import type { CarSetups } from '../../../shared/types/cars/carSetup.js';
-import { apiErrorMessage, fetchJson } from '../../api/apiClient.js';
+import { apiErrorMessage } from '../../api/apiClient.js';
 import { fetchSetupDefinition } from '../../api/savedSetupApi.js';
 import { useRequest } from '../../api/useRequest.js';
 import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
@@ -12,13 +12,14 @@ import { NewSetupButton } from '../setups/NewSetupButton.js';
 import { carSetupCounts, carSetupEntries, emptyListText, type CarSetupFilter } from './carSetupList.js';
 import { CarSetupsFilterPills, CarSetupsList } from './CarSetupsList.js';
 import { LoadError } from '../common/LoadError.js';
+import { fetchCarSetups } from '../../api/vehicles/carsApi.js';
 
 /** The car's setups, and whether the data package has its setup definition ("New setup", "Edit"). */
 interface CardData { list: CarSetups; buildable: boolean; }
 
 const loadCarSetups = async (carId: string, signal: AbortSignal): Promise<CardData> => {
   const [list, buildable] = await Promise.all([
-    fetchJson<CarSetups>(`/api/cars/${encodeURIComponent(carId)}/setups`, { signal }),
+    fetchCarSetups(carId, signal),
     // Only whether it exists: without one (404), or on any other failure, the builder is not offered.
     fetchSetupDefinition(carId, signal).then(() => true, () => false),
   ]);

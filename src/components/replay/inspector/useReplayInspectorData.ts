@@ -6,7 +6,7 @@ import { areComparableCarClasses, resolveDriverCarClass } from '../../../../shar
 import { applyTelemetryPostProcessingToTrajectory } from '../../../utils/telemetryPostProcessing.js';
 import { findIndexAtDistance, getDistancesInReferenceFrame, getTrajectoryDistances } from '../../../utils/lapAlignment.js';
 import { updateSearchParams } from '../../../utils/urlParams.js';
-import { apiErrorMessage, fetchJson, isAbortError } from '../../../api/apiClient.js';
+import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
 import { useRequest } from '../../../api/useRequest.js';
 import { fetchSessionReplay, fetchSessionTelemetry } from '../../../api/replayApi.js';
 import { CompareLapFilter } from './compare/ReplayCompareLapPicker.js';
@@ -18,6 +18,7 @@ import { PLAYBACK_SPEEDS, steppedPlaybackSpeed, type LapLanding, type ReplayFull
 import { DEFAULT_TELEMETRY_RESOLUTION, TelemetryResolution, trajectoryResolutionQuery } from '../telemetry/telemetryResolution.js';
 import { useGhostSync } from './ghostSyncContext.js';
 import { lockPageScroll } from '../../common/pageScrollLock.js';
+import { fetchComparableLaps } from '../../../api/lapsApi.js';
 
 export interface UseReplayInspectorDataProps {
   isOpen: boolean;
@@ -330,7 +331,7 @@ export function useReplayInspectorData({
   }, [isOpen, metadata, activeSessionId, selectedDriverSlot, compareLapFilter, compareControls, conditionFilter, comparePage]);
   // The list empties while a request loads; the total stays, so the pagination does not jump.
   const compareLaps = useRequest(compareQuery, async (query, signal) => {
-    const data = await fetchJson<{ laps?: ComparableLap[]; total?: number; carTypes?: string[] }>(`/api/laps?${query}`, { signal });
+    const data = await fetchComparableLaps(query, signal);
     // The server lists the cars on page 1 only; later pages keep that list.
     if (Array.isArray(data.carTypes) && !signal.aborted) setCompareCarTypes(data.carTypes);
     const laps = Array.isArray(data?.laps) ? data.laps : [];

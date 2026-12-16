@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
 import type { CarSetups, SavedSetup } from '../../../shared/types/cars/carSetup.js';
-import { ApiError, apiErrorMessage, fetchJson } from '../../api/apiClient.js';
+import { ApiError, apiErrorMessage } from '../../api/apiClient.js';
 import { fetchSetupDefinition } from '../../api/savedSetupApi.js';
 import { useRequest } from '../../api/useRequest.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
@@ -18,6 +18,7 @@ import { NewSetupButton } from './NewSetupButton.js';
 import { SavedNotice, type SavedUndo } from './SavedNotice.js';
 import { parseSetupSlot, setupEditHref, setupSlotParam, type SetupSlot } from './setupText.js';
 import { findSource, loadView, type LoadedView } from './setupSlotViews.js';
+import { fetchCarDetail, fetchCarSetups } from '../../api/vehicles/carsApi.js';
 
 export interface CarSetupsPageProps {
   /** `carModelId` of the car. */
@@ -28,10 +29,9 @@ export interface CarSetupsPageProps {
 interface CarAndSetups { car: CarDetail['car']; list: CarSetups; buildable: boolean; }
 
 const loadCarAndSetups = async (carId: string, signal: AbortSignal): Promise<CarAndSetups> => {
-  const id = encodeURIComponent(carId);
   const [detail, list, buildable] = await Promise.all([
-    fetchJson<CarDetail>(`/api/cars/${id}`, { signal }),
-    fetchJson<CarSetups>(`/api/cars/${id}/setups`, { signal }),
+    fetchCarDetail(carId, signal),
+    fetchCarSetups(carId, signal),
     // Only whether it exists: a car without one (404) has no "Edit" and no "New setup"; any other failure neither.
     fetchSetupDefinition(carId, signal).then(() => true, () => false),
   ]);

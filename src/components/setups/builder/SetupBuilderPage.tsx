@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { CarDetail } from '../../../../shared/types/cars/carDetail.js';
 import type { CarSetups, SavedSetupSource } from '../../../../shared/types/cars/carSetup.js';
 import type { CarSetupDefinition } from '../../../../shared/types/cars/setupDefinition.js';
-import { ApiError, apiErrorMessage, fetchJson } from '../../../api/apiClient.js';
+import { ApiError, apiErrorMessage } from '../../../api/apiClient.js';
 import { fetchSetupDefinition } from '../../../api/savedSetupApi.js';
 import { useRequest } from '../../../api/useRequest.js';
 import { CarClassBadge } from '../../common/CarClassBadge.js';
@@ -17,6 +17,7 @@ import { carSetupsHref, parseSetupSlot, type SetupSlot } from '../setupText.js';
 import { findSource, loadView, saveSourceOf } from '../setupSlotViews.js';
 import { circuitChoices, circuitLayout, entryIdentity, newSetupCircuit, type BuilderEntry, type SetupIdentity } from './builderEntry.js';
 import { SetupBuilderCard } from './SetupBuilderCard.js';
+import { fetchCarDetail, fetchCarSetups } from '../../../api/vehicles/carsApi.js';
 
 export interface SetupBuilderPageProps {
   /** `carModelId` of the car. */
@@ -44,10 +45,9 @@ const DEFAULTS: SavedSetupSource = { defaults: true };
  * builder opens on (the tyre compound lists and other levels the track picks there).
  */
 async function loadBuilder({ carId, slot }: { carId: string; slot: SetupSlot | null }, signal: AbortSignal): Promise<BuilderData> {
-  const id = encodeURIComponent(carId);
   const [detail, list, loaded] = await Promise.all([
-    fetchJson<CarDetail>(`/api/cars/${id}`, { signal }),
-    fetchJson<CarSetups>(`/api/cars/${id}/setups`, { signal }),
+    fetchCarDetail(carId, signal),
+    fetchCarSetups(carId, signal),
     slot === null ? null : loadView(carId, slot, signal),
   ]);
   const source = loaded && (findSource(list, loaded) ?? null);

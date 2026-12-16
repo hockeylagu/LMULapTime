@@ -1,34 +1,20 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { updateSearchParams } from '../../utils/urlParams.js';
-import { ReferenceLaptimeEntry, PaceCategory, DetailedSession, ComparableLap } from '../../../shared/types/index.js';
+import { PaceCategory, DetailedSession, ComparableLap } from '../../../shared/types/index.js';
 import { computeTheoreticalBest } from '../../../shared/domain/timing/lapTimes.js';
 import { getDisplayTrackName } from '../../../shared/domain/sessions/trackDisplayName.js';
 import {
   getPaceCategoryFromPercentage,
 } from '../../../shared/domain/paceCategory.js';
 import { createTheoreticalBestLap } from '../../../shared/domain/lapComparison.js';
-import { apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
+import { apiErrorMessage, isAbortError } from '../../api/apiClient.js';
 import { useRequest } from '../../api/useRequest.js';
 import { loadLeaderboardLayouts } from '../../api/leaderboardApi.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
+import { fetchComparableLaps, type ComparableLapsPage } from '../../api/lapsApi.js';
 
 const NO_TRACKS: string[] = [];
-
-/** The /api/laps response. */
-interface CompareLapsApiData {
-  laps: ComparableLap[];
-  playerBestLap?: ComparableLap | null;
-  overallTrackBestLap?: ComparableLap | null;
-  bestS1: number | null;
-  bestS2: number | null;
-  bestS3: number | null;
-  theoreticalBestSec: number | null;
-  benchmarks: ReferenceLaptimeEntry[];
-  page?: number;
-  pageSize?: number;
-  total?: number;
-}
 
 export interface UseCompareLapsParams {
   availableTracks?: string[];
@@ -96,7 +82,7 @@ export interface LapPickerTarget {
   replaceId: string | null;
 }
 
-const NO_COMPARE_LAPS: CompareLapsApiData = {
+const NO_COMPARE_LAPS: ComparableLapsPage = {
   laps: [],
   playerBestLap: null,
   overallTrackBestLap: null,
@@ -169,7 +155,7 @@ export function useCompareLapsData({
       page: String(request.page),
       pageSize: '50',
     });
-    return fetchJson<CompareLapsApiData>(`/api/laps?${query.toString()}`, { signal }).catch((err: unknown) => {
+    return fetchComparableLaps(query, signal).catch((err: unknown) => {
       if (!isAbortError(err)) console.error('Failed to fetch compare laps:', err);
       throw err;
     });
@@ -210,7 +196,7 @@ export function useCompareLapsData({
       if (Number.isInteger(target.driverOrdinal)) query.set('driverOrdinal', String(target.driverOrdinal));
       if (Number.isInteger(target.lapOrdinal)) query.set('lapOrdinal', String(target.lapOrdinal));
       if (Number.isInteger(target.lapNumber)) query.set('lapNumber', String(target.lapNumber));
-      return fetchJson<CompareLapsApiData>(`/api/laps?${query.toString()}`, { signal });
+      return fetchComparableLaps(query, signal);
     }));
     return results.flatMap(result => result.laps);
   });

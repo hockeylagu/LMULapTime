@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
-import { ApiError, apiErrorMessage, fetchJson } from '../../api/apiClient.js';
+import { ApiError, apiErrorMessage } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { useRequest } from '../../api/useRequest.js';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../common/buttonStyles.js';
@@ -13,14 +12,13 @@ import { CarCircuitsTable } from './CarCircuitsTable.js';
 import { CarLatestSessions } from './CarLatestSessions.js';
 import { CarSetupsCard } from './CarSetupsCard.js';
 import { LoadError } from '../common/LoadError.js';
+import { fetchCarDetail } from '../../api/vehicles/carsApi.js';
 
 export interface CarDetailPageProps {
   /** `carModelId` of the car. */
   carId: string;
   onSelectSession: (sessionId: string) => void;
 }
-
-const loadCar = (id: string, signal: AbortSignal): Promise<CarDetail> => fetchJson<CarDetail>(`/api/cars/${encodeURIComponent(id)}`, { signal });
 
 /** A page that could not be shown: the car is unknown, or it failed to load. */
 const CarMessage: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry }) => {
@@ -46,7 +44,7 @@ const CarMessage: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, 
  */
 export const CarDetailPage: React.FC<CarDetailPageProps> = ({ carId, onSelectSession }) => {
   const { revision } = useSessionDataContext();
-  const { data, error, loading, reload } = useRequest(carId, loadCar, { refresh: revision });
+  const { data, error, loading, reload } = useRequest(carId, fetchCarDetail, { refresh: revision });
 
   if (!data) {
     if (loading) return <LoadingState size="compact" showQuote={false} title="Loading car" dataTestId="car-detail-loading" />;

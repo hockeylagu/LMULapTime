@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { ComparableLap, ReplayDriverEntry, ReplayMetadata } from '../../../../../shared/types/index.js';
-import { fetchJson } from '../../../../api/apiClient.js';
 import { useRequest } from '../../../../api/useRequest.js';
 import { replayCompareScope } from './compareLapsQuery.js';
+import { fetchComparableLaps } from '../../../../api/lapsApi.js';
 
 export interface SuggestionTarget {
   sessionId: string | null;
@@ -35,7 +35,7 @@ export function useReferenceLapSuggestion(target: SuggestionTarget): ComparableL
   }, [sessionId, metadata, driver, driverName, lapOrdinal]);
   // The previous suggestion stays until the next one arrives; without a query, or when the request fails, there is none.
   const { data: best } = useRequest(query, async (search, signal) =>
-    (await fetchJson<{ laps?: ComparableLap[] }>(`/api/laps?${search}`, { signal })).laps?.[0] ?? null, { keepPrevious: true });
+    (await fetchComparableLaps(search, signal)).laps?.[0] ?? null, { keepPrevious: true });
 
   return useMemo(() => {
     if (!sessionId || !best) return null;
