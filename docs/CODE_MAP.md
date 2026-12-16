@@ -286,6 +286,13 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, first-view texture batches, c
 - Dropdowns: `src/components/common/dropdown/Select.tsx` is the only single-choice control.
 - Panels: `src/components/common/layout/SectionCard.tsx` is every section panel and compact tile (dashboard, Cars top row); `MessageCard.tsx` is a page's empty, not-found or failed-load card.
 - Data tables: `src/components/common/table/` is every data table's grammar: `tableStyles.ts` (table, head, header cell, body, sticky scroll-box header), `SortHeaderCell.tsx` (every column header, sortable or not; `TableSort` + `nextTableSort` with a per-column first direction) and `TablePagination.tsx` (every paged list: sessions, compare lap picker, cached replays).
+- Segmented controls: `src/components/common/controls/` is every filter row and choice control: `segmentStyles.ts` (the well, filter chip and view segment classes, `SEGMENT_RESTING`/`SEGMENT_NARROWED`), `SegmentedControl.tsx` (view switches), `ToggleChip.tsx` (on/off chips; the session lists' pair is `session-list/SessionFilterToggles.tsx`) and `SearchField.tsx` (every free-text filter).
+- Dialogs: `src/components/common/modal/Modal.tsx` (`Modal`, `MODAL_PANEL`) is every dialog, over `useModalFocus.ts`; its close control is `IconButton`.
+- Icon buttons and links: `common/controls/IconButton.tsx` (every icon-only close, dismiss or remove), `TEXT_LINK` and `NAME_LINK` in `common/buttonStyles.ts`.
+- Errors: `src/components/common/LoadError.tsx` is every part's "could not load" notice (`tone` failed or stale).
+- Loading: a part's API request goes through `src/api/useRequest.ts`; a settings form reads with it and lets what a save answered win. Hand-rolled loading is left only where the answer is not simply shown: polls on a timer (peripherals), an answer merged into the driver's edits (setup builder track switch), a session load that feeds the inspector's lap and driver picks (`useReplayInspectorData`), a lap shown before its extras (`useRaceCockpitLap`), searches over the race pose cache, and the 3D scene's asset streams.
+- Signed differences: `src/utils/signedFormat.ts` (`formatSigned`, `signedTone`, `SIGNED_TONE_TEXT`).
+- Focus: `FOCUS_RING` and `ROW_FOCUS_RING` in `src/components/common/buttonStyles.ts`, imported, never typed out.
 - Session cards draw bundled `/track-outlines/<layoutKey>.svg`, never metric geometry.
 - Baseline identity = session id + driver ordinal + lap ordinal.
 
