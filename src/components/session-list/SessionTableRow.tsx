@@ -57,7 +57,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
     >
       {/* Track */}
       {showTrackColumn && (
-        <td className="px-3.5 py-3 font-semibold text-white">
+        <td className="px-3 py-3 font-semibold text-white">
           <Link
             to={sessionUrl}
             onClick={linkClickHandler(() => onSelectSession(s.id), { stop: true })}
@@ -70,7 +70,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
       )}
 
       {/* Session Type & Name */}
-      <td className="px-3.5 py-3">
+      <td className="px-3 py-3">
         <div className="flex items-center gap-2">
           <SessionTypeChip session={s} />
           <FinishPosition session={s} />
@@ -79,27 +79,27 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
       </td>
 
       {/* Date & Time */}
-      <td className="px-3.5 py-3 font-mono text-[11px] text-lmu-muted whitespace-nowrap">
+      <td className="px-3 py-3 font-mono text-[11px] text-lmu-muted whitespace-nowrap">
         {s.timeString}
       </td>
 
       {/* Car & Class */}
-      <td className="px-3.5 py-3">
+      <td className="px-3 py-3">
         <CarIdentity carType={p?.carType} carClass={p?.carClass} nameClassName="text-white font-medium max-w-[180px]" emptyLabel="N/A" linked />
       </td>
 
       {/* Laps */}
-      <td className="px-3.5 py-3 text-center font-mono text-lmu-text-soft tabular-nums">
+      <td className="px-3 py-3 text-center font-mono text-lmu-text-soft tabular-nums">
         {p ? driverLapsCount(p) : 0}
       </td>
 
       {/* Best Lap */}
-      <td className="px-3.5 py-3 text-right font-mono font-bold text-sm text-white tabular-nums">
+      <td className="px-3 py-3 text-right font-mono font-bold text-sm text-white tabular-nums">
         {formatTime(p?.bestLapTime)}
       </td>
 
       {/* Benchmark Pace */}
-      <td className="px-3.5 py-3 text-center">
+      <td className="px-3 py-3 text-center">
         {pace ? (
           <PaceBadge
             category={pace.category}
@@ -115,7 +115,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
       </td>
 
       {/* Actions (Replay + Analyze) */}
-      <td className="px-3.5 py-3 text-right whitespace-nowrap">
+      <td className="px-3 py-3 text-right whitespace-nowrap">
         <div className="inline-flex items-center justify-end gap-2.5">
           {s.matchingReplayFile && (
             <ReplayIndicator

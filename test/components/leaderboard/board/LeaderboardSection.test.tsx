@@ -109,7 +109,7 @@ describe('LeaderboardSection', () => {
     expect(screen.getByRole('columnheader', { name: /Best Lap/ })).toHaveAttribute('aria-sort', 'ascending');
     fireEvent.click(screen.getByRole('button', { name: 'Best S2' }));
     expect(screen.getByRole('columnheader', { name: /Best S2/ })).toHaveAttribute('aria-sort', 'ascending');
-    expect(screen.getByRole('columnheader', { name: /Best Lap/ })).not.toHaveAttribute('aria-sort');
+    expect(screen.getByRole('columnheader', { name: /Best Lap/ })).toHaveAttribute('aria-sort', 'none');
     expect(within(screen.getByRole('table')).queryByLabelText(/Alien pace/)).not.toBeInTheDocument();
   });
 

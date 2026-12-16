@@ -52,32 +52,30 @@ describe('Cached replays at scale', { timeout: 20000 }, () => {
   const Harness: React.FC = () => <ReplayCacheCard replay={useReplayCache(null)} replayScanStatus={null} rowsPerPage={pageSize} />;
   afterEach(() => vi.restoreAllMocks());
 
-  it('draws one page of 2,000 rows and grows by one page, with separators on the totals', async () => {
+  it('draws one page of 2,000 rows and moves to the next, with separators on the totals', async () => {
     mockReplays(rows(2000));
     render(<Harness />);
     await screen.findByRole('region', { name: 'Cached replays' });
     expect(bodyRows()).toBe(pageSize);
-    expect(screen.getByText('Showing 5 of 2,000')).toBeInTheDocument();
-    expect(screen.getAllByText('2,000').length).toBeGreaterThan(0);
+    const pager = screen.getByRole('navigation', { name: 'Replay pages' });
+    expect(pager).toHaveTextContent('1–5 of 2,000 replays');
     expect(screen.getAllByText(/2\.00 TB/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show 5 more' }));
-    expect(bodyRows()).toBe(2 * pageSize);
-    expect(screen.getByText('Showing 10 of 2,000')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(bodyRows()).toBe(pageSize);
+    expect(pager).toHaveTextContent('6–10 of 2,000 replays');
   });
 
-  it('starts over at one page when the filter changes, and has no button once everything is drawn', async () => {
+  it('starts over on page 1 when the filter changes', async () => {
     mockReplays(rows(12));
     render(<Harness />);
     await screen.findByRole('region', { name: 'Cached replays' });
-    fireEvent.click(screen.getByRole('button', { name: 'Show 5 more' }));
-    expect(bodyRows()).toBe(10);
-    fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }));
-    expect(bodyRows()).toBe(12);
-    expect(screen.queryByRole('button', { name: /show .* more/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Page 3' }));
+    expect(bodyRows()).toBe(2);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText('Filter replays by name'), { target: { value: 'track 0' } });
-    expect(bodyRows()).toBeLessThanOrEqual(pageSize);
+    expect(screen.getByRole('navigation', { name: 'Replay pages' })).toHaveTextContent(/^1–/);
   });
 
   it('says "1 replay" in the summary and shows a dash for a missing date, never 1970', async () => {

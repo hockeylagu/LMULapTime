@@ -216,14 +216,15 @@ describe('ReplayCacheCard', () => {
     it('sorts by a column, reports aria-sort and writes replaySort', async () => {
       render(<Harness />);
       await screen.findByText('Monza');
-      fireEvent.click(screen.getByRole('button', { name: /^Drivers/ }));
-      expect(rowNames()).toEqual(['Spa R1 3.Vcr', 'Monza R1 2.Vcr', 'Alpha R1 1.Vcr']);
-      expect(screen.getByRole('columnheader', { name: /Drivers/ })).toHaveAttribute('aria-sort', 'ascending');
-      await waitFor(() => expect(currentUrl()).toContain('replaySort=drivers-asc'));
-
+      // A count opens with the most first; a second click turns it.
       fireEvent.click(screen.getByRole('button', { name: /^Drivers/ }));
       expect(rowNames()).toEqual(['Alpha R1 1.Vcr', 'Monza R1 2.Vcr', 'Spa R1 3.Vcr']);
+      expect(screen.getByRole('columnheader', { name: /Drivers/ })).toHaveAttribute('aria-sort', 'descending');
       await waitFor(() => expect(currentUrl()).toContain('replaySort=drivers-desc'));
+
+      fireEvent.click(screen.getByRole('button', { name: /^Drivers/ }));
+      expect(rowNames()).toEqual(['Spa R1 3.Vcr', 'Monza R1 2.Vcr', 'Alpha R1 1.Vcr']);
+      await waitFor(() => expect(currentUrl()).toContain('replaySort=drivers-asc'));
     });
 
     it('restores the view from the URL and keeps ?section= intact', async () => {

@@ -1,6 +1,6 @@
 import { playerEntry } from '../../../../shared/domain/leaderboard.js';
 import React, { useMemo, useState } from 'react';
-import { ArrowUp, ListOrdered } from 'lucide-react';
+import { ListOrdered } from 'lucide-react';
 import type { Leaderboard, LeaderboardEntry, LeaderboardScope } from '../../../../shared/types/leaderboard.js';
 import { LoadingState } from '../../common/LoadingState.js';
 import { buildLeaderboardRows, COMPACT_THRESHOLD, LeaderboardSort } from './leaderboardRows.js';
@@ -11,6 +11,8 @@ import { boardLapId } from './leaderboardLaps.js';
 import { CompareBar } from './CompareBar.js';
 import { LoadError } from '../LoadError.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
+import { SortHeaderCell } from '../../common/table/SortHeaderCell.js';
+import { HEADER_CELL, TABLE, TABLE_HEAD } from '../../common/table/tableStyles.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { EMPTY_ARRAY } from '../../../utils/emptyDefaults.js';
 
@@ -60,20 +62,10 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
     () => (board ? buildLeaderboardRows(board, sort, !showAll, rivalName ?? null) : []),
     [board, sort, showAll, rivalName]
   );
-  const sortHeader = (column: LeaderboardSort, label: string, title?: string) => (
-    <th scope="col" className="px-3 py-3 text-right" aria-sort={sort === column ? 'ascending' : undefined}>
-      <button
-        type="button"
-        onClick={() => setSort(column)}
-        className={`inline-flex items-center gap-1 whitespace-nowrap uppercase tracking-wider hover:text-white rounded ${
-          sort === column ? 'text-lmu-text-soft' : ''
-        } ${FOCUS_RING}`}
-        title={`${title ? `${title}. ` : ''}Sort by ${label}`}
-      >
-        {label}
-        {sort === column && <ArrowUp className="h-3 w-3" aria-hidden="true" />}
-      </button>
-    </th>
+  // The board ranks one way only, quickest first: a click on the sorted column keeps it.
+  const tableSort = { key: sort, dir: 'asc' as const };
+  const sortHeader = (column: LeaderboardSort, label: string, hint?: string) => (
+    <SortHeaderCell label={label} align="right" sortKey={column} sort={tableSort} onSort={setSort} hint={hint} />
   );
 
   return (
@@ -116,15 +108,15 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
             <p className="text-sm text-lmu-muted">Nobody has a clean dry lap here in this {scope === 'car' ? 'car' : 'class'} yet.</p>
           ) : (
             <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full text-left text-xs text-lmu-muted">
-                <thead className="bg-lmu-bg/80 uppercase tracking-wider font-semibold text-[11px] text-lmu-muted border-b border-lmu-border">
+              <table className={TABLE}>
+                <thead className={TABLE_HEAD}>
                   <tr>
-                    <th scope="col" className="px-3 py-3">Pos</th>
-                    <th scope="col" className="px-3 py-3">Driver</th>
+                    <th scope="col" className={HEADER_CELL}>Pos</th>
+                    <th scope="col" className={HEADER_CELL}>Driver</th>
                     {sortHeader('lap', 'Best Lap')}
-                    <th scope="col" className="px-3 py-3 text-center">Benchmark Pace</th>
-                    <th scope="col" className="px-3 py-3 text-right" title="Behind the fastest driver's best lap">Gap</th>
-                    <th scope="col" className="px-3 py-3 text-right" title="Their best lap against yours: negative means faster than you">Vs You</th>
+                    <th scope="col" className={`${HEADER_CELL} text-center`}>Benchmark Pace</th>
+                    <th scope="col" className={`${HEADER_CELL} text-right`} title="Behind the fastest driver's best lap">Gap</th>
+                    <th scope="col" className={`${HEADER_CELL} text-right`} title="Their best lap against yours: negative means faster than you">Vs You</th>
                     {sortHeader('s1', 'Best S1', BEST_SECTOR_HINT)}
                     {sortHeader('s2', 'Best S2', BEST_SECTOR_HINT)}
                     {sortHeader('s3', 'Best S3', BEST_SECTOR_HINT)}
@@ -134,7 +126,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-lmu-border/50 font-mono">
+                <tbody className="divide-y divide-lmu-border/60 font-mono">
                   {rows.map((row, i) => (
                     <LeaderboardRow
                       key={row.kind === 'driver' ? row.entry.driverName : `${row.kind}-${i}`}

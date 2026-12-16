@@ -58,16 +58,16 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
 
     await screen.findByRole('heading', { name: /^Laps\s*3$/ });
 
-    const lapHeader = screen.getByTitle('Sort by Lap');
-    const lapTimeHeader = screen.getByTitle('Sort by Lap Time');
+    const lapHeader = screen.getByRole('button', { name: 'Lap' });
+    const lapTimeHeader = screen.getByRole('button', { name: 'Lap Time' });
 
     expect(getLapTitles()).toEqual([
       'Details for Lap 1',
       'Details for Lap 2',
       'Details for Lap 3',
     ]);
-    expect(lapHeader.querySelector('svg')).not.toBeNull();
-    expect(lapTimeHeader.querySelector('svg')).toBeNull();
+    expect(lapHeader.querySelector('svg')).not.toHaveClass('opacity-0');
+    expect(lapTimeHeader.querySelector('svg')).toHaveClass('opacity-0');
 
     fireEvent.click(lapTimeHeader);
 
@@ -76,8 +76,8 @@ describe('SessionDetail component - overview, telemetry & settings', () => {
       'Details for Lap 1',
       'Details for Lap 3',
     ]);
-    expect(lapHeader.querySelector('svg')).toBeNull();
-    expect(lapTimeHeader.querySelector('svg')).not.toBeNull();
+    expect(lapHeader.querySelector('svg')).toHaveClass('opacity-0');
+    expect(lapTimeHeader.querySelector('svg')).not.toHaveClass('opacity-0');
   });
 
   it('allows switching drivers', async () => {

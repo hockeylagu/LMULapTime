@@ -1,8 +1,9 @@
 import React from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { ReplayCacheSummary } from '../../../../shared/types/index.js';
 import { formatBytes, formatDateTime, formatNumber } from '../settingsFormat.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { SortHeaderCell } from '../../common/table/SortHeaderCell.js';
+import { STICKY_HEADER_CELL, TABLE, type ColumnAlign } from '../../common/table/tableStyles.js';
 import {
   formatDuration,
   isArchived,
@@ -16,7 +17,7 @@ import {
 interface Column {
   key: ReplaySortKey;
   label: string;
-  align: 'left' | 'center' | 'right';
+  align: ColumnAlign;
   /** Plain-words meaning of the column, read out by screen readers and shown as the tooltip. */
   hint?: string;
 }
@@ -33,8 +34,6 @@ const COLUMNS: Column[] = [
   { key: 'decoded', label: 'Telemetry', align: 'right', hint: 'Cars whose full telemetry is decoded and stored in the cache' },
 ];
 
-const TEXT_ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const;
-const JUSTIFY = { left: 'justify-start', center: 'justify-center', right: 'justify-end' } as const;
 
 const ReplayName: React.FC<{ filename: string }> = ({ filename }) => {
   const { head, tail } = splitReplayName(filename);
@@ -68,33 +67,13 @@ export interface ReplayCacheTableProps {
  */
 export const ReplayCacheTable: React.FC<ReplayCacheTableProps> = ({ rows, sort, onSort }) => (
   <div role="region" aria-label="Cached replays" className="max-h-[28rem] overflow-auto border-y border-lmu-border">
-  <table className="w-full text-xs">
+  <table className={TABLE}>
     <thead>
       <tr>
-        {COLUMNS.map((col) => {
-          const active = sort.key === col.key;
-          const Arrow = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
-          return (
-            <th
-              key={col.key}
-              scope="col"
-              aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-              className={`sticky top-0 z-10 bg-lmu-card border-b border-lmu-border text-[11px] font-semibold uppercase tracking-wider text-lmu-muted px-2 py-1 ${TEXT_ALIGN[col.align]}`}
-            >
-              <button
-                type="button"
-                onClick={() => onSort(col.key)}
-                title={col.hint}
-                aria-describedby={col.hint ? `replay-col-${col.key}` : undefined}
-                className={`inline-flex w-full items-center gap-1 uppercase tracking-wider px-1 py-1 rounded cursor-pointer ${FOCUS_RING} ${JUSTIFY[col.align]} ${active ? 'text-lmu-text' : 'hover:text-lmu-text'}`}
-              >
-                {col.label}
-                <Arrow className={`w-3 h-3 shrink-0 ${active ? '' : 'text-lmu-faint'}`} aria-hidden="true" />
-              </button>
-              {col.hint && <span id={`replay-col-${col.key}`} className="sr-only">{col.hint}</span>}
-            </th>
-          );
-        })}
+        {COLUMNS.map((col) => (
+          <SortHeaderCell key={col.key} label={col.label} align={col.align} sortKey={col.key} sort={sort} onSort={onSort} hint={col.hint}
+            className={`${STICKY_HEADER_CELL} px-3 py-2`} />
+        ))}
       </tr>
     </thead>
     <tbody>
@@ -102,7 +81,7 @@ export const ReplayCacheTable: React.FC<ReplayCacheTableProps> = ({ rows, sort, 
         const version = versionOf(r);
         const archived = isArchived(r);
         return (
-          <tr key={r.filename} className="border-b border-lmu-border/50 hover:bg-lmu-card-hover/60">
+          <tr key={r.filename} className="border-b border-lmu-border/60 hover:bg-lmu-card-hover/60">
             <td className="w-full max-w-0 px-3 py-2 text-lmu-text font-medium">
               <ReplayName filename={r.filename} />
               {r.error && <ReplayError replay={r} />}

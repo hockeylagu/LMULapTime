@@ -122,8 +122,9 @@ describe('ReplayCompareLapPicker', () => {
   it('exposes every server page', () => {
     const onPageChange = vi.fn();
     renderPicker({ pagination: { page: 1, pageSize: 50, total: 51, onPageChange } });
-    expect(screen.getByRole('button', { name: 'Previous laps' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next laps' }));
+    expect(screen.getByRole('navigation', { name: 'Lap pages' })).toHaveTextContent('1–50 of 51 laps');
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
   });
 

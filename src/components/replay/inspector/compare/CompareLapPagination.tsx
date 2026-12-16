@@ -1,14 +1,16 @@
-import { FOCUS_RING } from '../../../common/buttonStyles.js';
+import { TablePagination } from '../../../common/table/TablePagination.js';
 
 export interface CompareLapPagination { page: number; pageSize: number; total: number; onPageChange: (page: number) => void; }
 
+/** The server's pages of laps, in the site's pagination; held while a page loads. One page needs none. */
 export function CompareLapPaginationControls({ pagination, loading }: { pagination: CompareLapPagination; loading: boolean }) {
-  if (pagination.total <= pagination.pageSize) return null;
+  const { page, pageSize, total, onPageChange } = pagination;
+  if (total <= pageSize) return null;
+  const start = (page - 1) * pageSize;
   return (
-    <div className="flex items-center justify-between border-t border-lmu-border px-4 py-2 text-xs">
-      <button type="button" disabled={loading || pagination.page <= 1} onClick={() => pagination.onPageChange(pagination.page - 1)} className={FOCUS_RING}>Previous laps</button>
-      <span>Page {pagination.page} of {Math.ceil(pagination.total / pagination.pageSize)}</span>
-      <button type="button" disabled={loading || pagination.page * pagination.pageSize >= pagination.total} onClick={() => pagination.onPageChange(pagination.page + 1)} className={FOCUS_RING}>Next laps</button>
+    <div className="px-4 pb-3">
+      <TablePagination page={page} pageCount={Math.ceil(total / pageSize)} start={start} end={Math.min(total, start + pageSize)} total={total}
+        noun="laps" label="Lap pages" onPageChange={onPageChange} disabled={loading} />
     </div>
   );
 }

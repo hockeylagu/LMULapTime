@@ -124,7 +124,7 @@ describe('CarsPage', () => {
     expect(within(untouched).getByText('0 of 1 driven')).toBeInTheDocument();
     expect(within(untouched).queryByTestId('car-card')).not.toBeInTheDocument();
 
-    chooseValue(screen.getByRole('combobox', { name: 'Sort:' }), 'km-desc');
+    chooseValue(screen.getByRole('combobox', { name: 'Sort:' }), 'km');
     expect(within(section).getAllByTestId('car-card').map(card => within(card).getByRole('heading', { level: 4 }).textContent))
       .toEqual(['Lexus RCF LMGT3', 'BMW M4 LMGT3']);
   });
@@ -231,6 +231,22 @@ describe('CarsPage', () => {
     expect(within(rows[0]).getByTestId('laps-bar')).toHaveStyle({ width: '240px' });
     expect(within(rows[1]).getByTestId('laps-bar')).toHaveStyle({ width: '64px' });
     expect(within(rows[4]).getByTestId('laps-bar')).toHaveStyle({ width: '8px' });
+
+    // A header click sorts every class's driven cars and the page's sort dropdown follows; a second click turns the direction.
+    const sortBy = screen.getByRole('combobox', { name: 'Sort:' });
+    expect(within(header).getByRole('columnheader', { name: /Laps/ })).toHaveAttribute('aria-sort', 'descending');
+    fireEvent.click(within(header).getByRole('button', { name: 'Car' }));
+    expect(within(header).getByRole('columnheader', { name: /Car/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(within(header).getByRole('columnheader', { name: /Laps/ })).toHaveAttribute('aria-sort', 'none');
+    expect(sortBy).toHaveTextContent('Name (A-Z)');
+    const names = () => within(table).getAllByRole('rowheader').map(cell => cell.textContent);
+    expect(names().slice(0, 2)).toEqual(['BMW M4 LMGT3', 'Lexus RCF LMGT3']);
+    fireEvent.click(within(header).getByRole('button', { name: 'Car' }));
+    expect(sortBy).toHaveTextContent('Name (Z-A)');
+    expect(names().slice(0, 2)).toEqual(['Lexus RCF LMGT3', 'BMW M4 LMGT3']);
+    // The dropdown picks a column in its first direction, and the header shows it.
+    chooseValue(sortBy, 'km');
+    expect(within(header).getByRole('columnheader', { name: /Distance/ })).toHaveAttribute('aria-sort', 'descending');
 
     fireEvent.click(screen.getByRole('button', { name: 'Hypercar' }));
     expect(setSelectedCarClass).toHaveBeenCalledWith('Hyper');

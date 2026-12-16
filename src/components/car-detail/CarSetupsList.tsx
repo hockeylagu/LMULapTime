@@ -5,6 +5,8 @@ import { FOCUS_RING } from '../common/buttonStyles.js';
 import type { SetupSlot } from '../setups/setupText.js';
 import { CAR_SETUP_FILTERS, drivenRuns, type CarSetupEntry, type CarSetupFilter } from './carSetupList.js';
 import { DrivenSetupRow, SavedSetupRow, SetupFileRow } from './CarSetupRows.js';
+import { SortHeaderCell } from '../common/table/SortHeaderCell.js';
+import { TABLE, TABLE_BODY, TABLE_HEAD } from '../common/table/tableStyles.js';
 
 const HEADERS: ReadonlyArray<{ label: string; width: string; align: 'left' | 'right'; hint?: string; sr?: boolean }> = [
   { label: 'Compare', width: 'w-[8%]', align: 'left', hint: 'Tick two setups to compare them' },
@@ -48,19 +50,17 @@ interface CarSetupsListProps {
 /** The car's setups, one table: the driver's own, the driven ones and the game files, latest first. */
 export const CarSetupsList: React.FC<CarSetupsListProps> = ({ carId, entries, setups, buildable, isTicked, full, onTick }) => (
   <div className="overflow-x-auto">
-    <table className="w-full table-fixed text-left text-xs">
+    <table className={`${TABLE} table-fixed`}>
       <caption className="sr-only">Setups of this car: yours, the driven ones and the game&apos;s files, latest first</caption>
       <colgroup>{HEADERS.map(header => <col key={header.label} className={header.width} />)}</colgroup>
-      <thead className="bg-lmu-bg/80 uppercase tracking-wider text-[11px] font-bold text-lmu-muted border-b border-lmu-border">
+      <thead className={TABLE_HEAD}>
         <tr>
           {HEADERS.map(header => (
-            <th key={header.label} scope="col" title={header.hint} className={`px-3 py-3 ${header.align === 'right' ? 'text-right' : 'text-left'}`}>
-              {header.sr ? <span className="sr-only">{header.label}</span> : header.label}
-            </th>
+            <SortHeaderCell key={header.label} label={header.sr ? <span className="sr-only">{header.label}</span> : header.label} align={header.align} hint={header.hint} />
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-lmu-border/60">
+      <tbody className={TABLE_BODY}>
         {entries.map(entry => {
           const ticks = { buildable, ticked: isTicked(entry.slot), full, onTick: (ticked: boolean) => onTick(entry.slot, ticked) };
           switch (entry.kind) {

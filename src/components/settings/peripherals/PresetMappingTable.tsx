@@ -3,6 +3,7 @@ import type { DeviceCatalog, MappingChange, MappingData, MappingRow, MappingSugg
 import { VEHICLE_CLASS_OPTIONS } from '../../../../shared/domain/vehicleMapping.js';
 import { Select, type SelectOption } from '../../common/dropdown/Select.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { TABLE_HEADER_TEXT } from '../../common/table/tableStyles.js';
 
 interface Props {
   data: MappingData; catalog: DeviceCatalog | null; busy: boolean; suggestions: MappingSuggestion[] | null;
@@ -47,7 +48,7 @@ export function PresetMappingTable({ data, catalog, busy, suggestions, applyBloc
       <div className="flex gap-2"><button type="button" className={SECONDARY_BUTTON} disabled={busy || !proposed.length} onClick={() => onSave(proposed.map(row => ({ scopeKind: row.scopeKind, scopeKey: row.scopeKey, presetUuid: row.presetUuid })))}>Save suggested mappings</button>
         <button type="button" className={SECONDARY_BUTTON} onClick={onDismiss}>Dismiss</button></div>
     </div>}
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-lmu-muted"><tr><th className="py-2">Car / class default</th><th>Wheel profile</th><th><span className="sr-only">Actions</span></th></tr></thead>
+    <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className={TABLE_HEADER_TEXT}><tr><th scope="col" className="py-2">Car / class default</th><th scope="col">Wheel profile</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{classes.flatMap(category => {
         const cars = data.cars.filter(car => car.carClass === category.id);
         const scopes = [{ kind: 'class' as const, key: category.id, label: `${category.label} default`, model: null as string | null }, ...cars.map(car => ({ kind: 'model' as const, key: car.model, label: car.model, model: car.model }))];

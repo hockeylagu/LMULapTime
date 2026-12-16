@@ -15,7 +15,7 @@ describe('SessionLapTable optimal delta', () => {
       hasTireWearData={false} hasFuelData={false} hasVirtualEnergyData={false} isCurrentSessionAllTimePB={false} />;
     const { rerender } = render(view(session));
     const initialCalls = ranks.mock.calls.length;
-    fireEvent.click(screen.getByTitle('Sort by Pos'));
+    fireEvent.click(screen.getByRole('button', { name: 'Pos' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show what happened on lap 3' }));
     expect(ranks).toHaveBeenCalledTimes(initialCalls);
     rerender(view({ ...session, drivers: [...session.drivers] }));
@@ -35,7 +35,7 @@ describe('SessionLapTable optimal delta', () => {
     const session = { ...mockDetailedSession, drivers: [selectedDriver, rival] } as unknown as DetailedSession;
     render(<SessionLapTable session={session} selectedDriver={selectedDriver} isMultiClass
       hasTireWearData={false} hasFuelData={false} hasVirtualEnergyData={false} isCurrentSessionAllTimePB={false} />);
-    fireEvent.click(screen.getByTitle('Sort by Pos'));
+    fireEvent.click(screen.getByRole('button', { name: 'Pos' }));
     expect(screen.getAllByTitle(/Details for Lap/).map(row => row.getAttribute('title'))).toEqual([
       'Details for Lap 2', 'Details for Lap 1',
     ]);
@@ -53,7 +53,7 @@ describe('SessionLapTable optimal delta', () => {
     expect(within(bestRow).getAllByRole('cell')).toHaveLength(14);
     expect(screen.getByRole('columnheader', { name: 'Benchmark Pace' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Sort by Δ vs optimal'));
+    fireEvent.click(screen.getByRole('button', { name: 'Δ vs optimal' }));
     expect(screen.getAllByTitle(/Details for Lap/).map(row => row.getAttribute('title'))).toEqual([
       'Details for Lap 2',
       'Details for Lap 1',
@@ -109,7 +109,7 @@ describe('SessionLapTable inferred timing', () => {
     expect(screen.getByText('−0.014s')).toBeInTheDocument();
     expect(screen.queryByText(/\+-/)).toBeNull();
 
-    fireEvent.click(screen.getByTitle('Sort by Lap Time'));
+    fireEvent.click(screen.getByRole('button', { name: 'Lap Time' }));
 
     expect(screen.getAllByTitle(/Details for Lap/).map(row => row.getAttribute('title'))).toEqual([
       'Details for Lap 4',

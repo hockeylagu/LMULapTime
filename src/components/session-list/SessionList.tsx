@@ -5,7 +5,7 @@ import { SessionGridView } from './SessionGridView.js';
 import { SessionTableView } from './SessionTableView.js';
 import { useSessionViewMode } from './useSessionViewMode.js';
 import { useSessionPage } from './useSessionPage.js';
-import { SessionPagination } from './SessionPagination.js';
+import { TablePagination } from '../common/table/TablePagination.js';
 import type { SessionListProps } from './sessionListTypes.js';
 
 export const SessionList: React.FC<SessionListProps> = ({
@@ -92,7 +92,7 @@ export const SessionList: React.FC<SessionListProps> = ({
       )}
 
       {total > 0 && (
-        <SessionPagination page={page} pageCount={pageCount} start={start} end={end} total={total} onPageChange={changePage} />
+        <TablePagination page={page} pageCount={pageCount} start={start} end={end} total={total} noun="sessions" label="Session pages" onPageChange={changePage} />
       )}
     </div>
   );

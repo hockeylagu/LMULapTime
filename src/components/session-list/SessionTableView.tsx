@@ -3,6 +3,7 @@ import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
 import type { DetailedSession } from '../../../shared/types/session.js';
 import { SessionTableRow } from './SessionTableRow';
 import type { PaceBadgeValue } from '../common/PaceBadge.js';
+import { HEADER_CELL, TABLE, TABLE_BODY, TABLE_HEAD } from '../common/table/tableStyles.js';
 
 export interface SessionTableViewProps {
   sessions: (SessionCard | DetailedSession)[];
@@ -21,20 +22,20 @@ export const SessionTableView: React.FC<SessionTableViewProps> = ({
 }) => {
   return (
     <div className="overflow-x-auto custom-scrollbar">
-      <table className="w-full text-left text-xs text-lmu-muted">
-        <thead className="bg-lmu-bg/80 uppercase tracking-wider text-[11px] font-bold text-lmu-muted border-b border-lmu-border">
+      <table className={TABLE}>
+        <thead className={TABLE_HEAD}>
           <tr>
-            {showTrackColumn && <th className="px-3.5 py-3">Track</th>}
-            <th className="px-3.5 py-3">Session</th>
-            <th className="px-3.5 py-3">Date & Time</th>
-            <th className="px-3.5 py-3">Car / Class</th>
-            <th className="px-3.5 py-3 text-center">Laps</th>
-            <th className="px-3.5 py-3 text-right">Best Lap</th>
-            <th className="px-3.5 py-3 text-center">Benchmark Pace</th>
-            <th className="px-3.5 py-3 text-right">Actions</th>
+            {showTrackColumn && <th scope="col" className={HEADER_CELL}>Track</th>}
+            <th scope="col" className={HEADER_CELL}>Session</th>
+            <th scope="col" className={HEADER_CELL}>Date & Time</th>
+            <th scope="col" className={HEADER_CELL}>Car / Class</th>
+            <th scope="col" className={`${HEADER_CELL} text-center`}>Laps</th>
+            <th scope="col" className={`${HEADER_CELL} text-right`}>Best Lap</th>
+            <th scope="col" className={`${HEADER_CELL} text-center`}>Benchmark Pace</th>
+            <th scope="col" className={`${HEADER_CELL} text-right`}>Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-lmu-border/50">
+        <tbody className={TABLE_BODY}>
           {sessions.map((s) => (
             <SessionTableRow
               key={s.id}

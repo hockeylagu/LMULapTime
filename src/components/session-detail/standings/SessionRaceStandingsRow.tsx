@@ -81,7 +81,7 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
         isSelected ? 'bg-lmu-accent/15 border-l-lmu-accent' : ''
       }`}
     >
-      <td className="px-3.5 py-2.5 text-center font-mono whitespace-nowrap"
+      <td className="px-3 py-2.5 text-center font-mono whitespace-nowrap"
         title={hasClassPosition ? `${d.carClass}: ${primaryPosition} · Overall: ${overallPosition}` : undefined}>
         <div className="inline-flex items-baseline gap-1.5">
           <span className="text-sm font-bold text-white">{primaryPosition}</span>
@@ -89,46 +89,46 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
         </div>
       </td>
       {isRace && (
-        <td className="px-3.5 py-2.5 text-center font-mono font-bold">
+        <td className="px-3 py-2.5 text-center font-mono font-bold">
           <span className={gain !== null && gain > 0 ? 'text-lmu-gain' : gain !== null && gain < 0 ? 'text-lmu-loss' : 'text-lmu-text-soft'}>
             {gain === null ? '-' : gain > 0 ? `+${gain}` : gain}
           </span>
         </td>
       )}
-      <td className="px-3.5 py-2.5 text-center font-mono text-white">
+      <td className="px-3 py-2.5 text-center font-mono text-white">
         {d.carNumber || '-'}
       </td>
-      <td className="px-3.5 py-2.5 font-medium text-white">
+      <td className="px-3 py-2.5 font-medium text-white">
         <div className="flex items-center gap-1.5">
           <span className={isPlayer || isSelected ? 'font-bold text-white' : 'text-white'}>{d.name}</span>
           {isPlayer && <span className="text-[11px] font-bold px-1.5 rounded bg-lmu-accent/20 text-lmu-accent-soft shrink-0">You</span>}
         </div>
       </td>
-      <td className="px-3.5 py-2.5">
+      <td className="px-3 py-2.5">
         <CarIdentity carType={d.carType} carClass={d.carClass} nameClassName="text-lmu-muted font-medium" linked />
       </td>
-      <td className="px-3.5 py-2.5 text-center font-mono text-white">{d.declaredLapsCount}</td>
-      <td className="px-3.5 py-2.5 font-mono">
+      <td className="px-3 py-2.5 text-center font-mono text-white">{d.declaredLapsCount}</td>
+      <td className="px-3 py-2.5 font-mono">
         <div className="font-bold text-white">{formatTime(d.bestLapTime)}</div>
       </td>
-      <td className={`px-3.5 py-2.5 text-right font-mono ${isBestS1 ? 'text-lmu-gold font-bold' : 'text-lmu-muted'}`} title={isBestS1 ? 'Session best S1' : undefined}>
+      <td className={`px-3 py-2.5 text-right font-mono ${isBestS1 ? 'text-lmu-gold font-bold' : 'text-lmu-muted'}`} title={isBestS1 ? 'Session best S1' : undefined}>
         {bestLap?.s1 !== null && bestLap?.s1 !== undefined ? formatTime(bestLap.s1) : '-'}
         {isBestS1 && <span className="sr-only"> (session best)</span>}
       </td>
-      <td className={`px-3.5 py-2.5 text-right font-mono ${isBestS2 ? 'text-lmu-blue font-bold' : 'text-lmu-muted'}`} title={isBestS2 ? 'Session best S2' : undefined}>
+      <td className={`px-3 py-2.5 text-right font-mono ${isBestS2 ? 'text-lmu-blue font-bold' : 'text-lmu-muted'}`} title={isBestS2 ? 'Session best S2' : undefined}>
         {bestLap?.s2 !== null && bestLap?.s2 !== undefined ? formatTime(bestLap.s2) : '-'}
         {isBestS2 && <span className="sr-only"> (session best)</span>}
       </td>
-      <td className={`px-3.5 py-2.5 text-right font-mono ${isBestS3 ? 'text-lmu-green font-bold' : 'text-lmu-muted'}`} title={isBestS3 ? 'Session best S3' : undefined}>
+      <td className={`px-3 py-2.5 text-right font-mono ${isBestS3 ? 'text-lmu-green font-bold' : 'text-lmu-muted'}`} title={isBestS3 ? 'Session best S3' : undefined}>
         {bestLap?.s3 !== null && bestLap?.s3 !== undefined ? formatTime(bestLap.s3) : '-'}
         {isBestS3 && <span className="sr-only"> (session best)</span>}
       </td>
-      <td className={`px-3.5 py-2.5 text-right font-mono font-semibold ${
+      <td className={`px-3 py-2.5 text-right font-mono font-semibold ${
         isRace && isNonFinisher ? 'text-lmu-loss-soft' : !isRace && lapGap === 'Fastest' ? 'text-lmu-text-soft' : 'text-white'
       }`}>
         {timeOrGap}
       </td>
-      <td className="px-3.5 py-2.5 text-left">
+      <td className="px-3 py-2.5 text-left">
         <DriverSafetySummary driver={d} />
       </td>
     </tr>

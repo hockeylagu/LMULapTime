@@ -179,10 +179,10 @@ describe('SessionRaceStandings', () => {
       />,
     );
 
-    const positionButton = screen.getByTitle('Sort by Pos');
-    const numberButton = screen.getByTitle('Sort by #');
-    expect(positionButton.querySelector('svg')).not.toBeNull();
-    expect(numberButton.querySelector('svg')).toBeNull();
+    const positionButton = screen.getByRole('button', { name: 'Pos' });
+    const numberButton = screen.getByRole('button', { name: '#' });
+    expect(positionButton.querySelector('svg')).not.toHaveClass('opacity-0');
+    expect(numberButton.querySelector('svg')).toHaveClass('opacity-0');
 
     fireEvent.click(numberButton);
 
@@ -190,8 +190,8 @@ describe('SessionRaceStandings', () => {
     expect(rowText[0]).toContain('Bravo');
     expect(rowText[1]).toContain('Charlie');
     expect(rowText[2]).toContain('Alpha');
-    expect(positionButton.querySelector('svg')).toBeNull();
-    expect(numberButton.querySelector('svg')).not.toBeNull();
+    expect(positionButton.querySelector('svg')).toHaveClass('opacity-0');
+    expect(numberButton.querySelector('svg')).not.toHaveClass('opacity-0');
   });
 });
 

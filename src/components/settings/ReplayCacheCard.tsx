@@ -4,6 +4,8 @@ import { RefreshCw } from 'lucide-react';
 import { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
 import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { nextTableSort } from '../common/table/SortHeaderCell.js';
+import { TablePagination } from '../common/table/TablePagination.js';
 import { ReplayCacheFilters } from './replays/ReplayCacheFilters.js';
 import { ReplayCacheTable } from './replays/ReplayCacheTable.js';
 import { ReplayProgress } from './replays/ReplayProgress.js';
@@ -12,6 +14,7 @@ import {
   parseShow,
   parseSort,
   ReplayShow,
+  REPLAY_FIRST_DIRECTION,
   ReplaySortKey,
   visibleReplays,
 } from './replays/replayModel.js';
@@ -28,7 +31,7 @@ export interface ReplayCacheCardProps {
   rowsPerPage?: number;
 }
 
-/** Rows drawn at first and per "Show more": a library of thousands of replays stays quick to open and sort. */
+/** Rows per page: a library of thousands of replays stays quick to open and sort. */
 export const REPLAY_ROWS_PAGE = 200;
 
 const Readout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -53,19 +56,18 @@ export const ReplayCacheCard: React.FC<ReplayCacheCardProps> = ({ replay: cache,
   const setShow = (value: ReplayShow) =>
     updateSearchParams(searchParams, setSearchParams, { [REPLAY_PARAMS.view]: value === 'all' ? null : value });
   const toggleSort = (key: ReplaySortKey) => {
-    const next = sort.key === key
-      ? { key, dir: sort.dir === 'asc' ? 'desc' as const : 'asc' as const }
-      : { key, dir: 'asc' as const };
-    updateSearchParams(searchParams, setSearchParams, { [REPLAY_PARAMS.sort]: formatSort(next) });
+    updateSearchParams(searchParams, setSearchParams, { [REPLAY_PARAMS.sort]: formatSort(nextTableSort(sort, key, REPLAY_FIRST_DIRECTION)) });
   };
   const clearFilters = () =>
     updateSearchParams(searchParams, setSearchParams, { [REPLAY_PARAMS.filter]: null, [REPLAY_PARAMS.view]: null });
 
-  // The row limit starts over whenever the filter, the segment or the sort changes.
+  // The list starts over on page 1 whenever the filter, the segment or the sort changes.
   const listKey = `${text}|${show}|${formatSort(sort)}`;
-  const [limit, setLimit] = useState({ key: listKey, rows: rowsPerPage });
-  const rowLimit = limit.key === listKey ? limit.rows : rowsPerPage;
-  const shownRows = rows.length > rowLimit ? rows.slice(0, rowLimit) : rows;
+  const [paging, setPaging] = useState({ key: listKey, page: 1 });
+  const pageCount = Math.max(1, Math.ceil(rows.length / rowsPerPage));
+  const page = paging.key === listKey ? Math.min(paging.page, pageCount) : 1;
+  const start = (page - 1) * rowsPerPage;
+  const shownRows = rows.slice(start, start + rowsPerPage);
 
   const isNarrowed = text.trim() !== '' || show !== 'all';
   const resultText = isNarrowed && counts
@@ -135,18 +137,8 @@ export const ReplayCacheCard: React.FC<ReplayCacheCardProps> = ({ replay: cache,
           {rows.length > 0 ? (
             <>
               <ReplayCacheTable rows={shownRows} sort={sort} onSort={toggleSort} />
-              {rows.length > shownRows.length && (
-                <div className="flex flex-wrap items-center gap-3 text-xs text-lmu-muted">
-                  <span className="font-mono">Showing {formatNumber(shownRows.length)} of {formatNumber(rows.length)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setLimit({ key: listKey, rows: rowLimit + rowsPerPage })}
-                    className={SECONDARY_BUTTON}
-                  >
-                    Show {formatNumber(Math.min(rowsPerPage, rows.length - shownRows.length))} more
-                  </button>
-                </div>
-              )}
+              <TablePagination page={page} pageCount={pageCount} start={start} end={start + shownRows.length} total={rows.length}
+                noun={rows.length === 1 ? 'replay' : 'replays'} label="Replay pages" onPageChange={next => setPaging({ key: listKey, page: next })} />
             </>
           ) : (
             <div className="py-6 text-center text-xs text-lmu-muted space-y-3">

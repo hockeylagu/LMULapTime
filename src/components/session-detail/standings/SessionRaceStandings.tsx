@@ -1,9 +1,11 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { SessionRaceStandingsRow } from './SessionRaceStandingsRow.js';
 import { raceFinishSeconds } from './raceFinish.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
+import { nextTableSort, SortHeaderCell, type TableSort } from '../../common/table/SortHeaderCell.js';
+import { HEADER_CELL, TABLE, TABLE_BODY, TABLE_HEAD, type ColumnAlign } from '../../common/table/tableStyles.js';
 
 export interface SessionRaceStandingsProps {
   session: DetailedSession;
@@ -12,9 +14,12 @@ export interface SessionRaceStandingsProps {
   isMultiClass: boolean;
 }
 
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent';
-
 type SortableColumn = 'position' | 'gain' | 'number' | 'bestLap' | 's1' | 's2' | 's3';
+
+/** The order a column opens in: the most places gained first; the others from the top, the lowest number, the quickest. */
+const FIRST_DIRECTION: Record<SortableColumn, TableSort<SortableColumn>['dir']> = {
+  position: 'asc', gain: 'desc', number: 'asc', bestLap: 'asc', s1: 'asc', s2: 'asc', s3: 'asc',
+};
 
 function getBestLap(driver: DriverData) {
   return driver.laps.find((lap) => lap.lapNumber === driver.bestLapNumber) || driver.laps.find((lap) => lap.lapTime === driver.bestLapTime);
@@ -39,8 +44,7 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
   setSelectedDriverOrdinal,
   isMultiClass,
 }) => {
-  const [sortColumn, setSortColumn] = React.useState<SortableColumn>('position');
-  const [sortDescending, setSortDescending] = React.useState(false);
+  const [sort, setSort] = React.useState<TableSort<SortableColumn>>({ key: 'position', dir: 'asc' });
 
   if (!session.drivers || session.drivers.length <= 1) {
     return null;
@@ -71,39 +75,17 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
     return (firstDriver.position || Number.MAX_SAFE_INTEGER) - (secondDriver.position || Number.MAX_SAFE_INTEGER);
   });
   const displayDrivers = [...sortedDrivers].sort((firstDriver, secondDriver) => {
-    const firstValue = getSortValue(firstDriver, sortColumn, isMultiClass);
-    const secondValue = getSortValue(secondDriver, sortColumn, isMultiClass);
+    const firstValue = getSortValue(firstDriver, sort.key, isMultiClass);
+    const secondValue = getSortValue(secondDriver, sort.key, isMultiClass);
     if (firstValue === null && secondValue === null) return 0;
     if (firstValue === null) return 1;
     if (secondValue === null) return -1;
     const result = firstValue - secondValue;
-    return sortDescending ? -result : result;
+    return sort.dir === 'desc' ? -result : result;
   });
-  const sortHeader = (column: SortableColumn, label: string, alignment = 'text-left') => (
-    <th
-      scope="col"
-      className={`px-3.5 py-3 ${alignment}`}
-      aria-sort={sortColumn === column ? (sortDescending ? 'descending' : 'ascending') : undefined}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          if (sortColumn === column) {
-            setSortDescending((descending) => !descending);
-          } else {
-            setSortColumn(column);
-            setSortDescending(false);
-          }
-        }}
-        className={`inline-flex items-center gap-1 uppercase tracking-wider hover:text-white rounded ${FOCUS_RING}`}
-        title={`Sort by ${label}`}
-      >
-        {label}
-        {sortColumn === column && (sortDescending
-          ? <ArrowDown className="h-3 w-3" aria-hidden="true" />
-          : <ArrowUp className="h-3 w-3" aria-hidden="true" />)}
-      </button>
-    </th>
+  const onSort = (column: SortableColumn) => setSort(current => nextTableSort(current, column, FIRST_DIRECTION));
+  const sortHeader = (column: SortableColumn, label: string, align: ColumnAlign = 'left') => (
+    <SortHeaderCell label={label} align={align} sortKey={column} sort={sort} onSort={onSort} />
   );
   // A race is classified by the finish; practice and qualifying by the best lap, so no grid gain or race time.
   const isRace = session.sessionType === 'Race';
@@ -139,24 +121,24 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
     >
 
       <div className="overflow-x-auto custom-scrollbar">
-        <table className="w-full text-left text-xs text-lmu-muted">
-          <thead className="bg-lmu-bg/80 uppercase tracking-wider font-semibold text-[11px] text-lmu-muted border-b border-lmu-border">
+        <table className={TABLE}>
+          <thead className={TABLE_HEAD}>
             <tr>
-              {sortHeader('position', 'Pos', 'text-center')}
-              {isRace && sortHeader('gain', '+/-', 'text-center')}
-              {sortHeader('number', '#', 'text-center')}
-              <th scope="col" className="px-3.5 py-3">Driver</th>
-              <th scope="col" className="px-3.5 py-3">Car & Class</th>
-              <th scope="col" className="px-3.5 py-3 text-center">Laps</th>
+              {sortHeader('position', 'Pos', 'center')}
+              {isRace && sortHeader('gain', '+/-', 'center')}
+              {sortHeader('number', '#', 'center')}
+              <th scope="col" className={HEADER_CELL}>Driver</th>
+              <th scope="col" className={HEADER_CELL}>Car & Class</th>
+              <th scope="col" className={`${HEADER_CELL} text-center`}>Laps</th>
               {sortHeader('bestLap', 'Best Lap')}
-              {sortHeader('s1', 'S1', 'text-right')}
-              {sortHeader('s2', 'S2', 'text-right')}
-              {sortHeader('s3', 'S3', 'text-right')}
-              <th scope="col" className="px-3.5 py-3 text-right">{isRace ? 'Time' : 'Gap'}</th>
-              <th scope="col" className="px-3.5 py-3 text-left">Safety</th>
+              {sortHeader('s1', 'S1', 'right')}
+              {sortHeader('s2', 'S2', 'right')}
+              {sortHeader('s3', 'S3', 'right')}
+              <th scope="col" className={`${HEADER_CELL} text-right`}>{isRace ? 'Time' : 'Gap'}</th>
+              <th scope="col" className={HEADER_CELL}>Safety</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-lmu-border/50">
+          <tbody className={TABLE_BODY}>
             {displayDrivers.map((d) => (
               <SessionRaceStandingsRow
                 key={d.name}

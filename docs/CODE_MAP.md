@@ -285,6 +285,7 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, first-view texture batches, c
 - Routing and code splitting: `src/App.tsx`, `src/routePages.ts` (custom preload, idle prefetch in production).
 - Dropdowns: `src/components/common/dropdown/Select.tsx` is the only single-choice control.
 - Panels: `src/components/common/layout/SectionCard.tsx` is every section panel and compact tile (dashboard, Cars top row); `MessageCard.tsx` is a page's empty, not-found or failed-load card.
+- Data tables: `src/components/common/table/` is every data table's grammar: `tableStyles.ts` (table, head, header cell, body, sticky scroll-box header), `SortHeaderCell.tsx` (every column header, sortable or not; `TableSort` + `nextTableSort` with a per-column first direction) and `TablePagination.tsx` (every paged list: sessions, compare lap picker, cached replays).
 - Session cards draw bundled `/track-outlines/<layoutKey>.svg`, never metric geometry.
 - Baseline identity = session id + driver ordinal + lap ordinal.
 

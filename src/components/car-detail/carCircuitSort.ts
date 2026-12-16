@@ -1,9 +1,9 @@
 import type { CarCircuit } from '../../../shared/types/cars/carDetail.js';
+import type { TableSort } from '../common/table/SortHeaderCell.js';
 
 export type CircuitSortKey = 'circuit' | 'pace' | 'classBest' | 'laps' | 'sessions' | 'lastDriven';
 
-/** `asc` runs from the smallest value up. */
-export interface CircuitSort { key: CircuitSortKey; dir: 'asc' | 'desc'; }
+export type CircuitSort = TableSort<CircuitSortKey>;
 
 /** A circuit with the short name the table shows, which the Circuit column sorts by. */
 export interface CircuitRow { circuit: CarCircuit; name: string; }

@@ -18,7 +18,8 @@ import { CarsCircuitStrengths } from './CarsCircuitStrengths.js';
 import { CarsClassSplit } from './CarsClassSplit.js';
 import { CarsPaceChart } from './CarsPaceChart.js';
 import { CarsTable } from './CarsTable.js';
-import { CARS_SORT_OPTIONS, type CarsSortOption } from './carsSortOptions.js';
+import { CARS_FIRST_DIRECTION, carsSortOptions, DEFAULT_CARS_SORT, type CarsSort, type CarsSortKey } from './carsSortOptions.js';
+import { nextTableSort } from '../common/table/SortHeaderCell.js';
 
 export interface CarsPageProps {
   selectedCarClass: string;
@@ -33,7 +34,8 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
   const [loaded, setLoaded] = useState<{ overview: CarsOverview; carClass: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [sortBy, setSortBy] = useState<CarsSortOption>('laps-desc');
+  const [sort, setSort] = useState<CarsSort>(DEFAULT_CARS_SORT);
+  const onSortColumn = (key: CarsSortKey) => setSort(current => nextTableSort(current, key, CARS_FIRST_DIRECTION));
   const { viewMode, setViewMode } = useSessionViewMode();
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
         }
         actions={(
           <>
-            <SortDropdown value={sortBy} onChange={setSortBy} options={CARS_SORT_OPTIONS} />
+            <SortDropdown value={sort.key} onChange={key => setSort({ key, dir: CARS_FIRST_DIRECTION[key] })} options={carsSortOptions(sort)} />
             <SessionViewModeToggle viewMode={viewMode} onViewModeChange={setViewMode} />
             <VehicleClassPills selectedClass={selectedCarClass} onSelectClass={setSelectedCarClass} className="shrink-0 text-xs" />
           </>
@@ -102,11 +104,11 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
             </div>
           )}
           {viewMode === 'table' ? (
-            <CarsTable groups={overview.classes} sortBy={sortBy} showTotals={overview.classes.length > 1} />
+            <CarsTable groups={overview.classes} sort={sort} onSort={onSortColumn} showTotals={overview.classes.length > 1} />
           ) : (
             <div className="space-y-8">
               {overview.classes.map(group => (
-                <CarClassSection key={group.carClass} group={group} sortBy={sortBy} showTotals={overview.classes.length > 1} />
+                <CarClassSection key={group.carClass} group={group} sort={sort} showTotals={overview.classes.length > 1} />
               ))}
             </div>
           )}

@@ -1,3 +1,4 @@
+import type { TableSort } from '../../common/table/SortHeaderCell.js';
 import { ReplayCacheSummary } from '../../../../shared/types/index.js';
 
 /** Which replays the segmented filter shows. */
@@ -18,11 +19,15 @@ export const REPLAY_SHOW_HINTS: Readonly<Record<ReplayShow, string>> = {
 
 export type ReplaySortKey =
   | 'name' | 'source' | 'version' | 'drivers' | 'duration' | 'size' | 'compressed' | 'date' | 'decoded';
-export type SortDir = 'asc' | 'desc';
-export interface ReplaySort { key: ReplaySortKey; dir: SortDir }
+export type ReplaySort = TableSort<ReplaySortKey>;
 
 /** The order the list opens in; `updateSearchParams` drops this value from the URL. */
 export const DEFAULT_REPLAY_SORT: ReplaySort = { key: 'date', dir: 'desc' };
+
+/** The direction a column opens in: names A to Z, the rest the largest and the latest first. */
+export const REPLAY_FIRST_DIRECTION: Record<ReplaySortKey, ReplaySort['dir']> = {
+  name: 'asc', source: 'asc', version: 'desc', drivers: 'desc', duration: 'desc', size: 'desc', compressed: 'desc', date: 'desc', decoded: 'desc',
+};
 
 const SORT_KEYS: ReadonlySet<string> = new Set<ReplaySortKey>([
   'name', 'source', 'version', 'drivers', 'duration', 'size', 'compressed', 'date', 'decoded',

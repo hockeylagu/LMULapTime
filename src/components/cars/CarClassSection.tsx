@@ -7,7 +7,7 @@ import { FOCUS_RING } from '../common/buttonStyles.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarCard, formatKm } from './CarCard.js';
 import { carHref } from '../vehicle/carHref.js';
-import { sortDrivenCars, type CarsSortOption } from './carsSortOptions.js';
+import { sortDrivenCars, type CarsSort } from './carsSortOptions.js';
 
 export const classLabel = (carClass: string): string => VEHICLE_CLASS_OPTIONS.find(option => option.id === carClass)?.label ?? carClass;
 
@@ -19,14 +19,14 @@ export const classTotals = (group: CarClassGroup): string => {
 
 export interface CarClassSectionProps {
   group: CarClassGroup;
-  sortBy: CarsSortOption;
+  sort: CarsSort;
   /** Off when the page shows one class: its totals are the page's own, already under the title. */
   showTotals: boolean;
 }
 
 /** One class as cards: its totals, the driven cars, then the cars not driven yet, quieter. */
-export const CarClassSection: React.FC<CarClassSectionProps> = ({ group, sortBy, showTotals }) => {
-  const driven = sortDrivenCars(group.cars, sortBy);
+export const CarClassSection: React.FC<CarClassSectionProps> = ({ group, sort, showTotals }) => {
+  const driven = sortDrivenCars(group.cars, sort);
   const undriven = group.cars.filter(car => car.laps === 0);
   const headingId = `cars-class-${group.carClass}`;
 

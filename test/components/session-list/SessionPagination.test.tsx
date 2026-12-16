@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { useSearchParams } from 'react-router';
 import { SessionList } from '../../../src/components/session-list/SessionList.js';
 import { makeSessionCard } from '../../helpers/sessionCardFixture.js';
-import { pageWindow } from '../../../src/components/session-list/SessionPagination.js';
+import { pageWindow } from '../../../src/components/common/table/TablePagination.js';
 import { updateSearchParams } from '../../../src/utils/urlParams.js';
 
 const makeSessions = (count: number) =>

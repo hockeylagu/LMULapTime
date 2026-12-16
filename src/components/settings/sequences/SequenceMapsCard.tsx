@@ -4,12 +4,13 @@ import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.
 import { VEHICLE_CLASS_OPTIONS } from '../../../../shared/domain/vehicleMapping.js';
 import type { SequenceMapSummary } from '../../../../shared/types/corners/sequenceMaps.js';
 import { SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { STICKY_HEADER_CELL, TABLE } from '../../common/table/tableStyles.js';
 import { FeedbackMessage, SettingsPanel } from '../SettingsPanel.js';
 import { formatDateTime, pluralize } from '../settingsFormat.js';
 import { useSequenceMaps } from './useSequenceMaps.js';
 
 const MAP_LAPS = 10;
-const HEAD = 'sticky top-0 z-10 bg-lmu-card border-b border-lmu-border text-[11px] font-semibold uppercase tracking-wider text-lmu-muted px-3 py-2';
+const HEAD = `${STICKY_HEADER_CELL} px-3 py-2`;
 
 const classLabel = (carClass: string) => VEHICLE_CLASS_OPTIONS.find((option) => option.id === carClass)?.label ?? carClass;
 
@@ -58,7 +59,7 @@ const SequenceMapRow: React.FC<RowProps> = ({ map, regenerating, onRegenerate })
   const key = `${map.layoutKey}|${map.carClass}`;
   const busy = regenerating === key;
   return (
-    <tr className="border-b border-lmu-border/50 align-top hover:bg-lmu-card-hover/60" data-testid="sequence-map-row">
+    <tr className="border-b border-lmu-border/60 align-top hover:bg-lmu-card-hover/60" data-testid="sequence-map-row">
       <td className="px-3 py-2 whitespace-nowrap text-lmu-text font-medium" title={`${spec.officialName} · ${spec.layoutName}`}>{spec.shortName}</td>
       <td className="px-3 py-2 whitespace-nowrap text-lmu-text">{classLabel(map.carClass)}</td>
       <td className="px-3 py-2 text-right font-mono whitespace-nowrap text-lmu-text" title="Laps the map is built from: it grows to 10, then stays">
@@ -138,7 +139,7 @@ export const SequenceMapsCard: React.FC = () => {
         <p className="text-xs text-lmu-muted">No maps yet: a track and class gets one once 3 of its laps are stored from replays.</p>
       ) : (
         <div role="region" aria-label="Corner sequence maps" className="max-h-[32rem] overflow-auto border-y border-lmu-border">
-          <table className="w-full text-xs">
+          <table className={TABLE}>
             <thead>
               <tr>
                 <th scope="col" className={`${HEAD} text-left`}>Track</th>

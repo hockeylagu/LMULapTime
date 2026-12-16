@@ -155,9 +155,19 @@ const order = (sortBy: Parameters<typeof sortDrivenCars>[1]) => sortDrivenCars(c
 
 describe('cars sort', () => {
   it('orders the driven cars and leaves out the others', () => {
-    expect(order('laps-desc')).toEqual(['Charlie', 'Alpha', 'Bravo']);
-    expect(order('km-desc')).toEqual(['Bravo', 'Charlie', 'Alpha']);
-    expect(order('last-desc')).toEqual(['Bravo', 'Charlie', 'Alpha']);
-    expect(order('name-asc')).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(order({ key: 'laps', dir: 'desc' })).toEqual(['Charlie', 'Alpha', 'Bravo']);
+    // Ties fall back to the name in both directions.
+    expect(order({ key: 'laps', dir: 'asc' })).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(order({ key: 'km', dir: 'desc' })).toEqual(['Bravo', 'Charlie', 'Alpha']);
+    expect(order({ key: 'last', dir: 'desc' })).toEqual(['Bravo', 'Charlie', 'Alpha']);
+    expect(order({ key: 'name', dir: 'asc' })).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(order({ key: 'name', dir: 'desc' })).toEqual(['Charlie', 'Bravo', 'Alpha']);
+  });
+
+  it('sorts the cars without a value last in both directions', () => {
+    const paced = [{ ...cars[0], paceLevel: 103 }, { ...cars[1], paceLevel: null }, { ...cars[2], paceLevel: 101 }];
+    const pace = (dir: 'asc' | 'desc') => sortDrivenCars(paced, { key: 'pace', dir }).map(item => item.model);
+    expect(pace('asc')).toEqual(['Charlie', 'Bravo', 'Alpha']);
+    expect(pace('desc')).toEqual(['Bravo', 'Charlie', 'Alpha']);
   });
 });
