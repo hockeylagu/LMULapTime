@@ -1,6 +1,7 @@
 import type { PeripheralStatus, PeripheralTarget, SwitchResult } from '../../../../shared/types/peripherals/peripherals.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { LoadedPresets } from './LoadedPresets.js';
+import { formatDateTime } from '../../../utils/format/dateFormat.js';
 
 /** Session decision and observed preset IDs are separate from editable mapping choices. */
 export function PeripheralSelectionStatus({ status }: { status: PeripheralStatus }) {
@@ -21,7 +22,7 @@ export function PeripheralSelectionStatus({ status }: { status: PeripheralStatus
         {hasSession && status.target && <WheelTarget target={status.target} />}
         {status.lastRun && <div className="min-w-0 space-y-1">
           <h4 className="font-semibold text-lmu-text">Last session decision · {status.lastRun.car.model ?? status.lastRun.car.carClass ?? 'Unresolved car'}</h4>
-          <p className="text-lmu-muted">{new Date(status.lastRun.startedAt).toLocaleString()}</p>
+          <p className="text-lmu-muted">{formatDateTime(status.lastRun.startedAt)}</p>
           {status.lastRun.skipReason && <p className="text-lmu-warn">Skipped: {status.lastRun.skipReason}</p>}
           {status.lastRun.wheel && <WheelResult result={status.lastRun.wheel} />}
         </div>}

@@ -4,6 +4,7 @@ import { TELEMETRY_POINT_SPACING_M, TelemetryResolution } from './telemetryResol
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { DROPDOWN_PANEL } from '../../common/dropdown/dropdownStyles.js';
 import { IconButton } from '../../common/controls/IconButton.js';
+import { formatNumber } from '../../../utils/format/countFormat.js';
 
 export interface TelemetryResolutionPopoverProps {
   id?: string;
@@ -54,8 +55,8 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
   const rawSampleRateHz = servedDuckDb ? duckdbRawSampleRateHz : vcrRawSampleRateHz;
   const effectiveRaw = rawPointsCount ?? pointsCount;
   const downsampleRatio = effectiveRaw > 0 && pointsCount > 0 ? (effectiveRaw / pointsCount).toFixed(1) : '1.0';
-  const vcrResolutionLabel = `${(vcrRawPointsCount ?? effectiveRaw).toLocaleString()} pts${vcrRawSampleRateHz ? ` @ ${vcrRawSampleRateHz} Hz` : ''}`;
-  const duckdbResolutionLabel = `${(duckdbRawPointsCount ?? effectiveRaw).toLocaleString()} pts${duckdbRawSampleRateHz ? ` @ ${duckdbRawSampleRateHz} Hz` : ''}`;
+  const vcrResolutionLabel = `${formatNumber(vcrRawPointsCount ?? effectiveRaw)} pts${vcrRawSampleRateHz ? ` @ ${vcrRawSampleRateHz} Hz` : ''}`;
+  const duckdbResolutionLabel = `${formatNumber(duckdbRawPointsCount ?? effectiveRaw)} pts${duckdbRawSampleRateHz ? ` @ ${duckdbRawSampleRateHz} Hz` : ''}`;
 
   return (
     <div
@@ -84,7 +85,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
         <div className="flex items-center justify-between">
           <span className="text-lmu-muted">Recorded samples:</span>
           <span className="font-mono font-semibold text-lmu-warn-soft">
-            {effectiveRaw.toLocaleString()} raw pts {rawSampleRateHz ? `@ ${rawSampleRateHz} Hz` : ''}
+            {formatNumber(effectiveRaw)} raw pts {rawSampleRateHz ? `@ ${rawSampleRateHz} Hz` : ''}
           </span>
         </div>
         )}
@@ -97,7 +98,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
         {isZoomed && zoomedPointsCount !== undefined && (
           <div className="flex items-center justify-between border-t border-white/10 pt-1 text-lmu-gain">
             <span>Zoom Window Detail:</span>
-            <span className="font-bold">{zoomedPointsCount.toLocaleString()} pts in range</span>
+            <span className="font-bold">{formatNumber(zoomedPointsCount)} pts in range</span>
           </div>
         )}
       </div>

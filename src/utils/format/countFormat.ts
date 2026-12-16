@@ -2,10 +2,10 @@
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
 
-/** 1,234,567: thousands separators; a missing or non-finite value is "—". */
+/** 1,234,567: whole, with the reader's thousands separators; a missing or non-finite value is "—". */
 export function formatNumber(value?: number | null): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return Math.round(value).toLocaleString('en-US');
+  return Math.round(value).toLocaleString();
 }
 
 /** The word for `count`: "replay" for one, "replays" otherwise; pass the plural for irregular words ("category", "categories"). */
@@ -29,5 +29,5 @@ export function formatBytes(bytes?: number | null): string {
   }
   if (unit === 0) return `${Math.round(value)} B`;
   const digits = unit >= 3 ? 2 : 1;
-  return `${value >= 1000 ? value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : value.toFixed(digits)} ${UNITS[unit]}`;
+  return `${value >= 1000 ? value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }) : value.toFixed(digits)} ${UNITS[unit]}`;
 }

@@ -11,6 +11,7 @@ import { PeripheralDevicePickers } from './PeripheralDevicePickers.js';
 import { PresetMappingTable } from './PresetMappingTable.js';
 import { PeripheralSelectionStatus } from './PeripheralSelectionStatus.js';
 import { pluralize } from '../../../utils/format/countFormat.js';
+import { formatDateTime } from '../../../utils/format/dateFormat.js';
 
 export function PeripheralsCard() {
   const [status, setStatus] = useState<PeripheralStatus | null>(null);
@@ -124,7 +125,7 @@ export function PeripheralsCard() {
                 if (mounted.current) { setCatalog(next); setData(mapping); }
               })}><RefreshCw size={14} aria-hidden="true" />Refresh presets</button>
               {!catalog && <span className="text-xs text-lmu-muted">Select a wheel to load its presets.</span>}
-              {catalog && <span className="text-xs text-lmu-muted">{catalog.refreshedAt === null ? 'not refreshed' : new Date(catalog.refreshedAt).toLocaleString()}{catalog.lastError && <span className="ml-2 text-lmu-warn">Cached · {catalog.lastError}</span>}</span>}
+              {catalog && <span className="text-xs text-lmu-muted">{catalog.refreshedAt === null ? 'not refreshed' : formatDateTime(catalog.refreshedAt)}{catalog.lastError && <span className="ml-2 text-lmu-warn">Cached · {catalog.lastError}</span>}</span>}
             </div>
             {unused.length > 0 && <div role="status" className="flex items-start gap-2">
               <AlertTriangle size={16} className="mt-0.5 shrink-0 text-lmu-warn" aria-hidden="true" />

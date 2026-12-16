@@ -6,6 +6,7 @@ import { PointComparison } from '../../../../../utils/replayComparison.js';
 import { TELEMETRY_COLORS } from '../../../../../utils/themeColors.js';
 import { ChannelTitle } from '../ChannelTitle.js';
 import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
+import { formatNumber } from '../../../../../utils/format/countFormat.js';
 
 export interface TelemetryRpmChannelProps {
   rpmPath: string;
@@ -86,10 +87,10 @@ export const TelemetryRpmChannel: React.FC<TelemetryRpmChannelProps> = React.mem
       {isCursorInView && hasRpmData && (
         <div {...cursorPlacement(cursorPct)}>
           <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-purple/80 font-mono font-bold text-[11px] text-lmu-purple-soft shadow-marker-lift whitespace-nowrap">
-            {currentRpm?.toLocaleString() ?? 0} <span className="text-[10px] font-normal text-lmu-purple/70">rpm</span>
+            {formatNumber(currentRpm ?? 0)} <span className="text-[10px] font-normal text-lmu-purple/70">rpm</span>
           </span>
           {currentComparison?.baseline.engineRpm !== undefined && (
-            <BaselineValue>{currentComparison.baseline.engineRpm.toLocaleString()}</BaselineValue>
+            <BaselineValue>{formatNumber(currentComparison.baseline.engineRpm)}</BaselineValue>
           )}
         </div>
       )}

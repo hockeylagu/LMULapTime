@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { Gauge, Flag, Car, Settings as SettingsIcon, RefreshCw, Trophy, Film, LoaderCircle } from 'lucide-react';
 import { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 /** Status chips on the right: an inset well like the tab group, lifting to white on hover. */
 const STATUS_CHIP =
@@ -153,7 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className={`w-1.5 h-1.5 rounded-full ${!status ? 'bg-lmu-muted' : status.resultsExist ? 'bg-lmu-gain' : 'bg-lmu-warn'}`}
               aria-hidden="true"
             />
-            <span className="tabular-nums">{status ? `${status.sessionsCount.toLocaleString()} Sessions` : 'Scanning…'}</span>
+            <span className="tabular-nums">{status ? `${formatNumber(status.sessionsCount)} Sessions` : 'Scanning…'}</span>
           </Link>
 
           <Link

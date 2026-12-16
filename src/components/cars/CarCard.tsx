@@ -12,8 +12,9 @@ import { CarOutline } from '../vehicle/CarOutline.js';
 import { carHref } from '../vehicle/carHref.js';
 import { useCarOutline } from '../vehicle/useCarOutline.js';
 import { formatDay } from '../../utils/format/dateFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
-export const formatKm = (km: number): string => Math.round(km).toLocaleString();
 
 /** Where (`track`: the circuit's name as the hover's element calls for) and in what time a car's best pace was set. */
 export const bestPaceTitle = (best: CarPaceLap, track: string): string => `Best benchmark pace: ${formatTime(best.lapTime)} at ${track}`;
@@ -54,7 +55,7 @@ export const CarPace: React.FC<{ car: CarSummary }> = ({ car }) => {
 
 const Stat: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
-    <dt className="text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{label}</dt>
+    <dt className={READOUT_LABEL}>{label}</dt>
     <dd className="text-xs font-mono text-lmu-text-soft tabular-nums mt-0.5">{children}</dd>
   </div>
 );
@@ -86,16 +87,16 @@ export const CarCard: React.FC<{ car: CarSummary }> = ({ car }) => {
           <h4 className="text-sm font-semibold text-white truncate" title={car.model}>{car.model}</h4>
           <div className="flex items-baseline justify-between gap-3 mt-2">
             <p className="flex items-baseline gap-1.5 font-mono">
-              <span className="text-2xl leading-8 font-extrabold text-white tabular-nums">{car.laps.toLocaleString()}</span>
+              <span className="text-2xl leading-8 font-extrabold text-white tabular-nums">{formatNumber(car.laps)}</span>
               <span className="text-xs text-lmu-muted">laps</span>
             </p>
             <CarPace car={car} />
           </div>
           <dl className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-lmu-border/60">
-            <Stat label="Distance">{formatKm(car.km)} km</Stat>
-            <Stat label="Sessions">{car.sessions.toLocaleString()}</Stat>
-            <Stat label="Circuits">{car.layouts.toLocaleString()}</Stat>
-            <Stat label="Records">{car.records > 0 ? car.records.toLocaleString() : '—'}</Stat>
+            <Stat label="Distance">{formatNumber(car.km)} km</Stat>
+            <Stat label="Sessions">{formatNumber(car.sessions)}</Stat>
+            <Stat label="Circuits">{formatNumber(car.layouts)}</Stat>
+            <Stat label="Records">{car.records > 0 ? formatNumber(car.records) : '—'}</Stat>
           </dl>
           <p className="text-[11px] text-lmu-muted mt-3">Last driven <LastDriven timestamp={car.lastDrivenTimestamp} /></p>
         </div>

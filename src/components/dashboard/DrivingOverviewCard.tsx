@@ -6,6 +6,7 @@ import { MIN_BENCHMARK_PACE_SESSIONS } from '../../../shared/domain/paceCategory
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { ShowAllToggle, LEADER_VALUE } from './DashboardSummaryParts.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 export interface DrivingOverviewCardProps {
   sessionsCount: number;
@@ -41,7 +42,7 @@ const EARTH_CIRCUMFERENCE_KM = 40075;
 const formatDrivingHours = (totalSec: number): string => {
   if (!totalSec || totalSec <= 0) return '0h';
   const hours = Math.floor(totalSec / 3600);
-  return hours > 0 ? `${hours.toLocaleString()}h` : `${Math.floor(totalSec / 60)}m`;
+  return hours > 0 ? `${formatNumber(hours)}h` : `${Math.floor(totalSec / 60)}m`;
 };
 
 /** Distance against a lap of the Earth: a share below one lap, a multiple above. */
@@ -156,11 +157,11 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
       <div>
         <div className="py-1">
           <div className="grid grid-cols-3 gap-3">
-            <Figure value={totalLaps.toLocaleString()} label="Laps" />
-            <Figure value={Math.round(totalDistanceKm).toLocaleString()} label="Km" />
+            <Figure value={formatNumber(totalLaps)} label="Laps" />
+            <Figure value={formatNumber(totalDistanceKm)} label="Km" />
             <Figure value={formatDrivingHours(totalDrivingSeconds)} label="Driving" />
           </div>
-          <div className="text-[11px] leading-4 text-lmu-muted">{sessionsCount.toLocaleString()} sessions</div>
+          <div className="text-[11px] leading-4 text-lmu-muted">{formatNumber(sessionsCount)} sessions</div>
         </div>
 
         <div
@@ -171,7 +172,7 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
             rotated.featured.map(renderFactRow)
           ) : (
             <>
-              {earth && <Row label="Around the Earth" title={`${Math.round(totalDistanceKm).toLocaleString()} km against a 40,075 km equator`}>{earth}</Row>}
+              {earth && <Row label="Around the Earth" title={`${formatNumber(totalDistanceKm)} km against a 40,075 km equator`}>{earth}</Row>}
               {maxTopSpeed && maxTopSpeed > 0 ? (
                 <Row label={<>Top speed{topSpeedTrack && <span className="text-lmu-muted"> · {topSpeedTrack}</span>}</>} title={topSpeedTitle}>
                   {maxTopSpeed.toFixed(1)} <span className="text-lmu-muted">km/h</span>
@@ -199,8 +200,8 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
           {showMore && (
             <>
               {rotated?.remaining.map(renderFactRow)}
-              <Row label="Clean flying laps" title={`${(cleanLaps ?? 0).toLocaleString()} valid laps out of ${totalLaps.toLocaleString()} total laps`}>
-                {(cleanLaps ?? 0).toLocaleString()} ({cleanLapsPercentage ?? 0}%)
+              <Row label="Clean flying laps" title={`${formatNumber(cleanLaps ?? 0)} valid laps out of ${formatNumber(totalLaps)} total laps`}>
+                {formatNumber(cleanLaps ?? 0)} ({cleanLapsPercentage ?? 0}%)
               </Row>
               <Row label="Avg benchmark pace" title={`Average of your best benchmark pace for each circuit layout and car class with at least ${MIN_BENCHMARK_PACE_SESSIONS} dry, benchmark-rated sessions. Each combination has equal weight; lower is better.`}>
                 {averageBenchmarkPacePercentage ? (
@@ -219,7 +220,7 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
                 {practiceSessionsCount ?? 0}P · {qualifyingSessionsCount ?? 0}Q · {raceSessionsCount ?? 0}R
               </Row>
               <Row label="Pit stops" title="Total in-laps and pit stops serviced">
-                {(totalPitStops ?? 0).toLocaleString()}
+                {formatNumber(totalPitStops ?? 0)}
               </Row>
             </>
           )}

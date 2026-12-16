@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import type { TrackSurfaceProfile } from '../../../shared/types/trackGeometry.js';
 import { LMU_COLORS, TELEMETRY_COLORS } from '../../utils/themeColors.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 interface TrackSurfaceProfilesProps {
   profile?: TrackSurfaceProfile;
@@ -76,7 +77,7 @@ export const TrackSurfaceProfiles: React.FC<TrackSurfaceProfilesProps> = React.m
         );
       })}
       <div className="flex justify-between pl-[7.5rem] pr-[7.5rem] text-[10px] font-mono text-lmu-faint">
-        <span>Start / finish</span><span>Station {Math.round(lengthM).toLocaleString()} m</span>
+        <span>Start / finish</span><span>Station {formatNumber(lengthM)} m</span>
       </div>
     </section>
   );

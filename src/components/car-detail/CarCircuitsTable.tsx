@@ -15,6 +15,7 @@ import { circuitHref } from '../cars/CarsCircuitStrengths.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { DEFAULT_CIRCUIT_SORT, FIRST_DIRECTION, sortCircuitRows, type CircuitRow, type CircuitSort, type CircuitSortKey } from './carCircuitSort.js';
 import { TABLE, TABLE_BODY, TABLE_HEAD } from '../common/table/tableStyles.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 const DASH = '—';
 const FIGURE = 'px-3 py-2.5 text-right font-mono tabular-nums';
@@ -110,8 +111,8 @@ export const CarCircuitsTable: React.FC<{ circuits: readonly CarCircuit[]; carCl
                 <td className="px-3 py-2.5 text-right"><span className="inline-flex justify-end"><Pace percentage={circuit.bestPacePercentage} /></span></td>
                 {compareClass && <td className={FIGURE}><ClassGap circuit={circuit} /></td>}
                 {compareClass && <td className="px-3 py-2.5"><ClassHolder circuit={circuit} carClass={carClass} /></td>}
-                <td className={`${FIGURE} text-lmu-text-soft`}>{circuit.laps.toLocaleString()}</td>
-                <td className={`${FIGURE} text-lmu-text-soft`}>{circuit.sessions.toLocaleString()}</td>
+                <td className={`${FIGURE} text-lmu-text-soft`}>{formatNumber(circuit.laps)}</td>
+                <td className={`${FIGURE} text-lmu-text-soft`}>{formatNumber(circuit.sessions)}</td>
                 <td className={`${FIGURE} text-lmu-muted`}><LastDriven timestamp={circuit.lastDrivenTimestamp} /></td>
               </tr>
             ))}

@@ -1,6 +1,6 @@
 import type { SessionHighlightKind, SessionTruePacePbWin, SessionWinHighlight } from '../../../../shared/types/sessionWins.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { pluralize } from '../../../utils/format/countFormat.js';
+import { formatNumber, pluralize } from '../../../utils/format/countFormat.js';
 
 export interface FormattedHighlight {
   key: string;
@@ -214,7 +214,7 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         key: `career:${metric}:${count}`,
         kind: highlight.kind,
         label: labelByMetric,
-        value: count.toLocaleString(),
+        value: formatNumber(count),
         detail: 'Career milestone reached',
         numeric: true,
       };

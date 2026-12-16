@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { ShowAllToggle, UnitToggle, RankedList, shareOf, SUMMARY_COLLAPSED_COUNT } from './DashboardSummaryParts.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 export interface CircuitsSummaryCardProps {
   rankedTracks: { track: string; trackVenue?: string; trackCourse?: string; laps: number; km: number }[];
@@ -42,7 +43,7 @@ export const CircuitsSummaryCard: React.FC<CircuitsSummaryCardProps> = ({
           key: item.track,
           name: item.trackVenue ? getCircuitSpecification(item.trackVenue, item.trackCourse).shortName : item.track,
           fullName: item.track,
-          value: unit === 'km' ? Math.round(item.km).toLocaleString() : item.laps.toLocaleString(),
+          value: unit === 'km' ? formatNumber(item.km) : formatNumber(item.laps),
           unit: unit === 'km' ? 'km' : 'laps',
           detail: i === 0 ? shareOf(unit === 'km' ? item.km : item.laps, total, unit === 'km' ? 'distance' : 'laps') : undefined,
           title: `View ${item.track} Track Details`,

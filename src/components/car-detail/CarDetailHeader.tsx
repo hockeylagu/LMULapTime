@@ -5,12 +5,14 @@ import type { CarFact } from '../../../shared/types/cars/carDetail.js';
 import type { CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { CarPace, formatKm, LastDriven } from '../cars/CarCard.js';
+import { CarPace, LastDriven } from '../cars/CarCard.js';
 import { classLabel } from '../cars/CarClassSection.js';
 import { SummaryStat } from '../session-detail/overview/SummaryStat.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarOutline } from '../vehicle/CarOutline.js';
 import { useCarOutline } from '../vehicle/useCarOutline.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 /** The car list, opened on the car's class. */
 export const carsHref = (carClass?: string): string => (carClass ? `/cars?${new URLSearchParams({ carClass }).toString()}` : '/cars');
@@ -29,7 +31,7 @@ const CarFacts: React.FC<{ facts: readonly CarFact[] }> = ({ facts }) => (
   <dl data-testid="car-facts" className="flex flex-wrap gap-x-8 gap-y-3 pt-3 border-t border-lmu-border/50">
     {facts.map(fact => (
       <div key={fact.label} className={`min-w-0 ${fact.hint ? 'cursor-help' : ''}`} title={fact.hint}>
-        <dt className="text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{fact.label}</dt>
+        <dt className={READOUT_LABEL}>{fact.label}</dt>
         <dd className="mt-0.5 font-mono text-xs text-lmu-text-soft tabular-nums whitespace-nowrap">{fact.value}</dd>
       </div>
     ))}
@@ -76,7 +78,7 @@ export const CarDetailHeader: React.FC<CarDetailHeaderProps> = ({ car, facts, ci
             </div>
             {driven && (
               <div className="shrink-0 text-right">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-lmu-muted">Benchmark pace</p>
+                <p className={READOUT_LABEL}>Benchmark pace</p>
                 <div className="mt-1 flex justify-end"><CarPace car={car} /></div>
               </div>
             )}
@@ -84,11 +86,11 @@ export const CarDetailHeader: React.FC<CarDetailHeaderProps> = ({ car, facts, ci
 
           {driven && (
             <div className="grid grid-cols-6 gap-6 pt-3 border-t border-lmu-border/50" data-testid="car-figures">
-              <SummaryStat label="Laps" value={car.laps.toLocaleString()} />
-              <SummaryStat label="Distance" value={`${formatKm(car.km)} km`} />
-              <SummaryStat label="Sessions" value={car.sessions.toLocaleString()} />
-              <SummaryStat label="Circuits" value={circuits.toLocaleString()} />
-              <SummaryStat label="Your class best" value={`${car.records.toLocaleString()} of ${circuits.toLocaleString()}`}
+              <SummaryStat label="Laps" value={formatNumber(car.laps)} />
+              <SummaryStat label="Distance" value={`${formatNumber(car.km)} km`} />
+              <SummaryStat label="Sessions" value={formatNumber(car.sessions)} />
+              <SummaryStat label="Circuits" value={formatNumber(circuits)} />
+              <SummaryStat label="Your class best" value={`${formatNumber(car.records)} of ${formatNumber(circuits)}`}
                 title="Circuits where this car holds your best lap of the class" />
               <SummaryStat label="Last driven" value={<LastDriven timestamp={car.lastDrivenTimestamp} />} />
             </div>

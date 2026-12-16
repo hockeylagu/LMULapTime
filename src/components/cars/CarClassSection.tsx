@@ -5,16 +5,17 @@ import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js'
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { NAME_LINK } from '../common/buttonStyles.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarCard, formatKm } from './CarCard.js';
+import { CarCard } from './CarCard.js';
 import { carHref } from '../vehicle/carHref.js';
 import { sortDrivenCars, type CarsSort } from './carsSortOptions.js';
+import { formatNumber, pluralize } from '../../utils/format/countFormat.js';
 
 export const classLabel = (carClass: string): string => VEHICLE_CLASS_OPTIONS.find(option => option.id === carClass)?.label ?? carClass;
 
 /** A class's totals line: its cars driven, then (once it has laps) its laps, distance and sessions. */
 export const classTotals = (group: CarClassGroup): string => {
   const driven = `${group.carsDriven} of ${group.cars.length} driven`;
-  return group.laps > 0 ? `${driven} · ${group.laps.toLocaleString()} laps · ${formatKm(group.km)} km · ${group.sessions.toLocaleString()} sessions` : driven;
+  return group.laps > 0 ? `${driven} · ${pluralize(group.laps, 'lap')} · ${formatNumber(group.km)} km · ${pluralize(group.sessions, 'session')}` : driven;
 };
 
 export interface CarClassSectionProps {

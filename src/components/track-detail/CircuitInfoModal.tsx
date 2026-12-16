@@ -18,6 +18,7 @@ import { useTrackBoundaryGeometry } from '../replay/map/useTrackBoundaryGeometry
 import { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { IconButton } from '../common/controls/IconButton.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 export interface CircuitInfoModalProps {
   isOpen: boolean;
@@ -119,7 +120,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
                   {displayLengthKm} km
                 </div>
                 <div className="text-[11px] text-lmu-muted font-mono">
-                  {displayLengthM.toLocaleString()} m ({displayLengthMi} mi)
+                  {formatNumber(displayLengthM)} m ({displayLengthMi} mi)
                 </div>
               </div>
             </div>

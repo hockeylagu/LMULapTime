@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { FOCUS_RING } from '../buttonStyles.js';
+import { formatNumber } from '../../../utils/format/countFormat.js';
 
 export interface TablePaginationProps {
   /** 1-based. */
@@ -39,8 +40,8 @@ const STEP = 'h-7 min-w-7 px-1.5 inline-flex items-center justify-center rounded
 export const TablePagination: React.FC<TablePaginationProps> = ({ page, pageCount, start, end, total, noun, label, onPageChange, disabled = false }) => (
   <nav aria-label={label} className="flex items-center justify-between gap-4 pt-4 border-t border-lmu-border/60">
     <p className="text-xs text-lmu-muted">
-      <span className="font-mono text-lmu-text-soft tabular-nums">{(start + 1).toLocaleString()}–{end.toLocaleString()}</span>
-      {' '}of <span className="font-mono text-lmu-text-soft tabular-nums">{total.toLocaleString()}</span> {noun}
+      <span className="font-mono text-lmu-text-soft tabular-nums">{formatNumber(start + 1)}–{formatNumber(end)}</span>
+      {' '}of <span className="font-mono text-lmu-text-soft tabular-nums">{formatNumber(total)}</span> {noun}
     </p>
     {pageCount > 1 && (
       <div className="flex items-center gap-1">

@@ -4,10 +4,9 @@ import type { CarClassShare } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
-import { formatKm } from './CarCard.js';
 import { classLabel } from './CarClassSection.js';
 import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from './carsPanelRows.js';
-import { pluralize } from '../../utils/format/countFormat.js';
+import { formatNumber, pluralize } from '../../utils/format/countFormat.js';
 
 const COLUMNS = 'grid-cols-[64px_minmax(0,1fr)_48px_84px]';
 
@@ -17,7 +16,7 @@ const COLUMNS = 'grid-cols-[64px_minmax(0,1fr)_48px_84px]';
  * and sessions stand in the hover.
  */
 const ClassRow: React.FC<{ share: CarClassShare; maxLaps: number; quiet: boolean; current: boolean; onSelect: () => void }> = ({ share, maxLaps, quiet, current, onSelect }) => (
-  <li data-testid="class-split-row" className={PANEL_ROW} title={`${formatKm(share.km)} km in ${pluralize(share.sessions, 'session')}`}>
+  <li data-testid="class-split-row" className={PANEL_ROW} title={`${formatNumber(share.km)} km in ${pluralize(share.sessions, 'session')}`}>
     <button type="button" aria-pressed={current} onClick={onSelect}
       className={`group grid h-full ${COLUMNS} items-center gap-x-3 rounded-lg -mx-1.5 px-1.5 text-left cursor-pointer hover:bg-lmu-cardHover transition-colors ${FOCUS_RING}`}
       style={{ width: 'calc(100% + 0.75rem)' }}>
@@ -30,7 +29,7 @@ const ClassRow: React.FC<{ share: CarClassShare; maxLaps: number; quiet: boolean
         className={`block h-2 rounded-[2px] bg-lmu-muted transition-opacity ${quiet ? 'opacity-40 group-hover:opacity-100' : ''}`}
         style={{ width: `${Math.max(1, Math.round((share.laps / maxLaps) * 100))}%` }} />
       <span className={`text-xs font-mono font-bold tabular-nums text-right transition-colors ${quiet ? 'text-lmu-muted group-hover:text-white' : 'text-white'}`}>
-        {share.laps.toLocaleString()}<span className="sr-only"> laps</span>
+        {formatNumber(share.laps)}<span className="sr-only"> laps</span>
       </span>
       <span className="text-[11px] font-mono text-lmu-muted tabular-nums text-right whitespace-nowrap">
         {share.carsDriven} of {share.cars}<span className="sr-only"> cars driven</span>

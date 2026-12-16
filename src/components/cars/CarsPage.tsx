@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { Car } from 'lucide-react';
-import type { CarsOverview } from '../../../shared/types/cars/carsOverview.js';
-import { apiErrorMessage, fetchJson } from '../../api/apiClient.js';
+import { apiErrorMessage } from '../../api/apiClient.js';
 import { useRequest } from '../../api/useRequest.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { LoadingState } from '../common/LoadingState.js';
@@ -14,13 +13,14 @@ import { SortDropdown } from '../common/dropdown/SortDropdown.js';
 import { SessionViewModeToggle } from '../session-list/SessionListHeader.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
 import { CarClassSection } from './CarClassSection.js';
-import { formatKm } from './CarCard.js';
 import { CarsCircuitStrengths } from './CarsCircuitStrengths.js';
 import { CarsClassSplit } from './CarsClassSplit.js';
 import { CarsPaceChart } from './CarsPaceChart.js';
 import { CarsTable } from './CarsTable.js';
 import { CARS_FIRST_DIRECTION, carsSortOptions, DEFAULT_CARS_SORT, type CarsSort, type CarsSortKey } from './carsSortOptions.js';
 import { nextTableSort } from '../common/table/SortHeaderCell.js';
+import { fetchCarsOverview } from '../../api/vehicles/carsApi.js';
+import { formatNumber, pluralize } from '../../utils/format/countFormat.js';
 
 export interface CarsPageProps {
   selectedCarClass: string;
@@ -33,7 +33,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
   const { revision } = useSessionDataContext();
   // The overview with the class it was requested for: the panels render that class until the next answer lands, so a click swaps the content once.
   const { data: loaded, error: loadError, reload } = useRequest(selectedCarClass, async (carClass, signal) => ({
-    overview: await fetchJson<CarsOverview>(`/api/cars?carClass=${encodeURIComponent(carClass)}`, { signal }), carClass,
+    overview: await fetchCarsOverview(carClass, signal), carClass,
   }), { keepPrevious: true, refresh: revision });
   const error = loadError ? apiErrorMessage(loadError, 'Unable to load the cars.') : null;
   const [sort, setSort] = useState<CarsSort>(DEFAULT_CARS_SORT);
@@ -51,7 +51,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
         title="Cars"
         subtitle={
           totals && totals.laps > 0
-            ? `${totals.carsDriven} of ${totals.cars} driven · ${totals.laps.toLocaleString()} laps · ${formatKm(totals.km)} km · ${totals.sessions.toLocaleString()} sessions`
+            ? `${totals.carsDriven} of ${totals.cars} driven · ${pluralize(totals.laps, 'lap')} · ${formatNumber(totals.km)} km · ${pluralize(totals.sessions, 'session')}`
             : 'Your driving by car and class'
         }
         actions={(

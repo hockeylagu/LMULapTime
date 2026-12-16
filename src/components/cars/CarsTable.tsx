@@ -3,14 +3,15 @@ import { Link } from 'react-router';
 import type { CarClassGroup, CarSummary } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { carClassTone } from '../common/carClassTone.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
-import { CarPace, formatKm, LastDriven } from './CarCard.js';
+import { CarPace, LastDriven } from './CarCard.js';
 import { carHref } from '../vehicle/carHref.js';
 import { classLabel, classTotals } from './CarClassSection.js';
 import { sortDrivenCars, type CarsSort, type CarsSortKey } from './carsSortOptions.js';
 import { SortHeaderCell } from '../common/table/SortHeaderCell.js';
 import { HEADER_CELL, TABLE, TABLE_BODY, TABLE_HEAD } from '../common/table/tableStyles.js';
+import { carClassTone } from '../common/carClassTone.js';
+import { formatNumber } from '../../utils/format/countFormat.js';
 
 /** The longest laps bar, in pixels: the car with the most laps on the page. */
 const BAR_MAX_PX = 240;
@@ -39,13 +40,13 @@ const DrivenRow: React.FC<{ car: CarSummary; maxLaps: number }> = ({ car, maxLap
       <span className="flex items-center gap-2.5">
         <span aria-hidden="true" data-testid="laps-bar" className={`h-2 rounded-[2px] shrink-0 ${carClassTone(car.carClass).bar}`}
           style={{ width: `${Math.max(2, Math.round((car.laps / maxLaps) * BAR_MAX_PX))}px` }} />
-        <span className="font-mono font-bold tabular-nums text-white">{car.laps.toLocaleString()}</span>
+        <span className="font-mono font-bold tabular-nums text-white">{formatNumber(car.laps)}</span>
       </span>
     </td>
-    <td className={CELL}>{formatKm(car.km)} km</td>
-    <td className={CELL}>{car.sessions.toLocaleString()}</td>
-    <td className={CELL}>{car.layouts.toLocaleString()}</td>
-    <td className={CELL}>{car.records > 0 ? car.records.toLocaleString() : '—'}</td>
+    <td className={CELL}>{formatNumber(car.km)} km</td>
+    <td className={CELL}>{formatNumber(car.sessions)}</td>
+    <td className={CELL}>{formatNumber(car.layouts)}</td>
+    <td className={CELL}>{car.records > 0 ? formatNumber(car.records) : '—'}</td>
     <td className="px-3 py-2.5 text-right"><CarPace car={car} /></td>
     <td className={CELL}><LastDriven timestamp={car.lastDrivenTimestamp} /></td>
   </tr>
