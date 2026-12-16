@@ -58,14 +58,14 @@ export const TelemetrySlipAngleChannel: React.FC<TelemetrySlipAngleChannelProps>
   const baseSlipAngle = currentComparison?.baseline.slipAngleDeg;
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-violet-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-slip-angle-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-violet">
+        <ChannelTitle className="text-lmu-slip-angle">
           <Compass className="w-3 h-3" />
           BODY SLIP ANGLE (BETA)
         </ChannelTitle>
         {!currentPoint?.liveDynamics?.slipAngle && (
-          <span className="px-1 py-px rounded bg-lmu-violet-strong/20 text-lmu-violet-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
+          <span className="px-1 py-px rounded bg-lmu-computed-strong/20 text-lmu-computed-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
             <Sparkles className="w-2.5 h-2.5" /> COMPUTED
           </span>
         )}
@@ -75,14 +75,14 @@ export const TelemetrySlipAngleChannel: React.FC<TelemetrySlipAngleChannelProps>
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: '+12° Nose Right', borderClassName: 'border-b border-lmu-violet/30', labelClassName: 'text-[10px] text-lmu-violet font-mono' },
-        { label: '0° In-Line', borderClassName: 'border-b border-lmu-violet/50', labelClassName: 'text-[10px] text-lmu-violet-soft font-mono' },
-        { label: '-12° Nose Left', borderClassName: 'border-b border-lmu-violet/30', labelClassName: 'text-[10px] text-lmu-violet font-mono' },
+        { label: '+12° Nose Right', borderClassName: 'border-b border-lmu-slip-angle/30', labelClassName: 'text-[10px] text-lmu-slip-angle font-mono' },
+        { label: '0° In-Line', borderClassName: 'border-b border-lmu-slip-angle/50', labelClassName: 'text-[10px] text-lmu-slip-angle-soft font-mono' },
+        { label: '-12° Nose Left', borderClassName: 'border-b border-lmu-slip-angle/30', labelClassName: 'text-[10px] text-lmu-slip-angle font-mono' },
       ]} />
 
       {isCursorInView && hasSlipAngle && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-violet/80 font-mono font-bold text-[11px] text-lmu-violet-soft shadow-marker-lift whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-slip-angle/80 font-mono font-bold text-[11px] text-lmu-slip-angle-soft shadow-marker-lift whitespace-nowrap">
             {slipAngle !== undefined ? `${slipAngle > 0 ? `+${slipAngle.toFixed(2)}` : slipAngle.toFixed(2)}°` : '0.00°'}
           </span>
           {baseSlipAngle !== undefined && (

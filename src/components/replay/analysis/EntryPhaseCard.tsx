@@ -30,7 +30,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
     <div className="flex flex-col px-2 py-1 min-w-0">
       <div className="flex items-center justify-between h-7 border-b border-lmu-border/80 pb-1 w-full min-w-0">
         <span className="flex items-center gap-1.5 text-[11px] font-medium text-lmu-text-soft whitespace-nowrap">
-          <ArrowDownRight className="w-3.5 h-3.5 shrink-0 text-lmu-aqua" />
+          <ArrowDownRight className="w-3.5 h-3.5 shrink-0 text-lmu-corner-entry" />
           <span>Entry Phase</span>
         </span>
         {isCompareMode && corner.phaseTiming?.entry && (
@@ -44,7 +44,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
       <div className="flex items-center justify-between h-8 py-1 border-b border-lmu-border/60 min-w-0">
         <span className="text-lmu-muted text-[10px] uppercase tracking-wider font-semibold text-left whitespace-nowrap">Speed</span>
         <div className="flex items-center gap-1 shrink-0 text-right whitespace-nowrap">
-          <span className="text-sm font-bold text-white">{corner.primaryEntrySpeedKmh}</span>
+          <span className="text-sm font-bold text-lmu-text">{corner.primaryEntrySpeedKmh}</span>
           <span className="text-[10px] text-lmu-muted">km/h</span>
           {isCompareMode && (
             <span className={`ml-1 text-[10px] ${speedDeltaClass(corner.entrySpeedDeltaKmh)}`}>
@@ -65,7 +65,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
           </span>
           <span
             className={`shrink-0 text-right whitespace-nowrap ${
-              isCompareMode ? brakingDeltaClass(corner.brakingPointDeltaM) : 'text-white font-bold'
+              isCompareMode ? brakingDeltaClass(corner.brakingPointDeltaM) : 'text-lmu-text font-bold'
             }`}
             title={
               isCompareMode
@@ -95,7 +95,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
           </span>
           <span
             className={`shrink-0 text-right whitespace-nowrap ${
-              isCompareMode ? brakingDeltaClass(corner.turnInDeltaM ?? null) : 'text-white font-bold'
+              isCompareMode ? brakingDeltaClass(corner.turnInDeltaM ?? null) : 'text-lmu-text font-bold'
             }`}
             title={
               isCompareMode
@@ -121,7 +121,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
             Trail Brake
           </span>
           <span
-            className="shrink-0 text-right whitespace-nowrap text-white font-bold"
+            className="shrink-0 text-right whitespace-nowrap text-lmu-text font-bold"
             title={
               corner.trailBrakeDistM && corner.trailBrakeDistM > 0
                 ? `${corner.trailBrakeDistM}m${corner.trailBrakeDurationSec ? ` (${corner.trailBrakeDurationSec}s bleed)` : ''}`
@@ -175,7 +175,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
                   {formatSigned(corner.entrySpaceDeltaM, 1, 'm')}
                 </span>
               ) : trackUsage?.entrySpaceLeftM !== undefined ? (
-                <span className="text-white font-bold" title={`${trackUsage.entrySpaceLeftM.toFixed(1)}m space left to outside track edge`}>
+                <span className="text-lmu-text font-bold" title={`${trackUsage.entrySpaceLeftM.toFixed(1)}m space left to outside track edge`}>
                   {trackUsage.entrySpaceLeftM.toFixed(1)}m <span className="text-[10px] text-lmu-muted font-normal">left</span>
                 </span>
               ) : (
@@ -189,7 +189,7 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
                     : trackUsage.entrySpaceLeftM <= 0.2
                     ? 'text-lmu-gain font-bold'
                     : trackUsage.entrySpaceLeftM <= 0.9
-                    ? 'text-white font-bold'
+                    ? 'text-lmu-text font-bold'
                     : 'text-lmu-warn font-bold'
                 }
                 title={
@@ -214,11 +214,11 @@ export const EntryPhaseCard: React.FC<EntryPhaseCardProps> = ({
                 </span>
               </span>
             ) : trackUsage?.entryOffsetM !== undefined ? (
-              <span className="text-white font-bold" title={`${trackUsage.entryOffsetM.toFixed(1)}m from track edge`}>
+              <span className="text-lmu-text font-bold" title={`${trackUsage.entryOffsetM.toFixed(1)}m from track edge`}>
                 {trackUsage.entryOffsetM.toFixed(1)}m <span className="text-[10px] text-lmu-muted font-normal">edge</span>
               </span>
             ) : corner.straightBrakingDistM ? (
-              <span className="text-white font-bold">{corner.straightBrakingDistM}m straight</span>
+              <span className="text-lmu-text font-bold">{corner.straightBrakingDistM}m straight</span>
             ) : (
               <span className="text-lmu-faint">--</span>
             )}

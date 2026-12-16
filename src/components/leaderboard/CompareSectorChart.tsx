@@ -70,8 +70,8 @@ export const CompareSectorTooltip: React.FC<CompareSectorTooltipProps> = ({
   return (
     <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-1.5 font-mono`}>
       <div className="flex items-center justify-between gap-4 border-b border-lmu-border/60 pb-1 mb-1 font-sans">
-        <p className="font-bold text-white">{label} Delta vs Baseline</p>
-        <span className="text-[10px] text-lmu-gold">
+        <p className="font-bold text-lmu-text">{label} Delta vs Baseline</p>
+        <span className="text-[10px] text-lmu-base-lap">
           Base: {plainTag(baselineLap.tag) || `Lap ${baselineLap.lapNumber || '-'}`}
         </span>
       </div>
@@ -83,7 +83,7 @@ export const CompareSectorTooltip: React.FC<CompareSectorTooltipProps> = ({
         const deltaVal = Number(p.value) || 0;
 
         const deltaColor = isBase
-          ? LMU_COLORS.gold
+          ? LMU_COLORS.baseLap
           : deltaVal < 0
           ? TELEMETRY_COLORS.gain
           : deltaVal > 0
@@ -105,7 +105,7 @@ export const CompareSectorTooltip: React.FC<CompareSectorTooltipProps> = ({
                 className="w-2.5 h-2.5 rounded-sm inline-block shrink-0"
                 style={{ backgroundColor: p.color || deltaColor }}
               />
-              <span className="text-white font-medium">
+              <span className="text-lmu-text font-medium">
                 {plainTag(lap?.tag) || p.name || key}
               </span>
             </span>
@@ -137,7 +137,7 @@ export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
   return (
     <div className="pt-4 border-t border-lmu-border/60">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-        <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+        <h4 className="text-xs font-bold text-lmu-text uppercase tracking-wider flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-lmu-muted" aria-hidden="true" />
           Sector gaps
         </h4>

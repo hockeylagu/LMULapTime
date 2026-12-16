@@ -37,7 +37,7 @@ export const LapDifferenceSection: React.FC<Props> = ({ trajectory, baseline, co
           </span>
           <p className="min-w-0">
             <span className="text-lmu-muted">{line.where} · </span>
-            <span className="font-semibold text-white">{line.text}</span>
+            <span className="font-semibold text-lmu-text">{line.text}</span>
             {line.kindLine && <span className="text-lmu-text-soft">{` · ${line.kindLine}`}</span>}
             {line.causes.length > 0 && <span className="block text-lmu-muted">Also: {line.causes.join(' · ')}</span>}
           </p>

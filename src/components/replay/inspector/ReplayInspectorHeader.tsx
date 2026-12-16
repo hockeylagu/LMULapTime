@@ -14,7 +14,7 @@ import { IconButton } from '../../common/controls/IconButton.js';
 
 /** Previous/next lap: square companions of the lap dropdown, in its well and hairline. */
 const LAP_STEP_BUTTON =
-  'w-8 h-8 flex items-center justify-center rounded-lg border border-lmu-border bg-lmu-bg text-lmu-muted hover:text-white hover:border-lmu-rule hover:bg-lmu-card disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-bg disabled:hover:border-lmu-border transition-colors';
+  'w-8 h-8 flex items-center justify-center rounded-lg border border-lmu-border bg-lmu-bg text-lmu-muted hover:text-lmu-text hover:border-lmu-rule hover:bg-lmu-card disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-bg disabled:hover:border-lmu-border transition-colors';
 
 export interface ReplayInspectorHeaderProps {
   onClose: () => void;
@@ -161,7 +161,7 @@ export const ReplayInspectorHeader: React.FC<ReplayInspectorHeaderProps> = React
               type="button"
               onClick={onSwapBaseline}
               disabled={isPrimaryBusy || isBaselineLoading || !baselineTrajectory || Boolean(baselineError)}
-              className={`flex items-center gap-1 px-2 py-1 rounded bg-transparent hover:bg-lmu-raised text-lmu-muted hover:text-white text-xs font-semibold transition-colors cursor-pointer disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-not-allowed ${FOCUS_RING}`}
+              className={`flex items-center gap-1 px-2 py-1 rounded bg-transparent hover:bg-lmu-raised text-lmu-muted hover:text-lmu-text text-xs font-semibold transition-colors cursor-pointer disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-not-allowed ${FOCUS_RING}`}
               title="Swap the compared and baseline laps"
               aria-label="Swap comparison laps"
             >

@@ -84,7 +84,7 @@ export const TelemetryFuelChannel: React.FC<TelemetryFuelChannelProps> = React.m
 
       {isCursorInView && hasFuelData && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/90 text-lmu-gain-soft border border-lmu-gain-strong/40">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-chip/90 text-lmu-gain-soft border border-lmu-gain-strong/40">
             {currentFuel !== undefined ? `${currentFuel.toFixed(1)}L` : '--'}
           </span>
         </div>

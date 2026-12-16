@@ -132,7 +132,7 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
                 </tbody>
               </table>
               {showAll && board.entries.length > COMPACT_THRESHOLD && (
-                <button type="button" onClick={() => setShowAll(false)} className={`mt-2 text-[11px] text-lmu-muted hover:text-white cursor-pointer ${FOCUS_RING}`}>
+                <button type="button" onClick={() => setShowAll(false)} className={`mt-2 text-[11px] text-lmu-muted hover:text-lmu-text cursor-pointer ${FOCUS_RING}`}>
                   Show the top and the drivers around you only
                 </button>
               )}

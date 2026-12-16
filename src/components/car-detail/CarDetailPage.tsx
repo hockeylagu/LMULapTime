@@ -27,7 +27,7 @@ const CarMessage: React.FC<{ error: unknown; onRetry: () => void }> = ({ error, 
     <div className="space-y-6">
       <div className="flex items-center"><BackToCars /></div>
       <MessageCard role={notFound ? 'status' : 'alert'}>
-        <p className="text-lg font-bold text-white mb-3">{notFound ? 'Car not found' : 'Unable to load the car'}</p>
+        <p className="text-lg font-bold text-lmu-text mb-3">{notFound ? 'Car not found' : 'Unable to load the car'}</p>
         <p className="mb-4 break-words">{notFound ? 'No car of the game or of your sessions has this address.' : apiErrorMessage(error, 'The car could not be loaded.')}</p>
         <span className="inline-flex gap-3">
           {!notFound && <button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>Try again</button>}

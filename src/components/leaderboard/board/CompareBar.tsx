@@ -20,10 +20,10 @@ export const CompareBar: React.FC<CompareBarProps> = ({ board, comparedLapIds, o
     <div className="sticky bottom-4 z-10 flex justify-center pointer-events-none">
       <div
         role="status"
-        className="pointer-events-auto inline-flex items-center gap-3 rounded-xl border border-lmu-border bg-lmu-raised/95 px-4 py-2 text-xs text-lmu-text-soft shadow-lg shadow-black/40"
+        className="pointer-events-auto inline-flex items-center gap-3 rounded-xl border border-lmu-border bg-lmu-raised/95 px-4 py-2 text-xs text-lmu-text-soft shadow-lg shadow-lmu-shade/40"
       >
         <span>
-          <span className="font-mono font-bold text-white">{count}</span> {plural(count, 'lap')} from the board in the comparison
+          <span className="font-mono font-bold text-lmu-text">{count}</span> {plural(count, 'lap')} from the board in the comparison
         </span>
         <button
           type="button"

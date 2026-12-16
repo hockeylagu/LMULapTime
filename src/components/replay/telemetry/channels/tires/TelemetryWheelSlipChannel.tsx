@@ -57,7 +57,7 @@ export const TelemetryWheelSlipChannel: React.FC<TelemetryWheelSlipChannelProps>
           </span>
         )}
         {slip && slip.wheelspin.length > 0 && (
-          <span className="px-1.5 py-px rounded bg-lmu-warn-strong text-black font-black text-[10px] tracking-wider">
+          <span className="px-1.5 py-px rounded bg-lmu-warn-strong text-lmu-on-signal font-black text-[10px] tracking-wider">
             WHEELSPIN {wheels(slip.wheelspin)}
           </span>
         )}

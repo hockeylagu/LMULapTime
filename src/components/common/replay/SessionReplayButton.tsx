@@ -13,7 +13,7 @@ export interface SessionReplayButtonProps {
 }
 
 const DEFAULT_CLASS =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-lmu-border bg-lmu-card text-xs font-semibold text-lmu-text-soft hover:text-white hover:border-lmu-rule transition-colors cursor-pointer';
+  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-lmu-border bg-lmu-card text-xs font-semibold text-lmu-text-soft hover:text-lmu-text hover:border-lmu-rule transition-colors cursor-pointer';
 
 /** Opens the full-session multi-car replay directly, hidden while the session's replay decode is unavailable. */
 export const SessionReplayButton: React.FC<SessionReplayButtonProps> = ({

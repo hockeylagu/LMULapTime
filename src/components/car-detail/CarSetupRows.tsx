@@ -65,7 +65,7 @@ export const DrivenSetupRow: React.FC<TickProps & { carId: string; use: CarSetup
       </td>
       <td className={FIGURE}>
         <Link to={`/session/${encodeURIComponent(use.latestSessionId)}`} aria-label={`Open the latest session with the ${circuit} setup`}
-          title="Last driven: opens the latest session with this setup" className={`text-lmu-text-soft hover:text-white ${ROW_LINK}`}>
+          title="Last driven: opens the latest session with this setup" className={`text-lmu-text-soft hover:text-lmu-text ${ROW_LINK}`}>
           <LastDriven timestamp={use.lastDrivenTimestamp} />
         </Link>
       </td>

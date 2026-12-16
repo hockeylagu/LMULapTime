@@ -6,7 +6,7 @@ import { cursorPlacement } from './ChannelCursor.js';
 
 const labels = WHEEL_POSITIONS.map((wheel, i) => ({
   label: wheel.toUpperCase(),
-  color: ['text-lmu-aqua-soft', 'text-lmu-azure-soft', 'text-lmu-warn-soft', 'text-lmu-loss-soft'][i],
+  color: ['text-lmu-wheel-fl', 'text-lmu-wheel-fr', 'text-lmu-wheel-rl', 'text-lmu-wheel-rr'][i],
 }));
 
 export const wheelLegend = (

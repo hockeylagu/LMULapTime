@@ -153,10 +153,10 @@ export function Select<T extends SelectValue>({
     const position = positionByOption.get(option) ?? -1;
     const isSelected = position === selectedIndex;
     return <div key={String(option.value)} id={`${baseId}-${position}`} data-value={String(option.value)} role="option" aria-selected={isSelected} aria-disabled={option.disabled || undefined}
-      title={option.title} className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${position === active ? 'bg-lmu-raised text-white' : ''} ${option.disabled ? 'text-lmu-faint hover:bg-transparent hover:text-lmu-faint cursor-not-allowed' : 'cursor-pointer'}`}
+      title={option.title} className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${position === active ? 'bg-lmu-raised text-lmu-text' : ''} ${option.disabled ? 'text-lmu-faint hover:bg-transparent hover:text-lmu-faint cursor-not-allowed' : 'cursor-pointer'}`}
       onPointerEnter={() => { if (!option.disabled) setActive(position); }}
       onClick={() => { if (!option.disabled) choose(position); }}>
-      <Check aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-white' : 'invisible'}`} />
+      <Check aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-lmu-text' : 'invisible'}`} />
       <span className="min-w-0 flex-1 truncate">{option.label}</span>
       {option.detail !== undefined && <span className="shrink-0 font-mono text-lmu-muted">{option.detail}</span>}
     </div>;

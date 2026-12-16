@@ -6,7 +6,7 @@ const COMPOUND_STYLES: Record<string, string | undefined> = {
   S: 'border-lmu-muted text-lmu-text-soft',
   M: 'border-lmu-warn text-lmu-warn',
   H: 'border-lmu-loss-strong text-lmu-loss',
-  W: 'border-lmu-info text-lmu-info',
+  W: 'border-lmu-wet text-lmu-wet',
 };
 
 /** The ring an unknown compound takes in the setup square: the faint role around a "?". */

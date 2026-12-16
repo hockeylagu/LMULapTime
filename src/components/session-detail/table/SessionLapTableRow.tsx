@@ -146,7 +146,7 @@ export const SessionLapTableRow: React.FC<SessionLapTableRowProps> = ({
             <button
               type="button"
               onClick={(event) => { event.stopPropagation(); onToggleExpanded(l.lapNumber); }}
-              className={`w-6 h-6 inline-flex items-center justify-center rounded text-lmu-muted hover:text-white hover:bg-white/10 ${FOCUS_RING}`}
+              className={`w-6 h-6 inline-flex items-center justify-center rounded text-lmu-muted hover:text-lmu-text hover:bg-lmu-wash/10 ${FOCUS_RING}`}
               aria-expanded={isExpanded}
               aria-label={`${isExpanded ? 'Hide' : 'Show'} what happened on lap ${l.lapNumber}`}
               title={`${isExpanded ? 'Hide' : 'Show'} what happened on this lap`}
@@ -172,8 +172,8 @@ export const SessionLapTableRow: React.FC<SessionLapTableRowProps> = ({
             : isSessionBest
             ? 'text-lmu-session-best font-bold'
             : isInferredLap || !l.isValid
-            ? 'text-white italic font-mono'
-            : 'text-white'
+            ? 'text-lmu-text italic font-mono'
+            : 'text-lmu-text'
         }`}
       >
         {isInferredLap ? `~${displayLapTimeString}` : displayLapTimeString}
@@ -203,9 +203,9 @@ export const SessionLapTableRow: React.FC<SessionLapTableRowProps> = ({
           <span className="text-lmu-muted text-xs">-</span>
         )}
       </td>
-      <SectorCell time={l.s1} sector={1} isBest={isS1Best} bestClass="text-lmu-gold" />
-      <SectorCell time={l.s2} sector={2} isBest={isS2Best} bestClass="text-lmu-blue" />
-      <SectorCell time={l.s3} sector={3} isBest={isS3Best} bestClass="text-lmu-green" />
+      <SectorCell time={l.s1} sector={1} isBest={isS1Best} bestClass="text-lmu-sector-1" />
+      <SectorCell time={l.s2} sector={2} isBest={isS2Best} bestClass="text-lmu-sector-2" />
+      <SectorCell time={l.s3} sector={3} isBest={isS3Best} bestClass="text-lmu-sector-3" />
       <CompoundCell lap={l} />
       {hasTireWearData && <TireWearCell lap={l} />}
       {hasFuelData && <FuelCell lap={l} />}

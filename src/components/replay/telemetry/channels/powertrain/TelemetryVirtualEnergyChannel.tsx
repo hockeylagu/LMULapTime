@@ -63,9 +63,9 @@ export const TelemetryVirtualEnergyChannel: React.FC<TelemetryVirtualEnergyChann
   const hasVeData = currentVe !== undefined || Boolean(virtualEnergyPath);
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-aqua-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-energy-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-aqua-soft">
+        <ChannelTitle className="text-lmu-energy-soft">
           <Zap className="w-3 h-3" />
           VIRTUAL ENERGY
         </ChannelTitle>
@@ -75,14 +75,14 @@ export const TelemetryVirtualEnergyChannel: React.FC<TelemetryVirtualEnergyChann
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: '100%', borderClassName: 'border-b border-lmu-aqua/30', labelClassName: 'text-[10px] text-lmu-aqua-soft font-mono' },
-        { label: '50%', borderClassName: 'border-b border-lmu-aqua/30', labelClassName: 'text-[10px] text-lmu-aqua-soft font-mono' },
-        { label: '0%', borderClassName: 'border-b border-lmu-aqua/30', labelClassName: 'text-[10px] text-lmu-aqua-soft font-mono' },
+        { label: '100%', borderClassName: 'border-b border-lmu-energy/30', labelClassName: 'text-[10px] text-lmu-energy-soft font-mono' },
+        { label: '50%', borderClassName: 'border-b border-lmu-energy/30', labelClassName: 'text-[10px] text-lmu-energy-soft font-mono' },
+        { label: '0%', borderClassName: 'border-b border-lmu-energy/30', labelClassName: 'text-[10px] text-lmu-energy-soft font-mono' },
       ]} />
 
       {isCursorInView && hasVeData && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/90 text-lmu-aqua-soft border border-lmu-aqua-strong/40">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-chip/90 text-lmu-energy-soft border border-lmu-energy-strong/40">
             {currentVe !== undefined ? `${currentVe.toFixed(1)}%` : '--'}
           </span>
         </div>

@@ -28,5 +28,5 @@ export function TelemetryScrubCursor({ cursorPct, className = '', testId = 'tele
   const style = bounds ? pixelAlignedCursor(cursorPct, bounds.left, bounds.width, bounds.ratio)
     : { left: `${cursorPct}%`, width: 1 };
   return <div ref={ref} data-testid={testId} aria-hidden="true"
-    style={style} className={`absolute inset-y-0 bg-white pointer-events-none z-30 ${className}`} />;
+    style={style} className={`absolute inset-y-0 bg-lmu-cursor pointer-events-none z-30 ${className}`} />;
 }

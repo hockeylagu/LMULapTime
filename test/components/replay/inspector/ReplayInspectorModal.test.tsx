@@ -421,7 +421,7 @@ describe('ReplayInspectorContent', () => {
   it.each([
     ['matching session locator', 'session-1', 0, true, 'Personal best · Replay GPS lap time', 'text-lmu-personal-best'],
     ['different session', 'other-session', 0, true, 'Session best · Replay GPS lap time', 'text-lmu-session-best'],
-    ['different lap locator', 'session-1', 1, false, 'Replay GPS lap time', 'text-white'],
+    ['different lap locator', 'session-1', 1, false, 'Replay GPS lap time', 'text-lmu-text'],
   ])('colors the lap time for %s', async (_label, sessionId, lapOrdinal, isBest, title, color) => {
     const traj = { ...mockTraj, layoutKey: 'spa_gp', currentLap: 1,
       laps: [{ lapNumber: 1, lapTimeSec: 135.5, s1Sec: 40, s2Sec: 50, s3Sec: 45.5, isBest }],

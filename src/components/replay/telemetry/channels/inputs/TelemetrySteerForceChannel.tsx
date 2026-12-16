@@ -58,9 +58,9 @@ export const TelemetrySteerForceChannel: React.FC<TelemetrySteerForceChannelProp
     : currentPoint?.steerHoldStill ? { label: 'LIGHT HANDS', className: 'text-lmu-warn-soft' } : null;
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-azure-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-steer-force-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-azure">
+        <ChannelTitle className="text-lmu-steer-force">
           <Hand className="w-3 h-3" />
           STEER FORCE
         </ChannelTitle>
@@ -71,21 +71,21 @@ export const TelemetrySteerForceChannel: React.FC<TelemetrySteerForceChannelProp
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: '+100% Left', borderClassName: 'border-b border-lmu-azure/30', labelClassName: 'text-[10px] text-lmu-azure font-mono' },
-        { label: '0%', borderClassName: 'border-b border-lmu-azure/50', labelClassName: 'text-[10px] text-lmu-azure-soft font-mono' },
-        { label: '-100% Right', borderClassName: 'border-b border-lmu-azure/30', labelClassName: 'text-[10px] text-lmu-azure font-mono' },
+        { label: '+100% Left', borderClassName: 'border-b border-lmu-steer-force/30', labelClassName: 'text-[10px] text-lmu-steer-force font-mono' },
+        { label: '0%', borderClassName: 'border-b border-lmu-steer-force/50', labelClassName: 'text-[10px] text-lmu-steer-force-soft font-mono' },
+        { label: '-100% Right', borderClassName: 'border-b border-lmu-steer-force/30', labelClassName: 'text-[10px] text-lmu-steer-force font-mono' },
       ]} />
 
       {isCursorInView && hasSteerForce && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-azure/80 font-mono font-bold text-[11px] text-lmu-azure-soft shadow-marker-lift whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-steer-force/80 font-mono font-bold text-[11px] text-lmu-steer-force-soft shadow-marker-lift whitespace-nowrap">
             {estimated(currentPoint)}{formatSteerForce(force)}
           </span>
           {baseForce !== undefined && (
             <BaselineValue>{estimated(currentComparison?.baseline)}{formatSteerForce(baseForce)}</BaselineValue>
           )}
           {moment && (
-            <span className={`px-1.5 py-0.5 rounded-md bg-lmu-badge border border-white/10 font-mono font-bold text-[10px] shadow-marker-lift whitespace-nowrap ${moment.className}`}>
+            <span className={`px-1.5 py-0.5 rounded-md bg-lmu-badge border border-lmu-wash/10 font-mono font-bold text-[10px] shadow-marker-lift whitespace-nowrap ${moment.className}`}>
               {moment.label}
             </span>
           )}

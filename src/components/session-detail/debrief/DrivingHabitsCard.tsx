@@ -24,7 +24,7 @@ function GoalLine({ goal }: { goal: DebriefGoal }) {
           <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-lmu-muted" />
           <PaceBadge category={goal.next.level} size="sm" />
           <span aria-hidden="true" className="text-lmu-muted">·</span>
-          <span className="font-mono font-bold tabular-nums text-white">{goal.next.toFindSec.toFixed(2)} s</span>
+          <span className="font-mono font-bold tabular-nums text-lmu-text">{goal.next.toFindSec.toFixed(2)} s</span>
           <span className="text-xs text-lmu-text-soft">to find</span>
         </>
       ) : (
@@ -48,7 +48,7 @@ function CostTrend({ item, nowOnly = false }: { item: DebriefProgress; nowOnly?:
   return (
     <span className="inline-flex items-center gap-2">
       <CostSparkline costs={item.costs} tone={tone} testId="debrief-sparkline" />
-      <span className={`${readout} text-white`} title={`Time lost to the target through the corner: ${item.sinceLabel}, then this session${nowOnly ? ` (${then})` : ''}.${line}`}>
+      <span className={`${readout} text-lmu-text`} title={`Time lost to the target through the corner: ${item.sinceLabel}, then this session${nowOnly ? ` (${then})` : ''}.${line}`}>
         {nowOnly ? `${formatCostSec(item.costNowSec)} s/lap` : then}
       </span>
     </span>
@@ -69,13 +69,13 @@ function FocusRow({ item, progress, onUnpin, onPoint }: {
     <li className="space-y-1 py-2.5" data-testid="debrief-focus-row" onMouseEnter={() => onPoint(item.cornerId)}
       onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(item.cornerId)} onBlur={() => onPoint(null)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="flex items-baseline gap-x-1.5 text-sm font-semibold text-white">
+        <p className="flex items-baseline gap-x-1.5 text-sm font-semibold text-lmu-text">
           <RowLink to={item.link} title="Compare in telemetry" label={item.rule ? `${item.name}: ${item.line}` : undefined}>{item.name}</RowLink>
         </p>
         {progress ? (
           <CostTrend item={progress} nowOnly />
         ) : (
-          <span className={`${readout} text-white`} title="Your usual time lost to the target through the whole corner">
+          <span className={`${readout} text-lmu-text`} title="Your usual time lost to the target through the whole corner">
             {item.costSec === null ? '—' : formatSigned(item.costSec, 2, ' s/lap')}
           </span>
         )}
@@ -195,7 +195,7 @@ function FocusLists({ habits, onUnpin, layoutKey, layout }: { habits: DrivingHab
             {left.map(item => (
               <li key={item.cornerId} className="space-y-0.5 py-2" data-testid="debrief-left-row">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold text-white">
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold text-lmu-text">
                     <RowLink to={item.link} title={`Opens it in telemetry against ${item.sinceLabel}.`}>{item.name}</RowLink>
                     {item.slipping && <SlippingTag />}
                   </p>

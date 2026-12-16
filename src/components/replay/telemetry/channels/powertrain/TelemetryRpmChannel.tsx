@@ -67,9 +67,9 @@ export const TelemetryRpmChannel: React.FC<TelemetryRpmChannelProps> = React.mem
   const hasRpmData = currentRpm !== undefined || Boolean(rpmPath);
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-purple-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-rpm-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-purple-soft">
+        <ChannelTitle className="text-lmu-rpm-soft">
           <Gauge className="w-3 h-3" />
           ENGINE RPM
         </ChannelTitle>
@@ -79,15 +79,15 @@ export const TelemetryRpmChannel: React.FC<TelemetryRpmChannelProps> = React.mem
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: `${maxRpm} rpm`, borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
-        { label: `${Math.round(maxRpm / 2)} rpm`, borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
-        { label: '0 rpm', borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
+        { label: `${maxRpm} rpm`, borderClassName: 'border-b border-lmu-rpm/30', labelClassName: 'text-[10px] text-lmu-rpm-soft font-mono' },
+        { label: `${Math.round(maxRpm / 2)} rpm`, borderClassName: 'border-b border-lmu-rpm/30', labelClassName: 'text-[10px] text-lmu-rpm-soft font-mono' },
+        { label: '0 rpm', borderClassName: 'border-b border-lmu-rpm/30', labelClassName: 'text-[10px] text-lmu-rpm-soft font-mono' },
       ]} />
 
       {isCursorInView && hasRpmData && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-purple/80 font-mono font-bold text-[11px] text-lmu-purple-soft shadow-marker-lift whitespace-nowrap">
-            {formatNumber(currentRpm ?? 0)} <span className="text-[10px] font-normal text-lmu-purple/70">rpm</span>
+          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-rpm/80 font-mono font-bold text-[11px] text-lmu-rpm-soft shadow-marker-lift whitespace-nowrap">
+            {formatNumber(currentRpm ?? 0)} <span className="text-[10px] font-normal text-lmu-rpm/70">rpm</span>
           </span>
           {currentComparison?.baseline.engineRpm !== undefined && (
             <BaselineValue>{formatNumber(currentComparison.baseline.engineRpm)}</BaselineValue>

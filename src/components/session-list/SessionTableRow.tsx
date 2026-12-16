@@ -57,7 +57,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
     >
       {/* Track */}
       {showTrackColumn && (
-        <td className="px-3 py-3 font-semibold text-white">
+        <td className="px-3 py-3 font-semibold text-lmu-text">
           <Link
             to={sessionUrl}
             onClick={linkClickHandler(() => onSelectSession(s.id), { stop: true })}
@@ -85,7 +85,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
 
       {/* Car & Class */}
       <td className="px-3 py-3">
-        <CarIdentity carType={p?.carType} carClass={p?.carClass} nameClassName="text-white font-medium max-w-[180px]" emptyLabel="N/A" linked />
+        <CarIdentity carType={p?.carType} carClass={p?.carClass} nameClassName="text-lmu-text font-medium max-w-[180px]" emptyLabel="N/A" linked />
       </td>
 
       {/* Laps */}
@@ -94,7 +94,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
       </td>
 
       {/* Best Lap */}
-      <td className="px-3 py-3 text-right font-mono font-bold text-sm text-white tabular-nums">
+      <td className="px-3 py-3 text-right font-mono font-bold text-sm text-lmu-text tabular-nums">
         {formatTime(p?.bestLapTime)}
       </td>
 
@@ -130,7 +130,7 @@ export const SessionTableRow: React.FC<SessionTableRowProps> = ({
           <Link
             to={sessionUrl}
             onClick={linkClickHandler(() => onSelectSession(s.id), { stop: true })}
-            className={`p-1.5 rounded-lg ${FOCUS_RING} text-lmu-muted group-hover:text-white hover:bg-lmu-raised transition-colors cursor-pointer shrink-0 flex items-center justify-center group/btn`}
+            className={`p-1.5 rounded-lg ${FOCUS_RING} text-lmu-muted group-hover:text-lmu-text hover:bg-lmu-raised transition-colors cursor-pointer shrink-0 flex items-center justify-center group/btn`}
             title={`Analyze ${shortTrack || 'Session'} Details`}
             aria-label={`Analyze ${shortTrack || 'Session'}`}
           >

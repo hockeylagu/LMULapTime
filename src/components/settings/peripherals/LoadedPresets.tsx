@@ -45,7 +45,7 @@ export function LoadedPresets({ busy }: { busy: boolean }) {
       <div className="flex items-center gap-3">
         {data && <span className="text-xs text-lmu-muted">Read at {formatClock(data.observedAt)}</span>}
         <button type="button" disabled={busy || loading} aria-label="Refresh loaded presets" onClick={() => setRefresh(value => value + 1)}
-          className={`inline-flex items-center gap-1 rounded-sm text-xs text-lmu-muted transition-colors hover:text-white cursor-pointer disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`}>
+          className={`inline-flex items-center gap-1 rounded-sm text-xs text-lmu-muted transition-colors hover:text-lmu-text cursor-pointer disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`}>
           <RefreshCw size={12} aria-hidden="true" />Refresh
         </button>
       </div>

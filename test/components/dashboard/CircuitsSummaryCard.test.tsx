@@ -26,7 +26,7 @@ describe('CircuitsSummaryCard', () => {
 
     const countEl = screen.getByText('609');
     expect(countEl).toBeInTheDocument();
-    expect(countEl).toHaveClass('text-white');
+    expect(countEl).toHaveClass('text-lmu-text');
     expect(countEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(countEl.nextElementSibling?.textContent).toBe('laps');
     expect(screen.queryByText('2,653')).not.toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('CircuitsSummaryCard', () => {
 
     const kmEl = screen.getByText('4,143');
     expect(kmEl).toBeInTheDocument();
-    expect(kmEl).toHaveClass('text-white');
+    expect(kmEl).toHaveClass('text-lmu-text');
     expect(kmEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(kmEl.nextElementSibling?.textContent).toBe('km');
     expect(screen.queryByText('609')).not.toBeInTheDocument();

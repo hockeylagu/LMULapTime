@@ -48,7 +48,7 @@ export const BenchmarkLadder: React.FC<BenchmarkLadderProps> = ({ benchmark, cur
               <span className={`truncate ${isCurrent ? style.textClass : 'text-lmu-muted'}`}>{style.label}</span>
             </div>
             <div className="mt-0.5 flex items-baseline gap-1.5 font-mono">
-              <span className={`text-sm font-bold ${rung.category === 'Offline' ? 'text-lmu-text-soft' : 'text-white'}`}>
+              <span className={`text-sm font-bold ${rung.category === 'Offline' ? 'text-lmu-text-soft' : 'text-lmu-text'}`}>
                 {formatTime(rung.time(benchmark.targets))}
               </span>
               <span className="ml-auto text-[10px] text-lmu-faint">{rung.percent}</span>

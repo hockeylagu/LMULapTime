@@ -54,12 +54,12 @@ export const BestLapBlock: React.FC<BestLapBlockProps> = ({
       to={targetUrl}
       title={hasReplay ? `Open telemetry for Lap ${bestLapNumber}` : `Open Lap ${bestLapNumber} on the leaderboard`}
       className={`group inline-flex items-center gap-1 font-mono ${lapPb ? 'text-[28px]' : 'mt-0.5 text-3xl'} font-extrabold leading-tight cursor-pointer rounded-md ${FOCUS_RING} ${
-        isPB || lapPb ? 'text-lmu-personal-best' : 'text-white'
+        isPB || lapPb ? 'text-lmu-personal-best' : 'text-lmu-text'
       }`}
     >
       {formatTime(selectedDriver.bestLapTime)}
       <ChevronRight
-        className="w-5 h-5 text-lmu-muted group-hover:text-white transition-colors"
+        className="w-5 h-5 text-lmu-muted group-hover:text-lmu-text transition-colors"
         aria-hidden="true"
       />
     </Link>

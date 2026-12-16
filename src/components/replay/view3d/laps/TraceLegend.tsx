@@ -65,8 +65,8 @@ function LegendBox({name, scale, unit, factor, missing, colours}: LegendBoxProps
   const heightM = useCurtainHeight();
   return (
     <div data-testid="trace-legend"
-      className="absolute bottom-2 left-2 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[min(36rem,calc(100%-1rem))] bg-lmu-strip/90 border border-white/10 px-2.5 py-1 rounded-lg text-[10px] shadow-lg pointer-events-none font-mono">
-      <span className="font-bold text-white uppercase tracking-wider">{name}</span>
+      className="absolute bottom-2 left-2 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[min(36rem,calc(100%-1rem))] bg-lmu-strip/90 border border-lmu-wash/10 px-2.5 py-1 rounded-lg text-[10px] shadow-lg pointer-events-none font-mono">
+      <span className="font-bold text-lmu-text uppercase tracking-wider">{name}</span>
       {scale ? <>
         <span className="text-lmu-muted">{scaleText(scale, unit, factor, heightM)}</span>
         {colours}

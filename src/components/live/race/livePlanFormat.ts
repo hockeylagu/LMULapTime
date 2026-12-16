@@ -43,5 +43,5 @@ export const COMPOUND_CLASS: Record<CompoundTone, string> = {
   soft: 'text-lmu-text',
   medium: 'text-lmu-warn',
   hard: 'text-lmu-loss',
-  wet: 'text-lmu-blue',
+  wet: 'text-lmu-wet',
 };

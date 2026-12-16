@@ -68,7 +68,7 @@ export function LapSelectorDropdown({
                   onChange={() => onToggleLapExclusion(lapNumber)}
                   className={`accent-lmu-accent w-3.5 h-3.5 shrink-0 ${FOCUS_RING}`}
                 />
-                <span className={isExcluded ? 'text-lmu-muted line-through' : 'text-white'}>Lap {lapNumber}</span>
+                <span className={isExcluded ? 'text-lmu-muted line-through' : 'text-lmu-text'}>Lap {lapNumber}</span>
                 {!isValid && (
                   <span className="px-1 rounded bg-lmu-loss-strong/15 border border-lmu-loss-strong/30 text-lmu-loss text-[10px] font-bold uppercase tracking-wider">
                     Invalid

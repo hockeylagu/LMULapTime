@@ -23,12 +23,12 @@ export const TelemetryPresetSidebar: React.FC<TelemetryPresetSidebarProps> = Rea
 }) => {
   return (
     <div className="w-full md:w-56 bg-lmu-deep border-b md:border-b-0 md:border-r border-lmu-border/60 flex flex-col shrink-0">
-      <div className="p-2.5 flex items-center justify-between border-b border-white/5 shrink-0">
+      <div className="p-2.5 flex items-center justify-between border-b border-lmu-wash/5 shrink-0">
         <span className={READOUT_LABEL}>Presets</span>
         <button
           type="button"
           onClick={onCreateNew}
-          className={`px-2 py-0.5 rounded text-lmu-muted hover:text-white hover:bg-white/5 flex items-center gap-1 font-bold text-[10px] transition-all cursor-pointer ${FOCUS_RING}`}
+          className={`px-2 py-0.5 rounded text-lmu-muted hover:text-lmu-text hover:bg-lmu-wash/5 flex items-center gap-1 font-bold text-[10px] transition-all cursor-pointer ${FOCUS_RING}`}
           title="Create a new custom telemetry preset"
         >
           <Plus className="w-3 h-3" /> New
@@ -47,8 +47,8 @@ export const TelemetryPresetSidebar: React.FC<TelemetryPresetSidebarProps> = Rea
               aria-pressed={isSelected}
               className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-left transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-lmu-raised/60 border border-transparent text-white font-semibold'
-                  : 'text-lmu-muted hover:bg-white/5 hover:text-lmu-text border border-transparent'
+                  ? 'bg-lmu-raised/60 border border-transparent text-lmu-text font-semibold'
+                  : 'text-lmu-muted hover:bg-lmu-wash/5 hover:text-lmu-text border border-transparent'
               } ${FOCUS_RING}`}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -63,7 +63,7 @@ export const TelemetryPresetSidebar: React.FC<TelemetryPresetSidebarProps> = Rea
         })}
       </div>
 
-      <div className="p-2 border-t border-white/5 shrink-0">
+      <div className="p-2 border-t border-lmu-wash/5 shrink-0">
         <button
           type="button"
           onClick={onResetDefaults}

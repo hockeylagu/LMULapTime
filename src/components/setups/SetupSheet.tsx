@@ -143,7 +143,7 @@ export const SetupSheet: React.FC<SetupSheetProps> = ({ setups, allSettings, dif
       {size === 2 && !model.identical && (
         <p className="text-xs text-lmu-muted" data-testid="setup-compare-legend">
           Each value is A&apos;s, B&apos;s on hover; the number after it is B&apos;s garage clicks from A:{' '}
-          <span className="font-mono tabular-nums text-lmu-orange">+3</span> higher, <span className="font-mono tabular-nums text-lmu-info">−3</span> lower.
+          <span className="font-mono tabular-nums text-lmu-setup-higher">+3</span> higher, <span className="font-mono tabular-nums text-lmu-setup-lower">−3</span> lower.
         </p>
       )}
       {hidden && (

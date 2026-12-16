@@ -21,7 +21,7 @@ const ProgressBlock: React.FC<ProgressBlockProps> = ({ title, count, percent, cu
       <span className="font-mono font-bold text-lmu-text">{count}</span>
     </div>
     <div className="w-full h-2 rounded-full bg-lmu-border/50 overflow-hidden">
-      <div className="h-full bg-lmu-info transition-all duration-300" style={{ width: `${percent}%` }} />
+      <div className="h-full bg-lmu-busy-inline transition-all duration-300" style={{ width: `${percent}%` }} />
     </div>
     {children}
     {currentFile && (
@@ -29,7 +29,7 @@ const ProgressBlock: React.FC<ProgressBlockProps> = ({ title, count, percent, cu
         <div className="flex items-center justify-between">
           <span className="truncate">{currentFile}</span>
           {filePercent !== undefined && filePercent !== null && (
-            <span className="text-lmu-info font-semibold ml-2 shrink-0">{filePercent}%</span>
+            <span className="text-lmu-busy-inline font-semibold ml-2 shrink-0">{filePercent}%</span>
           )}
         </div>
         {stage && <span className="text-[10px] text-lmu-muted font-sans truncate">{stage}</span>}

@@ -14,7 +14,7 @@ export const ShowAllToggle: React.FC<{ expanded: boolean; showAllLabel: string; 
   <button
     type="button"
     onClick={onToggle}
-    className={`w-full mt-auto text-center text-[10px] text-lmu-muted hover:text-white font-semibold pt-2 border-t border-lmu-border/60 transition-colors flex items-center justify-center gap-1 ${FOCUS_RING}`}
+    className={`w-full mt-auto text-center text-[10px] text-lmu-muted hover:text-lmu-text font-semibold pt-2 border-t border-lmu-border/60 transition-colors flex items-center justify-center gap-1 ${FOCUS_RING}`}
   >
     <span>{expanded ? `Show Top ${SUMMARY_COLLAPSED_COUNT} Only` : showAllLabel}</span>
     <ChevronDown className={`w-3 h-3 transform transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -39,7 +39,7 @@ export const UnitToggle: React.FC<{ unit: 'laps' | 'km'; onChange: (unit: 'laps'
 );
 
 /** Headline figure of every summary card, on the hero's best-lap scale so the row reads as one set of numbers. */
-export const LEADER_VALUE = 'text-[28px] leading-8 font-mono font-extrabold text-white tabular-nums';
+export const LEADER_VALUE = 'text-[28px] leading-8 font-mono font-extrabold text-lmu-text tabular-nums';
 
 /** Share of the whole a leader holds, as the line under its name. */
 export const shareOf = (value: number, total: number, noun: string): string | undefined =>
@@ -79,13 +79,13 @@ export const RankedList: React.FC<{ items: RankedItem[]; expanded: boolean; empt
   const leaderContent = (
     <>
       <span className="flex items-baseline gap-1.5 h-8 font-mono">
-        <span className={leader.marker ? LEADER_VALUE.replace('text-white', leader.marker.className) : LEADER_VALUE}>{leader.value}</span>
+        <span className={leader.marker ? LEADER_VALUE.replace('text-lmu-text', leader.marker.className) : LEADER_VALUE}>{leader.value}</span>
         {leader.unit && <span className="text-xs text-lmu-muted">{leader.unit}</span>}
         {leader.marker && (
           <span className="text-xs font-sans font-semibold text-lmu-text-soft">{leader.marker.label}</span>
         )}
       </span>
-      <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold text-white truncate" title={leader.fullName ?? leader.name}>
+      <span className="flex items-center gap-1.5 text-sm leading-5 font-semibold text-lmu-text truncate" title={leader.fullName ?? leader.name}>
         {leader.icon}
         <span className="truncate">{leader.name}</span>
       </span>

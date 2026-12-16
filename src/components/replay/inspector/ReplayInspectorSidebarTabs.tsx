@@ -15,8 +15,8 @@ export interface ReplayInspectorSidebarTabsProps {
 const tabClass = (isActive: boolean) =>
   `flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-xs transition-all cursor-pointer border ${
     isActive
-      ? 'bg-lmu-raised text-white border-transparent'
-      : 'text-lmu-muted hover:text-white border-transparent'
+      ? 'bg-lmu-raised text-lmu-text border-transparent'
+      : 'text-lmu-muted hover:text-lmu-text border-transparent'
   }`;
 
 /** The Corners toggle on top of the inspector sidebar, with a close button while a side panel is open. */

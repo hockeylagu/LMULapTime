@@ -24,7 +24,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
     <div className="flex flex-col px-2 py-1 min-w-0">
       <div className="flex items-center justify-between h-7 border-b border-lmu-border/80 pb-1 w-full min-w-0">
         <span className="flex items-center gap-1.5 text-[11px] font-medium text-lmu-text-soft whitespace-nowrap">
-          <CircleDot className="w-3.5 h-3.5 shrink-0 text-lmu-violet" />
+          <CircleDot className="w-3.5 h-3.5 shrink-0 text-lmu-corner-rotation" />
           <span>Rotation Phase</span>
         </span>
         {isCompareMode && (
@@ -38,7 +38,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
       <div className="flex items-center justify-between h-8 py-1 border-b border-lmu-border/60 min-w-0">
         <span className="text-lmu-muted text-[10px] uppercase tracking-wider font-semibold text-left whitespace-nowrap">Min Speed</span>
         <div className="flex items-center gap-1 shrink-0 text-right whitespace-nowrap">
-          <span className="text-sm font-bold text-white">{corner.primaryMinSpeedKmh}</span>
+          <span className="text-sm font-bold text-lmu-text">{corner.primaryMinSpeedKmh}</span>
           <span className="text-[10px] text-lmu-muted">km/h</span>
           {isCompareMode && (
             <span className={`ml-1 text-[10px] ${speedDeltaClass(corner.minSpeedDeltaKmh)}`}>
@@ -55,7 +55,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
             Radius
           </span>
           <span
-            className="shrink-0 text-right whitespace-nowrap text-white font-bold"
+            className="shrink-0 text-right whitespace-nowrap text-lmu-text font-bold"
             title={corner.effectiveRadiusM ? `Effective turn radius: ~${corner.effectiveRadiusM}m` : undefined}
           >
             {corner.effectiveRadiusM ? `R≈${corner.effectiveRadiusM}m` : '--'}
@@ -71,7 +71,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
             <span>Rotation</span>
           </span>
           <span
-            className="shrink-0 text-right whitespace-nowrap text-white font-bold"
+            className="shrink-0 text-right whitespace-nowrap text-lmu-text font-bold"
             title={
               corner.primaryRotationAtThrottlePct !== null && corner.primaryRotationAtThrottlePct !== undefined
                 ? `${corner.primaryRotationAtThrottlePct}% vehicle rotated at throttle`
@@ -97,7 +97,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
           <span className="text-lmu-muted text-left whitespace-nowrap" title="Peak Yaw Rate">
             Peak Yaw Rate
           </span>
-          <span className="shrink-0 text-right whitespace-nowrap text-white font-bold">
+          <span className="shrink-0 text-right whitespace-nowrap text-lmu-text font-bold">
             {corner.primaryPeakYawRateDeg ? `${corner.primaryPeakYawRateDeg}°/s` : '--'}
           </span>
         </div>
@@ -136,7 +136,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
                   {formatSigned(corner.apexSpaceDeltaM, 1, 'm')}
                 </span>
               ) : trackUsage?.apexSpaceLeftM !== undefined ? (
-                <span className="text-white font-bold" title={`${trackUsage.apexSpaceLeftM.toFixed(1)}m from apex curb`}>
+                <span className="text-lmu-text font-bold" title={`${trackUsage.apexSpaceLeftM.toFixed(1)}m from apex curb`}>
                   {trackUsage.apexSpaceLeftM.toFixed(1)}m <span className="text-[10px] text-lmu-muted font-normal">left</span>
                 </span>
               ) : (
@@ -150,7 +150,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
                     : trackUsage.apexSpaceLeftM <= 0.2
                     ? 'text-lmu-gain font-bold'
                     : trackUsage.apexSpaceLeftM <= 0.8
-                    ? 'text-white font-bold'
+                    ? 'text-lmu-text font-bold'
                     : 'text-lmu-warn font-bold'
                 }
                 title={
@@ -175,7 +175,7 @@ export const RotationPhaseCard: React.FC<RotationPhaseCardProps> = ({
                 </span>
               </span>
             ) : trackUsage?.apexMarginM !== undefined ? (
-              <span className="text-white font-bold" title={`${Math.abs(trackUsage.apexMarginM).toFixed(1)}m from track centerline`}>
+              <span className="text-lmu-text font-bold" title={`${Math.abs(trackUsage.apexMarginM).toFixed(1)}m from track centerline`}>
                 {Math.abs(trackUsage.apexMarginM).toFixed(1)}m
               </span>
             ) : (

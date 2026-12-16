@@ -22,7 +22,7 @@ export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, place
       className={`w-full h-9 bg-lmu-bg border border-lmu-border rounded-xl pl-9 pr-8 text-xs text-lmu-text placeholder-lmu-muted ${FOCUS_RING}`} />
     {value && (
       <button type="button" onClick={() => onChange('')} title="Clear search" aria-label="Clear search"
-        className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-lmu-muted hover:text-white cursor-pointer ${FOCUS_RING}`}>
+        className={`absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-lmu-muted hover:text-lmu-text cursor-pointer ${FOCUS_RING}`}>
         <X className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
     )}

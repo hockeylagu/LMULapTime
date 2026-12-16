@@ -54,6 +54,6 @@ describe('LapStatusBadge', () => {
   it('renders Incomplete in gold for a truly invalid lap', () => {
     render(<LapStatusBadge isValid={false} />);
     const badge = screen.getByText('Incomplete');
-    expect(badge.className).toContain('text-lmu-gold');
+    expect(badge.className).toContain('text-lmu-partial-lap');
   });
 });

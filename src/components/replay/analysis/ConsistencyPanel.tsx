@@ -124,11 +124,11 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
           <tbody>
             {stats.stats.map(s => (
               <tr key={s.key} className="border-t border-lmu-border/40 hover:bg-lmu-card/50 transition-colors">
-                <td className="px-2 py-1.5 font-bold text-white">{s.label}</td>
+                <td className="px-2 py-1.5 font-bold text-lmu-text">{s.label}</td>
                 <td className="px-2 py-1.5 text-right text-lmu-gain">{s.count > 0 ? formatLapTime(s.minSec) : '--'}</td>
-                <td className="px-2 py-1.5 text-right text-white">{s.count > 0 ? formatLapTime(s.avgSec) : '--'}</td>
+                <td className="px-2 py-1.5 text-right text-lmu-text">{s.count > 0 ? formatLapTime(s.avgSec) : '--'}</td>
                 <td className="px-2 py-1.5 text-right text-lmu-loss">{s.count > 0 ? formatLapTime(s.maxSec) : '--'}</td>
-                <td className="px-2 py-1.5 text-right text-white">{s.count >= 2 ? `±${s.stdDevSec.toFixed(3)}s` : '--'}</td>
+                <td className="px-2 py-1.5 text-right text-lmu-text">{s.count >= 2 ? `±${s.stdDevSec.toFixed(3)}s` : '--'}</td>
                 <td className={`px-2 py-1.5 text-right font-bold ${s.count >= 2 ? consistencyClass(s.consistencyPct) : 'text-lmu-muted'}`}>
                   {s.count >= 2 ? `${s.consistencyPct.toFixed(1)}%` : '--'}
                 </td>
@@ -174,7 +174,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
                       className="w-8 h-8 shrink-0"
                     />
                   )}
-                  <span className="inline-flex items-center gap-1 font-bold text-white text-xs" title={c.title || undefined}>
+                  <span className="inline-flex items-center gap-1 font-bold text-lmu-text text-xs" title={c.title || undefined}>
                     <Flag className="w-3 h-3 text-lmu-muted" />
                     {c.label}
                   </span>

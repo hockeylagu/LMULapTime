@@ -46,6 +46,10 @@
   --color-lmu-accent-soft: oklch(80.8% 0.114 19.571);
   --color-lmu-accent-deep: oklch(25.8% 0.092 26.042);
 
+  /* PALETTE LAYER: the hue tokens below (gold, blue, cyan, green, the signal and data families, gray) feed the role
+   * tokens further down and the single-place tables (carClassTone.ts, paceCategoryStyles.ts, sessionTypeStyles.ts).
+   * Components use a role, never a hue, so each meaning can be recoloured in one line. */
+
   /* Sectors 1, 2, 3 (SECTOR_COLORS) */
   --color-lmu-gold: #FFB703;
   --color-lmu-blue: #219EBC;
@@ -134,6 +138,144 @@
   --color-lmu-gray-strong: oklch(55.6% 0 0);
   --color-lmu-gray-deep: oklch(14.5% 0 0);
   --color-lmu-gray-faded: oklch(62% 0 0);
+
+  /* ROLE LAYER. Components never use the hue tokens above; they use a role below, an alias of the palette value that
+   * role shows today. Two meanings that share a colour get two roles pointing at the same value, so the driver can
+   * recolour one meaning in one line here. (Signals such as gain, loss, warn, info, the text tiers, the surfaces and
+   * accent already say their meaning and stay as they are.) */
+
+  /* Timing: sectors, first place, laps */
+  --color-lmu-sector-1: var(--color-lmu-gold);
+  --color-lmu-sector-2: var(--color-lmu-blue);
+  --color-lmu-sector-2-text: var(--color-lmu-cyan);
+  --color-lmu-sector-3: var(--color-lmu-green);
+  --color-lmu-first: var(--color-lmu-gold);
+  --color-lmu-marker: var(--color-lmu-gold);
+  --color-lmu-partial-lap: var(--color-lmu-gold);
+  --color-lmu-lap-faster: var(--color-lmu-green);
+  --color-lmu-base-lap: var(--color-lmu-gold);
+  --color-lmu-out-lap: var(--color-lmu-aqua);
+  --color-lmu-out-lap-strong: var(--color-lmu-aqua-strong);
+  --color-lmu-pit-stop: var(--color-lmu-accent);
+  --color-lmu-pit-stop-text: var(--color-lmu-accent-text);
+  --color-lmu-weather-tag: var(--color-lmu-cyan);
+  --color-lmu-top-three-soft: var(--color-lmu-aqua-soft);
+
+  /* Conditions: wet is the wet-tyre colour (the info family); dynamic weather is its own */
+  --color-lmu-wet-soft: var(--color-lmu-info-soft);
+  --color-lmu-wet: var(--color-lmu-info);
+  --color-lmu-wet-strong: var(--color-lmu-info-strong);
+  --color-lmu-dynamic-weather: var(--color-lmu-aqua);
+  --color-lmu-air-temp: var(--color-lmu-aqua);
+  --color-lmu-track-temp: var(--color-lmu-orange);
+  --color-lmu-tire-warmers: var(--color-lmu-orange);
+  --color-lmu-server: var(--color-lmu-aqua);
+  --color-lmu-server-soft: var(--color-lmu-aqua-soft);
+
+  /* Energy and fuel */
+  --color-lmu-energy-soft: var(--color-lmu-aqua-soft);
+  --color-lmu-energy: var(--color-lmu-aqua);
+  --color-lmu-energy-strong: var(--color-lmu-aqua-strong);
+  --color-lmu-energy-deep: var(--color-lmu-aqua-deep);
+  --color-lmu-fuel-stint: var(--color-lmu-orange);
+  --color-lmu-fuel-stint-strong: var(--color-lmu-orange-strong);
+
+  /* Work in progress: full-page, 3D and race-map loading is accent; inline spinners and scan progress are info */
+  --color-lmu-busy: var(--color-lmu-accent);
+  --color-lmu-busy-inline: var(--color-lmu-info);
+  --color-lmu-busy-inline-soft: var(--color-lmu-info-soft);
+
+  /* Pit lane and the HUD status cell */
+  --color-lmu-in-pit-soft: var(--color-lmu-azure-soft);
+  --color-lmu-in-pit-strong: var(--color-lmu-azure-strong);
+  --color-lmu-pit-limiter-soft: var(--color-lmu-purple-soft);
+  --color-lmu-pit-limiter-strong: var(--color-lmu-purple-strong);
+  --color-lmu-hud-status: var(--color-lmu-purple);
+  --color-lmu-gear: var(--color-lmu-aqua);
+  --color-lmu-abs-soft: var(--color-lmu-aqua-soft);
+  --color-lmu-abs: var(--color-lmu-aqua);
+  --color-lmu-abs-strong: var(--color-lmu-aqua-strong);
+
+  /* Telemetry channels (the hex mirrors are TELEMETRY_COLORS) */
+  --color-lmu-steer-soft: var(--color-lmu-indigo-soft);
+  --color-lmu-steer: var(--color-lmu-indigo);
+  --color-lmu-steer-strong: var(--color-lmu-indigo-strong);
+  --color-lmu-steer-deep: var(--color-lmu-indigo-deep);
+  --color-lmu-steer-force-soft: var(--color-lmu-azure-soft);
+  --color-lmu-steer-force: var(--color-lmu-azure);
+  --color-lmu-steer-force-strong: var(--color-lmu-azure-strong);
+  --color-lmu-steer-force-deep: var(--color-lmu-azure-deep);
+  --color-lmu-rpm-soft: var(--color-lmu-purple-soft);
+  --color-lmu-rpm: var(--color-lmu-purple);
+  --color-lmu-rpm-strong: var(--color-lmu-purple-strong);
+  --color-lmu-rpm-deep: var(--color-lmu-purple-deep);
+  --color-lmu-regen-rate-soft: var(--color-lmu-purple-soft);
+  --color-lmu-regen-rate: var(--color-lmu-purple);
+  --color-lmu-regen-rate-strong: var(--color-lmu-purple-strong);
+  --color-lmu-regen-rate-deep: var(--color-lmu-purple-deep);
+  --color-lmu-delta-channel-soft: var(--color-lmu-purple-soft);
+  --color-lmu-delta-channel-deep: var(--color-lmu-purple-deep);
+  --color-lmu-slip-angle-soft: var(--color-lmu-violet-soft);
+  --color-lmu-slip-angle: var(--color-lmu-violet);
+  --color-lmu-slip-angle-strong: var(--color-lmu-violet-strong);
+  --color-lmu-slip-angle-deep: var(--color-lmu-violet-deep);
+  --color-lmu-computed-soft: var(--color-lmu-violet-soft);
+  --color-lmu-computed-strong: var(--color-lmu-violet-strong);
+  --color-lmu-wheel-speed: var(--color-lmu-aqua);
+  --color-lmu-wheel-speed-strong: var(--color-lmu-aqua-strong);
+  --color-lmu-wheel-speed-deep: var(--color-lmu-aqua-deep);
+  --color-lmu-yaw-rate-soft: var(--color-lmu-aqua-soft);
+  --color-lmu-yaw-rate: var(--color-lmu-aqua);
+  --color-lmu-yaw-rate-strong: var(--color-lmu-aqua-strong);
+  --color-lmu-yaw-rate-deep: var(--color-lmu-aqua-deep);
+  --color-lmu-brake-temp: var(--color-lmu-orange);
+  --color-lmu-brake-temp-strong: var(--color-lmu-orange-strong);
+  --color-lmu-brake-temp-deep: var(--color-lmu-orange-deep);
+  --color-lmu-lateral-offset-soft: var(--color-lmu-teal-soft);
+  --color-lmu-lateral-offset: var(--color-lmu-teal);
+  --color-lmu-lateral-offset-strong: var(--color-lmu-teal-strong);
+  --color-lmu-lateral-offset-deep: var(--color-lmu-teal-deep);
+  --color-lmu-wheel-fl: var(--color-lmu-aqua-soft);
+  --color-lmu-wheel-fr: var(--color-lmu-azure-soft);
+  --color-lmu-wheel-rl: var(--color-lmu-warn-soft);
+  --color-lmu-wheel-rr: var(--color-lmu-loss-soft);
+  --color-lmu-balance-soft: var(--color-lmu-info-soft);
+  --color-lmu-balance: var(--color-lmu-info);
+  --color-lmu-balance-strong: var(--color-lmu-info-strong);
+  --color-lmu-balance-deep: var(--color-lmu-info-deep);
+  --color-lmu-full-resolution-soft: var(--color-lmu-violet-soft);
+  --color-lmu-full-resolution: var(--color-lmu-violet);
+  --color-lmu-full-resolution-strong: var(--color-lmu-violet-strong);
+  --color-lmu-speed-max: var(--color-lmu-purple);
+  --color-lmu-speed-max-strong: var(--color-lmu-purple-strong);
+
+  /* Corner phases and the selected corner */
+  --color-lmu-corner-entry-soft: var(--color-lmu-aqua-soft);
+  --color-lmu-corner-entry: var(--color-lmu-aqua);
+  --color-lmu-corner-entry-strong: var(--color-lmu-aqua-strong);
+  --color-lmu-corner-exit: var(--color-lmu-teal);
+  --color-lmu-corner-rotation: var(--color-lmu-violet);
+  --color-lmu-corner-selected-soft: var(--color-lmu-aqua-soft);
+  --color-lmu-corner-selected: var(--color-lmu-aqua);
+  --color-lmu-corner-selected-deep: var(--color-lmu-aqua-deep);
+
+  /* Setup sheet: garage clicks above and below the other setup */
+  --color-lmu-setup-higher: var(--color-lmu-orange);
+  --color-lmu-setup-lower: var(--color-lmu-info);
+
+  /* Finishing plate beyond the winner (Tailwind slate 200, orange 300, sky 300) */
+  --color-lmu-podium-2: oklch(92.9% 0.013 255.508);
+  --color-lmu-podium-3: oklch(83.7% 0.128 66.29);
+  --color-lmu-finish: oklch(82.8% 0.111 230.318);
+
+  /* Neutral literals: a white wash for hover and hairlines, the scrub cursor, text on a solid signal fill, and the
+   * translucent blacks (readout chips, the modal scrim, wells and shadows) */
+  --color-lmu-wash: #FFFFFF;
+  --color-lmu-cursor: #FFFFFF;
+  --color-lmu-on-signal: #000000;
+  --color-lmu-chip: #000000;
+  --color-lmu-scrim: #000000;
+  --color-lmu-shade: #000000;
 
   --shadow-marker-lift: 0 2px 10px color-mix(in srgb, var(--color-black) 85%, transparent);
   --animate-fade-in: fade-in 150ms ease-out;

@@ -1,4 +1,4 @@
-import { CHART_COLORS, TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../../utils/themeColors.js';
+import { TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../../utils/themeColors.js';
 
 export type TelemetryChannelId =
   | 'speed'
@@ -111,7 +111,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'inputs',
     isComputed: false,
     description: 'Signed steering input percentage with center zero reference line',
-    badgeColor: 'text-lmu-indigo bg-lmu-indigo-strong/20',
+    badgeColor: 'text-lmu-steer bg-lmu-steer-strong/20',
     lineColor: TELEMETRY_COLORS.steer,
   },
   {
@@ -126,7 +126,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
       + "stays still. Red bands: passive counter-steer, the hands push against the wheel's angle. Measured on laps with DuckDB "
       + 'telemetry; replay laps of a car fitted on your own laps show an estimate (≈) from lateral g and balance, without '
       + 'light-hands bands',
-    badgeColor: 'text-lmu-azure bg-lmu-azure-strong/20',
+    badgeColor: 'text-lmu-steer-force bg-lmu-steer-force-strong/20',
     lineColor: TELEMETRY_COLORS.steerForce,
   },
   {
@@ -137,7 +137,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'engine',
     isComputed: false,
     description: 'Internal combustion engine revs decoded from binary replay stream',
-    badgeColor: 'text-lmu-purple-soft bg-lmu-purple-strong/20',
+    badgeColor: 'text-lmu-rpm-soft bg-lmu-rpm-strong/20',
     lineColor: TELEMETRY_COLORS.rpm,
   },
   {
@@ -148,7 +148,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'wheels',
     isComputed: false,
     description: 'Carbon / steel brake disc temperatures across all 4 corners',
-    badgeColor: 'text-lmu-orange bg-lmu-orange-strong/20',
+    badgeColor: 'text-lmu-brake-temp bg-lmu-brake-temp-strong/20',
     lineColor: TELEMETRY_COLORS.brakeTemp,
   },
   {
@@ -170,7 +170,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'wheels',
     isComputed: false,
     description: 'Individual 4-wheel rotation linear velocity (FL, FR, RL, RR)',
-    badgeColor: 'text-lmu-aqua bg-lmu-aqua-strong/20',
+    badgeColor: 'text-lmu-wheel-speed bg-lmu-wheel-speed-strong/20',
     lineColor: WHEEL_CORNER_COLORS.fl,
   },
   {
@@ -225,7 +225,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'dynamics',
     isComputed: false,
     description: 'Lateral displacement from reference racing line / track centerline',
-    badgeColor: 'text-lmu-teal bg-lmu-teal-strong/20',
+    badgeColor: 'text-lmu-lateral-offset bg-lmu-lateral-offset-strong/20',
     lineColor: TELEMETRY_COLORS.lateralOffset,
   },
   {
@@ -269,7 +269,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'dynamics',
     isComputed: true,
     description: 'Computed vehicle attitude angle relative to path velocity vector',
-    badgeColor: 'text-lmu-violet bg-lmu-violet-strong/20',
+    badgeColor: 'text-lmu-slip-angle bg-lmu-slip-angle-strong/20',
     lineColor: TELEMETRY_COLORS.slipAngle,
   },
   {
@@ -280,8 +280,8 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'dynamics',
     isComputed: true,
     description: 'Dynamic steering angle deviation: +Understeer (push) / -Oversteer (loose)',
-    badgeColor: 'text-lmu-warn-soft bg-lmu-warn-strong/20',
-    lineColor: CHART_COLORS.playerHighlight,
+    badgeColor: 'text-lmu-balance-soft bg-lmu-balance-strong/20',
+    lineColor: TELEMETRY_COLORS.understeer,
   },
   {
     id: 'yaw-rate',
@@ -291,7 +291,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'dynamics',
     isComputed: true,
     description: 'Computed vehicle rotation rate showing corner entry agility and rotation',
-    badgeColor: 'text-lmu-aqua bg-lmu-aqua-strong/20',
+    badgeColor: 'text-lmu-yaw-rate bg-lmu-yaw-rate-strong/20',
     lineColor: TELEMETRY_COLORS.yawRate,
   },
   {
@@ -313,7 +313,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'energy',
     isComputed: false,
     description: 'WEC Hypercar stint virtual energy allocation remaining (%)',
-    badgeColor: 'text-lmu-aqua bg-lmu-aqua-strong/20',
+    badgeColor: 'text-lmu-energy bg-lmu-energy-strong/20',
     lineColor: WHEEL_CORNER_COLORS.fl,
   },
   {
@@ -335,7 +335,7 @@ export const AVAILABLE_TELEMETRY_CHANNELS: TelemetryChannelInfo[] = [
     category: 'energy',
     isComputed: false,
     description: 'Hybrid kinetic regenerative braking energy recovery (kW)',
-    badgeColor: 'text-lmu-purple bg-lmu-purple-strong/20',
+    badgeColor: 'text-lmu-regen-rate bg-lmu-regen-rate-strong/20',
     lineColor: TELEMETRY_COLORS.rpm,
   },
 ];

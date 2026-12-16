@@ -160,7 +160,7 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
         let borderAndBgClass: string;
         if (isSelected) {
           borderAndBgClass =
-            'border-lmu-aqua bg-lmu-aqua-deep/40 ring-1 ring-lmu-aqua/60';
+            'border-lmu-corner-selected bg-lmu-corner-selected-deep/40 ring-1 ring-lmu-corner-selected/60';
         } else if (isCurrent) {
           borderAndBgClass =
             'border-lmu-info-strong/80 bg-lmu-info-deep/30 ring-1 ring-lmu-info-strong/40';
@@ -202,7 +202,7 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
           >
             <span
               className={`text-[10px] font-mono font-bold tracking-wider ${
-                isSelected ? 'text-lmu-aqua-soft' : 'text-lmu-info'
+                isSelected ? 'text-lmu-corner-selected-soft' : 'text-lmu-info'
               }`}
             >
               {cornerName(c)}

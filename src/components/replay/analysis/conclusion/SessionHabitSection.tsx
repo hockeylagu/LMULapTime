@@ -50,14 +50,14 @@ export const SessionHabitSection: React.FC<Props> = ({ sessionId, driverOrdinal,
         <span className="flex items-center gap-2">
           {conclusion.focus && <FocusTag focus="focus" label="Focus corner" title="One of the 2 corners to work on next" />}
           {costSec !== null && (
-            <span className="font-mono font-bold tabular-nums text-white" title="Your usual time lost to the target through the whole corner">
+            <span className="font-mono font-bold tabular-nums text-lmu-text" title="Your usual time lost to the target through the whole corner">
               {`${costSec >= 0 ? '+' : ''}${formatCostSec(costSec)} s/lap`}
             </span>
           )}
         </span>
       </div>
       {/* A loss no rule explains is an observation, not something to do: it reads at the context's weight. */}
-      <p className={habit?.rule ? 'text-[13px] leading-5 font-semibold text-white' : 'text-[13px] leading-5 text-lmu-text-soft'}>
+      <p className={habit?.rule ? 'text-[13px] leading-5 font-semibold text-lmu-text' : 'text-[13px] leading-5 text-lmu-text-soft'}>
         {habit?.line ?? (costSec === null ? 'Not measured against the target this session.' : 'No habit named here this session.')}
       </p>
       {habit && (habit.tryLine || habit.speedCue) && (

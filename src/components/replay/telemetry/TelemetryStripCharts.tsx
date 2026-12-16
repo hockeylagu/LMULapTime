@@ -185,13 +185,13 @@ export const TelemetryStripCharts: React.FC<TelemetryStripChartsProps> = ({
       {sectors && sectors.s1Frame > 0 && sectors.s2Frame > 0 && (
         <div className="absolute top-0 left-0 right-0 h-3.5 z-20 pointer-events-none flex text-[10px] sm:text-[10px] font-mono font-bold tracking-wider overflow-hidden">
           {((sectors.s1Frame > 0 ? pctForIndex(sectors.s1Frame) : 0) > 0) && (
-            <div style={{ width: `${Math.max(0, pctForIndex(sectors.s1Frame))}%` }} className="h-full border-r border-lmu-gold/40 bg-lmu-gold/15 text-lmu-gold flex items-center justify-center truncate px-1">SECTOR 1</div>
+            <div style={{ width: `${Math.max(0, pctForIndex(sectors.s1Frame))}%` }} className="h-full border-r border-lmu-sector-1/40 bg-lmu-sector-1/15 text-lmu-sector-1 flex items-center justify-center truncate px-1">SECTOR 1</div>
           )}
           {sectors.s2Frame > sectors.s1Frame && (
-            <div style={{ width: `${Math.max(0, pctForIndex(sectors.s2Frame) - (sectors.s1Frame > 0 ? pctForIndex(sectors.s1Frame) : 0))}%` }} className="h-full border-r border-lmu-blue/40 bg-lmu-blue/15 text-lmu-blue flex items-center justify-center truncate px-1">SECTOR 2</div>
+            <div style={{ width: `${Math.max(0, pctForIndex(sectors.s2Frame) - (sectors.s1Frame > 0 ? pctForIndex(sectors.s1Frame) : 0))}%` }} className="h-full border-r border-lmu-sector-2/40 bg-lmu-sector-2/15 text-lmu-sector-2 flex items-center justify-center truncate px-1">SECTOR 2</div>
           )}
           {100 > (sectors.s2Frame > 0 ? pctForIndex(sectors.s2Frame) : 0) && (
-            <div style={{ width: `${Math.max(0, 100 - (sectors.s2Frame > 0 ? pctForIndex(sectors.s2Frame) : 0))}%` }} className="h-full bg-lmu-green/15 text-lmu-green flex items-center justify-center truncate px-1">SECTOR 3</div>
+            <div style={{ width: `${Math.max(0, 100 - (sectors.s2Frame > 0 ? pctForIndex(sectors.s2Frame) : 0))}%` }} className="h-full bg-lmu-sector-3/15 text-lmu-sector-3 flex items-center justify-center truncate px-1">SECTOR 3</div>
           )}
           {isCursorInView && (
             <TelemetryScrubCursor cursorPct={cursorPct} />

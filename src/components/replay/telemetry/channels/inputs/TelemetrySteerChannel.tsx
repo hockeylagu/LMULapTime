@@ -17,9 +17,9 @@ import { ChannelTitle } from '../ChannelTitle.js';
 import { BaselineValue, cursorPlacement } from '../ChannelCursor.js';
 
 const steerGridLines = (range: number, unit: string): readonly TelemetryGridLine[] => [
-  { label: `+${range}${unit} L`, yPercent: 0, borderClassName: 'border-b border-lmu-indigo/30', labelClassName: 'text-[10px] text-lmu-indigo font-mono' },
-  { label: `0${unit} Center`, yPercent: 50, borderClassName: 'border-b border-lmu-indigo/50', labelClassName: 'text-[10px] text-lmu-indigo-soft font-mono' },
-  { label: `-${range}${unit} R`, yPercent: 100, borderClassName: 'border-b border-lmu-indigo/30', labelClassName: 'text-[10px] text-lmu-indigo font-mono' },
+  { label: `+${range}${unit} L`, yPercent: 0, borderClassName: 'border-b border-lmu-steer/30', labelClassName: 'text-[10px] text-lmu-steer font-mono' },
+  { label: `0${unit} Center`, yPercent: 50, borderClassName: 'border-b border-lmu-steer/50', labelClassName: 'text-[10px] text-lmu-steer-soft font-mono' },
+  { label: `-${range}${unit} R`, yPercent: 100, borderClassName: 'border-b border-lmu-steer/30', labelClassName: 'text-[10px] text-lmu-steer font-mono' },
 ];
 
 export interface TelemetrySteerChannelProps {
@@ -156,16 +156,16 @@ export const TelemetrySteerChannel: React.FC<TelemetrySteerChannelProps> = React
   }, [showBalance, showScrub, currentPoint, events]);
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-indigo-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-steer-deep/20">
       {/* Top Left Channel Title & Live Telemetry Values */}
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-indigo">
+        <ChannelTitle className="text-lmu-steer">
           <Compass className="w-3 h-3" />
           STEERING
         </ChannelTitle>
 
         {cursorBalance && (
-          <span className={`text-[10px] font-mono font-bold px-1.5 py-px rounded bg-lmu-card/90 border border-white/10 ${cursorBalance.color}`}>
+          <span className={`text-[10px] font-mono font-bold px-1.5 py-px rounded bg-lmu-card/90 border border-lmu-wash/10 ${cursorBalance.color}`}>
             {cursorBalance.label}
           </span>
         )}
@@ -221,7 +221,7 @@ export const TelemetrySteerChannel: React.FC<TelemetrySteerChannelProps> = React
       {/* Cursor Value Callout */}
       {isCursorInView && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-indigo/80 font-mono font-bold text-[11px] text-lmu-indigo-soft shadow-marker-lift whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-steer/80 font-mono font-bold text-[11px] text-lmu-steer-soft shadow-marker-lift whitespace-nowrap">
             {formatSteer(scaleMode, currentPoint?.steerYaw, steeringWheelRanges.lap)}
           </span>
           {currentComparison && (

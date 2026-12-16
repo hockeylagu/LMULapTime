@@ -20,7 +20,7 @@ export const carsHref = (carClass?: string): string => (carClass ? `/cars?${new 
 /** The track page's back button, to the car list. */
 export const BackToCars: React.FC<{ carClass?: string }> = ({ carClass }) => (
   <Link to={carsHref(carClass)}
-    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-accent transition-colors ${FOCUS_RING}`}>
+    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-lmu-text hover:border-lmu-accent transition-colors ${FOCUS_RING}`}>
     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
     Back to Cars
   </Link>
@@ -70,7 +70,7 @@ export const CarDetailHeader: React.FC<CarDetailHeaderProps> = ({ car, facts, ci
             <div className="min-w-0">
               <div className="flex items-center gap-3">
                 {outline && <CarLogo carType={car.model} size="lg" decorative />}
-                <h2 dir="auto" className="text-3xl font-extrabold text-white [overflow-wrap:anywhere]">{car.model}</h2>
+                <h2 dir="auto" className="text-3xl font-extrabold text-lmu-text [overflow-wrap:anywhere]">{car.model}</h2>
                 <CarClassBadge carClass={car.carClass} isElms={car.carClass === 'LMP2_ELMS'} hasOrangeCorner={car.carClass === 'LMP2_ELMS'} size="md" ariaHidden />
                 <span className="sr-only">{classLabel(car.carClass)}</span>
               </div>

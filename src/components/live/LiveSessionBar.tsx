@@ -96,13 +96,13 @@ export function LiveSessionBar({ snapshot, connection, peripherals }: LiveSessio
         {showSession && (
           <span className="inline-block w-[520px] text-right">
             {wet ? (
-              <span data-testid="live-wetness" className="text-lmu-blue" aria-label={`Track wetness, ${WETNESS_TREND[wet.wetnessTrend]}`}>
+              <span data-testid="live-wetness" className="text-lmu-wet" aria-label={`Track wetness, ${WETNESS_TREND[wet.wetnessTrend]}`}>
                 TRACK WET{' '}
                 <b className="font-mono font-normal">{Math.round(wet.avgPathWetness * 100)}%</b>{' '}
                 <span className="inline-block w-[1ch]">{TREND_ARROW[wet.wetnessTrend]}</span>
               </span>
             ) : forecast && forecast.change !== 'none' ? (
-              <span data-testid="live-forecast" className="text-lmu-blue">{forecastText(forecast)}</span>
+              <span data-testid="live-forecast" className="text-lmu-wet">{forecastText(forecast)}</span>
             ) : (
               <span data-testid="live-track-temp" aria-label={weather ? `Track temperature, ${weather.trackTempTrend}` : 'Track temperature'}>
                 {/* Dry to the end of the session: said beside the temperature, so the slot still answers the weather. */}

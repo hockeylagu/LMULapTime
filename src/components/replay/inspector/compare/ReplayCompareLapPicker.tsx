@@ -100,7 +100,7 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
         <div className="shrink-0 px-4 py-3 border-b border-lmu-border/60 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-white">Available laps with replay telemetry</p>
+              <p className="text-sm font-bold text-lmu-text">Available laps with replay telemetry</p>
               <p className="text-xs text-lmu-muted">Choose a baseline from this session, player history, or all drivers.</p>
             </div>
             <IconButton icon={X} label="Close comparison lap picker" title="Close" onClick={onClose} size="lg" />

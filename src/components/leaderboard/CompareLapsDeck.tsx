@@ -39,7 +39,7 @@ export const CompareLapsDeck: React.FC<CompareLapsDeckProps> = ({
     return (
       <div className="py-8 text-center space-y-2">
         <ArrowLeftRight className="w-10 h-10 text-lmu-muted mx-auto opacity-40" />
-        <h4 className="text-sm font-bold text-white">No laps selected for comparison</h4>
+        <h4 className="text-sm font-bold text-lmu-text">No laps selected for comparison</h4>
         <p className="text-xs text-lmu-muted max-w-md mx-auto">
           Pick two drivers on the leaderboard, compare one with your best, or start from a preset above.
         </p>

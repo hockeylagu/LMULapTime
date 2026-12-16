@@ -55,7 +55,7 @@ describe('SessionDebriefSection setup', () => {
     serve({ strategy: STRATEGY, setups: SETUPS });
     render(<SessionDebriefSection session={recorded({ sessionType: 'Qualifying' })} selectedDriver={me} />);
     const block = await screen.findByTestId('session-setup-block');
-    expect(within(block).getByRole('heading', { name: 'Setup' })).toHaveClass('text-sm', 'font-semibold', 'text-white');
+    expect(within(block).getByRole('heading', { name: 'Setup' })).toHaveClass('text-sm', 'font-semibold', 'text-lmu-text');
     expect(block).toHaveTextContent('Fixed setup·Saved setup: Bahrain race');
     expect(within(screen.getByRole('complementary')).queryByRole('heading', { name: 'Race strategy' })).toBeNull();
     fireEvent.click(within(block).getByRole('button', { name: 'View setup' }));

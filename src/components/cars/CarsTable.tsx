@@ -29,18 +29,18 @@ const HEADERS: readonly { label: string; key: CarsSortKey; align: 'left' | 'righ
 const COLUMNS = HEADERS.length;
 const CELL = 'px-3 py-2.5 text-right font-mono tabular-nums text-lmu-text-soft';
 /** A car's name, the link to its page. */
-const CAR_LINK = `inline-flex items-center gap-2 rounded-sm hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`;
+const CAR_LINK = `inline-flex items-center gap-2 rounded-sm hover:text-lmu-text hover:underline underline-offset-4 ${FOCUS_RING}`;
 
 const DrivenRow: React.FC<{ car: CarSummary; maxLaps: number }> = ({ car, maxLaps }) => (
   <tr>
-    <th scope="row" className="px-3 py-2.5 text-sm font-semibold text-white">
+    <th scope="row" className="px-3 py-2.5 text-sm font-semibold text-lmu-text">
       <Link to={carHref(car)} className={CAR_LINK}><CarLogo carType={car.model} size="sm" decorative />{car.model}</Link>
     </th>
     <td className="px-3 py-2.5">
       <span className="flex items-center gap-2.5">
         <span aria-hidden="true" data-testid="laps-bar" className={`h-2 rounded-[2px] shrink-0 ${carClassTone(car.carClass).bar}`}
           style={{ width: `${Math.max(2, Math.round((car.laps / maxLaps) * BAR_MAX_PX))}px` }} />
-        <span className="font-mono font-bold tabular-nums text-white">{formatNumber(car.laps)}</span>
+        <span className="font-mono font-bold tabular-nums text-lmu-text">{formatNumber(car.laps)}</span>
       </span>
     </td>
     <td className={CELL}>{formatNumber(car.km)} km</td>

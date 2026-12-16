@@ -34,7 +34,7 @@ export function SessionRadioCard({ state, replayPath }: { state: RequestState<Se
   return (
     <section aria-labelledby="debrief-radio" className="space-y-2.5" data-testid="session-radio">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 id="debrief-radio" className="text-sm font-semibold text-white">
+        <h3 id="debrief-radio" className="text-sm font-semibold text-lmu-text">
           {calls.length > 0 ? (
             <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex items-center gap-1 ${FOCUS_RING}`}>
               {open ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
@@ -51,7 +51,7 @@ export function SessionRadioCard({ state, replayPath }: { state: RequestState<Se
         <ol className="max-h-80 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
           {calls.map(call => {
             const note = OUTCOME_NOTES[call.outcome];
-            const textClass = radioCallWasSent(call.outcome) ? (call.priority === 1 ? 'font-semibold text-white' : 'text-lmu-text-soft') : 'text-lmu-muted';
+            const textClass = radioCallWasSent(call.outcome) ? (call.priority === 1 ? 'font-semibold text-lmu-text' : 'text-lmu-text-soft') : 'text-lmu-muted';
             const path = call.replayTimeSec == null ? undefined : replayPath?.(call.replayTimeSec - REPLAY_LEAD_SEC);
             return (
               <li key={call.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2 text-xs">

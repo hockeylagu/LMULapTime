@@ -43,7 +43,7 @@ export const FinishPosition: React.FC<{ session: SessionCard | DetailedSession; 
   return (
     <span className="inline-flex items-baseline gap-1 font-mono text-xs" title={title}>
       {label && <span className={`font-sans ${READOUT_LABEL}`}>{isRace ? 'Finish' : 'Qual'}</span>}
-      <span className={`font-bold ${p.position === 1 ? 'text-lmu-gold' : 'text-white'}`}>P{p.position}</span>
+      <span className={`font-bold ${p.position === 1 ? 'text-lmu-first' : 'text-lmu-text'}`}>P{p.position}</span>
       {gain !== null && gain !== undefined && (
         <span className={`text-[11px] font-semibold ${gain > 0 ? 'text-lmu-gain' : gain < 0 ? 'text-lmu-loss' : 'text-lmu-muted'}`}>
           {formatSigned(gain, 0)}

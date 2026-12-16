@@ -76,7 +76,7 @@ export const RaceStandingsTower: React.FC<Props> = ({ index, clock, followSlot, 
           const dimmed = out || pitted.has(row.car.slot);
           // The selected car reads loudest (white, bold name); your row keeps the accent tint and the You chip.
           const fill = you ? (followed ? 'bg-lmu-accent/20' : 'bg-lmu-accent/10') : followed ? 'bg-lmu-card' : '';
-          const text = dimmed ? 'text-lmu-faint' : followed ? 'text-white' : you ? 'text-lmu-text' : 'text-lmu-text-soft';
+          const text = dimmed ? 'text-lmu-faint' : followed ? 'text-lmu-text' : you ? 'text-lmu-text' : 'text-lmu-text-soft';
           return (
             <li key={row.car.slot}>
               <button type="button" onClick={() => onFollow(row.car.slot)} onDoubleClick={() => onTrack(row.car.slot)} aria-pressed={followed}

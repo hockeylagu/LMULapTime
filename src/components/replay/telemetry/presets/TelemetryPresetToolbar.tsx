@@ -43,25 +43,25 @@ export const TelemetryPresetToolbar: React.FC<TelemetryPresetToolbarProps> = ({
               if (e.key === 'Escape') { e.stopPropagation(); onCancelRename(); } // Escape ends the rename, not the dialog
             }}
             autoFocus
-            className={`bg-black/60 border border-lmu-rule rounded px-2.5 py-1 text-xs text-white font-bold font-mono ${FOCUS_RING} w-full max-w-xs`}
+            className={`bg-lmu-shade/60 border border-lmu-rule rounded px-2.5 py-1 text-xs text-lmu-text font-bold font-mono ${FOCUS_RING} w-full max-w-xs`}
           />
           <button
             type="button"
             onClick={onSaveRename}
-            className={`px-2 py-1 rounded bg-lmu-raised text-white hover:bg-white/10 transition-colors font-bold text-[10px] cursor-pointer ${FOCUS_RING}`}
+            className={`px-2 py-1 rounded bg-lmu-raised text-lmu-text hover:bg-lmu-wash/10 transition-colors font-bold text-[10px] cursor-pointer ${FOCUS_RING}`}
           >
             <Check className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-bold text-white truncate">
+          <h3 className="text-sm font-bold text-lmu-text truncate">
             {name}
           </h3>
           <button
             type="button"
             onClick={onStartRename}
-            className={`p-1 rounded text-lmu-muted hover:text-white hover:bg-white/5 transition-colors cursor-pointer ${FOCUS_RING}`}
+            className={`p-1 rounded text-lmu-muted hover:text-lmu-text hover:bg-lmu-wash/5 transition-colors cursor-pointer ${FOCUS_RING}`}
             title="Rename preset"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -77,7 +77,7 @@ export const TelemetryPresetToolbar: React.FC<TelemetryPresetToolbarProps> = ({
       <button
         type="button"
         onClick={onDuplicate}
-        className={`px-2 py-1 rounded hover:bg-white/10 text-lmu-text-soft text-[10px] flex items-center gap-1 cursor-pointer transition-all ${FOCUS_RING}`}
+        className={`px-2 py-1 rounded hover:bg-lmu-wash/10 text-lmu-text-soft text-[10px] flex items-center gap-1 cursor-pointer transition-all ${FOCUS_RING}`}
         title="Duplicate this preset"
       >
         <Copy className="w-3 h-3" /> Duplicate

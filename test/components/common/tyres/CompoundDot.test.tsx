@@ -53,7 +53,7 @@ describe('CompoundDot', () => {
 
   it('keeps the lap table cell as it was: the dot, or a dash without a known compound', () => {
     expect(cell({ fCompound: 'Wet' }).innerHTML).toBe(
-      '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full border text-[10px] font-medium font-mono leading-none [text-box:trim-both_cap_alphabetic] border-lmu-info text-lmu-info" title="Wet">W</span>');
+      '<span class="inline-flex items-center justify-center w-5 h-5 rounded-full border text-[10px] font-medium font-mono leading-none [text-box:trim-both_cap_alphabetic] border-lmu-wet text-lmu-wet" title="Wet">W</span>');
     expect(cell({ fCompound: '', rCompound: 'Hard' }).textContent).toBe('H');
     expect(cell({}).textContent).toBe('-');
     expect(cell({ fCompound: 'Intermediate' }).textContent).toBe('-');

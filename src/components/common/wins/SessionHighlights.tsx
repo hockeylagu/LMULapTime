@@ -51,7 +51,7 @@ export const SessionWinsPanel: React.FC<{ highlights: readonly SessionWinHighlig
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-lmu-text-soft">{label}</p>
                 <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  <strong className={numeric ? 'font-mono text-white' : 'text-white'}>{value}</strong>
+                  <strong className={numeric ? 'font-mono text-lmu-text' : 'text-lmu-text'}>{value}</strong>
                   <span className="text-xs text-lmu-muted">{detail}</span>
                 </p>
               </div>
@@ -84,7 +84,7 @@ export const DashboardHighlights: React.FC<{
           <li key={key} title={detail} className="flex items-center gap-2 min-w-0">
             <Icon aria-hidden="true" className="size-3.5 shrink-0 text-lmu-gain" />
             <span className="text-lmu-text-soft truncate">{label}</span>
-            <strong className={`ml-auto shrink-0 text-white ${numeric ? 'font-mono' : ''}`}>{value}</strong>
+            <strong className={`ml-auto shrink-0 text-lmu-text ${numeric ? 'font-mono' : ''}`}>{value}</strong>
             <span className="sr-only">{detail}</span>
           </li>
         );

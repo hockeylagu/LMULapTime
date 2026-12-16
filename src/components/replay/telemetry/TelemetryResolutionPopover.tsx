@@ -72,7 +72,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
             <Activity className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="font-semibold text-white text-xs">Telemetry Resolution & Fidelity</h4>
+            <h4 className="font-semibold text-lmu-text text-xs">Telemetry Resolution & Fidelity</h4>
             <p className="text-[10px] text-lmu-muted">Sample Rate & Precision</p>
           </div>
         </div>
@@ -91,12 +91,12 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
         )}
         <div className="flex items-center justify-between">
           <span className="text-lmu-muted">Downsampling:</span>
-          <span className={`font-mono font-semibold ${telemetryResolution === 'full' || isFullResolution ? 'text-lmu-violet-soft' : telemetryResolution === 'high' ? 'text-lmu-gain-soft' : 'text-lmu-info-soft'}`}>
+          <span className={`font-mono font-semibold ${telemetryResolution === 'full' || isFullResolution ? 'text-lmu-full-resolution-soft' : telemetryResolution === 'high' ? 'text-lmu-gain-soft' : 'text-lmu-info-soft'}`}>
             {isFullResolution || telemetryResolution === 'full' ? 'None · original samples' : `${downsampleRatio}× fewer points`}
           </span>
         </div>
         {isZoomed && zoomedPointsCount !== undefined && (
-          <div className="flex items-center justify-between border-t border-white/10 pt-1 text-lmu-gain">
+          <div className="flex items-center justify-between border-t border-lmu-wash/10 pt-1 text-lmu-gain">
             <span>Zoom Window Detail:</span>
             <span className="font-bold">{formatNumber(zoomedPointsCount)} pts in range</span>
           </div>
@@ -107,7 +107,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
       <div className="flex items-start gap-2 text-[10px] text-lmu-muted leading-relaxed">
         <Info className="w-3.5 h-3.5 text-lmu-muted shrink-0 mt-0.5" />
         <span>
-          <strong className="text-white font-semibold">Trade-off:</strong> Points are spaced along the lap, so every track gets the same detail.
+          <strong className="text-lmu-text font-semibold">Trade-off:</strong> Points are spaced along the lap, so every track gets the same detail.
           Fewer points load faster; scrubbing costs the same at any resolution. Full Raw keeps every recorded sample.
         </span>
       </div>
@@ -126,7 +126,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
             className={`p-2 rounded border text-left flex flex-col justify-between transition-colors cursor-pointer ${
               telemetryResolution === 'standard' && !isFullResolution
                 ? 'bg-lmu-info-strong/10 border-lmu-info/45 text-lmu-info-soft'
-                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-white'
+                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-lmu-text'
             } ${FOCUS_RING}`}
           >
             <div className="flex items-center gap-1 font-semibold text-[11px]">
@@ -147,7 +147,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
             className={`p-2 rounded border text-left flex flex-col justify-between transition-colors cursor-pointer ${
               telemetryResolution === 'high' && !isFullResolution
                 ? 'bg-lmu-gain-strong/10 border-lmu-gain/45 text-lmu-gain-soft'
-                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-white'
+                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-lmu-text'
             } ${FOCUS_RING}`}
           >
             <div className="flex items-center gap-1 font-semibold text-[11px]">
@@ -167,12 +167,12 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
             aria-pressed={telemetryResolution === 'full' || Boolean(isFullResolution)}
             className={`p-2 rounded border text-left flex flex-col justify-between transition-colors cursor-pointer ${
               telemetryResolution === 'full' || isFullResolution
-                ? 'bg-lmu-violet-strong/10 border-lmu-violet/45 text-lmu-violet-soft'
-                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-white'
+                ? 'bg-lmu-full-resolution-strong/10 border-lmu-full-resolution/45 text-lmu-full-resolution-soft'
+                : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-lmu-text'
             } ${FOCUS_RING}`}
           >
             <div className="flex items-center gap-1 font-semibold text-[11px]">
-              <Sparkles className="w-3 h-3 text-lmu-violet-soft" />
+              <Sparkles className="w-3 h-3 text-lmu-full-resolution-soft" />
               Full Raw
             </div>
             <span className="text-[10px] text-lmu-muted mt-1 font-mono">Every sample</span>
@@ -195,10 +195,10 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
               aria-pressed={source === 'duckdb'}
               className={`p-2 rounded border text-left flex flex-col justify-between transition-colors cursor-pointer ${
                 duckdbUnavailableReason
-                  ? 'border-lmu-border/50 bg-black/20 text-lmu-muted opacity-60 cursor-not-allowed'
+                  ? 'border-lmu-border/50 bg-lmu-shade/20 text-lmu-muted opacity-60 cursor-not-allowed'
                   : source === 'duckdb'
                   ? 'bg-lmu-warn-strong/10 border-lmu-warn/45 text-lmu-warn-soft'
-                  : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-white'
+                  : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-lmu-text'
               } ${FOCUS_RING}`}
             >
               <div className="flex items-center gap-1.5 font-semibold text-[11px]">
@@ -220,7 +220,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
               className={`p-2 rounded border text-left flex flex-col justify-between transition-colors cursor-pointer ${
                 source === 'vcr'
                   ? 'bg-lmu-info-strong/10 border-lmu-info/45 text-lmu-info-soft'
-                  : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-white'
+                  : 'bg-transparent hover:bg-lmu-raised/40 border-transparent text-lmu-muted hover:text-lmu-text'
               } ${FOCUS_RING}`}
             >
               <div className="flex items-center gap-1.5 font-semibold text-[11px]">

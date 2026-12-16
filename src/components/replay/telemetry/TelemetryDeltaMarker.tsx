@@ -43,8 +43,8 @@ export function TelemetryDeltaMarker({ span, markerPct, offscreen, cursorPct, on
   const deltaTone = span.deltaSec === null ? 'text-lmu-muted' : SIGNED_TONE_TEXT[signedTone(span.deltaSec, 3)];
   const readout = (placement: string) => (
     <div data-testid="telemetry-delta-readout"
-      className={`absolute ${placement} z-40 flex items-center gap-2 pl-2 pr-1 py-0.5 rounded border border-lmu-gold/40 bg-lmu-strip/95 text-[11px] font-mono text-lmu-text whitespace-nowrap pointer-events-auto`}>
-      <span className="text-lmu-gold font-bold">{offscreen === 'left' ? '◂A' : offscreen === 'right' ? 'A▸' : 'A↔'}</span>
+      className={`absolute ${placement} z-40 flex items-center gap-2 pl-2 pr-1 py-0.5 rounded border border-lmu-marker/40 bg-lmu-strip/95 text-[11px] font-mono text-lmu-text whitespace-nowrap pointer-events-auto`}>
+      <span className="text-lmu-marker font-bold">{offscreen === 'left' ? '◂A' : offscreen === 'right' ? 'A▸' : 'A↔'}</span>
       <span>{Math.round(span.distanceM)} m</span>
       <span>{span.timeSec.toFixed(3)} s</span>
       {span.baselineTimeSec !== null && <span className="text-lmu-muted">ref {span.baselineTimeSec.toFixed(3)} s</span>}
@@ -56,10 +56,10 @@ export function TelemetryDeltaMarker({ span, markerPct, offscreen, cursorPct, on
   return (
     <>
       <div style={{ left: `${Math.min(markerPct, cursorPct)}%`, width: `${Math.abs(cursorPct - markerPct)}%` }}
-        className="absolute top-3.5 bottom-0 bg-lmu-gold/10 pointer-events-none z-10" />
+        className="absolute top-3.5 bottom-0 bg-lmu-marker/10 pointer-events-none z-10" />
       {offscreen ? readout(offscreen === 'left' ? 'top-[18px] left-1' : 'top-[18px] right-1') : (
         <div data-testid="telemetry-delta-marker" style={{ left: `${markerPct}%` }}
-          className="absolute top-3.5 bottom-0 w-px bg-lmu-gold pointer-events-none z-40">
+          className="absolute top-3.5 bottom-0 w-px bg-lmu-marker pointer-events-none z-40">
           {readout(markerPct > 50 ? 'top-1 right-1' : 'top-1 left-1')}
         </div>
       )}
@@ -85,7 +85,7 @@ export function MarkerAButton({ markerDistM, cursorDistM, onToggle, className = 
       title={atCursor ? 'Clear marker A and go back to Distance sync (X)'
         : 'Marker A at the cursor (X or Alt-click): time and delta from A, and the ghost runs from A; Backspace replays from A'}
       className={`inline-flex items-center gap-1 rounded px-2 font-semibold transition-colors ${
-        markerDistM !== null ? 'bg-lmu-gold/15 text-lmu-gold hover:bg-lmu-gold/25' : 'text-lmu-muted hover:text-lmu-text'
+        markerDistM !== null ? 'bg-lmu-marker/15 text-lmu-marker hover:bg-lmu-marker/25' : 'text-lmu-muted hover:text-lmu-text'
       } ${FOCUS_RING} ${className}`}>
       {label}
     </button>

@@ -96,7 +96,7 @@ export const CornerSpeedGraph: React.FC<CornerSpeedGraphProps> = ({
                 onClick={btn.onClick}
                 aria-pressed={btn.pressed}
                 className={`px-1.5 h-6 min-w-6 rounded text-[10px] font-medium transition-colors cursor-pointer ${
-                  btn.active ? `bg-lmu-raised ${btn.color}` : 'text-lmu-muted hover:bg-lmu-raised/50 hover:text-white'
+                  btn.active ? `bg-lmu-raised ${btn.color}` : 'text-lmu-muted hover:bg-lmu-raised/50 hover:text-lmu-text'
                 } ${FOCUS_RING}`}
                 title={`Toggle ${btn.name} overlay`}
               >
@@ -145,7 +145,7 @@ export const CornerSpeedGraph: React.FC<CornerSpeedGraphProps> = ({
 
         {compact && (
           <>
-            <div className="absolute top-0.5 left-1.5 px-1 rounded bg-lmu-aqua-strong/20 text-lmu-aqua-soft text-[10px] font-mono font-bold whitespace-nowrap pointer-events-none">ENTRY {corner.primaryEntrySpeedKmh}</div>
+            <div className="absolute top-0.5 left-1.5 px-1 rounded bg-lmu-corner-entry-strong/20 text-lmu-corner-entry-soft text-[10px] font-mono font-bold whitespace-nowrap pointer-events-none">ENTRY {corner.primaryEntrySpeedKmh}</div>
             <div style={{ left: `${minPct}%` }} className="absolute top-0 bottom-0 w-[1.5px] bg-lmu-loss/70 pointer-events-none -translate-x-1/2">
               <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 px-1 rounded bg-lmu-loss-strong/20 text-lmu-loss-soft text-[10px] font-mono font-bold whitespace-nowrap">MIN {corner.primaryMinSpeedKmh}</span>
             </div>
@@ -174,10 +174,10 @@ export const CornerSpeedGraph: React.FC<CornerSpeedGraphProps> = ({
 
         {/* Synchronized Scrub Line + Live Speed & Handling Badge */}
         {scrubPct !== null && (
-          <div style={{ left: `${scrubPct}%` }} className="absolute top-0 bottom-0 w-[1px] bg-white pointer-events-none -translate-x-1/2 z-20">
+          <div style={{ left: `${scrubPct}%` }} className="absolute top-0 bottom-0 w-[1px] bg-lmu-cursor pointer-events-none -translate-x-1/2 z-20">
             {currentSpeed !== null && (
               <div className="absolute top-1 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none">
-                <span className="px-1.5 py-0.5 rounded bg-lmu-badge border border-white/80 text-white text-[10px] font-mono font-bold shadow-marker-lift whitespace-nowrap">
+                <span className="px-1.5 py-0.5 rounded bg-lmu-badge border border-lmu-wash/80 text-lmu-text text-[10px] font-mono font-bold shadow-marker-lift whitespace-nowrap">
                   {currentSpeed} km/h
                 </span>
                 {currentHandling && (

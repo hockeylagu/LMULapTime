@@ -48,7 +48,7 @@ export const CarLatestSessions: React.FC<CarLatestSessionsProps> = ({ sessions, 
                 <span className="font-mono tabular-nums text-lmu-muted whitespace-nowrap"><LastDriven timestamp={session.timestamp} /></span>
                 <span className="min-w-0 truncate text-lmu-text-soft" title={session.track}>{spec.shortName}</span>
                 <span className="flex"><SessionTypeChip session={session} /></span>
-                <span className="text-right font-mono tabular-nums font-bold text-white">{session.bestLapTime !== null ? formatTime(session.bestLapTime) : '—'}</span>
+                <span className="text-right font-mono tabular-nums font-bold text-lmu-text">{session.bestLapTime !== null ? formatTime(session.bestLapTime) : '—'}</span>
               </Link>
             </li>
           );

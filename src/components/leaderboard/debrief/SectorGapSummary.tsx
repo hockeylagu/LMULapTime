@@ -64,14 +64,14 @@ export const SectorGapSummary: React.FC<SectorGapSummaryProps> = ({
     <p>
       {sectors && (sectors.gap < 0 ? (
         <>
-          Your best sectors add up to <span className="font-mono text-white">{formatTime(sectors.best)}</span>,{' '}
+          Your best sectors add up to <span className="font-mono text-lmu-text">{formatTime(sectors.best)}</span>,{' '}
           <span className="font-mono text-lmu-gain">{Math.abs(sectors.gap).toFixed(3)} s</span> under {theirLabel}.
           You have already driven it, just not on one lap.{' '}
         </>
       ) : (
         <>
-          Your best sectors close <span className="font-mono text-white">{Math.max(0, gap - sectors.gap).toFixed(3)}</span> of the{' '}
-          <span className="font-mono text-white">{gap.toFixed(3)} s</span>: the rest is new pace.{' '}
+          Your best sectors close <span className="font-mono text-lmu-text">{Math.max(0, gap - sectors.gap).toFixed(3)}</span> of the{' '}
+          <span className="font-mono text-lmu-text">{gap.toFixed(3)} s</span>: the rest is new pace.{' '}
         </>
       ))}
       {worst && !showSectors && (

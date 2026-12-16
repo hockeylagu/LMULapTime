@@ -34,7 +34,7 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
             </div>
             <div>
               <p className={READOUT_LABEL}>Avg Fuel Usage</p>
-              <p className="text-xs font-mono font-bold text-white">
+              <p className="text-xs font-mono font-bold text-lmu-text">
                 {selectedDriver.avgFuelPerLap}% <span className="text-[10px] font-normal text-lmu-muted">/ clean lap</span>
               </p>
             </div>
@@ -43,7 +43,7 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
 
         {selectedDriver.estFuelStintLaps !== null && selectedDriver.estFuelStintLaps !== undefined && (
           <div className="flex items-center gap-2.5 p-2 rounded-lg bg-lmu-card/60 border border-lmu-border/40">
-            <div className="p-2 rounded-lg bg-lmu-orange-strong/10 text-lmu-orange border border-lmu-orange-strong/20 shrink-0">
+            <div className="p-2 rounded-lg bg-lmu-fuel-stint-strong/10 text-lmu-fuel-stint border border-lmu-fuel-stint-strong/20 shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div>
@@ -60,12 +60,12 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
             className="flex items-center gap-2.5 p-2 rounded-lg bg-lmu-card/60 border border-lmu-border/40"
             title="Virtual Energy consumed per lap (WEC / LMU BoP energy allocation)"
           >
-            <div className="p-2 rounded-lg bg-lmu-indigo-strong/10 text-lmu-indigo border border-lmu-indigo-strong/20 shrink-0">
+            <div className="p-2 rounded-lg bg-lmu-energy-strong/10 text-lmu-energy border border-lmu-energy-strong/20 shrink-0">
               <Zap className="w-4 h-4" />
             </div>
             <div>
               <p className={READOUT_LABEL}>Avg Virtual Energy</p>
-              <p className="text-xs font-mono font-bold text-white">
+              <p className="text-xs font-mono font-bold text-lmu-text">
                 {selectedDriver.avgVePerLap}% <span className="text-[10px] font-normal text-lmu-muted">/ lap</span>
               </p>
             </div>
@@ -77,12 +77,12 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
             className="flex items-center gap-2.5 p-2 rounded-lg bg-lmu-card/60 border border-lmu-border/40"
             title="Estimated laps before 100% Virtual Energy allocation is depleted. In WEC, running out before pitting triggers a 100s stop-and-go penalty."
           >
-            <div className="p-2 rounded-lg bg-lmu-purple-strong/10 text-lmu-purple border border-lmu-purple-strong/20 shrink-0">
+            <div className="p-2 rounded-lg bg-lmu-energy-strong/10 text-lmu-energy border border-lmu-energy-strong/20 shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div>
               <p className={READOUT_LABEL}>Est. Energy Stint (VE)</p>
-              <p className="text-xs font-mono font-bold text-lmu-indigo-soft">
+              <p className="text-xs font-mono font-bold text-lmu-energy-soft">
                 ~{selectedDriver.estVeStintLaps} <span className="text-[10px] font-normal text-lmu-muted">laps / stint</span>
               </p>
             </div>
@@ -94,16 +94,16 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
       {fuelStrategy && fuelStrategy.optimalRatio !== null && (
         <div className="pt-2.5 border-t border-lmu-border/50 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-md bg-lmu-purple-strong/10 text-lmu-purple border border-lmu-purple-strong/20 shrink-0">
+            <div className="p-1.5 rounded-md bg-lmu-energy-strong/10 text-lmu-energy border border-lmu-energy-strong/20 shrink-0">
               <Scale className="w-3.5 h-3.5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-white uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-lmu-text uppercase tracking-wider text-[10px]">
                   Recommended Setup Fuel Ratio:
                 </span>
                 <span
-                  className="px-2 py-0.5 rounded bg-lmu-purple-deep/90 text-lmu-purple-soft border border-lmu-purple-strong/50 font-mono font-bold text-[11px]"
+                  className="px-2 py-0.5 rounded bg-lmu-energy-deep/90 text-lmu-energy-soft border border-lmu-energy-strong/50 font-mono font-bold text-[11px]"
                   title="Recommended Fuel-to-Energy ratio for LMU Setup (Electronics/Strategy menu). Sets how much physical fuel to carry per % Virtual Energy."
                 >
                   {fuelStrategy.optimalRatio}
@@ -117,7 +117,7 @@ export const SessionFuelStrategyCard: React.FC<SessionFuelStrategyCardProps> = (
               <p className="text-[10px] text-lmu-muted mt-0.5">
                 {fuelStrategy.limiter === 've' ? (
                   <span>
-                    <strong className="text-lmu-indigo-soft">⚡ Stint Limited by Virtual Energy:</strong> VE allocation runs out ~{fuelStrategy.lapDelta} laps before fuel tank (carrying ~{fuelStrategy.surplusFuelPct}% excess fuel). Set ratio to <strong className="text-white font-mono">{fuelStrategy.optimalRatio}</strong> or use lift-and-coast.
+                    <strong className="text-lmu-energy-soft">⚡ Stint Limited by Virtual Energy:</strong> VE allocation runs out ~{fuelStrategy.lapDelta} laps before fuel tank (carrying ~{fuelStrategy.surplusFuelPct}% excess fuel). Set ratio to <strong className="text-lmu-text font-mono">{fuelStrategy.optimalRatio}</strong> or use lift-and-coast.
                   </span>
                 ) : fuelStrategy.limiter === 'fuel' ? (
                   <span>

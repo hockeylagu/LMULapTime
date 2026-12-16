@@ -7,7 +7,7 @@ import { formatNumber } from '../../utils/format/countFormat.js';
 
 /** Status chips on the right: an inset well like the tab group, lifting to white on hover. */
 const STATUS_CHIP =
-  'h-8 flex items-center gap-2 px-3 rounded-lg bg-lmu-bg border border-lmu-border text-lmu-muted hover:text-white hover:border-lmu-rule cursor-pointer transition-colors';
+  'h-8 flex items-center gap-2 px-3 rounded-lg bg-lmu-bg border border-lmu-border text-lmu-muted hover:text-lmu-text hover:border-lmu-rule cursor-pointer transition-colors';
 
 export interface NavbarProps {
   status: {
@@ -23,8 +23,8 @@ export interface NavbarProps {
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium transition-colors ${FOCUS_RING} ${isActive
-    ? 'bg-lmu-accent text-white'
-    : 'text-lmu-muted hover:text-white hover:bg-lmu-raised/60'
+    ? 'bg-lmu-accent text-lmu-text'
+    : 'text-lmu-muted hover:text-lmu-text hover:bg-lmu-raised/60'
   }`;
 
 /** The pages of the top tabs, whose query is filters the other tabs share. */
@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <span className="w-10 h-10 grid place-items-center rounded-xl bg-lmu-accent/10 border border-lmu-accent/30 text-lmu-accent-text transition-colors group-hover:bg-lmu-accent/20 group-hover:border-lmu-accent/50">
             <Gauge className="w-5 h-5" />
           </span>
-          <h1 className="font-extrabold text-lg text-white tracking-wide uppercase leading-none">
+          <h1 className="font-extrabold text-lg text-lmu-text tracking-wide uppercase leading-none">
             LMU <span className="text-lmu-accent-text">Lap Time</span> Analyzer
           </h1>
         </Link>
@@ -163,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             title={scanTooltip}
           >
             {isScanRunning
-              ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none text-lmu-info" />
+              ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none text-lmu-busy-inline" />
               : <Film aria-hidden="true" className="w-3.5 h-3.5" />}
             <span className="flex flex-col leading-tight tabular-nums" aria-live="polite">
               <span className="flex items-center gap-1.5">
@@ -185,11 +185,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className={`h-8 w-8 grid place-items-center rounded-lg bg-lmu-bg border border-lmu-border text-lmu-muted hover:text-white hover:border-lmu-rule transition-colors cursor-pointer disabled:cursor-default disabled:hover:text-lmu-muted disabled:hover:border-lmu-border ${FOCUS_RING}`}
+            className={`h-8 w-8 grid place-items-center rounded-lg bg-lmu-bg border border-lmu-border text-lmu-muted hover:text-lmu-text hover:border-lmu-rule transition-colors cursor-pointer disabled:cursor-default disabled:hover:text-lmu-muted disabled:hover:border-lmu-border ${FOCUS_RING}`}
             title="Refresh LMU Directory Scan"
             aria-label="Refresh LMU directory scan"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin motion-reduce:animate-none text-lmu-info' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin motion-reduce:animate-none text-lmu-busy-inline' : ''}`} />
           </button>
         </div>
 

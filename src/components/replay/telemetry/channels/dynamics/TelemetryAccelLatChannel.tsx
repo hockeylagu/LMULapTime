@@ -73,7 +73,7 @@ export const TelemetryAccelLatChannel: React.FC<TelemetryAccelLatChannelProps> =
           <Compass className="w-3 h-3" />
           LATERAL G
         </ChannelTitle>
-        {source !== 'duckdb' && <span className="px-1 py-px rounded bg-lmu-violet-strong/20 text-lmu-violet-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
+        {source !== 'duckdb' && <span className="px-1 py-px rounded bg-lmu-computed-strong/20 text-lmu-computed-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
           <Sparkles className="w-2.5 h-2.5" /> COMPUTED
         </span>}
         {!(hasLatG) && (<span className="text-[10px] font-mono text-lmu-muted italic">

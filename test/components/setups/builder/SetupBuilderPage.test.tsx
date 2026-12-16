@@ -63,7 +63,7 @@ describe('SetupBuilderPage, values', () => {
     const tc = row(card, 'TC map');
     expect(within(tc).getByRole('rowheader')).toHaveClass('text-lmu-text-soft');
     fireEvent.keyDown(within(tc).getByRole('spinbutton'), { key: 'ArrowDown' });
-    expect(within(row(card, 'TC map')).getByTestId('builder-steps')).toHaveClass('text-lmu-info');
+    expect(within(row(card, 'TC map')).getByTestId('builder-steps')).toHaveClass('text-lmu-setup-lower');
     // The TC map is the setup: marked and counted.
     expect(within(row(card, 'TC map')).getByTestId('builder-change-mark')).toBeInTheDocument();
     expect(within(footer()).getByTestId('builder-change-count')).toHaveTextContent(/^3 settings changed$/);

@@ -190,7 +190,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
                     onClick={() => setCornerSubView('compare')}
                     aria-pressed={cornerSubView === 'compare'}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 h-7 rounded text-xs font-medium transition-colors cursor-pointer ${
-                      cornerSubView === 'compare' ? 'bg-lmu-raised text-white' : 'text-lmu-muted hover:text-white'
+                      cornerSubView === 'compare' ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'
                     } ${FOCUS_RING}`}
                   >
                     <Timer className="w-3.5 h-3.5 text-lmu-muted" /> {isSelfAnalysis ? 'Lap analysis' : 'vs Baseline'}
@@ -199,7 +199,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
                     onClick={() => setCornerSubView('consistency')}
                     aria-pressed={cornerSubView === 'consistency'}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 h-7 rounded text-xs font-medium transition-colors cursor-pointer ${
-                      cornerSubView === 'consistency' ? 'bg-lmu-raised text-white' : 'text-lmu-muted hover:text-white'
+                      cornerSubView === 'consistency' ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text'
                     } ${FOCUS_RING}`}
                   >
                     <Activity className="w-3.5 h-3.5 text-lmu-muted" /> Consistency

@@ -64,8 +64,8 @@ export function GpsMapTelemetryDock({ points, baselinePoints, comparisons: scene
   const distanceM = (cumDists[index] ?? 0) + ((cumDists[index + 1] ?? cumDists[index] ?? 0) - (cumDists[index] ?? 0)) * fraction;
   // Same rule as the main strip: a line only inside the visible range, never at the lap ends.
   const sectorLines = sectors ? [
-    { label: 'S1', frame: sectors.s1Frame, line: 'bg-lmu-gold/50', tag: 'bg-lmu-gold/20 text-lmu-gold' },
-    { label: 'S2', frame: sectors.s2Frame, line: 'bg-lmu-blue/50', tag: 'bg-lmu-blue/20 text-lmu-cyan' },
+    { label: 'S1', frame: sectors.s1Frame, line: 'bg-lmu-sector-1/50', tag: 'bg-lmu-sector-1/20 text-lmu-sector-1' },
+    { label: 'S2', frame: sectors.s2Frame, line: 'bg-lmu-sector-2/50', tag: 'bg-lmu-sector-2/20 text-lmu-sector-2-text' },
   ].filter(sector => sector.frame > viewStart && sector.frame < viewEnd) : [];
   const comparisons = sceneComparisons ?? NO_COMPARISONS;
   const baselineSamples = useMemo(() => baselinePoints?.length

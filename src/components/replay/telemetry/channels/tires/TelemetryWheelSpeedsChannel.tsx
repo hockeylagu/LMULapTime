@@ -32,9 +32,9 @@ export const TelemetryWheelSpeedsChannel: React.FC<TelemetryWheelSpeedsChannelPr
   const ws = currentPoint?.wheelSpeeds;
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[72px] border-b border-lmu-border/40 group bg-lmu-aqua-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[72px] border-b border-lmu-border/40 group bg-lmu-wheel-speed-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 flex-wrap pointer-events-none">
-        <ChannelTitle className="text-lmu-aqua">
+        <ChannelTitle className="text-lmu-wheel-speed">
           <Gauge className="w-3 h-3" />
           WHEEL SPEEDS
         </ChannelTitle>
@@ -46,14 +46,14 @@ export const TelemetryWheelSpeedsChannel: React.FC<TelemetryWheelSpeedsChannelPr
       {wheelLegend}
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: `${maxWheelSpeed} km/h`, borderClassName: 'border-b border-lmu-aqua/40', labelClassName: 'text-[10px] text-lmu-aqua font-mono' },
-        { label: `${Math.round(maxWheelSpeed / 2)} km/h`, borderClassName: 'border-b border-lmu-aqua/40', labelClassName: 'text-[10px] text-lmu-aqua font-mono' },
-        { label: '0 km/h', borderClassName: 'border-b border-lmu-aqua/40', labelClassName: 'text-[10px] text-lmu-aqua font-mono' },
+        { label: `${maxWheelSpeed} km/h`, borderClassName: 'border-b border-lmu-wheel-speed/40', labelClassName: 'text-[10px] text-lmu-wheel-speed font-mono' },
+        { label: `${Math.round(maxWheelSpeed / 2)} km/h`, borderClassName: 'border-b border-lmu-wheel-speed/40', labelClassName: 'text-[10px] text-lmu-wheel-speed font-mono' },
+        { label: '0 km/h', borderClassName: 'border-b border-lmu-wheel-speed/40', labelClassName: 'text-[10px] text-lmu-wheel-speed font-mono' },
       ]} />
 
       {isCursorInView && ws && (
-        <WheelCursor cursorPct={cursorPct} border="border-lmu-aqua-strong/80" value={i => ws[i].toFixed(0)}>
-          <span className="text-lmu-aqua text-[10px]">km/h</span>
+        <WheelCursor cursorPct={cursorPct} border="border-lmu-wheel-speed-strong/80" value={i => ws[i].toFixed(0)}>
+          <span className="text-lmu-wheel-speed text-[10px]">km/h</span>
         </WheelCursor>
       )}
     </div>

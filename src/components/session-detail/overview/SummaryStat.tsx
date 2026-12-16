@@ -13,7 +13,7 @@ export interface SummaryStatProps {
 }
 
 /** One summary figure: a quiet label, the value in white mono, an optional muted hint. No box. */
-export const SummaryStat: React.FC<SummaryStatProps> = ({ label, value, hint, mark, valueClass = 'text-white', title, className = '' }) => (
+export const SummaryStat: React.FC<SummaryStatProps> = ({ label, value, hint, mark, valueClass = 'text-lmu-text', title, className = '' }) => (
   <div className={`min-w-0 ${title ? 'cursor-help' : ''} ${className}`} title={title}>
     <p className={`${READOUT_LABEL} truncate`}>{label}</p>
     <p className={`mt-0.5 font-mono text-base font-bold whitespace-nowrap ${valueClass}`}>{value}</p>

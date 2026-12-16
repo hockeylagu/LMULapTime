@@ -215,7 +215,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
                 <button type="button" onClick={poses.retry} className={TEXT_LINK}>Retry</button>
               </>
             ) : (
-              <><LoaderCircle aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-lmu-accent motion-reduce:animate-none" /> Loading car positions…</>
+              <><LoaderCircle aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-lmu-busy motion-reduce:animate-none" /> Loading car positions…</>
             )}
           </div>
         )}

@@ -263,7 +263,7 @@ export const GpsSceneMarkers: React.FC<GpsSceneMarkersProps> = React.memo(({
               textAnchor="middle"
               fontFamily={BADGE_FONT}
               className={`font-bold select-none pointer-events-none ${
-                m.isSelected ? 'fill-white text-sm' : m.isDimmed ? 'fill-lmu-text text-xs' : 'fill-lmu-text text-xs'
+                m.isSelected ? 'fill-lmu-text text-sm' : m.isDimmed ? 'fill-lmu-text text-xs' : 'fill-lmu-text text-xs'
               }`}
             >
               {badgeName(m)}

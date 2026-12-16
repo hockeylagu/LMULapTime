@@ -60,7 +60,7 @@ export const DrivenRuns: React.FC<{ runs: number }> = ({ runs }) => (runs === 0
 /** "Edit": the builder on one of the driver's setups. */
 export const EditLink: React.FC<{ href: string; name: string }> = ({ href, name }) => (
   <Link to={href} aria-label={`Edit ${name}`} title="Change its name, track, tags, rule, note and values in the setup builder"
-    className={`inline-flex items-center gap-1 text-lmu-text-soft hover:text-white ${ROW_LINK}`}>
+    className={`inline-flex items-center gap-1 text-lmu-text-soft hover:text-lmu-text ${ROW_LINK}`}>
     <SlidersVertical className="size-3" aria-hidden="true" />Edit
   </Link>
 );

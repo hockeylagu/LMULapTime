@@ -70,19 +70,19 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
       {/* Greeting, and the last day driven on the same line */}
       <div className="flex items-baseline justify-between gap-6 pb-4 mb-4 border-b border-lmu-border">
         <h2 className="text-lg font-semibold text-lmu-muted tracking-tight">
-          Welcome back, <span className="font-extrabold text-white">{driverName}</span>
+          Welcome back, <span className="font-extrabold text-lmu-text">{driverName}</span>
         </h2>
         {todayActivity && (
           <p className="text-xs text-lmu-muted shrink-0">
             Last on track <span className="font-mono text-lmu-text-soft">{todayActivity.sessionDay}</span>
             {' · '}
-            <span className="font-mono font-bold text-white">{todayActivity.sessionsCount}</span>{' '}
+            <span className="font-mono font-bold text-lmu-text">{todayActivity.sessionsCount}</span>{' '}
             {plural(todayActivity.sessionsCount, 'session')}
             {' · '}
-            <span className="font-mono font-bold text-white">{todayActivity.lapsCount}</span>{' '}
+            <span className="font-mono font-bold text-lmu-text">{todayActivity.lapsCount}</span>{' '}
             {plural(todayActivity.lapsCount, 'lap')}
             {' · '}
-            <span className="font-mono font-bold text-white">{todayActivity.distanceKm}</span> km
+            <span className="font-mono font-bold text-lmu-text">{todayActivity.distanceKm}</span> km
           </p>
         )}
       </div>
@@ -112,7 +112,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                     <Link
                       to={`/session/${encodeURIComponent(latestOuting.id)}`}
                       onClick={linkClickHandler(() => onSelectSession(latestOuting.id))}
-                      className="text-xl font-bold text-white tracking-tight truncate hover:text-lmu-accent-text transition-colors"
+                      className="text-xl font-bold text-lmu-text tracking-tight truncate hover:text-lmu-accent-text transition-colors"
                       title={`View ${latestOuting.trackName} session`}
                     >
                       {latestOuting.trackVenue ? getCircuitSpecification(latestOuting.trackVenue, latestOuting.trackCourse).shortName : latestOuting.trackName}
@@ -148,7 +148,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               ) : (
                 <div className="flex flex-col">
                   <span className={READOUT_LABEL}>Best Lap</span>
-                  <span className="text-[28px] leading-8 font-extrabold text-white tabular-nums mt-0.5">
+                  <span className="text-[28px] leading-8 font-extrabold text-lmu-text tabular-nums mt-0.5">
                     {formatTime(latestOuting.bestLapTime)}
                   </span>
                 </div>
@@ -165,13 +165,13 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               ) : wins?.qualifyingPosition ? (
                 <div className="flex flex-col" data-testid="hero-finish">
                   <span className={READOUT_LABEL}>Qualifying</span>
-                  <span className="mt-0.5 text-xl font-extrabold text-white">P{wins.qualifyingPosition}</span>
+                  <span className="mt-0.5 text-xl font-extrabold text-lmu-text">P{wins.qualifyingPosition}</span>
                 </div>
               ) : latestOuting.sessionType === 'Race' && latestOuting.position && (
                 <div className="flex flex-col" data-testid="hero-finish">
                   <span className={READOUT_LABEL}>Finish</span>
                   <span className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className={`text-xl font-extrabold ${latestOuting.position === 1 ? 'text-lmu-gold' : 'text-white'}`}>
+                    <span className={`text-xl font-extrabold ${latestOuting.position === 1 ? 'text-lmu-first' : 'text-lmu-text'}`}>
                       P{latestOuting.position}
                     </span>
                     {latestOuting.positionGain !== null && latestOuting.positionGain !== undefined && latestOuting.positionGain !== 0 && (
@@ -229,7 +229,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                 to={Number.isInteger(latestOuting.driverOrdinal) && Number.isInteger(latestOuting.bestLapOrdinal)
                   ? `/telemetry?sessionId=${encodeURIComponent(latestOuting.id)}&driverOrdinal=${latestOuting.driverOrdinal}&lapOrdinal=${latestOuting.bestLapOrdinal}&view=2d&mode=race`
                   : `/telemetry?sessionId=${encodeURIComponent(latestOuting.id)}&mode=race&view=2d`}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-lmu-card hover:bg-lmu-raised text-lmu-text-soft hover:text-white border border-lmu-border hover:border-lmu-rule font-semibold text-xs transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-lmu-card hover:bg-lmu-raised text-lmu-text-soft hover:text-lmu-text border border-lmu-border hover:border-lmu-rule font-semibold text-xs transition-colors cursor-pointer"
                 data-testid="hero-session-replay-btn"
               />
             )}
@@ -268,13 +268,13 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
           <div className="grid grid-cols-3 gap-4 mt-4 pt-3 border-t border-lmu-border/60 font-mono text-xs">
             <div>
               <div className="text-[10px] text-lmu-muted uppercase tracking-wider">Clean Lap Rate</div>
-              <div className="text-white font-bold mt-0.5">
+              <div className="text-lmu-text font-bold mt-0.5">
                 {recentCleanRate !== null ? `${recentCleanRate}%` : 'N/A'}
               </div>
             </div>
             <div>
               <div className="text-[10px] text-lmu-muted uppercase tracking-wider">Lap Consistency</div>
-              <div className="text-white font-bold mt-0.5">
+              <div className="text-lmu-text font-bold mt-0.5">
                 {recentConsistency !== null ? `${recentConsistency}%` : 'N/A'}
               </div>
             </div>

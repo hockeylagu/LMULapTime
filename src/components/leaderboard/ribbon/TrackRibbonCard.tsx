@@ -54,7 +54,7 @@ export const TrackRibbonCard: React.FC<TrackRibbonCardProps> = ({ layout, select
         <div className="text-right min-w-0">
           <div className={READOUT_LABEL}>{formatDrivenAgo(layout.lastDriven)}</div>
           {latest?.playerRank ? (
-            <div className="text-lg font-extrabold font-mono text-white leading-tight">
+            <div className="text-lg font-extrabold font-mono text-lmu-text leading-tight">
               P{latest.playerRank}
               <span className="text-xs font-bold text-lmu-muted">/{latest.fieldSize}</span>
             </div>
@@ -62,11 +62,11 @@ export const TrackRibbonCard: React.FC<TrackRibbonCardProps> = ({ layout, select
         </div>
       </div>
       {/* The short name already names the layout: one line, no second line for it. */}
-      <div className="mt-2 text-xs font-bold text-white truncate" title={layout.trackName}>{spec.shortName}</div>
+      <div className="mt-2 text-xs font-bold text-lmu-text truncate" title={layout.trackName}>{spec.shortName}</div>
       {latest && (
         <div className="mt-1.5 flex items-center justify-between text-[11px]">
           <CarClassBadge carClass={latest.carClass} size="xs" title={carClassLabel(latest.carClass)} />
-          <span className="font-mono text-white">{formatTime(latest.playerBest)}</span>
+          <span className="font-mono text-lmu-text">{formatTime(latest.playerBest)}</span>
         </div>
       )}
     </Link>

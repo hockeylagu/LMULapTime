@@ -19,7 +19,7 @@ export interface ToggleChipProps {
 export const ToggleChip: React.FC<ToggleChipProps> = ({ pressed, onToggle, icon, label, ariaLabel, title, count = 0 }) => (
   <button type="button" onClick={() => onToggle(!pressed)} aria-label={ariaLabel} aria-pressed={pressed} title={title}
     className={`h-9 inline-flex items-center gap-1.5 px-2.5 rounded-xl border text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-      pressed ? 'bg-lmu-raised border-lmu-rule text-white' : 'bg-lmu-bg border-lmu-border text-lmu-muted hover:text-white'} ${FOCUS_RING}`}>
+      pressed ? 'bg-lmu-raised border-lmu-rule text-lmu-text' : 'bg-lmu-bg border-lmu-border text-lmu-muted hover:text-lmu-text'} ${FOCUS_RING}`}>
     {icon}
     <span>{label}</span>
     {count > 0 && (

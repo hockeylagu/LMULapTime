@@ -35,7 +35,7 @@ export const ReplayCompareButton: React.FC<ReplayCompareButtonProps> = ({
         type="button"
         onClick={onToggleCompare}
         disabled={disabled}
-        className={`flex h-8 items-center gap-1.5 px-2.5 rounded-lg font-bold text-xs border transition-colors cursor-pointer bg-lmu-card hover:bg-white/10 border-lmu-border text-lmu-muted hover:text-white disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-card disabled:cursor-not-allowed ${FOCUS_RING}`}
+        className={`flex h-8 items-center gap-1.5 px-2.5 rounded-lg font-bold text-xs border transition-colors cursor-pointer bg-lmu-card hover:bg-lmu-wash/10 border-lmu-border text-lmu-muted hover:text-lmu-text disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-card disabled:cursor-not-allowed ${FOCUS_RING}`}
         title="Choose a lap for telemetry comparison"
       >
         <Scale className="w-3.5 h-3.5" />

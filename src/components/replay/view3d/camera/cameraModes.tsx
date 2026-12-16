@@ -130,7 +130,7 @@ function CameraOption({label, shortcut, pressed, onPick}: {label: string; shortc
       aria-pressed={pressed}
       onClick={onPick}
       className={`w-full flex items-center justify-between px-2 py-1.5 rounded text-xs transition-colors cursor-pointer ${
-        pressed ? 'bg-lmu-raised text-white font-semibold' : 'text-lmu-text-soft hover:text-white hover:bg-lmu-raised/50'
+        pressed ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-raised/50'
       } ${FOCUS_RING}`}
     >
       <span>{label}</span>

@@ -198,7 +198,7 @@ export const CompareLaps: React.FC<CompareLapsProps> = ({
           <button
             type="button"
             onClick={() => setTelemetryError(null)}
-            className={`p-1 hover:bg-lmu-loss-deep/60 rounded text-lmu-loss hover:text-white cursor-pointer ${FOCUS_RING}`}
+            className={`p-1 hover:bg-lmu-loss-deep/60 rounded text-lmu-loss hover:text-lmu-text cursor-pointer ${FOCUS_RING}`}
             title="Dismiss"
           >
             <X className="w-4 h-4" />

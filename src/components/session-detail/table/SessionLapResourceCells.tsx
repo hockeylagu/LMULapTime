@@ -44,7 +44,7 @@ export const FuelCell: React.FC<{ lap: LapData }> = ({ lap: l }) => (
           <span className="inline-flex items-center gap-1 text-lmu-warn-soft font-semibold"><Fuel className="w-3 h-3" aria-label="Fuel" />{l.fuel}%</span>
         )}
         {l.virtualEnergy !== null && l.virtualEnergy !== undefined && (
-          <span className="inline-flex items-center gap-1 text-lmu-aqua font-semibold"><Zap className="w-3 h-3" aria-label="Virtual energy" />{l.virtualEnergy}%</span>
+          <span className="inline-flex items-center gap-1 text-lmu-energy font-semibold"><Zap className="w-3 h-3" aria-label="Virtual energy" />{l.virtualEnergy}%</span>
         )}
       </div>
     ) : (

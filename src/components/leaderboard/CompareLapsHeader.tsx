@@ -37,7 +37,7 @@ export interface CompareLapsPresetsProps {
 /** The presets are secondary buttons; an icon keeps a hue only where it means one (rival amber, personal best gold). */
 const preset = SECONDARY_BUTTON;
 /** Quiet outlined, as "Where's the time?": acts on the laps already compared. */
-const headerAction = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-rule-strong transition-colors cursor-pointer';
+const headerAction = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-lmu-text hover:border-lmu-rule-strong transition-colors cursor-pointer';
 
 /** The compare card's subtitle: the hint, or the actions on the laps compared. */
 export const CompareLapsHint: React.FC<CompareLapsHintProps> = ({

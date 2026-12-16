@@ -31,7 +31,7 @@ export const LapStatusBadge: React.FC<LapStatusBadgeProps> = ({
   if (status === 'pit') {
     return (
       <span
-        className={`inline-flex items-center rounded px-2 py-0.5 font-semibold bg-lmu-accent/20 text-lmu-accent-text ${textSize} ${className}`}
+        className={`inline-flex items-center rounded px-2 py-0.5 font-semibold bg-lmu-pit-stop/20 text-lmu-pit-stop-text ${textSize} ${className}`}
         title={pitTooltip}
       >
         PIT STOP
@@ -41,7 +41,7 @@ export const LapStatusBadge: React.FC<LapStatusBadgeProps> = ({
   if (status === 'outlap') {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold bg-lmu-aqua-strong/15 border border-lmu-aqua-strong/30 text-lmu-aqua ${textSize} ${className}`}
+        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold bg-lmu-out-lap-strong/15 border border-lmu-out-lap-strong/30 text-lmu-out-lap ${textSize} ${className}`}
         title={outLapTooltip}
       >
         Out Lap
@@ -69,7 +69,7 @@ export const LapStatusBadge: React.FC<LapStatusBadgeProps> = ({
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 font-medium text-lmu-gold cursor-help ${textSize} ${className}`}
+      className={`inline-flex items-center gap-1 font-medium text-lmu-partial-lap cursor-help ${textSize} ${className}`}
       title={incompleteTooltip}
     >
       <AlertTriangle className={iconSize} />

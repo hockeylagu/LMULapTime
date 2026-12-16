@@ -14,9 +14,9 @@ import { SessionTypeChip } from '../session-list/SessionRowParts.js';
 export const plainTag = (tag?: string) => tag?.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '');
 
 const TIME_DELTA_CLASSES: Record<DeltaTone, string> = {
-  faster: 'text-lmu-green font-bold',
+  faster: 'text-lmu-lap-faster font-bold',
   slower: 'text-lmu-loss font-medium',
-  equal: 'text-white font-semibold',
+  equal: 'text-lmu-text font-semibold',
   none: 'text-lmu-muted',
 };
 
@@ -76,7 +76,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
             <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
             <span
               className={`text-xs font-bold uppercase tracking-wider truncate ${
-                lap.isAllTimePB ? 'text-lmu-personal-best' : lap.isSessionBest ? 'text-lmu-session-best' : 'text-white'
+                lap.isAllTimePB ? 'text-lmu-personal-best' : lap.isSessionBest ? 'text-lmu-session-best' : 'text-lmu-text'
               }`}
             >
               {plainTag(lap.tag) || `Lap ${lap.lapNumber || '-'}`}
@@ -110,7 +110,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeLap(lap)}
-                className={`flex items-center gap-1 text-[10px] text-lmu-muted hover:text-white font-semibold transition-colors px-1.5 py-0.5 rounded hover:bg-lmu-bg cursor-pointer ${FOCUS_RING}`}
+                className={`flex items-center gap-1 text-[10px] text-lmu-muted hover:text-lmu-text font-semibold transition-colors px-1.5 py-0.5 rounded hover:bg-lmu-bg cursor-pointer ${FOCUS_RING}`}
                 title="Put another of your laps in place of this one"
               >
                 <Replace className="w-3 h-3" aria-hidden="true" />
@@ -133,7 +133,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
           <p className="text-xs text-lmu-muted truncate" title={lap.driverName}>
             {lap.driverName}
           </p>
-          <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-xs font-medium text-white" className="mt-0.5" linked />
+          <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-xs font-medium text-lmu-text" className="mt-0.5" linked />
           {(lap.sessionName || lap.sessionType) && (
             <p className="flex items-center gap-2 mt-1.5 text-[11px] text-lmu-muted min-w-0">
               <SessionTypeChip session={{ sessionType: lap.sessionType ?? '', sessionName: lap.sessionName }} />
@@ -143,7 +143,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
           <div className="flex items-baseline gap-2 mt-0.5">
             <h4
               className={`text-2xl font-extrabold font-mono ${
-                lap.isAllTimePB ? 'text-lmu-personal-best' : lap.isSessionBest ? 'text-lmu-session-best' : 'text-white'
+                lap.isAllTimePB ? 'text-lmu-personal-best' : lap.isSessionBest ? 'text-lmu-session-best' : 'text-lmu-text'
               }`}
             >
               {formatTime(lap.lapTime)}
@@ -188,9 +188,9 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
             { label: 'S3', time: formatTime(lap.s3), delta: deltas?.s3DeltaFormatted, tone: deltas?.s3DeltaTone },
           ]).map((sector) => (
             <div key={sector.label} className="flex items-center justify-between p-2 rounded-lg bg-lmu-bg/40 border border-lmu-border/40">
-              <span className="text-white font-sans font-semibold">{sector.label}</span>
+              <span className="text-lmu-text font-sans font-semibold">{sector.label}</span>
               <div className="flex items-baseline gap-2">
-                <span className="font-bold text-white">{sector.time}</span>
+                <span className="font-bold text-lmu-text">{sector.time}</span>
                 {deltas && !isBaseline && (
                   <span className={`text-[11px] font-bold ${TIME_DELTA_CLASSES[sector.tone ?? 'none']}`}>{sector.delta}</span>
                 )}
@@ -206,7 +206,7 @@ export const CompareLapCard: React.FC<CompareLapCardProps> = ({
           <button
             type="button"
             onClick={() => onSelectSession(lap.sessionId!)}
-            className={`text-[11px] text-lmu-muted hover:text-white transition-colors font-medium cursor-pointer ${FOCUS_RING}`}
+            className={`text-[11px] text-lmu-muted hover:text-lmu-text transition-colors font-medium cursor-pointer ${FOCUS_RING}`}
           >
             View Full Session →
           </button>

@@ -65,14 +65,14 @@ export const TelemetryYawRateChannel: React.FC<TelemetryYawRateChannelProps> = R
   const baseYawRate = currentComparison?.baseline.yawRateDeg;
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-aqua-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[64px] border-b border-lmu-border/40 group bg-lmu-yaw-rate-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-aqua">
+        <ChannelTitle className="text-lmu-yaw-rate">
           <RotateCw className="w-3 h-3" />
           YAW RATE
         </ChannelTitle>
         {!currentPoint?.liveDynamics?.yawRate && (
-          <span className="px-1 py-px rounded bg-lmu-violet-strong/20 text-lmu-violet-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
+          <span className="px-1 py-px rounded bg-lmu-computed-strong/20 text-lmu-computed-soft font-bold text-[10px] tracking-wider flex items-center gap-0.5">
             <Sparkles className="w-2.5 h-2.5" /> COMPUTED
           </span>
         )}
@@ -82,14 +82,14 @@ export const TelemetryYawRateChannel: React.FC<TelemetryYawRateChannelProps> = R
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: '+90°/s Rotation Left', borderClassName: 'border-b border-lmu-aqua/30', labelClassName: 'text-[10px] text-lmu-aqua font-mono' },
-        { label: '0°/s In-Line', borderClassName: 'border-b border-lmu-aqua/50', labelClassName: 'text-[10px] text-lmu-aqua-soft font-mono' },
-        { label: '-90°/s Rotation Right', borderClassName: 'border-b border-lmu-aqua/30', labelClassName: 'text-[10px] text-lmu-aqua font-mono' },
+        { label: '+90°/s Rotation Left', borderClassName: 'border-b border-lmu-yaw-rate/30', labelClassName: 'text-[10px] text-lmu-yaw-rate font-mono' },
+        { label: '0°/s In-Line', borderClassName: 'border-b border-lmu-yaw-rate/50', labelClassName: 'text-[10px] text-lmu-yaw-rate-soft font-mono' },
+        { label: '-90°/s Rotation Right', borderClassName: 'border-b border-lmu-yaw-rate/30', labelClassName: 'text-[10px] text-lmu-yaw-rate font-mono' },
       ]} />
 
       {isCursorInView && hasYawRate && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-aqua/80 font-mono font-bold text-[11px] text-lmu-aqua-soft shadow-marker-lift whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-md bg-lmu-badge border border-lmu-yaw-rate/80 font-mono font-bold text-[11px] text-lmu-yaw-rate-soft shadow-marker-lift whitespace-nowrap">
             {formatYawRate(yawRate)}
           </span>
           {baseYawRate !== undefined && (

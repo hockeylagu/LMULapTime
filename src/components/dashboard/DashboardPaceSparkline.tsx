@@ -55,13 +55,13 @@ export const RecentFormTooltip: React.FC<RecentFormTooltipProps> = ({ active, pa
   return (
     <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-1.5 min-w-[200px]`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-bold text-white text-sm truncate max-w-[160px]" title={point.trackVenue}>
+        <span className="font-bold text-lmu-text text-sm truncate max-w-[160px]" title={point.trackVenue}>
           {getCircuitSpecification(point.trackVenue, point.trackCourse).shortName}
         </span>
         {point.paceCategory ? (
           <PaceBadge category={point.paceCategory} percentage={point.pacePercentage} showPercentage />
         ) : (
-          <span className="font-mono font-bold text-white tabular-nums">{point.pacePercentage.toFixed(1)}%</span>
+          <span className="font-mono font-bold text-lmu-text tabular-nums">{point.pacePercentage.toFixed(1)}%</span>
         )}
       </div>
       <div className="space-y-0.5">
@@ -73,7 +73,7 @@ export const RecentFormTooltip: React.FC<RecentFormTooltipProps> = ({ active, pa
       {point.bestLapTime !== null && (
         <div className="border-t border-lmu-border/60 pt-1.5 flex items-center justify-between gap-3 font-mono">
           <span className="text-[10px] font-sans uppercase tracking-wider text-lmu-muted">Best Lap</span>
-          <span className="font-bold text-white tabular-nums">{formatTime(point.bestLapTime)}</span>
+          <span className="font-bold text-lmu-text tabular-nums">{formatTime(point.bestLapTime)}</span>
         </div>
       )}
       {clickable && (
@@ -140,7 +140,7 @@ export const DashboardPaceSparkline: React.FC<DashboardPaceSparklineProps> = ({
       <div className="flex items-end justify-between gap-3">
         <div className="flex flex-col">
           <span className="flex items-baseline gap-1.5">
-            <span className="text-[28px] leading-8 font-mono font-extrabold text-white tabular-nums">
+            <span className="text-[28px] leading-8 font-mono font-extrabold text-lmu-text tabular-nums">
               {latest.pacePercentage.toFixed(1)}%
             </span>
             <span className="text-xs text-lmu-muted">of benchmark</span>

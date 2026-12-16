@@ -101,7 +101,7 @@ export const CarsPaceLevels: React.FC<CarsPaceLevelsProps> = ({ pace, rows, peri
             </>
           ) : (
             <>
-              <span className="block text-xl leading-7 font-mono font-extrabold text-white tabular-nums">{formatPacePercentage(series.level)}</span>
+              <span className="block text-xl leading-7 font-mono font-extrabold text-lmu-text tabular-nums">{formatPacePercentage(series.level)}</span>
               <span className="flex mt-0.5">
                 <PaceBadge category={getPaceCategoryFromPercentage(series.level)} percentage={series.level} size="xs" />
               </span>

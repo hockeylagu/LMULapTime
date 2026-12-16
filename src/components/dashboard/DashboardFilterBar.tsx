@@ -88,7 +88,7 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTrack('All')}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 text-lmu-muted hover:text-white p-0.5 rounded transition-colors ${FOCUS_RING}`}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 text-lmu-muted hover:text-lmu-text p-0.5 rounded transition-colors ${FOCUS_RING}`}
                 title="Reset to All Tracks"
                 aria-label="Reset track filter"
               >

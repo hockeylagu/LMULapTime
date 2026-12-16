@@ -59,14 +59,14 @@ async function loadBuilder({ carId, slot }: { carId: string; slot: SetupSlot | n
 }
 
 const BackLink: React.FC<{ href: string; text: string }> = ({ href, text }) => (
-  <Link to={href} className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-accent transition-colors ${FOCUS_RING}`}>
+  <Link to={href} className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-lmu-text hover:border-lmu-accent transition-colors ${FOCUS_RING}`}>
     <ArrowLeft className="w-4 h-4" aria-hidden="true" />{text}
   </Link>
 );
 
 const PageMessage: React.FC<{ href: string; title: string; text: string; onRetry?: () => void; failed?: boolean }> = ({ href, title, text, onRetry, failed }) => (
   <MessageCard role={failed ? 'alert' : 'status'}>
-    <p className="text-lg font-bold text-white mb-3">{title}</p>
+    <p className="text-lg font-bold text-lmu-text mb-3">{title}</p>
     <p className="mb-4 break-words">{text}</p>
     <span className="inline-flex gap-3">
       {onRetry && <button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>Try again</button>}
@@ -109,7 +109,7 @@ export const SetupBuilderPage: React.FC<SetupBuilderPageProps> = ({ carId, newSe
     <div className="space-y-6">
       {backLink}
       <div className="flex items-center gap-3">
-        <h2 dir="auto" className="text-xl font-extrabold text-white">{car.model}</h2>
+        <h2 dir="auto" className="text-xl font-extrabold text-lmu-text">{car.model}</h2>
         <CarClassBadge carClass={car.carClass} isElms={car.carClass === 'LMP2_ELMS'} hasOrangeCorner={car.carClass === 'LMP2_ELMS'} ariaHidden />
         <span className="sr-only">{classLabel(car.carClass)}</span>
       </div>

@@ -175,7 +175,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
   isExpanded, onToggleExpanded, view, onChangeView,
 }) => {
   return (
-    <main className="h-dvh min-h-0 flex flex-col bg-lmu-dark text-white w-full overflow-hidden select-none overscroll-none animate-fade-in">
+    <main className="h-dvh min-h-0 flex flex-col bg-lmu-dark text-lmu-text w-full overflow-hidden select-none overscroll-none animate-fade-in">
       <ReplayInspectorHeader
         onClose={onClose}
         sessionId={sessionId}

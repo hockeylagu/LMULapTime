@@ -44,7 +44,7 @@ const ICON_BUTTON = `w-6 h-6 inline-flex items-center justify-center rounded-lg 
 const REVEAL = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100';
 
 /** The best-sector colour of each sector, as the session lap table marks them. */
-const SECTOR_BEST_CLASS = ['text-lmu-gold', 'text-lmu-blue', 'text-lmu-green'] as const;
+const SECTOR_BEST_CLASS = ['text-lmu-sector-1', 'text-lmu-sector-2', 'text-lmu-sector-3'] as const;
 
 const SectorCell: React.FC<{ sector: 0 | 1 | 2; time: number | null; rank: number | null }> = ({ sector, time, rank }) => (
   <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -110,15 +110,15 @@ const DriverRow: React.FC<DriverRowProps> = ({
   }, [hasTelemetry, player, entry, searchParams]);
 
   // Your row is the one to find at a glance: the identity red; the rival is told by its tag alone.
-  const rowClass = entry.isPlayer ? 'bg-lmu-accent/10 text-white' : 'hover:bg-white/[0.03] text-lmu-text';
+  const rowClass = entry.isPlayer ? 'bg-lmu-accent/10 text-lmu-text' : 'hover:bg-lmu-wash/[0.03] text-lmu-text';
   // Your own row has no Compare, so its few actions stay in view.
   const reveal = entry.isPlayer ? '' : REVEAL;
   return (
     <tr className={`group ${rowClass}`}>
-      <td className={`px-3 py-2 font-bold w-10 ${entry.isPlayer ? 'text-lmu-accent-text' : 'text-white'}`}>{row.rank ?? '—'}</td>
+      <td className={`px-3 py-2 font-bold w-10 ${entry.isPlayer ? 'text-lmu-accent-text' : 'text-lmu-text'}`}>{row.rank ?? '—'}</td>
       <td className="px-3 py-2 max-w-[14rem] font-sans">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className={`truncate ${entry.isPlayer ? 'font-extrabold text-white' : 'font-semibold'}`} title={entry.driverName}>{entry.driverName}</span>
+          <span className={`truncate ${entry.isPlayer ? 'font-extrabold text-lmu-text' : 'font-semibold'}`} title={entry.driverName}>{entry.driverName}</span>
           {entry.isPlayer && <span className="text-[11px] font-bold px-1.5 rounded bg-lmu-accent/20 text-lmu-accent-soft shrink-0">You</span>}
           {isRival && <span className="text-[10px] font-bold uppercase tracking-wider px-1 rounded border border-lmu-warn/50 text-lmu-warn-soft shrink-0">Rival</span>}
         </div>
@@ -131,7 +131,7 @@ const DriverRow: React.FC<DriverRowProps> = ({
           <span className="shrink-0">{formatDrivenAgo(entry.bestLap.timestamp)}</span>
         </div>
       </td>
-      <td className="px-3 py-2 font-bold text-right text-white">{formatTime(entry.bestLap.lapTime)}</td>
+      <td className="px-3 py-2 font-bold text-right text-lmu-text">{formatTime(entry.bestLap.lapTime)}</td>
       <td className="px-3 py-2 text-center font-sans">
         {pace ? <PaceBadge category={pace.category} percentage={pace.percentage} showPercentage size="xs" /> : <span className="text-lmu-muted">-</span>}
       </td>
@@ -152,7 +152,7 @@ const DriverRow: React.FC<DriverRowProps> = ({
               aria-pressed={isCompared}
               title={isCompared ? `Take ${entry.driverName}'s lap out of the comparison` : `Add ${entry.driverName}'s best lap to the comparison`}
               aria-label={`Pick ${entry.driverName}'s lap to compare`}
-              className={`${ICON_BUTTON} ${isCompared ? 'text-lmu-accent-text' : `text-lmu-muted hover:text-white ${reveal}`}`}
+              className={`${ICON_BUTTON} ${isCompared ? 'text-lmu-accent-text' : `text-lmu-muted hover:text-lmu-text ${reveal}`}`}
             >
               {isCompared ? <SquareCheck className="w-3.5 h-3.5" /> : <SquarePlus className="w-3.5 h-3.5" />}
             </button>
@@ -174,7 +174,7 @@ const DriverRow: React.FC<DriverRowProps> = ({
               onClick={linkClickHandler(onOpenSession ? () => onOpenSession(entry.bestLap.sessionId) : undefined)}
               title={`Open the session of your best lap (${entry.bestLap.sessionName})`}
               aria-label="Open the session of your best lap"
-              className={`${ICON_BUTTON} text-lmu-muted hover:text-white`}
+              className={`${ICON_BUTTON} text-lmu-muted hover:text-lmu-text`}
             >
               <FileText className="w-3.5 h-3.5" />
             </Link>
@@ -213,7 +213,7 @@ const DriverRow: React.FC<DriverRowProps> = ({
               onClick={() => onCompare(entry)}
               title={`Compare your best lap with ${entry.driverName}'s`}
               aria-label={`Compare with ${entry.driverName}`}
-              className={`ml-1 h-6 px-2 inline-flex items-center gap-1 rounded-md border border-lmu-border text-[11px] font-semibold text-lmu-text-soft hover:text-white hover:border-lmu-rule-strong cursor-pointer ${FOCUS_RING}`}
+              className={`ml-1 h-6 px-2 inline-flex items-center gap-1 rounded-md border border-lmu-border text-[11px] font-semibold text-lmu-text-soft hover:text-lmu-text hover:border-lmu-rule-strong cursor-pointer ${FOCUS_RING}`}
             >
               <ArrowLeftRight className="w-3 h-3" aria-hidden="true" />
               Compare

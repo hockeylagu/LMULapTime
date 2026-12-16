@@ -114,7 +114,7 @@ const renderFactRow = (fact: DashboardGlobalFact) => (
     label={<>{fact.label}{fact.sublabel && <span className="text-lmu-muted"> · {fact.sublabel}</span>}</>}
     title={fact.title}
   >
-    <span className="font-semibold text-white">{fact.value}</span>
+    <span className="font-semibold text-lmu-text">{fact.value}</span>
     {fact.unit && <span className="font-normal text-lmu-muted"> {fact.unit}</span>}
   </Row>
 );
@@ -187,7 +187,7 @@ export const DrivingOverviewCard: React.FC<DrivingOverviewCardProps> = ({
                       : 'All supported layouts driven'
                   }
                 >
-                  <span className="font-semibold text-white">
+                  <span className="font-semibold text-lmu-text">
                     {collection.layoutsDriven} / {collection.layoutsTotal}{' '}
                     <span className="font-normal text-lmu-muted">
                       · {collection.classesDriven} / {collection.classesTotal} classes

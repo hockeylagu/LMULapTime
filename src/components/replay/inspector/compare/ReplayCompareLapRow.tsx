@@ -29,14 +29,14 @@ export const ReplayCompareLapRow: React.FC<ReplayCompareLapRowProps> = React.mem
       aria-pressed={isSelected}
       onClick={() => onSelect(lap)}
       className={`w-full ${REPLAY_COMPARE_COLUMNS} whitespace-nowrap px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
-        isSelected ? 'bg-lmu-accent/10' : isCurrentLap ? 'bg-lmu-info/5 hover:bg-lmu-info/10' : 'hover:bg-white/[0.03]'
+        isSelected ? 'bg-lmu-accent/10' : isCurrentLap ? 'bg-lmu-info/5 hover:bg-lmu-info/10' : 'hover:bg-lmu-wash/[0.03]'
       } ${FOCUS_RING}`}
     >
       <span className="flex min-w-0 items-center gap-2">
           <SessionTypeChip session={{ sessionName: lap.sessionName, sessionType: lap.sessionType || 'Session' }} className="min-w-0 max-w-20 truncate" />
           {(lap.hasRain || lap.weatherCondition === 'Wet' || lap.weatherCondition === 'Dynamic Weather') && (
             <span
-              className="inline-flex items-center gap-0.5 px-1 py-px rounded text-[10px] font-bold bg-lmu-azure-strong/20 text-lmu-azure border border-lmu-azure-strong/30 shrink-0"
+              className="inline-flex items-center gap-0.5 px-1 py-px rounded text-[10px] font-bold bg-lmu-wet-strong/20 text-lmu-wet border border-lmu-wet-strong/30 shrink-0"
               title={lap.weatherCondition || 'Wet Session'}
             >
               <CloudRain className="w-2.5 h-2.5" />
@@ -51,7 +51,7 @@ export const ReplayCompareLapRow: React.FC<ReplayCompareLapRowProps> = React.mem
         <span className="truncate font-semibold text-lmu-text" title={lap.driverName}>{lap.driverName}</span>
         {showPlayerBadge && lap.isPlayer && <span className="text-[11px] font-bold px-1.5 rounded bg-lmu-accent/20 text-lmu-accent-soft shrink-0">You</span>}
       </span>
-      <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-white font-medium max-w-[180px]" emptyLabel="N/A" />
+      <CarIdentity carType={lap.carType} carClass={lap.carClass} nameClassName="text-lmu-text font-medium max-w-[180px]" emptyLabel="N/A" />
       <span className="text-right font-mono text-xs text-lmu-muted">{lap.lapNumber}</span>
       <span
         className={`text-right font-mono font-bold tabular-nums text-sm ${

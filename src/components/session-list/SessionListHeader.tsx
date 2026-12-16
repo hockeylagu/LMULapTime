@@ -43,7 +43,7 @@ export const SessionListHeader: React.FC<SessionListHeaderProps> = ({
     <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-lmu-border/50 pb-4">
       <div>
         {headerTitle && (
-          <div className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <div className="text-base font-bold text-lmu-text uppercase tracking-wider flex items-center gap-2">
             {headerTitle}
           </div>
         )}

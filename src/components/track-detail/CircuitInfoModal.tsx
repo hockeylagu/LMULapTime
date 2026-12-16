@@ -74,7 +74,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
             <div className="min-w-0 [overflow-wrap:anywhere]">
               <div className="flex items-center gap-2">
                 <span className="text-base" title={specs.country}>{specs.flagEmoji}</span>
-                <h3 className="text-lg font-semibold text-white leading-tight">
+                <h3 className="text-lg font-semibold text-lmu-text leading-tight">
                   {specs.officialName}
                 </h3>
               </div>
@@ -100,7 +100,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
                 <span>Short name</span>
               </div>
               <div className="mt-1">
-                <div className="text-sm font-semibold text-white">
+                <div className="text-sm font-semibold text-lmu-text">
                   {specs.shortName}
                 </div>
                 <div className="text-[11px] text-lmu-muted">
@@ -116,7 +116,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
                 <span>Length</span>
               </div>
               <div className="mt-1">
-                <div className="text-sm font-semibold font-mono text-white">
+                <div className="text-sm font-semibold font-mono text-lmu-text">
                   {displayLengthKm} km
                 </div>
                 <div className="text-[11px] text-lmu-muted font-mono">
@@ -132,7 +132,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
                 <span>Turns</span>
               </div>
               <div className="mt-1">
-                <div className="text-sm font-semibold font-mono text-white">
+                <div className="text-sm font-semibold font-mono text-lmu-text">
                   {specs.turnCount} Turns
                 </div>
                 <div className="text-[11px] text-lmu-muted">
@@ -148,7 +148,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
                 <span>Elevation</span>
               </div>
               <div className="mt-1">
-                <div className="text-sm font-semibold font-mono text-white">
+                <div className="text-sm font-semibold font-mono text-lmu-text">
                   {specs.elevationChangeMeters !== undefined ? `${specs.elevationChangeMeters} m` : 'Unknown'}
                 </div>
                 <div className="text-[11px] text-lmu-muted font-mono">
@@ -193,13 +193,13 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 <div className="py-1">
-                  <div className="text-lmu-gold">Sector 1 Gate</div>
+                  <div className="text-lmu-sector-1">Sector 1 Gate</div>
                   <div className="font-mono font-semibold text-lmu-text mt-0.5">
                     {timingGates.sector1 ? `${Math.round(timingGates.sector1.stationM)} m` : 'N/A'}
                   </div>
                 </div>
                 <div className="py-1">
-                  <div className="text-lmu-blue">Sector 2 Gate</div>
+                  <div className="text-lmu-sector-2">Sector 2 Gate</div>
                   <div className="font-mono font-semibold text-lmu-text mt-0.5">
                     {timingGates.sector2 ? `${Math.round(timingGates.sector2.stationM)} m` : 'N/A'}
                   </div>

@@ -132,8 +132,8 @@ describe('TelemetryCornerStrip', () => {
     );
 
     const t2Btn = screen.getByRole('button', { name: 'T2' });
-    expect(t2Btn.className).toContain('border-lmu-aqua');
-    expect(t2Btn.className).toContain('bg-lmu-aqua-deep/40');
+    expect(t2Btn.className).toContain('border-lmu-corner-selected');
+    expect(t2Btn.className).toContain('bg-lmu-corner-selected-deep/40');
   });
 
   it('triggers onSelectCorner and onJumpToDistance when clicked', () => {

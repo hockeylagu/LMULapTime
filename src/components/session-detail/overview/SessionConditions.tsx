@@ -21,8 +21,8 @@ export const SessionConditions: React.FC<{ replay: Replay }> = ({ replay }) => {
       {replay.weatherCondition && (
         <span
           className={`${PILL} ${
-            replay.weatherCondition === 'Wet' ? 'text-lmu-azure'
-            : replay.weatherCondition === 'Dynamic Weather' ? 'text-lmu-aqua'
+            replay.weatherCondition === 'Wet' ? 'text-lmu-wet'
+            : replay.weatherCondition === 'Dynamic Weather' ? 'text-lmu-dynamic-weather'
             : 'text-lmu-text-soft'
           }`}
           title={replay.maxRainIntensity ? `${replay.weatherCondition} · Max Rain: ${formatRain(replay.maxRainIntensity)}` : `${replay.weatherCondition} track`}

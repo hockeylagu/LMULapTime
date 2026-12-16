@@ -6,7 +6,7 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 /** The debrief's shared pieces: its readouts, inline links, toggles and section headings. */
 export const readout = 'font-mono text-xs font-bold tabular-nums whitespace-nowrap';
 /** An inline link (DESIGN.md, Buttons): soft text with a 12px icon, white and underlined on hover. */
-const actionClass = `inline-flex w-fit items-center gap-1 rounded text-xs font-semibold text-lmu-text-soft underline-offset-2 hover:text-white hover:underline cursor-pointer ${FOCUS_RING}`;
+const actionClass = `inline-flex w-fit items-center gap-1 rounded text-xs font-semibold text-lmu-text-soft underline-offset-2 hover:text-lmu-text hover:underline cursor-pointer ${FOCUS_RING}`;
 export const toggleClass = `inline-flex items-center gap-0.5 rounded text-xs text-lmu-muted hover:text-lmu-text cursor-pointer ${FOCUS_RING}`;
 
 export function TelemetryLink({ to, children }: { to: string; children: string }) {
@@ -18,7 +18,7 @@ export function RowLink({ to, title, label, children }: { to: string | null; tit
   if (!to) return children;
   return (
     <Link to={to} title={title} aria-label={label} className={`group inline-flex items-baseline gap-1 rounded underline-offset-2 hover:underline ${FOCUS_RING}`}>
-      {children}<ArrowUpRight aria-hidden="true" className="size-3.5 self-center text-lmu-muted group-hover:text-white" />
+      {children}<ArrowUpRight aria-hidden="true" className="size-3.5 self-center text-lmu-muted group-hover:text-lmu-text" />
     </Link>
   );
 }
@@ -26,7 +26,7 @@ export function RowLink({ to, title, label, children }: { to: string | null; tit
 /** A section's heading (Title, 14px): its icon is neutral unless it carries a signal, gain the graduated corners, loss a one-off. */
 export function SectionHeading({ id, icon: Icon, tone, children }: { id: string; icon: LucideIcon; tone: string; children: ReactNode }) {
   return (
-    <h3 id={id} className="flex items-center gap-1.5 text-sm font-semibold text-white">
+    <h3 id={id} className="flex items-center gap-1.5 text-sm font-semibold text-lmu-text">
       <Icon aria-hidden="true" className={`size-4 ${tone}`} />{children}
     </h3>
   );

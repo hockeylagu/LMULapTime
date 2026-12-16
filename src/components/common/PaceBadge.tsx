@@ -59,7 +59,7 @@ export const PaceBadge: React.FC<PaceBadgeProps> = ({
   if (wet) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center whitespace-nowrap leading-none font-bold text-lmu-azure ${sizeClasses} ${className}`}
+        className={`inline-flex shrink-0 items-center whitespace-nowrap leading-none font-bold text-lmu-wet ${sizeClasses} ${className}`}
         title={title ?? 'Run in the wet: not rated, the benchmark targets are dry laps'}
       >
         <CloudRain className="w-3 h-3 shrink-0" aria-hidden="true" />

@@ -50,7 +50,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({ page, pageCoun
           onClick={() => onPageChange(page - 1)}
           disabled={disabled || page === 1}
           aria-label="Previous page"
-          className={`${STEP} text-lmu-text-soft hover:text-white hover:bg-lmu-raised disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-default cursor-pointer ${FOCUS_RING}`}
+          className={`${STEP} text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-raised disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-default cursor-pointer ${FOCUS_RING}`}
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
@@ -66,7 +66,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({ page, pageCoun
               aria-label={`Page ${p}`}
               aria-current={p === page ? 'page' : undefined}
               className={`${STEP} cursor-pointer ${
-                p === page ? 'bg-lmu-raised text-white font-bold' : 'text-lmu-muted hover:text-white hover:bg-lmu-raised/60 disabled:hover:bg-transparent disabled:hover:text-lmu-muted disabled:cursor-default'
+                p === page ? 'bg-lmu-raised text-lmu-text font-bold' : 'text-lmu-muted hover:text-lmu-text hover:bg-lmu-raised/60 disabled:hover:bg-transparent disabled:hover:text-lmu-muted disabled:cursor-default'
               } ${FOCUS_RING}`}
             >
               {p}
@@ -78,7 +78,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({ page, pageCoun
           onClick={() => onPageChange(page + 1)}
           disabled={disabled || page === pageCount}
           aria-label="Next page"
-          className={`${STEP} text-lmu-text-soft hover:text-white hover:bg-lmu-raised disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-default cursor-pointer ${FOCUS_RING}`}
+          className={`${STEP} text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-raised disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-default cursor-pointer ${FOCUS_RING}`}
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>

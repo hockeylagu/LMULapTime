@@ -26,7 +26,7 @@ const Direction: React.FC<{ direction: SettingDirection }> = ({ direction }) => 
 
 const Panel: React.FC<{ name: string; explanation: SettingExplanation; note?: string }> = ({ name, explanation, note }) => (
   <>
-    <p className="font-semibold text-white">{name}</p>
+    <p className="font-semibold text-lmu-text">{name}</p>
     <p className="text-lmu-text-soft">{explanation.what}</p>
     {explanation.more && <Direction direction={explanation.more} />}
     {explanation.less && <Direction direction={explanation.less} />}

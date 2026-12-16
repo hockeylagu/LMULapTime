@@ -35,9 +35,9 @@ export const ImprovementPaceTooltip: React.FC<ImprovementPaceTooltipProps> = ({
     <div className={`${CHART_TOOLTIP_SURFACE} p-3.5 space-y-2 min-w-[210px]`}>
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-bold text-white text-sm">{data.session}</span>
+          <span className="font-bold text-lmu-text text-sm">{data.session}</span>
           {data.weather && (
-            <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-lmu-bg border border-lmu-border/60 text-lmu-cyan">
+            <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-lmu-bg border border-lmu-border/60 text-lmu-weather-tag">
               {data.weather}
             </span>
           )}
@@ -55,7 +55,7 @@ export const ImprovementPaceTooltip: React.FC<ImprovementPaceTooltipProps> = ({
               <span style={{ color: entry.color }} className="font-sans font-medium text-[11px]">
                 {entry.name === 'Personal Best Over Time' ? 'PR' : entry.name}:
               </span>
-              <span className="font-bold text-white">
+              <span className="font-bold text-lmu-text">
                 {entry.dataKey === 'consistencyScore'
                   ? `${Number(entry.value).toFixed(1)}%`
                   : formatTime(Number(entry.value))}
@@ -82,7 +82,7 @@ export const ImprovementPaceTooltip: React.FC<ImprovementPaceTooltipProps> = ({
           <>
             {data.top3AvgStr && (
               <span title="Average of 3 fastest valid laps in session">
-                Top 3: <strong className="text-lmu-aqua-soft font-mono">{data.top3AvgStr}</strong>
+                Top 3: <strong className="text-lmu-top-three-soft font-mono">{data.top3AvgStr}</strong>
               </span>
             )}
             {data.theoreticalGap !== null && (

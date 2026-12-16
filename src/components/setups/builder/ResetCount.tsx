@@ -24,7 +24,7 @@ export const ResetCount: React.FC<ResetCountProps> = ({ row, text, was, tone, mo
   const name = `${was}. Click to go back`;
   return (
     <button type="button" onClick={() => onReset(row)} title={name} aria-label={name} data-testid="builder-steps"
-      className={`whitespace-nowrap rounded px-0.5 ${mono ? 'font-mono tabular-nums' : ''} ${tone} cursor-pointer transition-colors hover:bg-lmu-raised hover:text-white ${FOCUS_RING}`}>
+      className={`whitespace-nowrap rounded px-0.5 ${mono ? 'font-mono tabular-nums' : ''} ${tone} cursor-pointer transition-colors hover:bg-lmu-raised hover:text-lmu-text ${FOCUS_RING}`}>
       {text}
     </button>
   );

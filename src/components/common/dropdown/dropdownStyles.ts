@@ -6,7 +6,7 @@ import { READOUT_LABEL } from '../labelStyles.js';
  * the open state lift it one tonal step and move the hairline to `lmu-rule`; red is kept for keyboard focus.
  */
 const TRIGGER_BASE =
-  `inline-flex min-w-0 items-center gap-2 border border-lmu-border bg-lmu-bg font-semibold text-white transition-colors hover:border-lmu-rule hover:bg-lmu-card aria-expanded:border-lmu-rule aria-expanded:bg-lmu-card disabled:text-lmu-faint disabled:hover:border-lmu-border disabled:hover:bg-lmu-bg ${FOCUS_RING}`;
+  `inline-flex min-w-0 items-center gap-2 border border-lmu-border bg-lmu-bg font-semibold text-lmu-text transition-colors hover:border-lmu-rule hover:bg-lmu-card aria-expanded:border-lmu-rule aria-expanded:bg-lmu-card disabled:text-lmu-faint disabled:hover:border-lmu-border disabled:hover:bg-lmu-bg ${FOCUS_RING}`;
 
 /** 32px trigger: headers, settings and the fullscreen lap and trace controls. */
 export const DROPDOWN_TRIGGER = `${TRIGGER_BASE} h-8 rounded-lg px-2.5 text-xs`;
@@ -39,8 +39,8 @@ export const DROPDOWN_CONTENT_INSET = 'p-3';
 
 /** An option row: at least 32px, neutral raised hover; the selected row also carries a white check. */
 export const DROPDOWN_OPTION =
-  'flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-lmu-text-soft hover:bg-lmu-raised hover:text-white';
-export const DROPDOWN_OPTION_SELECTED = 'bg-lmu-raised font-semibold text-white';
+  'flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-lmu-text-soft hover:bg-lmu-raised hover:text-lmu-text';
+export const DROPDOWN_OPTION_SELECTED = 'bg-lmu-raised font-semibold text-lmu-text';
 
 /** Uppercase caption of an option group. */
 export const DROPDOWN_GROUP_LABEL = `px-2.5 pt-2 pb-1 ${READOUT_LABEL}`;

@@ -24,7 +24,7 @@ export const RivalInsights: React.FC<RivalInsightsProps> = ({ status }) => {
           {i > 0 && <span className="text-lmu-muted">→</span>}
           <span
             title={`${point.sessionName}: ${formatTime(point.best)}`}
-            className={`font-mono ${point.gap <= 0 ? 'text-lmu-gain' : i === trend.length - 1 ? 'text-white font-bold' : 'text-lmu-muted'}`}
+            className={`font-mono ${point.gap <= 0 ? 'text-lmu-gain' : i === trend.length - 1 ? 'text-lmu-text font-bold' : 'text-lmu-muted'}`}
           >
             {point.gap <= 0 ? 'beaten' : point.gap.toFixed(2)}
           </span>

@@ -26,7 +26,7 @@ export function StrategyPlanVsActual({ plan, strategy }: { plan: LiveRaceStrateg
   ];
   return (
     <div data-testid="strategy-plan-vs-actual">
-      <h3 className="mb-2 text-sm font-semibold text-white">Plan vs. actual <span className="text-xs font-normal text-lmu-muted">· {chosen.name.toLowerCase()}</span></h3>
+      <h3 className="mb-2 text-sm font-semibold text-lmu-text">Plan vs. actual <span className="text-xs font-normal text-lmu-muted">· {chosen.name.toLowerCase()}</span></h3>
       <table className="w-full text-xs">
         <thead>
           <tr className="text-left text-[11px] font-semibold uppercase tracking-wider text-lmu-muted">
@@ -39,8 +39,8 @@ export function StrategyPlanVsActual({ plan, strategy }: { plan: LiveRaceStrateg
           {rows.map(([label, planned, actual]) => (
             <tr key={label} className="border-t border-lmu-border/40">
               <td className="py-1 text-lmu-muted">{label}</td>
-              <td className="py-1 font-mono tabular-nums text-white">{planned}</td>
-              <td className="py-1 font-mono tabular-nums text-white">{actual}</td>
+              <td className="py-1 font-mono tabular-nums text-lmu-text">{planned}</td>
+              <td className="py-1 font-mono tabular-nums text-lmu-text">{actual}</td>
             </tr>
           ))}
         </tbody>

@@ -152,8 +152,8 @@ export const TelemetryStripView: React.FC<TelemetryStripViewProps> = ({
         ))}
 
         {cornerEntryPct !== null && (
-          <div style={{ left: `${cornerEntryPct}%` }} className="absolute top-3.5 bottom-0 w-[1px] bg-lmu-aqua/60 pointer-events-none z-10 border-l border-dashed border-lmu-aqua/60">
-            <span className="absolute bottom-1 left-1 px-1 py-px rounded bg-lmu-aqua-strong/20 text-lmu-aqua-soft text-[10px] font-mono font-bold whitespace-nowrap">
+          <div style={{ left: `${cornerEntryPct}%` }} className="absolute top-3.5 bottom-0 w-[1px] bg-lmu-corner-entry/60 pointer-events-none z-10 border-l border-dashed border-lmu-corner-entry/60">
+            <span className="absolute bottom-1 left-1 px-1 py-px rounded bg-lmu-corner-entry-strong/20 text-lmu-corner-entry-soft text-[10px] font-mono font-bold whitespace-nowrap">
               {`${markerName} IN`}
             </span>
           </div>
@@ -183,17 +183,17 @@ export const TelemetryStripView: React.FC<TelemetryStripViewProps> = ({
 
         <div className="absolute inset-0 pointer-events-none z-20">
           {s1Pct !== null && (
-            <div style={{ left: `${s1Pct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-gold/50">
-              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-lmu-gold/20 text-lmu-gold text-[10px] font-mono font-bold">S1</span>
+            <div style={{ left: `${s1Pct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-sector-1/50">
+              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-lmu-sector-1/20 text-lmu-sector-1 text-[10px] font-mono font-bold">S1</span>
             </div>
           )}
           {s2Pct !== null && (
-            <div style={{ left: `${s2Pct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-blue/50">
-              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-lmu-blue/20 text-lmu-cyan text-[10px] font-mono font-bold">S2</span>
+            <div style={{ left: `${s2Pct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-sector-2/50">
+              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-lmu-sector-2/20 text-lmu-sector-2-text text-[10px] font-mono font-bold">S2</span>
             </div>
           )}
           {cornerEntryPct !== null && (
-            <div style={{ left: `${cornerEntryPct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-aqua/60" />
+            <div style={{ left: `${cornerEntryPct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-corner-entry/60" />
           )}
           {cornerMinPct !== null && (
             <div style={{ left: `${cornerMinPct}%` }} className="absolute inset-y-0 w-[1px] bg-lmu-loss/70" />

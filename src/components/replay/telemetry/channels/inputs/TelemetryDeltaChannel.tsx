@@ -89,15 +89,15 @@ export const TelemetryDeltaChannel: React.FC<TelemetryDeltaChannelProps> = React
 
   const gridLines = useMemo<readonly TelemetryGridLine[]>(() => [
     { label: `-${maxDeltaSec.toFixed(1)}s (Faster)`, borderClassName: 'border-b border-lmu-gain/40', labelClassName: 'text-[10px] text-lmu-gain font-mono' },
-    { label: '0.00s (Equal)', borderClassName: 'border-b border-white/60', labelClassName: 'text-[10px] text-white font-mono' },
+    { label: '0.00s (Equal)', borderClassName: 'border-b border-lmu-wash/60', labelClassName: 'text-[10px] text-lmu-text font-mono' },
     { label: `+${maxDeltaSec.toFixed(1)}s (Slower)`, borderClassName: 'border-b border-lmu-loss/40', labelClassName: 'text-[10px] text-lmu-loss font-mono' },
   ], [maxDeltaSec]);
 
   return (
-    <div className="relative flex-1 basis-0 min-h-0 border-b border-lmu-border/40 group bg-lmu-purple-deep/20">
+    <div className="relative flex-1 basis-0 min-h-0 border-b border-lmu-border/40 group bg-lmu-delta-channel-deep/20">
       <div className="absolute top-1 left-3 h-5 right-3 z-20 flex items-center justify-between pointer-events-none">
         <div className="flex items-center gap-2">
-          <ChannelTitle className="text-lmu-purple-soft">
+          <ChannelTitle className="text-lmu-delta-channel-soft">
             <Timer className="w-3 h-3" />
             TIME DELTA (Δt)
           </ChannelTitle>

@@ -10,10 +10,23 @@ export const LMU_COLORS = {
   border: '#232A36',
   accent: '#DC3441',
   accentText: '#FF4D55',
-  gold: '#FFB703',
-  blue: '#219EBC',
-  cyan: '#8ECAE6',
-  green: '#2A9D8F',
+  sector1: '#FFB703',
+  sector2: '#219EBC',
+  sector3: '#2A9D8F',
+  /** The improvement chart's true-pace line (top 3 average). */
+  truePace: '#219EBC',
+  /** The improvement chart's moving-average line. */
+  movingAvg: '#FFB703',
+  /** The improvement chart's session-average line. */
+  sessionAvg: '#8ECAE6',
+  /** The improvement chart's pace consistency line. */
+  consistency: '#2A9D8F',
+  /** The reference line at a stat's average. */
+  avgReference: '#FFB703',
+  /** The track-surface bank profile. */
+  bank: '#FFB703',
+  /** The baseline lap in a sector comparison. */
+  baseLap: '#FFB703',
   personalBest: '#FFB703',
   sessionBest: '#75B9F5',
   text: '#F8F9FA',
@@ -27,9 +40,9 @@ export const LMU_COLORS = {
 } as const;
 
 export const SECTOR_COLORS = {
-  s1: LMU_COLORS.gold,
-  s2: LMU_COLORS.blue,
-  s3: LMU_COLORS.green,
+  s1: LMU_COLORS.sector1,
+  s2: LMU_COLORS.sector2,
+  s3: LMU_COLORS.sector3,
 } as const;
 
 export const PACE_CHART_COLORS = {
@@ -46,7 +59,6 @@ export const CHART_COLORS = {
   axis: LMU_COLORS.muted,
   white: '#FFFFFF',
   black: '#000000',
-  playerHighlight: '#FBBF24',
   /** The band behind a hovered bar group: one tonal step over the panel, never a light block. */
   hoverBand: 'rgba(255,255,255,0.05)',
 } as const;
@@ -122,6 +134,8 @@ export const MAP_COLORS = {
   gripLost: '#FB7185',
   gripLimit: '#34D399',
   gripBuilding: '#22D3EE',
+  /** The car's g-load between 1.4 g and 2.2 g (amber-400). */
+  gLoadHigh: '#FBBF24',
 } as const;
 
 /** Quantized racing-line speed gradient stops, expressed as RGB for interpolation. */
@@ -133,9 +147,9 @@ export const SPEED_GRADIENT_STOPS: Array<[number, [number, number, number]]> = [
 ];
 
 export const COMPARE_LAP_COLORS = [
-  LMU_COLORS.gold,
-  LMU_COLORS.blue,
-  LMU_COLORS.green,
+  '#FFB703',
+  '#219EBC',
+  '#2A9D8F',
   LMU_COLORS.accent,
   '#8B5CF6',
 ] as const;

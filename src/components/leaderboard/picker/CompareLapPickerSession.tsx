@@ -10,8 +10,8 @@ import { formatSigned } from '../../../utils/format/signedFormat.js';
 /** Conditions as quiet text, with a hue only when the track was not dry (as on the session header). */
 export const CONDITION_TEXT: Record<WeatherCondition, string> = {
   Dry: 'text-lmu-text-soft',
-  Wet: 'text-lmu-azure',
-  'Dynamic Weather': 'text-lmu-aqua',
+  Wet: 'text-lmu-wet',
+  'Dynamic Weather': 'text-lmu-dynamic-weather',
 };
 
 /** Session, its best lap, then every lap: the columns of the picker's timing table. */

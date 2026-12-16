@@ -65,9 +65,9 @@ export const TelemetryRegenRateChannel: React.FC<TelemetryRegenRateChannelProps>
   const hasRegenData = currentRegen !== undefined || Boolean(regenRatePath);
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-purple-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[68px] border-b border-lmu-border/40 group bg-lmu-regen-rate-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 pointer-events-none">
-        <ChannelTitle className="text-lmu-purple-soft">
+        <ChannelTitle className="text-lmu-regen-rate-soft">
           <Activity className="w-3 h-3" />
           REGEN RATE
         </ChannelTitle>
@@ -77,14 +77,14 @@ export const TelemetryRegenRateChannel: React.FC<TelemetryRegenRateChannelProps>
       </div>
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: `${maxRegen} kW`, borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
-        { label: `${Math.round(maxRegen / 2)} kW`, borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
-        { label: '0 kW', borderClassName: 'border-b border-lmu-purple/30', labelClassName: 'text-[10px] text-lmu-purple-soft font-mono' },
+        { label: `${maxRegen} kW`, borderClassName: 'border-b border-lmu-regen-rate/30', labelClassName: 'text-[10px] text-lmu-regen-rate-soft font-mono' },
+        { label: `${Math.round(maxRegen / 2)} kW`, borderClassName: 'border-b border-lmu-regen-rate/30', labelClassName: 'text-[10px] text-lmu-regen-rate-soft font-mono' },
+        { label: '0 kW', borderClassName: 'border-b border-lmu-regen-rate/30', labelClassName: 'text-[10px] text-lmu-regen-rate-soft font-mono' },
       ]} />
 
       {isCursorInView && hasRegenData && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-badge text-lmu-purple-soft border border-lmu-purple-strong/40">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-badge text-lmu-regen-rate-soft border border-lmu-regen-rate-strong/40">
             {currentRegen !== undefined ? `${currentRegen.toFixed(1)}kW` : '--'}
           </span>
         </div>

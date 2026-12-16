@@ -73,13 +73,13 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
   if (!data) {
     return (
       <MessageCard role={error ? 'alert' : 'status'}>
-        <p className="text-lg font-bold text-white mb-3">{error ? 'Unable to load track details' : 'Track Not Found'}</p>
+        <p className="text-lg font-bold text-lmu-text mb-3">{error ? 'Unable to load track details' : 'Track Not Found'}</p>
         {error && <p className="mb-4 break-words">{error}</p>}
         {error && <button type="button" onClick={retry} className={`mr-3 ${SECONDARY_BUTTON}`}>Try again</button>}
         <Link
           to="/tracks"
           onClick={linkClickHandler(() => onBack())}
-          className={`inline-block px-4 py-2 bg-lmu-accent text-white rounded-xl font-medium text-xs uppercase tracking-wider ${FOCUS_RING}`}
+          className={`inline-block px-4 py-2 bg-lmu-accent text-lmu-text rounded-xl font-medium text-xs uppercase tracking-wider ${FOCUS_RING}`}
         >
           Return to Tracks
         </Link>

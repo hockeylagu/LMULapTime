@@ -283,7 +283,7 @@ export const stepsText = (steps: number): string => formatSigned(steps, 0);
  * The colour of a difference by its direction, so up and down read apart at a glance: up warm, down cool, neither a
  * signal colour (DESIGN.md, Neutral Difference Rule). A difference with no count (labels only) takes the cool one.
  */
-export const stepsTone = (steps: number | null): string => (steps !== null && steps > 0 ? 'text-lmu-orange' : 'text-lmu-info');
+export const stepsTone = (steps: number | null): string => (steps !== null && steps > 0 ? 'text-lmu-setup-higher' : 'text-lmu-setup-lower');
 
 /** Both setups show the same here: no difference, both recorded, the same label (and wheels). */
 export const samePair = (pair: SheetPair): boolean =>

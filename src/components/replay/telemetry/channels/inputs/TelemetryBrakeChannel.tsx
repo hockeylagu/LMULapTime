@@ -79,7 +79,7 @@ export const TelemetryBrakeChannel: React.FC<TelemetryBrakeChannelProps> = React
           </span>
         )}
         {currentPoint?.absActive && (
-          <span className="px-1.5 py-px rounded bg-lmu-aqua text-black font-black text-[10px] tracking-wider">
+          <span className="px-1.5 py-px rounded bg-lmu-abs text-lmu-on-signal font-black text-[10px] tracking-wider">
             ABS ACTIVE
           </span>
         )}
@@ -99,7 +99,7 @@ export const TelemetryBrakeChannel: React.FC<TelemetryBrakeChannelProps> = React
       {isCursorInView && (
         <div {...cursorPlacement(cursorPct)}>
           <span className={`px-2 py-0.5 rounded-md bg-lmu-badge font-mono font-bold text-[11px] shadow-marker-lift whitespace-nowrap border ${
-            currentPoint?.absActive ? 'border-lmu-aqua text-lmu-aqua-soft' : 'border-lmu-loss/80 text-lmu-loss-soft'
+            currentPoint?.absActive ? 'border-lmu-abs text-lmu-abs-soft' : 'border-lmu-loss/80 text-lmu-loss-soft'
           }`}>
             {(currentPoint?.brake ?? 0).toFixed(0)}%
           </span>

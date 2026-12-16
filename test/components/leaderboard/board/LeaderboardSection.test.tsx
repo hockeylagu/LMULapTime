@@ -119,12 +119,12 @@ describe('LeaderboardSection', () => {
     const leader = within(table).getByText('Driver 1').closest('tr') as HTMLTableRowElement;
     expect(leader).toHaveTextContent('Alien100.0%');
     const [s1, s3] = within(leader).getAllByText('0:30.000');
-    expect(s1).toHaveClass('text-lmu-gold');
-    expect(within(leader).getByText('0:40.000')).toHaveClass('text-lmu-blue');
-    expect(s3).toHaveClass('text-lmu-green');
+    expect(s1).toHaveClass('text-lmu-sector-1');
+    expect(within(leader).getByText('0:40.000')).toHaveClass('text-lmu-sector-2');
+    expect(s3).toHaveClass('text-lmu-sector-3');
     const me = within(table).getByText('Me').closest('tr') as HTMLTableRowElement;
     expect(me).toHaveTextContent('Good102.8%');
-    expect(within(me).getAllByText('0:30.870')[0]).not.toHaveClass('text-lmu-gold');
+    expect(within(me).getAllByText('0:30.870')[0]).not.toHaveClass('text-lmu-sector-1');
   });
 
   it('invites the player to drive when they are not on the board, and says why a board failed', () => {

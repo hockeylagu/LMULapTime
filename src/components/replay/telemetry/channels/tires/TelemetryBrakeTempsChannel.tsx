@@ -32,9 +32,9 @@ export const TelemetryBrakeTempsChannel: React.FC<TelemetryBrakeTempsChannelProp
   const temps = currentPoint?.brakeTemps;
 
   return (
-    <div className="relative flex-1 basis-0 min-h-[72px] border-b border-lmu-border/40 group bg-lmu-orange-deep/20">
+    <div className="relative flex-1 basis-0 min-h-[72px] border-b border-lmu-border/40 group bg-lmu-brake-temp-deep/20">
       <div className="absolute top-1 left-3 h-5 z-20 flex items-center gap-2 flex-wrap pointer-events-none">
-        <ChannelTitle className="text-lmu-orange">
+        <ChannelTitle className="text-lmu-brake-temp">
           <Thermometer className="w-3 h-3" />
           BRAKE ROTOR TEMPS
         </ChannelTitle>
@@ -46,13 +46,13 @@ export const TelemetryBrakeTempsChannel: React.FC<TelemetryBrakeTempsChannelProp
       {wheelLegend}
 
       <TelemetryStaticTrace chart={chartSvg} gridClassName="absolute inset-0 pointer-events-none opacity-20" gridLines={[
-        { label: `${maxBrakeTemp}°C`, borderClassName: 'border-b border-lmu-orange/40', labelClassName: 'text-[10px] text-lmu-orange font-mono' },
-        { label: `${Math.round(maxBrakeTemp / 2)}°C`, borderClassName: 'border-b border-lmu-orange/40', labelClassName: 'text-[10px] text-lmu-orange font-mono' },
-        { label: '0°C', borderClassName: 'border-b border-lmu-orange/40', labelClassName: 'text-[10px] text-lmu-orange font-mono' },
+        { label: `${maxBrakeTemp}°C`, borderClassName: 'border-b border-lmu-brake-temp/40', labelClassName: 'text-[10px] text-lmu-brake-temp font-mono' },
+        { label: `${Math.round(maxBrakeTemp / 2)}°C`, borderClassName: 'border-b border-lmu-brake-temp/40', labelClassName: 'text-[10px] text-lmu-brake-temp font-mono' },
+        { label: '0°C', borderClassName: 'border-b border-lmu-brake-temp/40', labelClassName: 'text-[10px] text-lmu-brake-temp font-mono' },
       ]} />
 
       {isCursorInView && temps && (
-        <WheelCursor cursorPct={cursorPct} border="border-lmu-orange-strong/80" value={i => `${temps[i]}°`} />
+        <WheelCursor cursorPct={cursorPct} border="border-lmu-brake-temp-strong/80" value={i => `${temps[i]}°`} />
       )}
     </div>
   );

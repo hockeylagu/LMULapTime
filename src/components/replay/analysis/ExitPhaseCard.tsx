@@ -32,7 +32,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
     <div className="flex flex-col px-2 py-1 min-w-0">
       <div className="flex items-center justify-between h-7 border-b border-lmu-border/80 pb-1 w-full min-w-0">
         <span className="flex items-center gap-1.5 text-[11px] font-medium text-lmu-text-soft whitespace-nowrap">
-          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-lmu-teal" />
+          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-lmu-corner-exit" />
           <span>Exit Phase</span>
         </span>
         {isCompareMode && (
@@ -46,7 +46,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
       <div className="flex items-center justify-between h-8 py-1 border-b border-lmu-border/60 min-w-0">
         <span className="text-lmu-muted text-[10px] uppercase tracking-wider font-semibold text-left whitespace-nowrap">Exit Speed</span>
         <div className="flex items-center gap-1 shrink-0 text-right whitespace-nowrap">
-          <span className="text-sm font-bold text-white">{corner.primaryExitSpeedKmh}</span>
+          <span className="text-sm font-bold text-lmu-text">{corner.primaryExitSpeedKmh}</span>
           <span className="text-[10px] text-lmu-muted">km/h</span>
           {isCompareMode && (
             <span className={`ml-1 text-[10px] ${speedDeltaClass(corner.exitSpeedDeltaKmh)}`}>
@@ -67,7 +67,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
           </span>
           <span
             className={`shrink-0 text-right whitespace-nowrap ${
-              isCompareMode ? throttleDeltaClass(corner.initialThrottleDeltaM ?? null) : 'text-white font-bold'
+              isCompareMode ? throttleDeltaClass(corner.initialThrottleDeltaM ?? null) : 'text-lmu-text font-bold'
             }`}
             title={
               isCompareMode
@@ -103,7 +103,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
           </span>
           <span
             className={`shrink-0 text-right whitespace-nowrap ${
-              isCompareMode ? throttleDeltaClass(corner.throttleOnDeltaM) : 'text-white font-bold'
+              isCompareMode ? throttleDeltaClass(corner.throttleOnDeltaM) : 'text-lmu-text font-bold'
             }`}
             title={
               isCompareMode
@@ -139,7 +139,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
           </span>
           <span
             className={`shrink-0 text-right whitespace-nowrap ${
-              isCompareMode ? timeDeltaClass(corner.timeDeltaSec) : 'text-white font-bold'
+              isCompareMode ? timeDeltaClass(corner.timeDeltaSec) : 'text-lmu-text font-bold'
             }`}
             title={isCompareMode ? formatTimeDelta(corner.timeDeltaSec) : `${corner.primaryTimeSec.toFixed(3)}s`}
           >
@@ -181,11 +181,11 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
                   {formatSigned(exitSpaceDeltaM, 1, 'm')}
                 </span>
               ) : exitSpaceLeftM !== undefined ? (
-                <span className="text-white font-bold" title={`${exitSpaceLeftM.toFixed(1)}m space left to track edge`}>
+                <span className="text-lmu-text font-bold" title={`${exitSpaceLeftM.toFixed(1)}m space left to track edge`}>
                   {exitSpaceLeftM.toFixed(1)}m <span className="text-[10px] text-lmu-muted font-normal">left</span>
                 </span>
               ) : trackUsage?.totalSweepM !== undefined ? (
-                <span className="text-white font-bold" title={`${trackUsage.totalSweepM}m total lateral sweep`}>
+                <span className="text-lmu-text font-bold" title={`${trackUsage.totalSweepM}m total lateral sweep`}>
                   {trackUsage.totalSweepM}m
                 </span>
               ) : (
@@ -199,7 +199,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
                     : exitSpaceLeftM <= 0.2
                     ? 'text-lmu-gain font-bold'
                     : exitSpaceLeftM <= 0.9
-                    ? 'text-white font-bold'
+                    ? 'text-lmu-text font-bold'
                     : 'text-lmu-warn font-bold'
                 }
                 title={
@@ -225,7 +225,7 @@ export const ExitPhaseCard: React.FC<ExitPhaseCardProps> = ({
               </span>
             ) : trackUsage?.totalSweepM !== undefined ? (
               <span
-                className="text-white font-bold"
+                className="text-lmu-text font-bold"
                 title={`${trackUsage.totalSweepM}m total lateral sweep`}
               >
                 {trackUsage.totalSweepM}m

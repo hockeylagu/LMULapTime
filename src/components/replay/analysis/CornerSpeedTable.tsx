@@ -71,7 +71,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
               onClick={() => setTableMode('speed')}
               aria-pressed={tableMode === 'speed'}
               className={`px-2 h-6 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                tableMode === 'speed' ? 'bg-lmu-raised text-white font-semibold' : 'text-lmu-muted hover:text-white'
+                tableMode === 'speed' ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-muted hover:text-lmu-text'
               } ${FOCUS_RING}`}
             >
               Speed
@@ -80,7 +80,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
               onClick={() => setTableMode('technique')}
               aria-pressed={tableMode === 'technique'}
               className={`px-2 h-6 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                tableMode === 'technique' ? 'bg-lmu-raised text-white font-semibold' : 'text-lmu-muted hover:text-white'
+                tableMode === 'technique' ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-muted hover:text-lmu-text'
               } ${FOCUS_RING}`}
             >
               Technique
@@ -106,7 +106,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
               }}
               className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-mono font-bold shrink-0 transition-colors cursor-pointer ${
                 c.cornerNumber === selectedCornerNumber
-                  ? 'bg-lmu-accent/20 border-lmu-accent text-white'
+                  ? 'bg-lmu-accent/20 border-lmu-accent text-lmu-text'
                   : 'bg-lmu-loss-strong/10 border-lmu-loss-strong/30 text-lmu-loss-soft hover:bg-lmu-loss-strong/20'
               } ${FOCUS_RING}`}
             >
@@ -157,7 +157,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
               >
                 {s.type === 'corner' ? (
                   <>
-                    <td className="px-2 py-1.5 font-bold text-white">
+                    <td className="px-2 py-1.5 font-bold text-lmu-text">
                       <span className="inline-flex items-center gap-1.5 flex-wrap">
                         <Flag className={`w-2.5 h-2.5 ${s.cornerNumber === selectedCornerNumber ? 'text-lmu-accent-text' : 'text-lmu-muted'}`} />
                         <span title={s.title}>{cornerName(s)}</span>
@@ -166,23 +166,23 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
                     {tableMode === 'speed' ? (
                       <>
                         <td className="px-2 py-1.5 text-right">
-                          <span className="text-white">{s.primaryEntrySpeedKmh}</span>
+                          <span className="text-lmu-text">{s.primaryEntrySpeedKmh}</span>
                           {!selfAnalysis && <span className={`ml-1 ${speedDeltaClass(s.entrySpeedDeltaKmh)}`}>{formatSpeedDelta(s.entrySpeedDeltaKmh)}</span>}
                         </td>
                         <td className="px-2 py-1.5 text-right">
-                          <span className="text-white">{s.primaryMinSpeedKmh}</span>
+                          <span className="text-lmu-text">{s.primaryMinSpeedKmh}</span>
                           {!selfAnalysis && <span className={`ml-1 ${speedDeltaClass(s.minSpeedDeltaKmh)}`}>{formatSpeedDelta(s.minSpeedDeltaKmh)}</span>}
                         </td>
                         <td className="px-2 py-1.5 text-right">
-                          <span className="text-white">{s.primaryExitSpeedKmh}</span>
+                          <span className="text-lmu-text">{s.primaryExitSpeedKmh}</span>
                           {!selfAnalysis && <span className={`ml-1 ${speedDeltaClass(s.exitSpeedDeltaKmh)}`}>{formatSpeedDelta(s.exitSpeedDeltaKmh)}</span>}
                         </td>
                         {selfAnalysis ? (
                           <>
-                            <td className="px-2 py-1.5 text-right text-white">
+                            <td className="px-2 py-1.5 text-right text-lmu-text">
                               {formatDistPoint(s.primaryBrakingDistM !== null ? s.minDistM - s.primaryBrakingDistM : null)}
                             </td>
-                            <td className="px-2 py-1.5 text-right text-white">
+                            <td className="px-2 py-1.5 text-right text-lmu-text">
                               {formatDistPoint(s.primaryThrottleOnDistM !== null ? s.primaryThrottleOnDistM - s.minDistM : null)}
                             </td>
                           </>
@@ -199,22 +199,22 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
                       </>
                     ) : (
                       <>
-                        <td className="px-2 py-1.5 text-right text-white">
+                        <td className="px-2 py-1.5 text-right text-lmu-text">
                           {s.cornerAngleDeg ? `${s.turnDirection === 'left' ? '↰' : '↱'} ${s.cornerAngleDeg}°` : '--'}
                         </td>
-                        <td className="px-2 py-1.5 text-right text-white">
+                        <td className="px-2 py-1.5 text-right text-lmu-text">
                           {s.primaryTurnInDistM !== null && s.primaryTurnInDistM !== undefined
                             ? `${Math.max(0, s.minDistM - s.primaryTurnInDistM)}m`
                             : '--'}
                         </td>
                         <td className="px-2 py-1.5 text-right">
                           {s.primaryRotationAtThrottlePct !== null && s.primaryRotationAtThrottlePct !== undefined ? (
-                            <span className="text-white">
+                            <span className="text-lmu-text">
                               {s.primaryRotationAtThrottlePct}%
                             </span>
                           ) : '--'}
                         </td>
-                        <td className="px-2 py-1.5 text-right text-white">
+                        <td className="px-2 py-1.5 text-right text-lmu-text">
                           {s.trailBrakeDistM ? `${s.trailBrakeDistM}m` : '--'}
                         </td>
                         <td className={`px-2 py-1.5 text-right ${timeDeltaClass(s.phaseTiming?.rotation.timeDeltaSec ?? 0)}`}>
@@ -234,7 +234,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
                     <td className="px-2 py-1.5 text-right text-lmu-muted">--</td>
                     <td className="px-2 py-1.5 text-right text-lmu-muted">--</td>
                     <td className="px-2 py-1.5 text-right">
-                      <span className="text-white">{s.primaryTopSpeedKmh}</span>
+                      <span className="text-lmu-text">{s.primaryTopSpeedKmh}</span>
                       {!selfAnalysis && <span className={`ml-1 ${speedDeltaClass(s.topSpeedDeltaKmh)}`}>{formatSpeedDelta(s.topSpeedDeltaKmh)}</span>}
                       {/* Top speed can occur mid-straight (lift before braking) - show the actual
                           exit-boundary speed too when it differs, e.g. the lap's finish-line straight. */}
@@ -250,7 +250,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
                   </>
                 )}
                 {selfAnalysis ? (
-                  <td className="px-2 py-1.5 text-right font-bold text-white">{s.primaryTimeSec.toFixed(3)}s</td>
+                  <td className="px-2 py-1.5 text-right font-bold text-lmu-text">{s.primaryTimeSec.toFixed(3)}s</td>
                 ) : (
                   <td className={`px-2 py-1.5 text-right font-bold ${timeDeltaClass(s.timeDeltaSec)}`}>
                     {formatTimeDelta(s.timeDeltaSec)}

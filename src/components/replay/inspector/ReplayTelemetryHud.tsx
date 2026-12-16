@@ -17,10 +17,10 @@ export const ReplayTelemetryHud: React.FC<ReplayTelemetryHudProps> = React.memo(
       <div className="px-2 py-1.5 flex flex-col items-center justify-between">
         <span className="text-[10px] text-lmu-info font-bold">SPEED</span>
         <div className="flex items-baseline gap-1">
-          <span className="text-xs font-black text-white font-mono">{currentPoint?.speedKmh ?? 0}</span>
+          <span className="text-xs font-black text-lmu-text font-mono">{currentPoint?.speedKmh ?? 0}</span>
           <span className="text-[10px] text-lmu-muted">km/h</span>
         </div>
-        <span className="text-[10px] text-lmu-aqua font-mono font-bold">
+        <span className="text-[10px] text-lmu-gear font-mono font-bold">
           GEAR {currentGear}
         </span>
       </div>
@@ -32,7 +32,7 @@ export const ReplayTelemetryHud: React.FC<ReplayTelemetryHudProps> = React.memo(
         <div className="h-[15px] shrink-0 flex items-center gap-1">
           <span className="text-[10px] font-bold" style={{ color: TELEMETRY_COLORS.throttle }}>THR</span>
           {currentPoint?.tcActive && (
-            <span className="inline-flex h-[15px] items-center px-1 rounded text-[10px] leading-none font-black bg-lmu-warn-strong text-black">
+            <span className="inline-flex h-[15px] items-center px-1 rounded text-[10px] leading-none font-black bg-lmu-warn-strong text-lmu-on-signal">
               TC
             </span>
           )}
@@ -43,12 +43,12 @@ export const ReplayTelemetryHud: React.FC<ReplayTelemetryHudProps> = React.memo(
 
       {/* Brake */}
       <div className={`px-2 py-1.5 flex flex-col items-center transition-colors ${
-        currentPoint?.absActive ? 'border-lmu-aqua-strong/70 bg-lmu-aqua-strong/10' : 'border-lmu-border'
+        currentPoint?.absActive ? 'border-lmu-abs-strong/70 bg-lmu-abs-strong/10' : 'border-lmu-border'
       }`}>
         <div className="h-[15px] shrink-0 flex items-center gap-1">
           <span className="text-[10px] font-bold" style={{ color: TELEMETRY_COLORS.brake }}>BRK</span>
           {currentPoint?.absActive && (
-            <span className="inline-flex h-[15px] items-center px-1 rounded text-[10px] leading-none font-black bg-lmu-aqua text-black">
+            <span className="inline-flex h-[15px] items-center px-1 rounded text-[10px] leading-none font-black bg-lmu-abs text-lmu-on-signal">
               ABS
             </span>
           )}
@@ -59,8 +59,8 @@ export const ReplayTelemetryHud: React.FC<ReplayTelemetryHudProps> = React.memo(
 
       {/* Steering */}
       <div className="px-2 py-1.5 flex flex-col items-center">
-        <span className="text-[10px] text-lmu-indigo font-bold">STEER</span>
-        <span className="text-xs font-black text-lmu-indigo-soft font-mono">
+        <span className="text-[10px] text-lmu-steer font-bold">STEER</span>
+        <span className="text-xs font-black text-lmu-steer-soft font-mono">
           {Math.abs(getSteerPercent(currentPoint?.steerYaw))}% {(currentPoint?.steerYaw ?? 0) > 5 ? 'L' : (currentPoint?.steerYaw ?? 0) < -5 ? 'R' : 'C'}
         </span>
         <span className="text-[10px] text-lmu-muted">input</span>
@@ -69,21 +69,21 @@ export const ReplayTelemetryHud: React.FC<ReplayTelemetryHudProps> = React.memo(
       {/* Status / Track State */}
       <div className={`px-2 py-1.5 flex flex-col items-center justify-center transition-colors ${
         currentPoint?.pitLimiter
-          ? 'border-lmu-purple-strong/70 bg-lmu-purple-strong/15'
+          ? 'border-lmu-pit-limiter-strong/70 bg-lmu-pit-limiter-strong/15'
           : (currentPoint?.rainIntensity ?? 0) > 0
-          ? 'border-lmu-azure-strong/70 bg-lmu-azure-strong/15'
+          ? 'border-lmu-wet-strong/70 bg-lmu-wet-strong/15'
           : currentPoint?.inPit
-          ? 'border-lmu-azure-strong/50 bg-lmu-azure-strong/10'
+          ? 'border-lmu-in-pit-strong/50 bg-lmu-in-pit-strong/10'
           : 'border-lmu-border'
       }`}>
-        <span className="text-[10px] text-lmu-purple font-bold">STATUS</span>
+        <span className="text-[10px] text-lmu-hud-status font-bold">STATUS</span>
         <span className={`text-[11px] font-black font-mono truncate ${
           currentPoint?.pitLimiter
-            ? 'text-lmu-purple-soft'
+            ? 'text-lmu-pit-limiter-soft'
             : (currentPoint?.rainIntensity ?? 0) > 0
-            ? 'text-lmu-azure-soft'
+            ? 'text-lmu-wet-soft'
             : currentPoint?.inPit
-            ? 'text-lmu-azure-soft'
+            ? 'text-lmu-in-pit-soft'
             : 'text-lmu-muted'
         }`}>
           {currentPoint?.pitLimiter

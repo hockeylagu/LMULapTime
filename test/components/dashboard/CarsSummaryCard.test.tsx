@@ -23,7 +23,7 @@ describe('CarsSummaryCard', () => {
 
     const countEl = screen.getByText('1,600');
     expect(countEl).toBeInTheDocument();
-    expect(countEl).toHaveClass('text-white');
+    expect(countEl).toHaveClass('text-lmu-text');
     expect(countEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(countEl.nextElementSibling?.textContent).toBe('laps');
     expect(screen.queryByText('7,328')).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('CarsSummaryCard', () => {
 
     const kmEl = screen.getByText('7,328');
     expect(kmEl).toBeInTheDocument();
-    expect(kmEl).toHaveClass('text-white');
+    expect(kmEl).toHaveClass('text-lmu-text');
     expect(kmEl.nextElementSibling).toHaveClass('text-lmu-muted');
     expect(kmEl.nextElementSibling?.textContent).toBe('km');
     expect(screen.queryByText('1,600')).not.toBeInTheDocument();

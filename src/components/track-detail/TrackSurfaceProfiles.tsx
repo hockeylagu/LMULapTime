@@ -53,7 +53,7 @@ export const TrackSurfaceProfiles: React.FC<TrackSurfaceProfilesProps> = React.m
   const series = useMemo<ProfileSeries[]>(() => profile ? [
     { label: 'Elevation · local Y', unit: 'm', values: profile.elevationM, color: TELEMETRY_COLORS.primary },
     { label: 'Grade', unit: '%', values: profile.gradePct, color: TELEMETRY_COLORS.gain },
-    { label: 'Bank', unit: '°', values: profile.bankDeg, color: LMU_COLORS.gold },
+    { label: 'Bank', unit: '°', values: profile.bankDeg, color: LMU_COLORS.bank },
   ] : [], [profile]);
 
   if (!profile || !profile.stationM.length) return null;

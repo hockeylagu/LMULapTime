@@ -80,7 +80,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
 
           <div className="min-w-0">
             <p className="text-[10px] text-lmu-muted font-semibold uppercase tracking-wider">Theoretical Best</p>
-            <h4 className="text-xl font-semibold text-white font-mono mt-0.5">
+            <h4 className="text-xl font-semibold text-lmu-text font-mono mt-0.5">
               {hasTheoretical ? formatTime(t.theoreticalBest) : 'Unavailable'}
             </h4>
             {!hasTheoretical && <p className="text-[11px] text-lmu-muted mt-1">Complete sector timings needed</p>}

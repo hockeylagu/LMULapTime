@@ -39,7 +39,7 @@ export const ReplayLaunchButton: React.FC<ReplayLaunchButtonProps> = ({ hasDuckD
   if (blocked) {
     return (
       <button type="button" disabled aria-busy={processing} className={`${REPLAY_BUSY} ${REPLAY_LABELLED}`} data-testid={testId} title={resolvedTitle}>
-        {processing ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-info animate-spin motion-reduce:animate-none" />
+        {processing ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-busy-inline animate-spin motion-reduce:animate-none" />
           : job?.status === 'queued' ? <Clock3 aria-hidden="true" className="w-3.5 h-3.5" />
           : <AlertCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-warn" />}
         <span>{label}</span>

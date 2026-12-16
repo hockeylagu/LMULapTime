@@ -28,7 +28,7 @@ const ClassRow: React.FC<{ share: CarClassShare; maxLaps: number; quiet: boolean
       <span aria-hidden="true" data-testid="class-split-bar"
         className={`block h-2 rounded-[2px] bg-lmu-muted transition-opacity ${quiet ? 'opacity-40 group-hover:opacity-100' : ''}`}
         style={{ width: `${Math.max(1, Math.round((share.laps / maxLaps) * 100))}%` }} />
-      <span className={`text-xs font-mono font-bold tabular-nums text-right transition-colors ${quiet ? 'text-lmu-muted group-hover:text-white' : 'text-white'}`}>
+      <span className={`text-xs font-mono font-bold tabular-nums text-right transition-colors ${quiet ? 'text-lmu-muted group-hover:text-lmu-text' : 'text-lmu-text'}`}>
         {formatNumber(share.laps)}<span className="sr-only"> laps</span>
       </span>
       <span className="text-[11px] font-mono text-lmu-muted tabular-nums text-right whitespace-nowrap">

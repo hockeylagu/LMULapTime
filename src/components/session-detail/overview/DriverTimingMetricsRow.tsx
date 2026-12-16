@@ -24,7 +24,7 @@ export interface DriverTimingMetricsRowProps {
 
 /** Consistency keeps a signal only at its ends: gain when very steady, warn and loss when scattered. */
 const consistencyClass = (score: number) =>
-  score >= 99 ? 'text-lmu-gain' : score >= 97 ? 'text-white' : score >= 94 ? 'text-lmu-warn' : 'text-lmu-loss';
+  score >= 99 ? 'text-lmu-gain' : score >= 97 ? 'text-lmu-text' : score >= 94 ? 'text-lmu-warn' : 'text-lmu-loss';
 
 const gap = (value: number | null) => (value !== null ? `+${value.toFixed(3)}` : '--');
 

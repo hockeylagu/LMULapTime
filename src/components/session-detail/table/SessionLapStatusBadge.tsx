@@ -94,10 +94,10 @@ export const SessionLapStatusBadge: React.FC<SessionLapStatusBadgeProps> = ({
       {status === 'invalid' && <StatusIcon icon={CircleAlert} label="Incomplete" className="text-lmu-warn" title={incompleteTooltip} />}
 
       {l.conditions?.rain !== undefined && (
-        <StatusIcon icon={CloudRain} label="Rain" className="text-lmu-info" title={`${describeRain(l.conditions.rain)}: ${CONDITIONS_NOTE}`} />
+        <StatusIcon icon={CloudRain} label="Rain" className="text-lmu-wet" title={`${describeRain(l.conditions.rain)}: ${CONDITIONS_NOTE}`} />
       )}
       {l.conditions?.wetTyres && (
-        <StatusIcon icon={Droplets} label="Wet tyres" className="text-lmu-info-soft" title={`On wet tyres: ${CONDITIONS_NOTE}`} />
+        <StatusIcon icon={Droplets} label="Wet tyres" className="text-lmu-wet-soft" title={`On wet tyres: ${CONDITIONS_NOTE}`} />
       )}
       {reason && (
         <StatusIcon icon={REASON_ICONS[reason]} label={NON_REPRESENTATIVE_LABELS[reason].label}

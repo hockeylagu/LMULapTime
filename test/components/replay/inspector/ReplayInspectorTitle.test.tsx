@@ -88,7 +88,7 @@ describe('ReplayInspectorTitle', () => {
     // Car name should be rendered with bright white text styling
     const carNameEl = screen.getByText('Porsche 911 GT3 R LMGT3');
     expect(carNameEl).toBeInTheDocument();
-    expect(carNameEl).toHaveClass('text-white');
+    expect(carNameEl).toHaveClass('text-lmu-text');
 
     // Car logo and car class badge should be rendered
     expect(screen.getByTestId('car-logo')).toBeInTheDocument();

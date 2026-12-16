@@ -21,7 +21,7 @@ export function ChannelTitle({ className, children }: { className: string; child
     // The chart under it scrubs on a press: the title's press is its own.
     <button type="button" aria-pressed={shown} onClick={() => toggleTraceChannel(channel)} onPointerDown={event => event.stopPropagation()}
       title={shown ? 'Shown as the 3D trace: click for the racing line' : 'Show this trace in the 3D view'}
-      className={`${className} ${TITLE} pointer-events-auto cursor-pointer rounded px-1 -mx-1 hover:bg-white/10 ${shown ? 'bg-white/10 ring-1 ring-white/20' : ''} ${FOCUS_RING}`}>
+      className={`${className} ${TITLE} pointer-events-auto cursor-pointer rounded px-1 -mx-1 hover:bg-lmu-wash/10 ${shown ? 'bg-lmu-wash/10 ring-1 ring-lmu-wash/20' : ''} ${FOCUS_RING}`}>
       {children}
     </button>
   );

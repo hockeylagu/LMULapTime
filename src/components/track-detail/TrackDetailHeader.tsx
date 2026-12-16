@@ -57,7 +57,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
         <Link
           to={backUrl}
           onClick={linkClickHandler(() => onBack())}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-accent transition-colors ${FOCUS_RING}`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-lmu-text hover:border-lmu-accent transition-colors ${FOCUS_RING}`}
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Tracks
@@ -84,7 +84,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
           <div className="min-w-0 space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <h2 dir="auto" className="text-3xl font-extrabold text-white [overflow-wrap:anywhere]" title={trackName}>
+                <h2 dir="auto" className="text-3xl font-extrabold text-lmu-text [overflow-wrap:anywhere]" title={trackName}>
                   {trackName}
                 </h2>
                 <button

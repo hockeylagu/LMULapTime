@@ -162,7 +162,7 @@ export default function Replay3DView({trajectory, baseline, currentIndex, onSele
           <ReplayTelemetryHud currentPoint={activePrimaryPoint} />
         </div>
       )}>
-      <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(6,9,16,0.35)]" />
+      <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px] shadow-lmu-deep/35" />
       {showLines && <TraceHover host={host} scene={scene} trajectory={trajectory} baseline={baseline} comparisons={comparisons} distances={primaryDists}
         trace={traceChannel && shownTrace ? {id: traceChannel, scale: shownTrace.scale} : null} onSelectIndex={onSelectIndex} active={active && Boolean(state?.ready)} />}
       <GpsCircuitMinimap trackBoundaryPathD={trackBoundaryPathD} layoutPathD={trackBoundaryPathD} currentPos={currentPos} baselineGhostPos={baselineGhostPos} isExpanded={isExpanded}

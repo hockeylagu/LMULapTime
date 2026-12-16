@@ -45,7 +45,7 @@ const BestLap: React.FC<{ circuit: CarCircuit }> = ({ circuit }) => {
   const record = circuit.classBest?.isThisCar === true;
   return (
     <Link to={`/session/${encodeURIComponent(circuit.best.sessionId)}`} title={record ? 'Your class best here: open its session' : 'Open its session'}
-      className={`font-bold ${record ? 'text-lmu-personal-best' : 'text-white'} ${LINK}`}>
+      className={`font-bold ${record ? 'text-lmu-personal-best' : 'text-lmu-text'} ${LINK}`}>
       {formatTime(circuit.best.lapTime)}
     </Link>
   );
@@ -66,7 +66,7 @@ const ClassHolder: React.FC<{ circuit: CarCircuit; carClass: string }> = ({ circ
   if (record.isThisCar) return <span className="font-sans font-semibold text-lmu-text-soft" title="No car of the class went faster here">Your best</span>;
   return (
     <Link to={carHref({ carClass, model: record.car })} title={`${formatTime(record.lapTime)} in the ${record.car}`}
-      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 text-lmu-text-soft hover:text-white ${LINK}`}>
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 text-lmu-text-soft hover:text-lmu-text ${LINK}`}>
       <CarLogo carType={record.car} size="xs" decorative />
       <span className="truncate">{record.car}</span>
     </Link>

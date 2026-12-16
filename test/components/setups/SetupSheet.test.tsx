@@ -124,7 +124,7 @@ describe('SetupSheet', () => {
     expect(wingValue.getAttribute('title')).toMatch(/^A: 8\.8 deg\nB: 9\.5 deg \(/);
     expect(within(wing).getByTestId('setup-pair-steps')).toHaveTextContent('+2');
     // Up is the warm colour, down the cool one.
-    expect(within(wing).getByTestId('setup-pair-steps')).toHaveClass('text-lmu-orange');
+    expect(within(wing).getByTestId('setup-pair-steps')).toHaveClass('text-lmu-setup-higher');
     expect(within(wing).getByText('8.8 deg')).toHaveClass('text-lmu-text', 'font-bold');
     expect(within(wing).queryByTestId('setup-change-arrow')).toBeNull();
     // A's meter, B's place its faint tick.
@@ -135,7 +135,7 @@ describe('SetupSheet', () => {
     const [front, rear] = within(rideRow).getAllByTestId('setup-pair-steps');
     expect(front).toBeEmptyDOMElement();
     expect(rear).toHaveTextContent('−1');
-    expect(rear).toHaveClass('text-lmu-info');
+    expect(rear).toHaveClass('text-lmu-setup-lower');
     expect(within(rideRow).getAllByText('5.0 cm')[0]).toHaveClass('text-lmu-muted');
     expect(within(rideRow).getByTestId('setup-pair-a-with-b').getAttribute('title')).toMatch(/\nB: 7\.0 cm /);
     expect(within(rideRow).queryAllByTestId('setup-change-arrow')).toEqual([]);

@@ -175,7 +175,7 @@ export const NotableFinish: React.FC<NotableFinishProps> = ({
 }) => {
   const { position, gridPosition, byClass, overallPosition, previousBestFinish } = result;
   const podium = position <= 3;
-  const tone = position === 2 ? 'text-slate-200' : position === 3 ? 'text-orange-300' : 'text-sky-300';
+  const tone = position === 2 ? 'text-lmu-podium-2' : position === 3 ? 'text-lmu-podium-3' : 'text-lmu-finish';
   const change = gridPosition ? gridPosition - position : 0;
 
   return (

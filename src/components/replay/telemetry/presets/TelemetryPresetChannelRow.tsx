@@ -35,7 +35,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
       className={`px-2 py-2 border-b border-lmu-border/50 flex items-center justify-between gap-2 transition-colors ${
         isActive
           ? 'bg-lmu-raised/25'
-          : 'text-lmu-muted hover:bg-white/5'
+          : 'text-lmu-muted hover:bg-lmu-wash/5'
       }`}
     >
       <label className="grid grid-cols-[14px_90px_96px_minmax(0,1fr)] items-center gap-x-2.5 cursor-pointer flex-1 min-w-0">
@@ -43,7 +43,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
           type="checkbox"
           checked={isActive}
           onChange={() => onToggle(channel.id)}
-          className={`w-3.5 h-3.5 rounded bg-black border-lmu-rule accent-lmu-text ${FOCUS_RING} cursor-pointer`}
+          className={`w-3.5 h-3.5 rounded bg-lmu-shade border-lmu-rule accent-lmu-text ${FOCUS_RING} cursor-pointer`}
         />
         <span className={`whitespace-nowrap justify-self-start px-1.5 py-px rounded font-mono font-bold text-[10px] tracking-wider shrink-0 ${channel.badgeColor}`}>
           {channel.shortName}
@@ -66,7 +66,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
           </span>
         )}
         <div className="flex flex-col min-w-0">
-          <span className="text-[12px] font-medium text-white truncate">
+          <span className="text-[12px] font-medium text-lmu-text truncate">
             {channel.name}
           </span>
           <span ref={descriptionRef} title={description} className={`text-[10px] text-lmu-muted ${expanded ? '' : 'truncate'}`}>
@@ -87,7 +87,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
             type="button"
             disabled={isFirst}
             onClick={() => onMove(channel.id, 'up')}
-            className={`p-1 rounded hover:bg-white/10 text-lmu-text-soft disabled:text-lmu-faint disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`}
+            className={`p-1 rounded hover:bg-lmu-wash/10 text-lmu-text-soft disabled:text-lmu-faint disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`}
             title="Move channel up"
             aria-label="Move channel up"
           >
@@ -97,7 +97,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
             type="button"
             disabled={isLast}
             onClick={() => onMove(channel.id, 'down')}
-            className={`p-1 rounded hover:bg-white/10 text-lmu-text-soft disabled:text-lmu-faint disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`}
+            className={`p-1 rounded hover:bg-lmu-wash/10 text-lmu-text-soft disabled:text-lmu-faint disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed ${FOCUS_RING}`}
             title="Move channel down"
             aria-label="Move channel down"
           >

@@ -29,7 +29,7 @@ export function Modal({ open, onClose, label, labelledBy, align = 'center', clas
   if (!open) return null;
   return createPortal(
     <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} aria-labelledby={labelledBy} data-testid={testId}
-      className={`fixed inset-0 z-[1100] flex justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in ${align === 'top' ? 'items-start' : 'items-center'}`}
+      className={`fixed inset-0 z-[1100] flex justify-center p-4 bg-lmu-scrim/75 backdrop-blur-sm animate-fade-in ${align === 'top' ? 'items-start' : 'items-center'}`}
       onClick={onClose}
       onKeyDown={event => {
         if (event.key !== 'Escape') return;

@@ -79,7 +79,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
 
     return (
       <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-2 font-mono min-w-[240px]`}>
-        <div className="font-bold text-white flex items-center justify-between border-b border-lmu-border/60 pb-1 font-sans">
+        <div className="font-bold text-lmu-text flex items-center justify-between border-b border-lmu-border/60 pb-1 font-sans">
           <span>{data.lapLabel}</span>
           <span className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">
             {selectedDriver.carClass || 'Class'} Standings
@@ -90,7 +90,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
             <div
               key={d.name}
               className={`flex items-center justify-between gap-3 p-1 rounded transition-colors ${
-                d.isPlayer ? 'bg-lmu-accent/15 text-white font-bold border border-lmu-accent/40' : 'text-white'
+                d.isPlayer ? 'bg-lmu-accent/15 text-lmu-text font-bold border border-lmu-accent/40' : 'text-lmu-text'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -117,7 +117,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
 
   return (
     <div className={`${CHART_TOOLTIP_SURFACE} p-3 space-y-1 font-mono`}>
-      <p className="font-bold text-white border-b border-lmu-border/60 pb-1 flex items-center justify-between gap-3 font-sans">
+      <p className="font-bold text-lmu-text border-b border-lmu-border/60 pb-1 flex items-center justify-between gap-3 font-sans">
         <span>{data.lapLabel}</span>
         {data.isPitStop ? (
           <LapStatusBadge isPitStop size="xs" />
@@ -129,7 +129,7 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
       </p>
       {activeChartMetric === 'lapTime' && (
         <>
-          <p className="text-white font-bold">
+          <p className="text-lmu-text font-bold">
             <Swatch color={LMU_COLORS.accent} />Lap Time: {formatTime(data.lapTime)}
             {data.isInferred && <span className="text-lmu-warn-soft font-normal ml-1">(est)</span>}
           </p>
@@ -138,27 +138,27 @@ export const SessionTelemetryTooltip: React.FC<SessionTelemetryTooltipProps> = (
       )}
       {activeChartMetric === 'sectors' && (
         <>
-          <p className="text-white"><Swatch color={SECTOR_COLORS.s1} />S1: {formatTime(data.s1)}</p>
-          <p className="text-white"><Swatch color={SECTOR_COLORS.s2} />S2: {formatTime(data.s2)}</p>
-          <p className="text-white"><Swatch color={SECTOR_COLORS.s3} />S3: {formatTime(data.s3)}</p>
+          <p className="text-lmu-text"><Swatch color={SECTOR_COLORS.s1} />S1: {formatTime(data.s1)}</p>
+          <p className="text-lmu-text"><Swatch color={SECTOR_COLORS.s2} />S2: {formatTime(data.s2)}</p>
+          <p className="text-lmu-text"><Swatch color={SECTOR_COLORS.s3} />S3: {formatTime(data.s3)}</p>
         </>
       )}
       {activeChartMetric === 'topSpeed' && (
-        <p className="text-white font-bold"><Swatch color={LMU_COLORS.accent} />Top Speed: {data.topSpeed ? `${data.topSpeed.toFixed(1)} km/h` : '-'}</p>
+        <p className="text-lmu-text font-bold"><Swatch color={LMU_COLORS.accent} />Top Speed: {data.topSpeed ? `${data.topSpeed.toFixed(1)} km/h` : '-'}</p>
       )}
       {activeChartMetric === 'tireWear' && (
         <>
-          <p className="text-white font-bold"><Swatch color={WHEEL_CORNER_COLORS.fl} />FL: {data.twFL !== null ? `${data.twFL}%` : '-'}</p>
-          <p className="text-white font-bold"><Swatch color={WHEEL_CORNER_COLORS.fr} />FR: {data.twFR !== null ? `${data.twFR}%` : '-'}</p>
-          <p className="text-white font-bold"><Swatch color={WHEEL_CORNER_COLORS.rl} />RL: {data.twRL !== null ? `${data.twRL}%` : '-'}</p>
-          <p className="text-white font-bold"><Swatch color={WHEEL_CORNER_COLORS.rr} />RR: {data.twRR !== null ? `${data.twRR}%` : '-'}</p>
+          <p className="text-lmu-text font-bold"><Swatch color={WHEEL_CORNER_COLORS.fl} />FL: {data.twFL !== null ? `${data.twFL}%` : '-'}</p>
+          <p className="text-lmu-text font-bold"><Swatch color={WHEEL_CORNER_COLORS.fr} />FR: {data.twFR !== null ? `${data.twFR}%` : '-'}</p>
+          <p className="text-lmu-text font-bold"><Swatch color={WHEEL_CORNER_COLORS.rl} />RL: {data.twRL !== null ? `${data.twRL}%` : '-'}</p>
+          <p className="text-lmu-text font-bold"><Swatch color={WHEEL_CORNER_COLORS.rr} />RR: {data.twRR !== null ? `${data.twRR}%` : '-'}</p>
           <p className="text-lmu-text-soft font-bold"><Swatch color={LMU_COLORS.muted} dashed />Avg: {data.twAvg !== null ? `${data.twAvg}%` : '-'}</p>
         </>
       )}
       {activeChartMetric === 'fuelEnergy' && (
         <>
-          {data.fuel !== null && data.fuel !== undefined && <p className="text-white"><Swatch color={TELEMETRY_COLORS.fuel} />Fuel: {data.fuel.toFixed(1)}%</p>}
-          {data.virtualEnergy !== null && data.virtualEnergy !== undefined && <p className="text-white"><Swatch color={WHEEL_CORNER_COLORS.fl} />Virtual Energy: {data.virtualEnergy.toFixed(1)}%</p>}
+          {data.fuel !== null && data.fuel !== undefined && <p className="text-lmu-text"><Swatch color={TELEMETRY_COLORS.fuel} />Fuel: {data.fuel.toFixed(1)}%</p>}
+          {data.virtualEnergy !== null && data.virtualEnergy !== undefined && <p className="text-lmu-text"><Swatch color={WHEEL_CORNER_COLORS.fl} />Virtual Energy: {data.virtualEnergy.toFixed(1)}%</p>}
         </>
       )}
     </div>

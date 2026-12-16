@@ -59,7 +59,7 @@ export const SessionLapTableActions: React.FC<SessionLapTableActionsProps> = ({
       <Link
         to={compareUrl}
         aria-label={`Compare lap ${lapNumber}`}
-        className={`p-1.5 rounded-lg bg-lmu-bg hover:bg-lmu-raised hover:text-white text-lmu-muted border border-lmu-border hover:border-lmu-rule transition-all flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
+        className={`p-1.5 rounded-lg bg-lmu-bg hover:bg-lmu-raised hover:text-lmu-text text-lmu-muted border border-lmu-border hover:border-lmu-rule transition-all flex items-center justify-center cursor-pointer ${FOCUS_RING}`}
         title={`Compare Lap ${lapNumber}`}
       >
         <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />

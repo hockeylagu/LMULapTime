@@ -23,7 +23,7 @@ function Stat({ label, children, note }: { label: string; children: ReactNode; n
   return (
     <div className="min-w-0">
       <p className={READOUT_LABEL}>{label}</p>
-      <p className="mt-0.5 font-mono text-base font-bold tabular-nums text-white">{children}</p>
+      <p className="mt-0.5 font-mono text-base font-bold tabular-nums text-lmu-text">{children}</p>
       {note && <p className="text-[11px] text-lmu-muted">{note}</p>}
     </div>
   );
@@ -72,9 +72,9 @@ function PitStops({ strategy }: { strategy: SessionStrategy }) {
     <ul className="space-y-0.5 text-xs text-lmu-muted">
       {strategy.stops.map(stop => (
         <li key={stop.lap}>
-          <span className="text-white">Lap {stop.lap}</span>
-          {ve && stop.veAdded !== null && <> · <span className="font-mono text-white">+{stop.veAdded.toFixed(1)}%</span> VE</>}
-          {stop.fuelAdded !== null && <> · <span className="font-mono text-white">+{stop.fuelAdded.toFixed(1)} L</span> fuel</>}
+          <span className="text-lmu-text">Lap {stop.lap}</span>
+          {ve && stop.veAdded !== null && <> · <span className="font-mono text-lmu-text">+{stop.veAdded.toFixed(1)}%</span> VE</>}
+          {stop.fuelAdded !== null && <> · <span className="font-mono text-lmu-text">+{stop.fuelAdded.toFixed(1)} L</span> fuel</>}
           {' · '}{stop.tyres.length === 0 ? 'no tyres' : stop.tyres.length === 4 ? 'four tyres' : `tyres ${stop.tyres.join(' ')}`}
         </li>
       ))}
@@ -100,11 +100,11 @@ function StrategyModal({ result, open, onClose }: { result: SessionStrategyResul
         <div role="region" aria-label="Strategy details" tabIndex={0} className={`min-h-0 space-y-5 overflow-y-auto ${FOCUS_RING}`}>
           {plan && <StrategyPlanVsActual plan={plan} strategy={strategy} />}
           <section aria-labelledby="strategy-pit-stops" className="space-y-2">
-            <h3 id="strategy-pit-stops" className="text-sm font-semibold text-white">Pit stops</h3>
+            <h3 id="strategy-pit-stops" className="text-sm font-semibold text-lmu-text">Pit stops</h3>
             <PitStops strategy={strategy} />
           </section>
           <section aria-labelledby="strategy-race-metrics" className="space-y-2">
-            <h3 id="strategy-race-metrics" className="text-sm font-semibold text-white">{strategy.kind === 've' ? 'VE, fuel, tyres and pace' : 'Fuel, tyres and pace'}</h3>
+            <h3 id="strategy-race-metrics" className="text-sm font-semibold text-lmu-text">{strategy.kind === 've' ? 'VE, fuel, tyres and pace' : 'Fuel, tyres and pace'}</h3>
             <StrategyMetrics strategy={strategy} />
           </section>
           <p className="text-xs text-lmu-muted">
@@ -151,7 +151,7 @@ export function SessionStrategyCard({ state, setup }: { state: RequestState<Sess
   ) : null;
   return (
     <section aria-labelledby="debrief-race-strategy" className="space-y-2.5" data-testid="session-strategy">
-      <h3 id="debrief-race-strategy" className="text-sm font-semibold text-white">Race strategy</h3>
+      <h3 id="debrief-race-strategy" className="text-sm font-semibold text-lmu-text">Race strategy</h3>
       {state.error !== null && (
         <LoadError message={apiErrorMessage(state.error, 'Could not read the strategy.')} onRetry={state.reload} />
       )}

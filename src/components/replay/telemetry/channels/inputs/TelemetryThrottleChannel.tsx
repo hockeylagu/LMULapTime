@@ -74,7 +74,7 @@ export const TelemetryThrottleChannel: React.FC<TelemetryThrottleChannelProps> =
           THROTTLE
         </ChannelTitle>
         {currentPoint?.tcActive && (
-          <span className="px-1.5 py-px rounded bg-lmu-warn-strong text-black font-black text-[10px] tracking-wider">
+          <span className="px-1.5 py-px rounded bg-lmu-warn-strong text-lmu-on-signal font-black text-[10px] tracking-wider">
             TC CUT
           </span>
         )}

@@ -84,10 +84,10 @@ export const CarCard: React.FC<{ car: CarSummary }> = ({ car }) => {
           ) : <CarLogo carType={car.model} className="w-12 h-12" decorative fallback={<Car aria-hidden="true" className="w-8 h-8 text-lmu-faint" />} />}
         </div>
         <div className="p-4">
-          <h4 className="text-sm font-semibold text-white truncate" title={car.model}>{car.model}</h4>
+          <h4 className="text-sm font-semibold text-lmu-text truncate" title={car.model}>{car.model}</h4>
           <div className="flex items-baseline justify-between gap-3 mt-2">
             <p className="flex items-baseline gap-1.5 font-mono">
-              <span className="text-2xl leading-8 font-extrabold text-white tabular-nums">{formatNumber(car.laps)}</span>
+              <span className="text-2xl leading-8 font-extrabold text-lmu-text tabular-nums">{formatNumber(car.laps)}</span>
               <span className="text-xs text-lmu-muted">laps</span>
             </p>
             <CarPace car={car} />

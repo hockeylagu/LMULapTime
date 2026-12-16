@@ -60,7 +60,7 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
         <SummaryStat
           label={byClass ? 'Class finish' : 'Finish'}
           value={finish ? <span className="inline-flex items-baseline gap-2.5"><span className="text-2xl leading-tight font-extrabold">P{finish}</span>{byClass && <Overall position={d.position} title="Overall finish position" />}</span> : '-'}
-          valueClass={finish === 1 ? 'text-lmu-gold' : 'text-white'}
+          valueClass={finish === 1 ? 'text-lmu-first' : 'text-lmu-text'}
           title={grid ? `Started P${grid}${isMultiClass ? ' in class' : ''}` : undefined}
         />
       )}
@@ -68,16 +68,16 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
         <SummaryStat
           label={isMultiClass ? 'Class places' : 'Places'}
           value={delta !== null && delta !== undefined ? formatSigned(delta, 0) : '-'}
-          valueClass={(delta ?? 0) > 0 ? 'text-lmu-gain' : (delta ?? 0) < 0 ? 'text-lmu-loss' : 'text-white'}
+          valueClass={(delta ?? 0) > 0 ? 'text-lmu-gain' : (delta ?? 0) < 0 ? 'text-lmu-loss' : 'text-lmu-text'}
           hint="grid to finish"
         />
         <SummaryStat label="Peak" value={peak ? `P${peak}` : '-'} hint={byClass ? 'best in class' : 'best position'} />
-        <SummaryStat label="Laps led" value={lapsLed} valueClass={lapsLed > 0 ? 'text-lmu-gold' : 'text-white'} />
+        <SummaryStat label="Laps led" value={lapsLed} valueClass={lapsLed > 0 ? 'text-lmu-first' : 'text-lmu-text'} />
         <SummaryStat label="Pit stops" value={d.declaredPitStopsCount ?? 0} />
         <SummaryStat
           label="Incidents"
           value={incidents}
-          valueClass={incidents > 0 ? 'text-lmu-loss' : 'text-white'}
+          valueClass={incidents > 0 ? 'text-lmu-loss' : 'text-lmu-text'}
           hint={penalties > 0 ? <span className="text-lmu-loss">{pluralize(penalties, 'penalty', 'penalties')}</span> : cleanRace ? undefined : 'no penalty'}
           title={`Contacts reported by the race log: ${incidents}\nPenalties: ${penalties}`}
           mark={cleanRace && <WinMark kind="clean" title="No contact, no track limit warning, no penalty">Clean race</WinMark>}
@@ -85,7 +85,7 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
         <SummaryStat
           label="Track limits"
           value={trackLimits}
-          valueClass={trackLimits > 0 ? 'text-lmu-warn' : 'text-white'}
+          valueClass={trackLimits > 0 ? 'text-lmu-warn' : 'text-lmu-text'}
           hint={pluralize(warnings, 'warning')}
           title={`Track limit events from the race log: ${trackLimits}\nWarnings: ${warnings}`}
         />

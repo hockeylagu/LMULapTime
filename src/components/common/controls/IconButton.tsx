@@ -29,7 +29,7 @@ export interface IconButtonProps {
  */
 export const IconButton: React.FC<IconButtonProps> = ({ icon: Icon, label, onClick, title, size = 'md', disabled, className = '' }) => (
   <button type="button" onClick={onClick} aria-label={label} title={title ?? label} disabled={disabled}
-    className={`${SIZE[size].box} inline-flex items-center justify-center shrink-0 text-lmu-muted hover:text-white hover:bg-lmu-raised transition-colors cursor-pointer disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-not-allowed ${FOCUS_RING} ${className}`}>
+    className={`${SIZE[size].box} inline-flex items-center justify-center shrink-0 text-lmu-muted hover:text-lmu-text hover:bg-lmu-raised transition-colors cursor-pointer disabled:text-lmu-faint disabled:hover:bg-transparent disabled:cursor-not-allowed ${FOCUS_RING} ${className}`}>
     <Icon className={SIZE[size].icon} aria-hidden="true" />
   </button>
 );

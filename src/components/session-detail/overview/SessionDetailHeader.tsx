@@ -21,7 +21,7 @@ import { EMPTY_ARRAY } from '../../../utils/emptyDefaults.js';
 
 /** The neutral jump buttons of the header: the icon carries the only color. */
 const JUMP_BUTTON =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-lmu-border bg-lmu-card text-xs font-semibold text-lmu-text-soft hover:text-white hover:border-lmu-rule transition-colors cursor-pointer';
+  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-lmu-border bg-lmu-card text-xs font-semibold text-lmu-text-soft hover:text-lmu-text hover:border-lmu-rule transition-colors cursor-pointer';
 
 /** Style key, button word and fallback session name of each weekend jump button. */
 const WEEKEND_BUTTONS: Record<WeekendSessionType, { style: string; word: string; fallbackName: string }> = {
@@ -104,7 +104,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
         <Link
           to="/dashboard"
           onClick={linkClickHandler(() => onBack())}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-rule transition-colors ${FOCUS_RING}`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-lmu-text hover:border-lmu-rule transition-colors ${FOCUS_RING}`}
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Sessions
@@ -172,12 +172,12 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
                   <><span aria-hidden="true">·</span><SessionConditions replay={session.matchingReplayFile} /></>
                 )}
               </div>
-              <h2 className="mt-1.5 text-2xl font-extrabold text-white max-w-full min-w-0">
+              <h2 className="mt-1.5 text-2xl font-extrabold text-lmu-text max-w-full min-w-0">
                 <Link to={`/track/${encodeURIComponent(trackName)}?${trackParams}`}
                   className={`inline-flex items-center gap-2 group max-w-full min-w-0 rounded ${FOCUS_RING}`}
                   title={`View ${trackName} Track Details`}>
                   <span className="truncate">{shortName}</span>
-                  <ChevronRight className="w-5 h-5 text-lmu-muted group-hover:text-white transition-colors shrink-0" />
+                  <ChevronRight className="w-5 h-5 text-lmu-muted group-hover:text-lmu-text transition-colors shrink-0" />
                 </Link>
               </h2>
               {subtitle && <p className="text-xs text-lmu-muted mt-0.5 truncate">{subtitle}</p>}

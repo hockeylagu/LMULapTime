@@ -41,12 +41,12 @@ export const DebriefCornerRow: React.FC<DebriefCornerRowProps> = ({ rank, corner
 
   return (
     <li className="flex items-start gap-3 py-2.5 border-t border-lmu-border/40 first:border-t-0" data-testid={`debrief-corner-${corner.label}`}>
-      <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-lmu-raised border border-lmu-rule text-[11px] font-bold text-white flex items-center justify-center">
+      <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-lmu-raised border border-lmu-rule text-[11px] font-bold text-lmu-text flex items-center justify-center">
         {rank}
       </span>
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="text-sm font-bold text-white" title={corner.title || undefined}>{corner.label}</span>
+          <span className="text-sm font-bold text-lmu-text" title={corner.title || undefined}>{corner.label}</span>
           <span className="font-mono text-sm font-bold text-lmu-loss">+{corner.timeLossSec.toFixed(3)}s</span>
           {corner.techniqueLossSec !== null && (
             <span className="font-mono text-xs text-lmu-muted" title="Time lost here against the fastest lap">

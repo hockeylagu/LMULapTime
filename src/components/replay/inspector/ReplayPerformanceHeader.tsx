@@ -47,7 +47,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
       {/* The lap time and the sectors stay on one line. */}
       <div className="flex items-center gap-3 whitespace-nowrap">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-black tracking-wider text-white uppercase flex items-center gap-1.5 pl-1">
+          <span className="text-xs font-black tracking-wider text-lmu-text uppercase flex items-center gap-1.5 pl-1">
             <Flag className="w-3.5 h-3.5 text-lmu-accent-text" />
             Lap {currentLap}
           </span>
@@ -57,7 +57,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
             </span>
           )}
           <span
-            className={`text-xs font-mono font-bold ${isPersonalBest ? 'text-lmu-personal-best' : currentLapSummary.isBest ? 'text-lmu-session-best' : 'text-white'}`}
+            className={`text-xs font-mono font-bold ${isPersonalBest ? 'text-lmu-personal-best' : currentLapSummary.isBest ? 'text-lmu-session-best' : 'text-lmu-text'}`}
             title={isPersonalBest ? 'Personal best · Replay GPS lap time' : currentLapSummary.isBest ? 'Session best · Replay GPS lap time' : 'Replay GPS lap time'}
           >
             {formatLapTime(currentLapSummary.lapTimeSec)}
@@ -80,7 +80,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
         <div className="flex items-center gap-2 text-xs font-mono">
           <div className="flex items-center gap-1.5">
             <span className="text-lmu-muted text-[10px]">S1</span>
-            <span className={`font-bold ${isS1Best ? 'text-lmu-gold' : 'text-white'}`} title={isS1Best ? 'Session-best sector 1' : 'Sector 1'}>{currentLapSummary.s1Sec?.toFixed(3) ?? '--'}s</span>
+            <span className={`font-bold ${isS1Best ? 'text-lmu-sector-1' : 'text-lmu-text'}`} title={isS1Best ? 'Session-best sector 1' : 'Sector 1'}>{currentLapSummary.s1Sec?.toFixed(3) ?? '--'}s</span>
             {isCompareMode && lapDeltas?.s1Delta !== null && lapDeltas?.s1Delta !== undefined && (
               <span
                 className={`text-[10px] font-bold ${
@@ -94,7 +94,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
           <span className="text-lmu-faint" aria-hidden="true">|</span>
           <div className="flex items-center gap-1.5">
             <span className="text-lmu-muted text-[10px]">S2</span>
-            <span className={`font-bold ${isS2Best ? 'text-lmu-blue' : 'text-white'}`} title={isS2Best ? 'Session-best sector 2' : 'Sector 2'}>{currentLapSummary.s2Sec?.toFixed(3) ?? '--'}s</span>
+            <span className={`font-bold ${isS2Best ? 'text-lmu-sector-2' : 'text-lmu-text'}`} title={isS2Best ? 'Session-best sector 2' : 'Sector 2'}>{currentLapSummary.s2Sec?.toFixed(3) ?? '--'}s</span>
             {isCompareMode && lapDeltas?.s2Delta !== null && lapDeltas?.s2Delta !== undefined && (
               <span
                 className={`text-[10px] font-bold ${
@@ -108,7 +108,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
           <span className="text-lmu-faint" aria-hidden="true">|</span>
           <div className="flex items-center gap-1.5">
             <span className="text-lmu-muted text-[10px]">S3</span>
-            <span className={`font-bold ${isS3Best ? 'text-lmu-green' : 'text-white'}`} title={isS3Best ? 'Session-best sector 3' : 'Sector 3'}>{currentLapSummary.s3Sec?.toFixed(3) ?? '--'}s</span>
+            <span className={`font-bold ${isS3Best ? 'text-lmu-sector-3' : 'text-lmu-text'}`} title={isS3Best ? 'Session-best sector 3' : 'Sector 3'}>{currentLapSummary.s3Sec?.toFixed(3) ?? '--'}s</span>
             {isCompareMode && lapDeltas?.s3Delta !== null && lapDeltas?.s3Delta !== undefined && (
               <span
                 className={`text-[10px] font-bold ${

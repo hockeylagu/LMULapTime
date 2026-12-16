@@ -43,7 +43,7 @@ export const CornerHabitLine: React.FC<CornerHabitLineProps> = ({ trend, id, cla
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           {/* A loss no rule explains is an observation, not something to do: it reads at the context's weight. */}
-          <span className={habit?.explained ? 'text-[13px] leading-5 font-semibold text-white' : 'text-[13px] leading-5 text-lmu-text-soft'}
+          <span className={habit?.explained ? 'text-[13px] leading-5 font-semibold text-lmu-text' : 'text-[13px] leading-5 text-lmu-text-soft'}
             title={(habit?.explained && trend.habit?.detail) || `Your habit here in ${session}, against the target`}>
             {habit?.line ?? `No habit named here in ${session}`}
           </span>
@@ -53,7 +53,7 @@ export const CornerHabitLine: React.FC<CornerHabitLineProps> = ({ trend, id, cla
         {to && trend.view && (
           <Link to={to} onClick={event => event.stopPropagation()}
             title={`Your usual lap of ${session} through this corner against the target's`}
-            className={`inline-flex items-center gap-1 rounded text-xs font-semibold text-lmu-text-soft underline-offset-2 hover:text-white hover:underline ${FOCUS_RING}`}>
+            className={`inline-flex items-center gap-1 rounded text-xs font-semibold text-lmu-text-soft underline-offset-2 hover:text-lmu-text hover:underline ${FOCUS_RING}`}>
             Compare in telemetry <ArrowUpRight className="w-3 h-3 self-center" aria-hidden="true" />
           </Link>
         )}
@@ -71,7 +71,7 @@ export const CornerHabitLine: React.FC<CornerHabitLineProps> = ({ trend, id, cla
             {hasCostTrend && (
               <span className="inline-flex items-center gap-1.5">
                 <CostSparkline costs={costs} tone={costTone} testId="corner-habit-sparkline" />
-                <span className="font-semibold text-white">{`${formatCostSec(costs[0])} → ${formatCostSec(costs[costs.length - 1])} s`}</span>
+                <span className="font-semibold text-lmu-text">{`${formatCostSec(costs[0])} → ${formatCostSec(costs[costs.length - 1])} s`}</span>
               </span>
             )}
             {hasCostTrend && gapSeries && <span aria-hidden="true">·</span>}

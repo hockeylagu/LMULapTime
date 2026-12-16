@@ -68,7 +68,7 @@ describe('SessionRaceStandings', () => {
     for (const driver of drivers) {
       const row = screen.getByText(driver.name).closest('tr')!;
       const position = within(row).getAllByRole('cell')[0];
-      expect(within(position).getByText(`P${driver.classPosition}`, { exact: true })).toHaveClass('text-sm', 'font-bold', 'text-white');
+      expect(within(position).getByText(`P${driver.classPosition}`, { exact: true })).toHaveClass('text-sm', 'font-bold', 'text-lmu-text');
       if (driver.classPosition !== driver.position) {
         expect(within(position).getByText(`(P${driver.position})`)).toHaveClass('text-[11px]', 'font-normal', 'text-lmu-muted');
         expect(within(position).getByLabelText(`P${driver.position} overall`)).toBeInTheDocument();

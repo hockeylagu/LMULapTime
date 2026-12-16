@@ -87,13 +87,13 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <div className="grid grid-cols-2 gap-3 mt-1">
             <div>
               <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Quali Avg Pos</p>
-              <p className="text-xl font-semibold text-white font-mono">
+              <p className="text-xl font-semibold text-lmu-text font-mono">
                 {formatAveragePosition(qualifyingAveragePosition)}
               </p>
             </div>
             <div>
               <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Finish Avg Pos</p>
-              <p className="text-xl font-semibold text-white font-mono">
+              <p className="text-xl font-semibold text-lmu-text font-mono">
                 {formatAveragePosition(finishAveragePosition)}
               </p>
             </div>
@@ -108,7 +108,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           </p>
           <div className="flex items-baseline gap-2 mt-0.5">
             {/* The gold marks a best; the dash stays in text ink. */}
-            <p className={`text-xl font-semibold font-mono ${bestText === EMPTY ? 'text-white' : 'text-lmu-personal-best'}`}>
+            <p className={`text-xl font-semibold font-mono ${bestText === EMPTY ? 'text-lmu-text' : 'text-lmu-personal-best'}`}>
               {bestText}
             </p>
           </div>
@@ -132,7 +132,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
             {SECTORS.map(({ key, label }) => (
               <div key={key}>
                 <p className={READOUT_LABEL}>{label}</p>
-                <p className="text-base font-semibold text-white font-mono">{formatSectorTime(bestSectors?.[key])}</p>
+                <p className="text-base font-semibold text-lmu-text font-mono">{formatSectorTime(bestSectors?.[key])}</p>
               </div>
             ))}
           </div>
@@ -149,7 +149,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Overall Pace Improvement</p>
           <p
             className={`text-xl font-semibold mt-0.5 font-mono ${
-              totalImprovement !== null && totalImprovement > 0 ? 'text-lmu-gain' : 'text-white'
+              totalImprovement !== null && totalImprovement > 0 ? 'text-lmu-gain' : 'text-lmu-text'
             }`}
           >
             {totalImprovement !== null
@@ -173,7 +173,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Top 3 Lap True Pace</p>
           <p
             className={`text-xl font-semibold mt-0.5 font-mono ${
-              top3Improvement !== null && top3Improvement > 0 ? 'text-lmu-gain' : 'text-white'
+              top3Improvement !== null && top3Improvement > 0 ? 'text-lmu-gain' : 'text-lmu-text'
             }`}
           >
             {top3Improvement !== null

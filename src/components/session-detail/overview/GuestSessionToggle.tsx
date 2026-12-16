@@ -5,7 +5,7 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 const BUTTON =
   'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:cursor-wait';
-const OFF = 'border-lmu-border bg-lmu-card text-lmu-text-soft hover:text-white hover:border-lmu-rule';
+const OFF = 'border-lmu-border bg-lmu-card text-lmu-text-soft hover:text-lmu-text hover:border-lmu-rule';
 const ON = 'border-lmu-warn-strong/40 bg-lmu-warn-strong/10 text-lmu-warn hover:border-lmu-warn-strong/80';
 
 export interface GuestSessionToggleProps {

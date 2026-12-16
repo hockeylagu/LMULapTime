@@ -17,7 +17,7 @@ import { HEADER_CELL, TABLE, TABLE_HEAD } from '../../common/table/tableStyles.j
 import { sessionLapComparePath } from '../sessionDetailHelpers.js';
 
 /** A neutral 32px header button: the icon carries no color either. */
-const HEADER_BUTTON = `h-8 px-3 rounded-lg bg-lmu-card hover:bg-lmu-raised border border-lmu-border hover:border-lmu-rule text-lmu-text-soft hover:text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${FOCUS_RING}`;
+const HEADER_BUTTON = `h-8 px-3 rounded-lg bg-lmu-card hover:bg-lmu-raised border border-lmu-border hover:border-lmu-rule text-lmu-text-soft hover:text-lmu-text text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${FOCUS_RING}`;
 
 type SortableLapColumn = 'lap' | 'position' | 'lapTime' | 'delta' | 'optimalDelta' | 's1' | 's2' | 's3';
 

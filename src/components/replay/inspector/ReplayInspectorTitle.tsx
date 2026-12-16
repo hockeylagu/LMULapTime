@@ -69,18 +69,18 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
     <div className="flex items-center gap-4 min-w-0">
       {/* The page decides where Back goes: history back from the lap view, the lap view from the race replay. */}
       <button type="button" onClick={onClose} title="Return to previous page"
-        className={`flex items-center gap-1.5 py-1.5 text-lmu-muted hover:text-white text-xs shrink-0 cursor-pointer rounded ${FOCUS_RING}`}>
+        className={`flex items-center gap-1.5 py-1.5 text-lmu-muted hover:text-lmu-text text-xs shrink-0 cursor-pointer rounded ${FOCUS_RING}`}>
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
       <div className="min-w-0">
-        <h1 className="text-sm font-bold text-white truncate" title={track}>{heading}</h1>
+        <h1 className="text-sm font-bold text-lmu-text truncate" title={track}>{heading}</h1>
         {hasSubline && (
           <div className="flex items-center gap-2 mt-0.5 text-xs min-w-0 leading-4">
-            <CarIdentity carType={carType} carClass={carClass} nameClassName="text-white font-medium" className="shrink" linked />
+            <CarIdentity carType={carType} carClass={carClass} nameClassName="text-lmu-text font-medium" className="shrink" linked />
             {carType && conditions && <span className="text-lmu-muted/60 shrink-0 select-none">·</span>}
             {conditions && (
               <div aria-label="Track conditions" className="flex items-center gap-1.5 text-[11px] text-lmu-text-soft shrink-0" title={conditions}>
-                {hasRain ? <CloudRain aria-hidden="true" className="w-3 h-3 shrink-0 text-lmu-azure" /> : <CloudSun aria-hidden="true" className="w-3 h-3 shrink-0 text-lmu-muted" />}
+                {hasRain ? <CloudRain aria-hidden="true" className="w-3 h-3 shrink-0 text-lmu-wet" /> : <CloudSun aria-hidden="true" className="w-3 h-3 shrink-0 text-lmu-muted" />}
                 <span className="truncate">{conditions}</span>
               </div>
             )}
@@ -94,11 +94,11 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
           summaryRef.current?.focus();
         }
       }}>
-        <summary ref={summaryRef} aria-expanded={infoOpen} className={`list-none flex items-center gap-1.5 text-[11px] text-lmu-muted hover:text-white aria-expanded:text-white cursor-pointer rounded py-1.5 ${FOCUS_RING} [&::-webkit-details-marker]:hidden`}>
+        <summary ref={summaryRef} aria-expanded={infoOpen} className={`list-none flex items-center gap-1.5 text-[11px] text-lmu-muted hover:text-lmu-text aria-expanded:text-lmu-text cursor-pointer rounded py-1.5 ${FOCUS_RING} [&::-webkit-details-marker]:hidden`}>
           <Info aria-hidden="true" className="w-3.5 h-3.5" /> Info
         </summary>
         <div className={`absolute top-full left-0 mt-1 w-[360px] max-h-[70vh] overflow-y-auto custom-scrollbar text-xs z-50 ${DROPDOWN_PANEL} ${DROPDOWN_CONTENT_INSET}`}>
-          <h2 className="font-semibold text-white mb-3">Replay information</h2>
+          <h2 className="font-semibold text-lmu-text mb-3">Replay information</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-lmu-text-soft">
             {eventTitle && <><dt className="text-lmu-muted">Event</dt><dd>{eventTitle}</dd></>}
             {typeof metadata?.eventInfo?.splitNo === 'number' && <><dt className="text-lmu-muted">Split</dt><dd className="font-mono">Split {metadata.eventInfo.splitNo}</dd></>}

@@ -74,7 +74,7 @@ export const TelemetryPresetSelector: React.FC<TelemetryPresetSelectorProps> = (
         <button
           type="button"
           onClick={() => finish(onOpenManageModal)}
-          className={`w-6 h-6 inline-flex items-center justify-center rounded-lg text-lmu-muted hover:text-white hover:bg-lmu-raised transition-colors ${FOCUS_RING}`}
+          className={`w-6 h-6 inline-flex items-center justify-center rounded-lg text-lmu-muted hover:text-lmu-text hover:bg-lmu-raised transition-colors ${FOCUS_RING}`}
           title="Customize, rename, or add channel presets"
           aria-label="Manage channel presets"
           data-testid="telemetry-preset-manage-btn"
@@ -90,7 +90,7 @@ export const TelemetryPresetSelector: React.FC<TelemetryPresetSelectorProps> = (
             <button
               type="button"
               onClick={() => finish(onOpenManageModal)}
-              className={`text-[11px] text-lmu-muted hover:text-white hover:underline rounded ${FOCUS_RING}`}
+              className={`text-[11px] text-lmu-muted hover:text-lmu-text hover:underline rounded ${FOCUS_RING}`}
             >
               Manage
             </button>
@@ -115,7 +115,7 @@ export const TelemetryPresetSelector: React.FC<TelemetryPresetSelectorProps> = (
                   aria-pressed={isSelected}
                   data-testid={`telemetry-preset-option-${p.id}`}
                 >
-                  <Check aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : 'invisible'}`} />
+                  <Check aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-lmu-text' : 'invisible'}`} />
                   <span className="min-w-0 flex-1 truncate">{p.name}</span>
                   <span className="shrink-0 font-mono text-lmu-muted">{p.channels.length} ch</span>
                 </button>

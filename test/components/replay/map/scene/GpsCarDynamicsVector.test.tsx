@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { GpsCarDynamicsVector } from '../../../../../src/components/replay/map/scene/GpsCarDynamicsVector.js';
-import { CHART_COLORS, MAP_COLORS, TELEMETRY_COLORS } from '../../../../../src/utils/themeColors.js';
+import { MAP_COLORS, TELEMETRY_COLORS } from '../../../../../src/utils/themeColors.js';
 
 describe('GpsCarDynamicsVector', () => {
   it('returns null when total G force is below threshold (< 0.2G)', () => {
@@ -67,7 +67,7 @@ describe('GpsCarDynamicsVector', () => {
     );
 
     const line = container.querySelector('line');
-    expect(line).toHaveAttribute('stroke', CHART_COLORS.playerHighlight);
+    expect(line).toHaveAttribute('stroke', MAP_COLORS.gLoadHigh);
   });
 
   it('renders red color for extreme G (>= 2.2G)', () => {

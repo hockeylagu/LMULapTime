@@ -28,7 +28,7 @@ export interface RivalCardProps {
   onTelemetry?: (entry: LeaderboardEntry) => void;
 }
 
-const action = 'px-2.5 py-1 rounded-lg border border-lmu-border text-xs font-bold text-lmu-muted hover:text-white hover:border-lmu-accent/50 transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:border-lmu-border disabled:cursor-not-allowed';
+const action = 'px-2.5 py-1 rounded-lg border border-lmu-border text-xs font-bold text-lmu-muted hover:text-lmu-text hover:border-lmu-accent/50 transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:border-lmu-border disabled:cursor-not-allowed';
 
 /**
  * The next small step: a rival about 0.3 s ahead (or a ghost time), the time still to find, how
@@ -60,12 +60,12 @@ export const RivalCard: React.FC<RivalCardProps> = ({ rival, player, rivalEntry,
             {target.kind === 'ghost' ? 'Ghost target' : target.pinned ? 'Your chosen rival' : 'Your rival'}
           </div>
           {target.kind === 'driver' && rivalEntry ? (
-            <h3 className="text-xl font-extrabold text-white truncate" title={rivalEntry.driverName}>
+            <h3 className="text-xl font-extrabold text-lmu-text truncate" title={rivalEntry.driverName}>
               <span className="font-mono text-lmu-muted mr-2">P{rivalEntry.rank}</span>
               {rivalEntry.driverName}
             </h3>
           ) : (
-            <h3 className="text-xl font-extrabold text-white">Your best, 0.2 s faster</h3>
+            <h3 className="text-xl font-extrabold text-lmu-text">Your best, 0.2 s faster</h3>
           )}
           <div className="text-xs text-lmu-muted flex items-center gap-1.5 mt-0.5">
             {target.kind === 'ghost' ? (

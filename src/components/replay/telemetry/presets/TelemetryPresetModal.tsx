@@ -154,7 +154,7 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
         <div className="px-5 py-3.5 bg-lmu-card border-b border-lmu-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-4 h-4 text-lmu-muted" />
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-lmu-text">
               Telemetry Channel Presets
             </h2>
           </div>
@@ -234,7 +234,7 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
               {/* Bottom Apply Bar */}
               <div className="pt-3 border-t border-lmu-border/60 flex items-center justify-between shrink-0">
                 <span className="text-[10px] text-lmu-muted">
-                  Active in replay view: <strong className="text-white">{presets.find(p => p.id === activePresetId)?.name}</strong>
+                  Active in replay view: <strong className="text-lmu-text">{presets.find(p => p.id === activePresetId)?.name}</strong>
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -243,7 +243,7 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
                       onSelectActivePreset(currentPreset.id);
                       onClose();
                     }}
-                    className={`px-3 py-1.5 rounded-lg bg-lmu-raised hover:bg-lmu-card-hover border border-lmu-rule text-white font-semibold text-xs cursor-pointer transition-colors flex items-center gap-1.5 ${FOCUS_RING}`}
+                    className={`px-3 py-1.5 rounded-lg bg-lmu-raised hover:bg-lmu-card-hover border border-lmu-rule text-lmu-text font-semibold text-xs cursor-pointer transition-colors flex items-center gap-1.5 ${FOCUS_RING}`}
                   >
                     <Check className="w-3.5 h-3.5" /> Apply & Use Preset
                   </button>

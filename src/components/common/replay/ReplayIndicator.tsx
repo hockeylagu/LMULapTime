@@ -49,7 +49,7 @@ export const ReplayIndicator: React.FC<ReplayIndicatorProps> = ({
       <span role="status" aria-label={label} title={`${label}${processing && stage ? ` — ${stage}${percent != null ? ` (${Math.round(percent)}%)` : ''}` : ''}${job?.error ? ` — ${job.error}` : ''}`}
         onClick={event => event.stopPropagation()}
         className={`${REPLAY_BUSY} ${REPLAY_COMPACT} ${className}`}>
-        {processing ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-info animate-spin motion-reduce:animate-none" />
+        {processing ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-busy-inline animate-spin motion-reduce:animate-none" />
           : state === 'queued' ? <Clock3 aria-hidden="true" className="w-3.5 h-3.5" />
           : <AlertCircle aria-hidden="true" className="w-3.5 h-3.5 text-lmu-warn" />}
       </span>

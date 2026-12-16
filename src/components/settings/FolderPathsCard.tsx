@@ -89,14 +89,14 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-lmu-border/50 overflow-hidden">
-            <div className="h-full bg-lmu-info transition-all duration-300" style={{ width: `${sessionScanPercent}%` }} />
+            <div className="h-full bg-lmu-busy-inline transition-all duration-300" style={{ width: `${sessionScanPercent}%` }} />
           </div>
           {sessionScanStatus.currentFile && (
             <div className="flex flex-col gap-0.5 text-[11px] text-lmu-muted font-mono">
               <div className="flex items-center justify-between">
                 <span className="truncate">{sessionScanStatus.currentFile}</span>
                 {sessionScanStatus.filePercent !== undefined && sessionScanStatus.filePercent !== null && (
-                  <span className="text-lmu-info font-semibold ml-2 shrink-0">{sessionScanStatus.filePercent}%</span>
+                  <span className="text-lmu-busy-inline font-semibold ml-2 shrink-0">{sessionScanStatus.filePercent}%</span>
                 )}
               </div>
               {sessionScanStatus.currentStage && (

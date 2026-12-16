@@ -82,7 +82,7 @@ export const TelemetrySocChannel: React.FC<TelemetrySocChannelProps> = React.mem
 
       {isCursorInView && hasSocData && (
         <div {...cursorPlacement(cursorPct)}>
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/90 text-lmu-warn-soft border border-lmu-warn-strong/40">
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-lmu-chip/90 text-lmu-warn-soft border border-lmu-warn-strong/40">
             {currentSoc !== undefined ? `${currentSoc.toFixed(1)}%` : '--'}
           </span>
         </div>

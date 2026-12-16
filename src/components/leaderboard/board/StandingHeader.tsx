@@ -23,7 +23,7 @@ export function rankForTime(board: Leaderboard, time: number, player: Leaderboar
 const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; title?: string }> = ({ label, value, hint, title }) => (
   <div className="rounded-xl border border-lmu-border bg-lmu-bg/60 px-3 py-2 min-w-0" title={title}>
     <div className={READOUT_LABEL}>{label}</div>
-    <div className="text-lg font-extrabold font-mono text-white leading-tight truncate">{value}</div>
+    <div className="text-lg font-extrabold font-mono text-lmu-text leading-tight truncate">{value}</div>
     {hint && <div className="text-[11px] text-lmu-muted truncate">{hint}</div>}
   </div>
 );
@@ -87,7 +87,7 @@ export const StandingHeader: React.FC<StandingHeaderProps> = ({ board, scope = '
             className={`px-2 py-0.5 rounded-lg border font-mono font-bold ${
               s.rank !== null && s.rank === weakest
                 ?'border-lmu-loss-strong/40 bg-lmu-loss-strong/10 text-lmu-loss-soft'
-                : 'border-lmu-border bg-lmu-bg/60 text-white'
+                : 'border-lmu-border bg-lmu-bg/60 text-lmu-text'
             }`}
             title={s.rank !== null && s.rank === weakest ? 'Your weakest sector: the most time to find' : undefined}
           >
@@ -95,7 +95,7 @@ export const StandingHeader: React.FC<StandingHeaderProps> = ({ board, scope = '
           </span>
         ))}
         <span className="text-lmu-muted ml-2" title="Your best average of three clean laps in one session, ranked">Race pace</span>
-        <span className="px-2 py-0.5 rounded-lg border border-lmu-border bg-lmu-bg/60 font-mono font-bold text-white">
+        <span className="px-2 py-0.5 rounded-lg border border-lmu-border bg-lmu-bg/60 font-mono font-bold text-lmu-text">
           {player.top3AverageRank !== null ? `P${player.top3AverageRank}` : '—'}
         </span>
       </div>

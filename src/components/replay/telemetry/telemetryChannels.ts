@@ -1,5 +1,5 @@
 import type { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
-import { CHART_COLORS, TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../utils/themeColors.js';
+import { TELEMETRY_COLORS, WHEEL_CORNER_COLORS } from '../../../utils/themeColors.js';
 import type { TelemetryChannelId } from './presets/telemetryPresets.js';
 
 /**
@@ -132,7 +132,7 @@ export const CHANNEL_VALUES: Record<TelemetryChannelId, ChannelValues> = {
   'accel-lon': scalar(p => p.accelLonG, () => centre(3), TELEMETRY_COLORS.primary),
   'accel-total': scalar(p => p.accelTotalG, () => bottom(0, 4), TELEMETRY_COLORS.tireScrub),
   'slip-angle': scalar(p => p.slipAngleDeg, () => centre(12), TELEMETRY_COLORS.slipAngle),
-  'under-over-steer': scalar(p => p.understeerDeg, () => centre(8), CHART_COLORS.playerHighlight, {
+  'under-over-steer': scalar(p => p.understeerDeg, () => centre(8), TELEMETRY_COLORS.understeer, {
     baseline: TELEMETRY_COLORS.understeer, bySign: { positive: TELEMETRY_COLORS.understeer, negative: TELEMETRY_COLORS.oversteer },
   }),
   'yaw-rate': scalar(p => p.yawRateDeg, () => centre(90), TELEMETRY_COLORS.yawRate),

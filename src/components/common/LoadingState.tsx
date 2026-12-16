@@ -72,18 +72,18 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
       {/* Tachometer spinner: a turning ring around a centre point */}
       <div className="relative mb-5 flex items-center justify-center">
         <div
-          className={`border-4 border-lmu-accent/20 border-t-lmu-accent rounded-full animate-spin motion-reduce:animate-none ${
+          className={`border-4 border-lmu-busy/20 border-t-lmu-busy rounded-full animate-spin motion-reduce:animate-none ${
             isPage ? 'w-12 h-12' : 'w-9 h-9'
           }`}
         />
 
         {/* Inner Tachometer Center Point */}
-        <div className="absolute w-2 h-2 rounded-full bg-lmu-accent" />
+        <div className="absolute w-2 h-2 rounded-full bg-lmu-busy" />
       </div>
 
       {/* Main Title */}
       <h3
-        className={`font-bold text-white uppercase tracking-wider ${
+        className={`font-bold text-lmu-text uppercase tracking-wider ${
           isPage ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
         }`}
       >
@@ -103,7 +103,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
       {showQuote && activeQuote && (
         <div
           data-testid="loading-quote-badge"
-          className="mt-4 sm:mt-5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lmu-strip/90 border border-white/10 text-[11px] sm:text-xs font-mono text-lmu-info-soft/90 max-w-[min(36rem,calc(100%-2rem))] whitespace-nowrap animate-fade-in"
+          className="mt-4 sm:mt-5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-lmu-strip/90 border border-lmu-wash/10 text-[11px] sm:text-xs font-mono text-lmu-busy-inline-soft/90 max-w-[min(36rem,calc(100%-2rem))] whitespace-nowrap animate-fade-in"
         >
           <Radio className="w-3.5 h-3.5 text-lmu-muted shrink-0 animate-pulse" />
           <span className="text-lmu-muted font-sans font-semibold tracking-wide uppercase text-[10px] shrink-0 whitespace-nowrap">

@@ -39,7 +39,7 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
   return (
     <div className={`${CHART_TOOLTIP_SURFACE} p-3.5 space-y-2 min-w-[220px]`}>
       {/* A period's opening row has no session: it reads as a day, as by date. */}
-      <p className="font-bold text-white text-sm">{bySession && Object.keys(row.bests).length ? formatDateTime(row.time) : formatDay(row.time)}</p>
+      <p className="font-bold text-lmu-text text-sm">{bySession && Object.keys(row.bests).length ? formatDateTime(row.time) : formatDay(row.time)}</p>
       <table className="w-full font-mono tabular-nums">
         <thead>
           <tr className="text-[10px] font-sans font-bold uppercase tracking-wider text-lmu-muted">
@@ -57,7 +57,7 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
                   {getCarClassBadgeConfig(carClass)?.title ?? carClass}
                 </span>
               </th>
-              <td className="text-right font-bold text-white pl-4">{row.levels[carClass] != null ? formatPacePercentage(row.levels[carClass]) : '—'}</td>
+              <td className="text-right font-bold text-lmu-text pl-4">{row.levels[carClass] != null ? formatPacePercentage(row.levels[carClass]) : '—'}</td>
               <td className="text-right text-lmu-text-soft pl-4">{row.bests[carClass] ? formatPacePercentage(row.bests[carClass].best.percentage) : '—'}</td>
             </tr>
           ))}
@@ -69,7 +69,7 @@ export const CarsPaceTooltip: React.FC<CarsPaceTooltipProps> = ({ active, payloa
             {getCircuitSpecification(null, null, null, null, detail.best.layoutKey).shortName}
           </p>
           <p className="text-lmu-muted truncate max-w-[240px]">{detail.best.car}</p>
-          <p className="font-mono text-white font-bold tabular-nums">{formatTime(detail.best.lapTime)}</p>
+          <p className="font-mono text-lmu-text font-bold tabular-nums">{formatTime(detail.best.lapTime)}</p>
           <p className="text-[11px] text-lmu-muted pt-1">
             {detail.sessions > 1 ? `Best of ${detail.sessions} sessions that day. ` : ''}Click to open the session.
           </p>
