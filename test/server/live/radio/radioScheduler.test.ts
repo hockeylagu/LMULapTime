@@ -369,9 +369,9 @@ describe('radio scheduler clock calls', () => {
   });
 
   it('counts down in the garage too, and getting in says nothing twice (driver, 2026-12-15)', () => {
-    expect(countdown(150, 0)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 60 seconds.', 'Formation lap in 30 seconds.',
+    expect(countdown(150, 0)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 1 minute.', 'Formation lap in 30 seconds.',
       'Formation lap in 10 seconds.']);
-    expect(countdown(150, 15)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 60 seconds.', 'Formation lap in 30 seconds.',
+    expect(countdown(150, 15)).toEqual(['Formation lap in 2 minutes.', 'Formation lap in 1 minute.', 'Formation lap in 30 seconds.',
       'Formation lap in 10 seconds.']);
     expect(countdown(44, 29)).toEqual(['Formation lap in 40 seconds.', 'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.']);
   });

@@ -3,7 +3,7 @@ import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
 import { classGreenFlagText } from './field/greenFlagCall.js';
 import { classPlural, classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
-import { CLOCK_MARKS, START_MARKS, START_OPENING_MAX_MINUTES, WETNESS_STEPS } from './liveCalls.js';
+import { CLOCK_MARKS, START_MARKS, START_OPENING_MAX_MINUTES, WETNESS_STEPS, startMarkText } from './liveCalls.js';
 import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
 
 /** A turn as said on the radio: "Turn 6", "Turn 10A", or its name where the source gives no number. */
@@ -44,9 +44,9 @@ function fixed(): string[] {
     ...CLOCK_MARKS.map(([, text]) => text), 'Last lap.', 'One more lap after this.', 'Leader on the last lap.',
     // The start and the pit lane, as LMU 1.5's race director says them (2026-12-08), the green flag by class too; the
     // countdown's first call says the seconds left by 5 below a minute, then whole minutes (`startOpening`).
-    ...START_MARKS.map(mark => `Formation lap in ${mark} seconds.`),
+    ...START_MARKS.map(startMarkText),
     ...range(5, 55, 5).map(seconds => `Formation lap in ${seconds} seconds.`),
-    'Formation lap in 1 minute.', ...range(2, START_OPENING_MAX_MINUTES).map(minutes => `Formation lap in ${minutes} minutes.`),
+    ...range(2, START_OPENING_MAX_MINUTES).map(minutes => `Formation lap in ${minutes} minutes.`),
     'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.',
     ...VEHICLE_MODELS.map(model => classGreenFlagText(model.carClass)).filter(text => text !== null),
     'Box this lap for wets.', 'Box this lap for slicks.', 'Set new wets.', 'Set new slicks.',

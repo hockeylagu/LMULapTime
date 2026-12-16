@@ -211,7 +211,8 @@ export const START_MARKS = [60, 30, 10] as const;
 const START_MARK_WINDOW_S = 3;
 /** The opening call says the minutes up to this many (`startOpening`). */
 export const START_OPENING_MAX_MINUTES = 10;
-const startMarkText = (mark: number): string => `Formation lap in ${mark} seconds.`;
+/** The 60 s mark says one minute, as the opening does (driver, 2026-12-16: "only call one minute"). */
+export const startMarkText = (mark: number): string => mark === 60 ? 'Formation lap in 1 minute.' : `Formation lap in ${mark} seconds.`;
 
 /**
  * The first call of the countdown, from the seconds left when it is first seen, in the garage or the car (driver,
@@ -227,7 +228,7 @@ export function startOpening(left: number): { event: string; text: string } | nu
   if (own !== undefined) return { event: `start-${own}`, text: startMarkText(own) };
   if (left >= 60) {
     const minutes = Math.floor(left / 60);
-    return minutes === 1 ? { event: 'start-60', text: 'Formation lap in 1 minute.' } : { event: 'start-open', text: `Formation lap in ${minutes} minutes.` };
+    return minutes === 1 ? { event: 'start-60', text: startMarkText(60) } : { event: 'start-open', text: `Formation lap in ${minutes} minutes.` };
   }
   const rounded = Math.floor(left / 5) * 5;
   const mark = START_MARKS.find(value => rounded >= value && rounded - value <= 5);
@@ -236,8 +237,8 @@ export function startOpening(left: number): { event: string; text: string } | nu
 
 /**
  * The race start, as LMU 1.5's race director says it, so the driver can switch theirs off (2026-12-08): on the grid
- * "Formation lap in 60 seconds." (driver, 2026-12-09: "we are missing the formation lap in 60 sec, the game call
- * that"), "in 30 seconds." and "in 10 seconds.", then "Formation lap. Pit lane closed." in the formation phase
+ * "Formation lap in 1 minute." (driver, 2026-12-09: "we are missing the formation lap in 60 sec, the game call
+ * that"; said as one minute since 2026-12-16), "in 30 seconds." and "in 10 seconds.", then "Formation lap. Pit lane closed." in the formation phase
  * (P1). On the grid (phase 0) the session clock runs out at the formation lap: `endSeconds` read 64 and the formation
  * began at 67 s in both online Road Atlanta races of 2026-12-01. The countdown's first call (`startOpening`) is the
  * field's, which keeps the seconds left when the player was first seen on the grid; the green flag, by class, too

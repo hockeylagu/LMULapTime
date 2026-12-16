@@ -30,7 +30,7 @@ describe("the engineer's clip library", () => {
       'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.', 'Set energy 54.', 'Set fuel 120.', 'Pit menu good.', 'Set new tyres.',
       'Hyper green flag.', 'P2 green flag.', 'P3 green flag.', 'GT3 green flag.', 'GTE green flag.', 'I-C green flag.',
       'Thirty minutes to go.', 'Five minutes to go.', 'One hour to go.', 'Twenty-three hours to go.', 'Last lap.', 'Leader on the last lap.',
-      'Formation lap in 60 seconds.', 'Formation lap in 5 seconds.', 'Formation lap in 55 seconds.', 'Formation lap in 1 minute.',
+      'Formation lap in 5 seconds.', 'Formation lap in 55 seconds.', 'Formation lap in 1 minute.',
       'Formation lap in 10 minutes.']) {
       expect(known.has(sentence), sentence).toBe(true);
     }

@@ -345,7 +345,7 @@ describe('radio calls', () => {
     expect(grid(10).map(call => call.key.split('|').at(-1))).toEqual(['start-10']);
     // The game's 60 s call too (driver, 2026-12-09: "we are missing the formation lap in 60 sec, the game call that").
     expect(grid(61)).toEqual([]);
-    expect(grid(60)).toMatchObject([{ text: 'Formation lap in 60 seconds.', priority: 1, family: 'clock' }]);
+    expect(grid(60)).toMatchObject([{ text: 'Formation lap in 1 minute.', priority: 1, family: 'clock' }]);
     expect(grid(58).map(call => call.key.split('|').at(-1))).toEqual(['start-60']);
     expect(grid(56)).toEqual([]);
     // Joined late: no stale mark.
@@ -364,7 +364,7 @@ describe('radio calls', () => {
     expect(startOpening(29)).toEqual({ event: 'start-30', text: 'Formation lap in 30 seconds.' });
     expect(startOpening(26)).toEqual({ event: 'start-open', text: 'Formation lap in 25 seconds.' });
     expect(startOpening(6)).toEqual({ event: 'start-open', text: 'Formation lap in 5 seconds.' });
-    expect(startOpening(59)).toEqual({ event: 'start-60', text: 'Formation lap in 60 seconds.' });
+    expect(startOpening(59)).toEqual({ event: 'start-60', text: 'Formation lap in 1 minute.' });
     expect(startOpening(56)).toEqual({ event: 'start-open', text: 'Formation lap in 55 seconds.' });
     expect(startOpening(64)).toEqual({ event: 'start-60', text: 'Formation lap in 1 minute.' });
     expect(startOpening(179)).toEqual({ event: 'start-open', text: 'Formation lap in 2 minutes.' });

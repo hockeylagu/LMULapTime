@@ -157,13 +157,14 @@ Race director calls (2026-12-08)
   it". The game's own event list is the template: grid and countdown to the start, formation lap, green flag by class
   (1.5 starts classes apart online), pit lane open and closed, penalties, the blue flag ("stay predictable", at most
   every 120 s), and a text-only time remaining. Built in `liveCalls.ts` and `radio/field/`:
-  - "Formation lap in 60 seconds.", "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys
+  - "Formation lap in 1 minute.", "Formation lap in 30 seconds." and "Formation lap in 10 seconds." (P1, keys
     `start-60`, `start-30`, `start-10`): race, on the grid (game phase 0, lifecycle `starting` or `garage`), from the session
     clock: in phase 0 `endSeconds - elapsedSeconds` is the seconds to the formation lap (both online Road Atlanta races
     of 2026-12-01, recordings f6cec8a4 and 668d7e63: `endSeconds` 64 on the grid, the formation from 67 s; Watkins Glen
     offline read 63). Each only within 3 s after its mark, so a late join says no stale one; the driver often gets in
     with 5-20 s left, so the 10 s call matters most. Nothing without `endSeconds`. The 60 s mark since 2026-12-09 (the
-    driver: "we are missing the formation lap in 60 sec, the game call that").
+    driver: "we are missing the formation lap in 60 sec, the game call that"), said as one minute since 2026-12-16
+    (the driver heard "in one minute" and "in 60 seconds" both in the garage: "only call one minute").
   - The countdown's first call (2026-12-09, the driver: "the 60s will be close so, i still want a call when the
     countdown begins"; online the driver gets in with 5-20 s left, joined at 48-59 s of 64 at Road Atlanta): said once
     as the countdown is first seen, in the garage or the car (race, phase 0, lifecycle `garage` or `starting`,
