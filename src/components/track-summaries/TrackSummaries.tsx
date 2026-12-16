@@ -1,15 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import { Link } from 'react-router';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { createBenchmarkLookup, getPaceCategoryFromPercentage } from '../../../shared/domain/paceCategory.js';
-import { ReferenceLaptimeEntry, PaceCategory, ReferenceLaptimesCache, TrackSummary } from '../../../shared/types/index.js';
+import { ReferenceLaptimeEntry, PaceCategory, TrackSummary } from '../../../shared/types/index.js';
 import { TrackSummariesHeader } from './TrackSummariesHeader.js';
 import { TracksSortOption } from './tracksSortOptions.js';
 import { loadReferenceLaptimes, peekReferenceLaptimes } from '../../api/referenceApi.js';
-import { apiErrorMessage, isAbortError, fetchJson } from '../../api/apiClient.js';
+import { apiErrorMessage, fetchJson } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { TrackSummaryCard } from './TrackSummaryCard.js';
 import { MessageCard } from '../common/layout/MessageCard.js';
+import { TEXT_LINK } from '../common/buttonStyles.js';
+import { LoadError } from '../common/LoadError.js';
 
 export interface TrackSummariesProps {
   onSelectTrack: (track: TrackSummary) => void;
@@ -24,50 +27,24 @@ const getPaceCategoryForLap = (lapTime: number | null, refEntry: ReferenceLaptim
   return { category: getPaceCategoryFromPercentage(pct), pct };
 };
 
+const NO_TRACKS: TrackSummary[] = [];
+
 export const TrackSummaries: React.FC<TrackSummariesProps> = ({
   onSelectTrack,
   selectedCarClass,
   setSelectedCarClass,
 }) => {
   const { revision } = useSessionDataContext();
-  const [trackList,setTrackList]=useState<TrackSummary[]>([]);
-  const [trackError,setTrackError]=useState<string|null>(null);
-  const [refCache, setRefCache] = useState<ReferenceLaptimesCache | null>(peekReferenceLaptimes);
-  const [benchmarkState, setBenchmarkState] = useState<'loading' | 'error' | 'ready'>(() => peekReferenceLaptimes() ? 'ready' : 'loading');
-  const [benchmarkError, setBenchmarkError] = useState('');
-  const [retryCount, setRetryCount] = useState(0);
+  // Another class keeps the current circuits on screen until its own arrive.
+  const tracks = useRequest(selectedCarClass, async (carClass, signal) =>
+    (await fetchJson<{ tracks: TrackSummary[] }>(`/api/tracks?carClass=${encodeURIComponent(carClass)}`, { signal })).tracks,
+  { keepPrevious: true, refresh: revision });
+  const trackList = tracks.data ?? NO_TRACKS;
+  // The targets are one shared load: a view that already has them shows them at once.
+  const benchmarks = useRequest('benchmarks', () => loadReferenceLaptimes());
+  const refCache = benchmarks.data ?? peekReferenceLaptimes();
+  const benchmarkState: 'loading' | 'error' | 'ready' = refCache ? 'ready' : benchmarks.error !== null ? 'error' : 'loading';
   const [sortBy, setSortBy] = useState<TracksSortOption>('name-asc');
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetchJson<{tracks:TrackSummary[]}>(`/api/tracks?carClass=${encodeURIComponent(selectedCarClass)}`,{signal:controller.signal})
-      .then(data=>{setTrackList(data.tracks);setTrackError(null);}).catch((err:unknown)=>{if(!isAbortError(err))setTrackError(apiErrorMessage(err,'Unable to load circuits.'));});
-    return ()=>controller.abort();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a data revision loads the circuits again
-  },[selectedCarClass,revision]);
-
-  useEffect(() => {
-    let active = true;
-    loadReferenceLaptimes()
-      .then(data => {
-        if (!active) return;
-        setRefCache(data);
-        setBenchmarkState('ready');
-      })
-      .catch((error: unknown) => {
-        if (!active || isAbortError(error)) return;
-        setBenchmarkError(apiErrorMessage(error, 'Could not load benchmark targets. Check the connection and try again.'));
-        setBenchmarkState('error');
-      });
-    // The loader is shared: ignore this view's completion without cancelling other consumers.
-    return () => { active = false; };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry bumps retryCount to load the targets again
-  }, [retryCount]);
-  // The first load starts from the shared cache's state; a retry shows loading again.
-  const retryBenchmarks = () => {
-    setBenchmarkState('loading');
-    setBenchmarkError('');
-    setRetryCount(count => count + 1);
-  };
 
   const paceByTrack = useMemo(() => {
     const lookup = createBenchmarkLookup(refCache?.entries ?? {});
@@ -106,7 +83,7 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
 
   return (
     <div className="space-y-6">
-      {trackError && <p role="alert" className="text-lmu-warn">{trackError}</p>}
+      {tracks.error !== null && <LoadError message={apiErrorMessage(tracks.error, 'Unable to load circuits.')} onRetry={tracks.reload} />}
       <TrackSummariesHeader
         benchmarkSortAvailable={benchmarkSortAvailable}
         sortBy={sortBy}
@@ -118,20 +95,17 @@ export const TrackSummaries: React.FC<TrackSummariesProps> = ({
       {(benchmarkState === 'loading' || (benchmarkState === 'ready' && !benchmarkSortAvailable && trackList.length > 0)) && (
         <div role="status" aria-live="polite" className="text-xs text-lmu-muted">
           {benchmarkState === 'loading' ? 'Loading benchmark targets…' : (
-            <p>No benchmark pace to show for these layouts. <Link className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text" to="/settings">Review benchmarks in Settings</Link>.</p>
+            <p>No benchmark pace to show for these layouts. <Link className={TEXT_LINK} to="/settings">Review benchmarks in Settings</Link>.</p>
           )}
         </div>
       )}
       {benchmarkState === 'error' && (
-        <div role="alert" className="flex items-center justify-between gap-4 border border-lmu-border rounded-xl p-4 text-xs">
-          <p className="text-lmu-text-soft break-words">Benchmarks unavailable: {benchmarkError}</p>
-          <button type="button" onClick={retryBenchmarks} className="shrink-0 text-lmu-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text">Try again</button>
-        </div>
+        <LoadError message={`Benchmarks unavailable: ${apiErrorMessage(benchmarks.error, 'Could not load benchmark targets. Check the connection and try again.')}`} onRetry={benchmarks.reload} />
       )}
       {sortedTrackList.length === 0 && (
         <MessageCard>
           <p className="text-lmu-text font-semibold">No track records yet</p>
-          <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text">Check the results folder in Settings</Link>.</p>
+          <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className={TEXT_LINK}>Check the results folder in Settings</Link>.</p>
         </MessageCard>
       )}
 

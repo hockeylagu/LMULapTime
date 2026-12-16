@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import { fetchVehicleLogos, getCachedVehicleLogos, getVehicleLogoCacheGeneration, subscribeVehicleLogos } from '../../api/vehicles/vehicleLogosApi.js';
 import { resolveCarManufacturer } from '../../../shared/domain/vehicleMapping.js';
 
@@ -9,20 +10,9 @@ export function useVehicleLogos(): {
   // The shared logo cache is an external store: every hook reads it and is told when it changes.
   const cached = useSyncExternalStore(subscribeVehicleLogos, getCachedVehicleLogos);
   const generation = useSyncExternalStore(subscribeVehicleLogos, getVehicleLogoCacheGeneration);
-  const [fetched, setFetched] = useState<{ generation: number; logos: Record<string, string> } | null>(null);
-  const logos = cached ?? (fetched?.generation === generation ? fetched.logos : null);
-
-  // A missing or invalidated cache loads again.
-  useEffect(() => {
-    if (cached !== null) return;
-    let active = true;
-    void fetchVehicleLogos().then((loaded) => {
-      if (active && loaded) setFetched({ generation, logos: loaded });
-    });
-    return () => {
-      active = false;
-    };
-  }, [cached, generation]);
+  // A missing or invalidated cache loads again, once per cache generation.
+  const fetched = useRequest(cached === null ? generation : null, () => fetchVehicleLogos()).data;
+  const logos = cached ?? fetched;
 
   const getLogoSvg = (carTypeOrModel?: string | null): { brand: string; svg: string } | null => {
     if (!carTypeOrModel) return null;

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { ComparableLap, ReplayDriverEntry, ReplayMetadata } from '../../../../../shared/types/index.js';
-import { fetchJson, isAbortError } from '../../../../api/apiClient.js';
+import { fetchJson } from '../../../../api/apiClient.js';
+import { useRequest } from '../../../../api/useRequest.js';
 import { replayCompareScope } from './compareLapsQuery.js';
 
 export interface SuggestionTarget {
@@ -21,7 +22,6 @@ export interface SuggestionTarget {
  */
 export function useReferenceLapSuggestion(target: SuggestionTarget): ComparableLap | null {
   const { sessionId, metadata, driver, driverName, lapOrdinal, lapTime } = target;
-  const [fetched, setFetched] = useState<ComparableLap | null>(null);
   const query = useMemo(() => {
     const scope = metadata && driverName && sessionId ? replayCompareScope(metadata, driver) : null;
     // Any car of the class, never across classes: without a class there is no suggestion.
@@ -33,17 +33,9 @@ export function useReferenceLapSuggestion(target: SuggestionTarget): ComparableL
     scope.set('pageSize', '1');
     return scope.toString();
   }, [sessionId, metadata, driver, driverName, lapOrdinal]);
-  // The previous suggestion stays until the next one arrives; without a query there is none.
-  const best = query ? fetched : null;
-
-  useEffect(() => {
-    if (!query) return;
-    const controller = new AbortController();
-    fetchJson<{ laps?: ComparableLap[] }>(`/api/laps?${query}`, { signal: controller.signal })
-      .then(data => setFetched(data.laps?.[0] ?? null))
-      .catch((err: unknown) => { if (!isAbortError(err)) setFetched(null); });
-    return () => controller.abort();
-  }, [query]);
+  // The previous suggestion stays until the next one arrives; without a query, or when the request fails, there is none.
+  const { data: best } = useRequest(query, async (search, signal) =>
+    (await fetchJson<{ laps?: ComparableLap[] }>(`/api/laps?${search}`, { signal })).laps?.[0] ?? null, { keepPrevious: true });
 
   return useMemo(() => {
     if (!sessionId || !best) return null;

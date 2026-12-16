@@ -1,11 +1,11 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import type { RaceReplayOverview, RaceReplayProgress, ReplayMetadata, SessionReplay } from '../../../../shared/types/index.js';
+import type { RaceReplayOverview, ReplayMetadata, SessionReplay } from '../../../../shared/types/index.js';
 import { fetchRacePoseWindow, fetchRaceDistances, fetchSessionReplay, lastSessionReplay, raceOverview } from '../../../api/replayApi.js';
 import { loadedRace3DView, loadRace3DView } from './raceModeContext.js';
 import { racePitSlots } from '../../../../shared/domain/raceReplay/poseWindow.js';
 import { isNonRaceSession } from '../../../../shared/domain/raceTraffic.js';
-import { apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { apiErrorMessage } from '../../../api/apiClient.js';
+import { useRequest } from '../../../api/useRequest.js';
 import { ReplayViewportLoading } from '../ReplayViewportLoading.js';
 import { createRaceClock } from './raceClock.js';
 import { createRacePoseCache, findRaceStartSec } from './racePoseCache.js';
@@ -20,6 +20,7 @@ import { RaceRadioCaption } from './radio/RaceRadioCaption.js';
 import { initialRaceTime } from './raceLaps.js';
 import { Replay3DProgress } from '../view3d/scene/Replay3DLoading.js';
 import { describeLoad, NO_LOAD_PROGRESS, type SceneLoadProgress } from '../view3d/scene/loadProgress.js';
+import { LoadError } from '../../common/LoadError.js';
 
 const Race3DView = lazy(loadRace3DView);
 
@@ -45,11 +46,12 @@ export interface RaceReplayViewProps {
 export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
   const { sessionId, onClose, view } = props;
   // Reuse the session overview when coming from the lap view.
-  const [state, setState] = useState<{ sessionId: string; replay?: SessionReplay; error?: string } | null>(() => {
-    const replay = lastSessionReplay(sessionId);
-    return replay ? { sessionId, replay } : null;
-  });
-  const [attempt, setAttempt] = useState(0);
+  // Asked even when the overview is reused: a replay that arrives later shows from here, as one the session changed to
+  // (the request is shared, so a fetched one costs nothing more).
+  const { data: fetched, error: loadError, reload } = useRequest(sessionId, (id, signal) => fetchSessionReplay(id, signal));
+  const replay = fetched ?? lastSessionReplay(sessionId) ?? undefined;
+  const shown: { replay?: SessionReplay; error?: string } | null = loadError
+    ? { error: apiErrorMessage(loadError, 'The race replay could not load') } : replay ? { replay } : null;
   const [opened, setOpened] = useState<{ sessionId: string; views: RaceReplayViewProps['view'][] } | null>(null);
   const [loading3d, setLoading3d] = useState<{ sessionId: string; progress: SceneLoadProgress } | null>(null);
   const markOpened = useCallback(() => setOpened(current => {
@@ -71,28 +73,16 @@ export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
     const timer = window.setTimeout(load, 1000);
     return () => window.clearTimeout(timer);
   }, [openedHere, view]);
-  // Asked even when the first render had it: a replay that arrives between the first render and this effect only shows from
-  // here, as one the session changed to (the request is shared, so a fetched one costs nothing more).
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchSessionReplay(sessionId, controller.signal).then(
-      replay => setState(current => (current?.sessionId === sessionId && current.replay === replay ? current : { sessionId, replay })),
-      (error: unknown) => { if (!isAbortError(error)) setState({ sessionId, error: apiErrorMessage(error, 'The race replay could not load') }); },
-    );
-    return () => controller.abort();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (attempt) fetches the replay again
-  }, [sessionId, attempt]);
-  const current = state?.sessionId === sessionId ? state : null;
-  const starting = !current?.replay || !openedHere;
+  const starting = !shown?.replay || !openedHere;
   const opening = starting || !opened?.views.includes(view);
   const sceneProgress = loading3d?.sessionId === sessionId ? loading3d.progress : NO_LOAD_PROGRESS;
-  const subtitle = !current?.replay ? 'Preparing the session overview…'
+  const subtitle = !shown?.replay ? 'Preparing the session overview…'
     : view === '3d' ? describeLoad(sceneProgress).label : 'Preparing the circuit and car positions…';
   return (
     <div className="relative flex h-screen min-w-[1480px] flex-col bg-lmu-bg text-lmu-text">
-      {current?.replay && (
+      {shown?.replay && (
         <div className={`flex min-h-0 flex-1 flex-col ${starting ? 'invisible' : ''}`} inert={starting} aria-hidden={starting || undefined}>
-          <RaceReplayBody key={current.replay.filename} {...props} overview={raceOverview(current.replay)} metadata={current.replay}
+          <RaceReplayBody key={shown.replay.filename} {...props} overview={raceOverview(shown.replay)} metadata={shown.replay}
             starting={starting} onInitialViewSettled={opening ? markOpened : undefined}
             onInitial3DProgress={opening && view === '3d' ? reportProgress : undefined} />
         </div>
@@ -100,12 +90,9 @@ export const RaceReplayView: React.FC<RaceReplayViewProps> = (props) => {
       {opening && (
         <div className={`pointer-events-none absolute inset-0 z-30 ${starting ? 'bg-lmu-bg' : ''}`}>
           {starting && <div className="pointer-events-auto"><RaceReplayHeader onClose={onClose} metadata={null} /></div>}
-          {current?.error ? (
-            <div role="alert" className="absolute inset-0 grid place-items-center text-sm text-lmu-muted">
-              <div className="pointer-events-auto flex items-center gap-3">
-                <span>{current.error}</span>
-                <button type="button" onClick={() => setAttempt(n => n + 1)} className={`underline underline-offset-4 text-lmu-text-soft ${FOCUS_RING}`}>Retry</button>
-              </div>
+          {shown?.error ? (
+            <div className="absolute inset-0 grid place-items-center">
+              <LoadError message={shown.error} onRetry={reload} className="pointer-events-auto max-w-md" />
             </div>
           ) : (
             <ReplayViewportLoading title={view === '3d' ? 'Loading 3D replay' : 'Loading Session Replay'}
@@ -143,13 +130,8 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
     (index, signal) => fetchRacePoseWindow(sessionId, index, { signal }), () => setPoseVersion(n => n + 1)));
   useEffect(() => () => poses.dispose(), [poses]);
   // Live gaps between line crossings; without it (no centreline, still building) the gaps stay those of the last crossing.
-  const [progress, setProgress] = useState<RaceReplayProgress | null>(null);
-  useEffect(() => {
-    if (isNonRaceSession(overview.sessionType)) return;
-    const controller = new AbortController();
-    fetchRaceDistances(sessionId, { signal: controller.signal }).then(setProgress, () => {});
-    return () => controller.abort();
-  }, [sessionId, overview]);
+  const progress = useRequest(isNonRaceSession(overview.sessionType) ? null : sessionId,
+    (id, signal) => fetchRaceDistances(id, { signal })).data;
   // A race's cars wait on the grid before the formation lap: the playback bar skips to where the followed car starts.
   const [raceStart, setRaceStart] = useState<{ slot: number | null; sec: number | null } | null>(null);
   useEffect(() => {

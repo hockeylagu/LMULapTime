@@ -1,30 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import type { DesktopBrowserSettings } from '../../../shared/types/status.js';
-import { apiErrorMessage, fetchJson, isAbortError, postJson } from '../../api/apiClient.js';
+import { apiErrorMessage, fetchJson, postJson } from '../../api/apiClient.js';
 import { Select } from '../common/dropdown/Select.js';
 import { FeedbackMessage, type SettingsFeedback } from './SettingsPanel.js';
 
 export function BrowserMonitorSetting() {
-  const [settings, setSettings] = useState<DesktopBrowserSettings | null>(null);
-  const [feedback, setFeedback] = useState<SettingsFeedback | null>(null);
+  const loaded = useRequest('browser-monitor', (_, signal) => fetchJson<DesktopBrowserSettings>('/api/desktop/browser', { signal }));
+  // What a save answered wins over the first read.
+  const [saved, setSaved] = useState<DesktopBrowserSettings | null>(null);
+  const settings = saved ?? loaded.data;
+  const [saveFeedback, setFeedback] = useState<SettingsFeedback | null>(null);
+  const feedback = saveFeedback ?? (loaded.error === null ? null
+    : { tone: 'error' as const, text: apiErrorMessage(loaded.error, 'Unable to read monitors.') });
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    const request = new AbortController();
-    void fetchJson<DesktopBrowserSettings>('/api/desktop/browser', { signal: request.signal }).then(next => {
-      if (!request.signal.aborted) setSettings(next);
-    }).catch((error: unknown) => {
-      if (!isAbortError(error) && !request.signal.aborted) {
-        setFeedback({ tone: 'error', text: apiErrorMessage(error, 'Unable to read monitors.') });
-      }
-    });
-    return () => request.abort();
-  }, []);
 
   const save = async (monitor: string) => {
     setSaving(true);
     setFeedback(null);
     try {
-      setSettings(await postJson<DesktopBrowserSettings>('/api/desktop/browser', { monitor }));
+      setSaved(await postJson<DesktopBrowserSettings>('/api/desktop/browser', { monitor }));
       setFeedback({ tone: 'ok', text: 'Browser monitor saved.' });
     } catch (error) {
       setFeedback({ tone: 'error', text: apiErrorMessage(error, 'Unable to save the browser monitor.') });

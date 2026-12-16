@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { lapCounts } from '../cornerCard/cornerInsight.js';
-import type { CornerSegmentKind, SessionCornerPasses } from '../../../../shared/types/corners/cornerPasses.js';
+import type { CornerSegmentKind } from '../../../../shared/types/corners/cornerPasses.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { computeCornerConsistencyStats, CornerConsistencyStat, placeStatsOnLap } from '../../../utils/cornerConsistency.js';
 import { fetchSessionCornerPasses, fetchSessionSequencePasses } from '../../../api/replayApi.js';
-import { isAbortError } from '../../../api/apiClient.js';
+import { apiErrorMessage } from '../../../api/apiClient.js';
+import { useRequest } from '../../../api/useRequest.js';
 
 const NO_CORNER_STATS: CornerConsistencyStat[] = [];
 const NO_EXCLUDED_LAPS: ReadonlySet<number> = new Set();
@@ -41,28 +42,10 @@ export function useCornerConsistency(
   const driverOrdinal = trajectory?.driverOrdinal
     ?? metadata?.drivers.find(item => item.slot === selectedDriverSlot)?.sessionDriverOrdinal;
 
-  const key = enabled && activeSessionId && driverOrdinal !== undefined ? `${activeSessionId}|${driverOrdinal}|${segments}` : null;
-  const [loaded, setLoaded] = useState<{ key: string; response: SessionCornerPasses | null; reason: string | null } | null>(null);
-
-  useEffect(() => {
-    if (!key || !activeSessionId || driverOrdinal === undefined) return;
-    const controller = new AbortController();
-    const fetchPasses = segments === 'sequences' ? fetchSessionSequencePasses : fetchSessionCornerPasses;
-    fetchPasses(activeSessionId, driverOrdinal, { signal: controller.signal })
-      .then(response => {
-        // A late answer for a session no longer shown must not replace the current one.
-        if (controller.signal.aborted) return;
-        setLoaded({ key, response, reason: response.available ? null : response.reason });
-      })
-      .catch((error: unknown) => {
-        if (isAbortError(error) || controller.signal.aborted) return;
-        setLoaded({ key, response: null, reason: error instanceof Error ? error.message : 'Corner times are unavailable.' });
-      });
-    return () => controller.abort();
-  }, [key, activeSessionId, driverOrdinal, segments]);
-
-  const answered = key !== null && loaded?.key === key;
-  const passes = answered && loaded.response?.available ? loaded.response : null;
+  const request = enabled && activeSessionId && driverOrdinal !== undefined ? { sessionId: activeSessionId, driverOrdinal, segments } : null;
+  const { data: response, error, loading } = useRequest(request, ({ sessionId, driverOrdinal: ordinal, segments: kind }, signal) =>
+    (kind === 'sequences' ? fetchSessionSequencePasses : fetchSessionCornerPasses)(sessionId, ordinal, { signal }));
+  const passes = response?.available ? response : null;
   const points = trajectory?.points;
   const shownLap = trajectory?.currentLap;
   const cornerStats = useMemo(() => {
@@ -79,7 +62,7 @@ export function useCornerConsistency(
 
   return {
     cornerStats,
-    isLoading: key !== null && !answered,
-    unavailableReason: answered ? loaded.reason : null,
+    isLoading: loading,
+    unavailableReason: error ? apiErrorMessage(error, 'Corner times are unavailable.') : response && !response.available ? response.reason : null,
   };
 }

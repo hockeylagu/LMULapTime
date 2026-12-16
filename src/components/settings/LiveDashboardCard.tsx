@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import type { LiveSettings } from '../../../shared/types/live.js';
 import { DEFAULT_LIVE_SETTINGS, PEDAL_TRACE_SECONDS_CHOICES, RESERVE_SECONDS_CHOICES, VOICE_VOLUME_CHOICES } from '../../../shared/types/live.js';
 import { apiErrorMessage, isAbortError } from '../../api/apiClient.js';
 import { fetchLiveSettings, saveLiveSettings } from '../../api/liveStream.js';
 import { Link } from 'react-router';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { FOCUS_RING, TEXT_LINK } from '../common/buttonStyles.js';
 import { Select } from '../common/dropdown/Select.js';
 import { FeedbackMessage, SettingsPanel, type SettingsFeedback } from './SettingsPanel.js';
 import { BrowserMonitorSetting } from './BrowserMonitorSetting.js';
@@ -35,34 +36,24 @@ function playSample(clips: ClipVoice, output: string | null, volume: number): vo
 
 /** The live dashboard options: the page itself lives at `/live`. */
 export const LiveDashboardCard: React.FC = () => {
-  const [settings, setSettings] = useState<LiveSettings | null>(null);
-  const [message, setMessage] = useState<SettingsFeedback | null>(null);
+  const loaded = useRequest('live-settings', (_, signal) => fetchLiveSettings(signal));
+  // What a save answered wins over the first read, even one that arrives after it.
+  const [saved, setSaved] = useState<LiveSettings | null>(null);
+  const settings = saved ?? loaded.data;
+  const [saveError, setSaveError] = useState<SettingsFeedback | null>(null);
+  const message = saveError ?? (loaded.error === null ? null
+    : { tone: 'error' as const, text: apiErrorMessage(loaded.error, 'Unable to read the live dashboard settings.') });
   const [isSaving, setIsSaving] = useState(false);
-  const saved = useRef(0);
   const [clips] = useState(() => new ClipVoice());
   useEffect(() => () => clips.dispose(), [clips]);
 
-  useEffect(() => {
-    const request = new AbortController();
-    const startedAt = saved.current;
-    fetchLiveSettings(request.signal)
-      .then((next) => { if (saved.current === startedAt) setSettings(next); })
-      .catch((error: unknown) => {
-        if (isAbortError(error) || request.signal.aborted) return;
-        setMessage({ tone: 'error', text: apiErrorMessage(error, 'Unable to read the live dashboard settings.') });
-      });
-    return () => request.abort();
-  }, []);
-
   const save = async (change: Partial<LiveSettings>) => {
     setIsSaving(true);
-    setMessage(null);
+    setSaveError(null);
     try {
-      const next = await saveLiveSettings(change);
-      saved.current += 1;
-      setSettings(next);
+      setSaved(await saveLiveSettings(change));
     } catch (error) {
-      if (!isAbortError(error)) setMessage({ tone: 'error', text: apiErrorMessage(error, 'Unable to save the live dashboard settings.') });
+      if (!isAbortError(error)) setSaveError({ tone: 'error', text: apiErrorMessage(error, 'Unable to save the live dashboard settings.') });
     } finally {
       setIsSaving(false);
     }
@@ -74,7 +65,7 @@ export const LiveDashboardCard: React.FC = () => {
         A fullscreen page for a second screen or an overlay, at <span className="font-mono">/live</span>. It follows the game while LMU runs.
       </p>
       <div>
-        <Link to="/live?demo=1" className={`text-sm font-medium text-lmu-accent-text underline underline-offset-4 ${FOCUS_RING}`}>Open demo</Link>
+        <Link to="/live?demo=1" className={`${TEXT_LINK} text-sm font-medium`}>Open demo</Link>
         <p className="mt-1 text-xs leading-relaxed text-lmu-muted">Preview dashboard scenarios with sample data, without running LMU.</p>
       </div>
       {settings === null && !message ? (

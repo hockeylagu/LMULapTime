@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import { ChevronDown, ChevronUp, ExternalLink, History, RefreshCw } from 'lucide-react';
 import {
   ReferenceBenchmarkDiff,
@@ -7,11 +8,14 @@ import {
 } from '../../../shared/types/index.js';
 import { ChangeCounts, ReferenceChangesList, diffHasChanges } from './ReferenceChangesList.js';
 import { fetchBenchmarkDiffHistory, fetchBenchmarkDiffById } from '../../api/referenceApi.js';
-import { apiErrorMessage, isAbortError } from '../../api/apiClient.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { apiErrorMessage } from '../../api/apiClient.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
 import { Select } from '../common/dropdown/Select.js';
 import { formatDateTime, formatNumber, pluralize } from './settingsFormat.js';
+import { LoadError } from '../common/LoadError.js';
+
+const NO_HISTORY: BenchmarkDiffSummary[] = [];
 
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTN03UvJDm99byA6vQPZHKOCYVvfxLu1zkJAzdaKyROykzEKY2-Xl1rl1q5znZEf36m88dxMKsY2eaO/pubhtml';
 
@@ -52,38 +56,24 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
   laptimesMessage,
   updateDiff,
 }) => {
-  const [history, setHistory] = useState<BenchmarkDiffSummary[]>([]);
   const [selectedDiffId, setSelectedDiffId] = useState<number | 'latest'>('latest');
-  const [pickedDiff, setPickedDiff] = useState<ReferenceBenchmarkDiff | null>(null);
+  // A new update adds a line to the history: read it again.
+  const historyRequest = useRequest('history', async (_, signal) => {
+    const items = await fetchBenchmarkDiffHistory({ signal });
+    return Array.isArray(items) ? items : [];
+  }, { refresh: `${updateDiff?.id ?? ''}|${updateDiff?.timestamp ?? ''}` });
+  const history = historyRequest.data ?? NO_HISTORY;
+  const picked = useRequest(selectedDiffId === 'latest' ? null : selectedDiffId,
+    (id, signal) => fetchBenchmarkDiffById(id, { signal }));
   // "Latest update" follows the newest diff; an older update shows the one picked.
-  const displayedDiff = selectedDiffId === 'latest' ? updateDiff : pickedDiff;
-  const [isLoadingDiff, setIsLoadingDiff] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [historyReload, setHistoryReload] = useState(0);
-  const [diffError, setDiffError] = useState<string | null>(null);
+  const displayedDiff = selectedDiffId === 'latest' ? updateDiff : picked.data;
   const [isOpen, setIsOpen] = useState(false);
-  const diffRequest = useRef<AbortController | null>(null);
 
   const entriesCount = status?.referenceLaptimes?.entriesCount;
   const lastUpdated = status?.referenceLaptimes?.lastUpdated;
   const latest: { addedCount: number; updatedCount: number; removedCount: number; hasChanges: boolean } | null = updateDiff
     ? { addedCount: updateDiff.added.length, updatedCount: updateDiff.updated.length, removedCount: updateDiff.removed.length, hasChanges: diffHasChanges(updateDiff) }
     : history[0] ?? null;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchBenchmarkDiffHistory({ signal: controller.signal })
-      .then((items) => {
-        setHistoryError(null);
-        if (Array.isArray(items)) setHistory(items);
-      })
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return;
-        setHistoryError(apiErrorMessage(err, 'Unable to load the update history.'));
-      });
-    return () => controller.abort();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new update diff or a retry reads the history again
-  }, [updateDiff, historyReload]);
 
   // An update the reader just asked for shows what it changed.
   const wasUpdating = useRef(isUpdatingLaptimes);
@@ -93,34 +83,9 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
   }, [isUpdatingLaptimes, updateDiff]);
 
   const handleSelectDiffVersion = (val: string) => {
-    diffRequest.current?.abort();
-    setDiffError(null);
-
-    if (val === 'latest') {
-      setSelectedDiffId('latest');
-      setIsLoadingDiff(false);
-      return;
-    }
-
-    const id = parseInt(val, 10);
-    if (isNaN(id)) return;
-
-    const controller = new AbortController();
-    diffRequest.current = controller;
+    const id = val === 'latest' ? 'latest' : parseInt(val, 10);
+    if (id !== 'latest' && isNaN(id)) return;
     setSelectedDiffId(id);
-    // The old diff must not sit under the new selection while this one loads, or if it fails.
-    setPickedDiff(null);
-    setIsLoadingDiff(true);
-
-    fetchBenchmarkDiffById(id, { signal: controller.signal })
-      .then((diff) => setPickedDiff(diff))
-      .catch((err: unknown) => {
-        if (isAbortError(err)) return;
-        setDiffError(apiErrorMessage(err, 'Unable to load that update.'));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setIsLoadingDiff(false);
-      });
   };
 
   const hasHistory = history.length > 0 || !!displayedDiff;
@@ -178,11 +143,8 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
 
       <FeedbackMessage feedback={laptimesMessage} />
 
-      {historyError && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="font-semibold text-lmu-loss break-words min-w-0">{historyError}</span>
-          <button type="button" onClick={() => setHistoryReload((n) => n + 1)} className={SECONDARY_BUTTON}>Retry</button>
-        </div>
+      {historyRequest.error !== null && (
+        <LoadError message={apiErrorMessage(historyRequest.error, 'Unable to load the update history.')} onRetry={historyRequest.reload} />
       )}
 
       {hasHistory && (
@@ -217,7 +179,7 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSelectDiffVersion('latest')}
-                      className={`text-xs text-lmu-text-soft hover:text-lmu-text font-semibold underline underline-offset-2 cursor-pointer ${FOCUS_RING}`}
+                      className={`${TEXT_LINK} text-xs font-semibold`}
                     >
                       Back to latest update
                     </button>
@@ -225,9 +187,9 @@ export const ReferenceLaptimesCard: React.FC<ReferenceLaptimesCardProps> = ({
                 </div>
               )}
 
-              {diffError ? (
-                <p role="alert" className="text-xs font-semibold text-lmu-loss">{diffError}</p>
-              ) : isLoadingDiff ? (
+              {picked.error !== null ? (
+                <p role="alert" className="text-xs font-semibold text-lmu-loss">{apiErrorMessage(picked.error, 'Unable to load that update.')}</p>
+              ) : picked.loading ? (
                 <p role="status" className="text-xs text-lmu-muted">Loading that update…</p>
               ) : (
                 displayedDiff && <ReferenceChangesList updateDiff={displayedDiff} />

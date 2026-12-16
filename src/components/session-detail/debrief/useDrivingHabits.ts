@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { DetailedSession } from '../../../../shared/types/index.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
-import { ApiError, apiErrorMessage, isAbortError } from '../../../api/apiClient.js';
+import { ApiError, apiErrorMessage } from '../../../api/apiClient.js';
+import { useRequest } from '../../../api/useRequest.js';
 import { fetchSessionCornerAnalysis, loadLayoutCorners, onSequenceMapsChanged, unpinHabitFocus } from '../../../api/cornerApi.js';
 import { useSessionDataContext } from '../../../api/sessionDataContext.js';
 import { cornerNumbering, drivingHabits, type DrivingHabits } from './drivingHabits.js';
@@ -25,36 +26,18 @@ export function useDrivingHabits(session: DetailedSession, driverName: string, h
   unpin: ((turnId: number) => void) | null;
 } {
   const { revision } = useSessionDataContext();
-  const [attempt, setAttempt] = useState(0);
   const [mapsChanged, setMapsChanged] = useState(0);
   useEffect(() => onSequenceMapsChanged(() => setMapsChanged(count => count + 1)), []);
-  const key = `${session.id}|${driverName}|${revision}|${attempt}|${mapsChanged}`;
-  const [loaded, setLoaded] = useState<{ key: string; state: DrivingHabitsState } | null>(null);
+  const { data, error, reload: retry } = useRequest(hasReplay ? { sessionId: session.id, driverName } : null, async ({ sessionId, driverName: name }, signal) => {
+    const analysis = await fetchSessionCornerAnalysis(sessionId, signal);
+    const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
+    return { status: 'ready', habits: drivingHabits(analysis, name, cornerNumbering(layout)), layoutKey: analysis.layoutKey, layout } as const;
+  }, { refresh: `${revision}|${mapsChanged}` });
 
-  useEffect(() => {
-    if (!hasReplay) return;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const analysis = await fetchSessionCornerAnalysis(session.id, controller.signal);
-        const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
-        if (controller.signal.aborted) return;
-        const habits = drivingHabits(analysis, driverName, cornerNumbering(layout));
-        setLoaded({ key, state: { status: 'ready', habits, layoutKey: analysis.layoutKey, layout } });
-      } catch (error: unknown) {
-        if (isAbortError(error) || controller.signal.aborted) return;
-        setLoaded({ key, state: error instanceof ApiError && error.status === 404
-          ? { status: 'unavailable', message: 'No corner analysis for this session. It needs a replay with enough dry flying laps.' }
-          : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') } });
-      }
-    })();
-    return () => controller.abort();
-  }, [key, session, driverName, hasReplay]);
-
-  const state = hasReplay
-    ? loaded?.key === key ? loaded.state : LOADING
-    : { status: 'unavailable' as const, message: 'No replay linked to this session.' };
-  const retry = () => setAttempt(count => count + 1);
+  const state: DrivingHabitsState = !hasReplay ? { status: 'unavailable', message: 'No replay linked to this session.' }
+    : data ?? (!error ? LOADING : error instanceof ApiError && error.status === 404
+      ? { status: 'unavailable', message: 'No corner analysis for this session. It needs a replay with enough dry flying laps.' }
+      : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') });
   const pinScope = state.status === 'ready' ? state.habits.pinScope : null;
   // Read again either way: a failed unpin shows the corner still pinned.
   return { state, retry, unpin: pinScope && ((turnId) => { void unpinHabitFocus({ ...pinScope, turnId }).then(retry, retry); }) };

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { areComparableCarClasses, resolveDriverCarClass } from '../../../../../shared/domain/vehicleMapping.js';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/index.js';
 import type { CornerPass, CornerTurn } from '../../../../../shared/types/corners/cornerPasses.js';
-import { apiErrorMessage, isAbortError } from '../../../../api/apiClient.js';
+import { apiErrorMessage } from '../../../../api/apiClient.js';
+import { useRequest } from '../../../../api/useRequest.js';
 import { loadLayoutCorners } from '../../../../api/cornerApi.js';
 import { fetchSessionCornerPasses } from '../../../../api/replayApi.js';
 import { cornerLapDifference, type CornerLapDifference } from './cornerLapDifference.js';
@@ -47,34 +48,21 @@ export function useCornerLapDifference(
   const blocked = !baseline ? null
     : !sameClass ? 'The two laps are in different classes: their difference is not explained.'
       : !sessionId || driverOrdinal === undefined || !baseSessionId || baseDriverOrdinal === undefined || !layoutKey ? 'Both laps need a session replay to be explained.' : null;
-  const key = baseline && !blocked ? `${sessionId}|${driverOrdinal}|${baseSessionId}|${baseDriverOrdinal}|${layoutKey}|${carClass}` : null;
-  const [loaded, setLoaded] = useState<{ key: string; state: Loaded } | null>(null);
-
-  useEffect(() => {
-    if (!key || !sessionId || driverOrdinal === undefined || !baseSessionId || baseDriverOrdinal === undefined || !layoutKey) return;
-    const done = (state: Loaded) => setLoaded({ key, state });
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const [lap, base, layout] = await Promise.all([
-          loadPasses(sessionId, driverOrdinal, controller.signal),
-          loadPasses(baseSessionId, baseDriverOrdinal, controller.signal),
-          loadLayoutCorners(layoutKey, carClass),
-        ]);
-        if (controller.signal.aborted) return;
-        if (typeof lap === 'string') done({ status: 'unavailable', reason: lap });
-        else if (typeof base === 'string') done({ status: 'unavailable', reason: `The baseline: ${base}` });
-        else if (!layout || lap.layoutKey !== base.layoutKey) done({ status: 'unavailable', reason: 'The two laps are not on the same layout.' });
-        else done({ status: 'ready', lap, baseline: base, corners: layout.corners.toSorted((a, b) => a.startM - b.startM) });
-      } catch (error: unknown) {
-        if (isAbortError(error) || controller.signal.aborted) return;
-        done({ status: 'unavailable', reason: apiErrorMessage(error, 'Could not read the corner passes') });
-      }
-    })();
-    return () => controller.abort();
-  }, [key, sessionId, driverOrdinal, baseSessionId, baseDriverOrdinal, layoutKey, carClass]);
-
-  const state = key && loaded?.key === key ? loaded.state : null;
+  const request = baseline && !blocked && sessionId && driverOrdinal !== undefined && baseSessionId && baseDriverOrdinal !== undefined && layoutKey
+    ? { sessionId, driverOrdinal, baseSessionId, baseDriverOrdinal, layoutKey, carClass } : null;
+  const { data, error } = useRequest(request, async (laps, signal): Promise<Loaded> => {
+    const [lap, base, layout] = await Promise.all([
+      loadPasses(laps.sessionId, laps.driverOrdinal, signal),
+      loadPasses(laps.baseSessionId, laps.baseDriverOrdinal, signal),
+      loadLayoutCorners(laps.layoutKey, laps.carClass),
+    ]);
+    if (typeof lap === 'string') return { status: 'unavailable', reason: lap };
+    if (typeof base === 'string') return { status: 'unavailable', reason: `The baseline: ${base}` };
+    if (!layout || lap.layoutKey !== base.layoutKey) return { status: 'unavailable', reason: 'The two laps are not on the same layout.' };
+    return { status: 'ready', lap, baseline: base, corners: layout.corners.toSorted((a, b) => a.startM - b.startM) };
+  });
+  const state = useMemo((): Loaded | null =>
+    data ?? (error ? { status: 'unavailable', reason: apiErrorMessage(error, 'Could not read the corner passes') } : null), [data, error]);
   const lapNumber = trajectory.currentLap, baseLapNumber = baseline?.currentLap;
   const sameCar = Boolean(trajectory.vehicleIdentity?.carType) && trajectory.vehicleIdentity?.carType === baseline?.vehicleIdentity?.carType;
   const difference = useMemo(() => {

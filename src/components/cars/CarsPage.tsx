@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 import { Car } from 'lucide-react';
 import type { CarsOverview } from '../../../shared/types/cars/carsOverview.js';
-import { apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
+import { apiErrorMessage, fetchJson } from '../../api/apiClient.js';
+import { useRequest } from '../../api/useRequest.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { LoadingState } from '../common/LoadingState.js';
 import { MessageCard } from '../common/layout/MessageCard.js';
 import { PageHeader } from '../common/layout/PageHeader.js';
 import { VehicleClassPills } from '../common/VehicleClassPills.js';
-import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { SortDropdown } from '../common/dropdown/SortDropdown.js';
 import { SessionViewModeToggle } from '../session-list/SessionListHeader.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
@@ -31,21 +32,13 @@ export interface CarsPageProps {
 export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelectedCarClass, onSelectSession }) => {
   const { revision } = useSessionDataContext();
   // The overview with the class it was requested for: the panels render that class until the next answer lands, so a click swaps the content once.
-  const [loaded, setLoaded] = useState<{ overview: CarsOverview; carClass: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
+  const { data: loaded, error: loadError, reload } = useRequest(selectedCarClass, async (carClass, signal) => ({
+    overview: await fetchJson<CarsOverview>(`/api/cars?carClass=${encodeURIComponent(carClass)}`, { signal }), carClass,
+  }), { keepPrevious: true, refresh: revision });
+  const error = loadError ? apiErrorMessage(loadError, 'Unable to load the cars.') : null;
   const [sort, setSort] = useState<CarsSort>(DEFAULT_CARS_SORT);
   const onSortColumn = (key: CarsSortKey) => setSort(current => nextTableSort(current, key, CARS_FIRST_DIRECTION));
   const { viewMode, setViewMode } = useSessionViewMode();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchJson<CarsOverview>(`/api/cars?carClass=${encodeURIComponent(selectedCarClass)}`, { signal: controller.signal })
-      .then(data => { setLoaded({ overview: data, carClass: selectedCarClass }); setError(null); })
-      .catch((err: unknown) => { if (!isAbortError(err)) setError(apiErrorMessage(err, 'Unable to load the cars.')); });
-    return () => controller.abort();
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a data revision or a retry loads the cars again
-  }, [selectedCarClass, revision, retryCount]);
 
   const overview = loaded?.overview ?? null;
   const loadedCarClass = loaded?.carClass ?? selectedCarClass;
@@ -73,7 +66,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
       {error && (
         <MessageCard role="alert">
           <p className="text-lmu-text-soft break-words">{error}</p>
-          <button type="button" onClick={() => { setError(null); setRetryCount(count => count + 1); }} className={`mt-4 ${SECONDARY_BUTTON}`}>Try again</button>
+          <button type="button" onClick={reload} className={`mt-4 ${SECONDARY_BUTTON}`}>Try again</button>
         </MessageCard>
       )}
 
@@ -84,7 +77,7 @@ export const CarsPage: React.FC<CarsPageProps> = ({ selectedCarClass, setSelecte
           {overview.totals.laps === 0 && (
             <MessageCard role="status">
               <p className="text-lmu-text font-semibold">{loadedCarClass === 'All' ? 'No laps yet' : 'No laps in this class yet'}</p>
-              <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-lmu-accent-text">Check the results folder in Settings</Link>.</p>
+              <p className="mt-2">Complete a session in LMU, then refresh the directory scan. <Link to="/settings" className={TEXT_LINK}>Check the results folder in Settings</Link>.</p>
             </MessageCard>
           )}
           {overview.totals.laps > 0 && (

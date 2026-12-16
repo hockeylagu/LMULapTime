@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SessionCornerAnalysis } from '../../../../../shared/types/corners/cornerAnalysis.js';
-import { ApiError, apiErrorMessage, isAbortError } from '../../../../api/apiClient.js';
+import { ApiError, apiErrorMessage } from '../../../../api/apiClient.js';
+import { useRequest } from '../../../../api/useRequest.js';
 import { fetchSessionCornerAnalysis, loadLayoutCorners, onSequenceMapsChanged } from '../../../../api/cornerApi.js';
 import { cornerNumbering } from '../../../session-detail/debrief/drivingHabits.js';
 
@@ -18,28 +19,15 @@ const LOADING: SessionCornerAnalysisState = { status: 'loading' };
 export function useSessionCornerAnalysis(sessionId: string | undefined): SessionCornerAnalysisState | null {
   const [mapsChanged, setMapsChanged] = useState(0);
   useEffect(() => onSequenceMapsChanged(() => setMapsChanged(count => count + 1)), []);
-  const key = sessionId ? `${sessionId}|${mapsChanged}` : null;
-  const [loaded, setLoaded] = useState<{ key: string; state: SessionCornerAnalysisState } | null>(null);
-
-  useEffect(() => {
-    if (!sessionId || !key) return;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const analysis = await fetchSessionCornerAnalysis(sessionId, controller.signal);
-        const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
-        if (controller.signal.aborted) return;
-        setLoaded({ key, state: { status: 'ready', analysis, cornerNumberOf: cornerNumbering(layout) } });
-      } catch (error: unknown) {
-        if (isAbortError(error) || controller.signal.aborted) return;
-        setLoaded({ key, state: error instanceof ApiError && error.status === 404
-          ? { status: 'unavailable' }
-          : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') } });
-      }
-    })();
-    return () => controller.abort();
-  }, [sessionId, key]);
-
-  if (!key) return null;
-  return loaded?.key === key ? loaded.state : LOADING;
+  const { data, error } = useRequest(sessionId ?? null, async (id, signal) => {
+    const analysis = await fetchSessionCornerAnalysis(id, signal);
+    const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
+    return { status: 'ready', analysis, cornerNumberOf: cornerNumbering(layout) } as const;
+  }, { refresh: mapsChanged });
+  if (!sessionId) return null;
+  if (data) return data;
+  if (!error) return LOADING;
+  return error instanceof ApiError && error.status === 404
+    ? { status: 'unavailable' }
+    : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') };
 }

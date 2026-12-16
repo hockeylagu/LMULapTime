@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import {
   fetchVehicleOutlines, getCachedVehicleOutlines, getVehicleOutlineCacheGeneration, subscribeVehicleOutlines, type CarOutlineDrawing,
 } from '../../api/vehicles/vehicleOutlinesApi.js';
@@ -9,20 +10,9 @@ export function useCarOutline(car: { carClass: string; model: string }): CarOutl
   // The shared outline cache is an external store: every hook reads it and is told when it changes.
   const cached = useSyncExternalStore(subscribeVehicleOutlines, getCachedVehicleOutlines);
   const generation = useSyncExternalStore(subscribeVehicleOutlines, getVehicleOutlineCacheGeneration);
-  const [fetched, setFetched] = useState<{ generation: number; outlines: Record<string, CarOutlineDrawing> } | null>(null);
-  const outlines = cached ?? (fetched?.generation === generation ? fetched.outlines : null);
-
-  // A missing or invalidated cache loads again.
-  useEffect(() => {
-    if (cached !== null) return;
-    let active = true;
-    void fetchVehicleOutlines().then((loaded) => {
-      if (active && loaded) setFetched({ generation, outlines: loaded });
-    });
-    return () => {
-      active = false;
-    };
-  }, [cached, generation]);
+  // A missing or invalidated cache loads again, once per cache generation.
+  const fetched = useRequest(cached === null ? generation : null, () => fetchVehicleOutlines()).data;
+  const outlines = cached ?? fetched;
 
   const id = carModelId(car.carClass, car.model);
   return outlines && Object.hasOwn(outlines, id) ? outlines[id] : null;

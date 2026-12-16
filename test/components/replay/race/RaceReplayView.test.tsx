@@ -400,7 +400,7 @@ describe('RaceReplayView', () => {
     vi.mocked(fetchSessionReplay).mockRejectedValueOnce(new Error('No replay'));
     view();
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('No replay'));
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

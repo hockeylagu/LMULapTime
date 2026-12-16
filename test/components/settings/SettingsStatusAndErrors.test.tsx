@@ -108,7 +108,7 @@ describe('Error surfacing', () => {
   it('shows the server message when the benchmark history cannot load', async () => {
     global.fetch = vi.fn().mockImplementation(() => fail('Benchmark store unavailable'));
     render(<ReferenceLaptimesCard {...props} />);
-    expect(await screen.findByText('Benchmark store unavailable')).toHaveClass('text-lmu-loss');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Benchmark store unavailable');
   });
 
   it('describes history entries in plain words with one accessible name', async () => {

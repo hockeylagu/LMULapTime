@@ -1,8 +1,9 @@
-import { useState, useEffect, useEffectEvent, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useRequest } from '../../api/useRequest.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { useNavigate, useSearchParams } from 'react-router';
 import { updateSearchParams } from '../../utils/urlParams.js';
-import { fetchJson, isAbortError } from '../../api/apiClient.js';
+import { fetchJson } from '../../api/apiClient.js';
 import { ReferenceLaptimeEntry } from '../../../shared/types/index.js';
 import { TrackDetailSortOption } from './trackDetailSortOptions.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
@@ -33,7 +34,6 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
   const { revision } = useSessionDataContext();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [loading, setLoading] = useState<boolean>(true);
   const [hideEmpty, setHideEmptyState] = useState<boolean>(searchParams.get('hideEmpty') !== 'false');
   const [hasReplay, setHasReplayState] = useState<boolean>(searchParams.get('hasReplay') === 'true');
   const [selectedCarModel, setSelectedCarModelState] = useState<string>(searchParams.get('model') || 'All');
@@ -42,12 +42,7 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
   const [sortBy, setSortByState] = useState<TrackDetailSortOption>(
     readSort(searchParams.get('sort'))
   );
-  const [loadedTrack, setLoadedTrack] = useState<{ trackName: string; data: TrackDetailData } | null>(null);
-  const data = loadedTrack?.trackName === trackName ? loadedTrack.data : null;
-  const [error, setError] = useState<string | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const prevCarClassRef = useRef(selectedCarClass);
-  const requestedTrackRef = useRef<string | null>(null);
 
   // The filters follow the URL when it changes (back, forward, a link).
   const [syncedParams, setSyncedParams] = useState(searchParams);
@@ -122,46 +117,25 @@ export function useTrackDetailState(trackName: string, selectedCarClass: string)
     }
   }, [selectedCarClass, searchParams, setSearchParams]);
 
-  // loadedTrack is the previous result, not a trigger: the load is keyed on its request inputs.
-  const previousTrack = useEffectEvent(() => loadedTrack);
-  useEffect(() => {
-    const loaded = previousTrack();
-    let isCurrent = true;
-    const controller = new AbortController();
-    if (requestedTrackRef.current !== trackName || loaded?.trackName !== trackName) setLoading(true);
-    requestedTrackRef.current = trackName;
-    const requestParams = new URLSearchParams(searchParams);
-    requestParams.set('carClass', selectedCarClass);
-    requestParams.set('car', searchParams.get('model') || 'All');
-    requestParams.set('pageSize', '25');
-    requestParams.set('hideEmpty', searchParams.get('hideEmpty') ?? 'true');
-    fetchJson<TrackDetailData>(`/api/tracks/${encodeURIComponent(trackName)}?${requestParams.toString()}`, { signal: controller.signal })
-      .then((resData) => {
-        if (!isCurrent) return;
-        setLoadedTrack({ trackName, data: resData });
-        setError(null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!isCurrent || isAbortError(err)) return;
-        setError(err instanceof Error ? err.message : 'Unable to load track details.');
-        setLoading(false);
-      });
-    return () => {
-      isCurrent = false;
-      controller.abort();
-    };
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a retry (loadAttempt) or new session data (revision) loads the track again
-  }, [trackName, loadAttempt, revision, selectedCarClass, searchParams]);
+  const requestParams = new URLSearchParams(searchParams);
+  requestParams.set('carClass', selectedCarClass);
+  requestParams.set('car', searchParams.get('model') || 'All');
+  requestParams.set('pageSize', '25');
+  requestParams.set('hideEmpty', searchParams.get('hideEmpty') ?? 'true');
+  // A filter change keeps the circuit's current page on screen; another circuit starts empty.
+  const loaded = useRequest({ trackName, query: requestParams.toString() }, async (request, signal) => ({
+    trackName: request.trackName,
+    data: await fetchJson<TrackDetailData>(`/api/tracks/${encodeURIComponent(request.trackName)}?${request.query}`, { signal }),
+  }), { keepPrevious: true, refresh: revision });
+  const data = loaded.data?.trackName === trackName ? loaded.data.data : null;
+  const loading = loaded.loading && data === null;
+  const error = loaded.error === null ? null : loaded.error instanceof Error ? loaded.error.message : 'Unable to load track details.';
 
   return {
     loading,
     data,
     error,
-    retry: () => {
-      setError(null);
-      setLoadAttempt(attempt => attempt + 1);
-    },
+    retry: loaded.reload,
     hideEmpty,
     setHideEmpty,
     hasReplay,

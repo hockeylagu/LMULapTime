@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { updateSearchParams } from '../../utils/urlParams.js';
 import { ReferenceLaptimeEntry, PaceCategory, DetailedSession, ComparableLap } from '../../../shared/types/index.js';
@@ -11,8 +11,9 @@ import { createTheoreticalBestLap } from '../../../shared/domain/lapComparison.j
 import { apiErrorMessage, fetchJson, isAbortError } from '../../api/apiClient.js';
 import { useRequest } from '../../api/useRequest.js';
 import { loadLeaderboardLayouts } from '../../api/leaderboardApi.js';
-import type { LeaderboardLayout } from '../../../shared/types/leaderboard.js';
 import type { SessionCard } from '../../../shared/types/sessionSummaries.js';
+
+const NO_TRACKS: string[] = [];
 
 /** The /api/laps response. */
 interface CompareLapsApiData {
@@ -121,7 +122,6 @@ export function useCompareLapsData({
   compareRequest,
 }: UseCompareLapsParams) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [layoutTracks, setLayoutTracks] = useState<string[]>([]);
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
   const availableTracks = useMemo(() => {
@@ -133,14 +133,9 @@ export function useCompareLapsData({
     return Array.from(set).sort();
   }, [sessions]);
 
-  useEffect(() => {
-    if (suppliedTracks !== undefined || sessions.length > 0) return;
-    const controller = new AbortController();
-    loadLeaderboardLayouts(controller.signal)
-      .then((layouts: LeaderboardLayout[]) => setLayoutTracks([...new Set(layouts.map((item) => item.trackName).filter(Boolean))].sort()))
-      .catch((error: unknown) => { if (!isAbortError(error)) setLayoutTracks([]); });
-    return () => controller.abort();
-  }, [sessions.length, suppliedTracks]);
+  // Without sessions to name the tracks, the layouts the player drove do; none when they fail to load.
+  const layoutTracks = useRequest(suppliedTracks === undefined && sessions.length === 0 ? 'layouts' : null,
+    async (_request, signal) => [...new Set((await loadLeaderboardLayouts(signal)).map(item => item.trackName).filter(Boolean))].sort()).data ?? NO_TRACKS;
 
   const selectedTrack = searchParams.get('track') || initialTrack || (availableTracks.length > 0 ? availableTracks[0] : layoutTracks[0] || 'Bahrain');
   const rawCarClass = searchParams.get('carClass') || initialCarClass || 'GT3';
