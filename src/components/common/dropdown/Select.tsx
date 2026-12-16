@@ -178,7 +178,7 @@ export function Select<T extends SelectValue>({
         {icon}
         {caption && <span className={DROPDOWN_CAPTION}>{caption}</span>}
         <span className={`min-w-0 flex-1 truncate text-left ${mono ? 'font-mono' : ''} ${selected ? '' : 'text-lmu-muted'}`}>{shown}</span>
-        {busy ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin`} /> : <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
+        {busy ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin motion-reduce:animate-none`} /> : <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
       </>}
     </button>
     {open && host && createPortal(

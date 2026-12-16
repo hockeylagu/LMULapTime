@@ -89,24 +89,6 @@ describe('LoadingState', () => {
     expect(root.className).not.toContain('rounded-2xl');
     expect(root.className).not.toContain('border-lmu-border');
   });
-
-  it('supports explicit rounded and border overrides', () => {
-    const { container: roundedNone } = render(
-      <LoadingState
-        rounded={false}
-        title="Custom rounded"
-      />
-    );
-    expect((roundedNone.firstElementChild as HTMLElement).className).toContain('rounded-none');
-
-    const { container: borderNone } = render(
-      <LoadingState
-        border={false}
-        title="Custom border"
-      />
-    );
-    expect((borderNone.firstElementChild as HTMLElement).className).not.toContain('border-lmu-border');
-  });
 });
 
 describe('loadingQuotes', () => {

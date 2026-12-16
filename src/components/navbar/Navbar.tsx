@@ -188,7 +188,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Refresh LMU Directory Scan"
             aria-label="Refresh LMU directory scan"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-lmu-info' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin motion-reduce:animate-none text-lmu-info' : ''}`} />
           </button>
         </div>
 

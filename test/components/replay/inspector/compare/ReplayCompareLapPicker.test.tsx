@@ -253,7 +253,7 @@ describe('ReplayCompareLapPicker', () => {
 
   it('displays a loading spinner', () => {
     renderPicker({ laps: [], isLoading: true });
-    expect(screen.getByText(/Loading available laps.../i)).toBeInTheDocument();
+    expect(screen.getByText(/Loading available laps…/i)).toBeInTheDocument();
   });
 
   it('displays the error with a retry', () => {

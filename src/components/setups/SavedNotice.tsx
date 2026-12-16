@@ -56,7 +56,7 @@ export const SavedNotice: React.FC<SavedNoticeProps> = ({ carId, onUndone }) => 
       <span className="ml-auto flex items-center gap-2">
         <button type="button" onClick={onUndo} disabled={busy} className={SECONDARY_BUTTON} data-testid="saved-notice-undo"
           title={undo.kind === 'delete' ? 'Delete the setup just saved' : 'Put the setup back as it was before this save'}>
-          {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Undo2 className="size-3.5" aria-hidden="true" />}Undo
+          {busy ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Undo2 className="size-3.5" aria-hidden="true" />}Undo
         </button>
         <IconButton icon={X} label="Dismiss" onClick={dismiss} />
       </span>

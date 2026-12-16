@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { Select } from '../common/dropdown/Select.js';
 import { audioOutputChoice, listAudioOutputs, revealAudioOutputNames, routeAudio, type AudioOutput } from '../live/voice/audioOutput.js';
 
 const DEFAULT = 'default';
-const BUTTON = `rounded border border-lmu-rule px-3 py-1 text-sm text-lmu-text-soft hover:bg-lmu-card disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`;
 
 /** Two short beeps on the chosen output, so the driver hears where the radio will play. */
 async function testOutput(id: string | null, volume: number): Promise<void> {
@@ -55,8 +54,8 @@ export function RadioOutputSetting({ value, volume, disabled, onChange }: {
     <label htmlFor="live-voice-output">Radio output</label>
     <Select id="live-voice-output" value={value ?? DEFAULT} onChange={id => onChange(id === DEFAULT ? null : id)}
       options={options} disabled={disabled} size="compact" className="w-72" />
-    <button type="button" className={BUTTON} disabled={disabled} onClick={() => void testOutput(value, volume)}>Test output</button>
-    {!named && <button type="button" className={BUTTON} onClick={reveal}>Show device names</button>}
+    <button type="button" className={SECONDARY_BUTTON} disabled={disabled} onClick={() => void testOutput(value, volume)}>Test output</button>
+    {!named && <button type="button" className={SECONDARY_BUTTON} onClick={reveal}>Show device names</button>}
     {refused && <p className="w-full text-xs text-lmu-muted">The browser refused the microphone, so it hides the devices. Allow it from the address bar and try again.</p>}
   </div>;
 }

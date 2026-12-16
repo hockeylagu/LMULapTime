@@ -41,16 +41,6 @@ export interface LoadingStateProps {
    * Defaults to true.
    */
   card?: boolean;
-  /**
-   * Explicit override for rounded corners. Defaults to `card ? '2xl' : 'none'`.
-   */
-  rounded?: boolean;
-  /**
-   * Explicit override for the container border. Defaults to `card`.
-   */
-  border?: boolean;
-  /** Tilts the spinner's rings back in perspective, for the 3D views. Defaults to false. */
-  tilted?: boolean;
   /** Shown under the subtitle, above the quote: a progress bar, say. */
   children?: ReactNode;
 }
@@ -64,23 +54,13 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   className = '',
   dataTestId = 'loading-state',
   card = true,
-  rounded,
-  border,
-  tilted = false,
   children,
 }) => {
   // Stable quote selection for the lifecycle of this loading mount
   const activeQuote = useMemo(() => explicitQuote || getRandomLoadingQuote(), [explicitQuote]);
 
   const isPage = size === 'page';
-  const hasBorder = border ?? card;
-  const isRounded = rounded ?? card;
-
-  const frameClasses = [
-    card ? 'bg-lmu-card' : 'bg-transparent',
-    hasBorder ? 'border border-lmu-border' : '',
-    isRounded ? 'rounded-2xl' : 'rounded-none',
-  ].filter(Boolean).join(' ');
+  const frameClasses = card ? 'bg-lmu-card border border-lmu-border rounded-2xl' : 'bg-transparent rounded-none';
 
   return (
     <div
@@ -89,19 +69,13 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
         isPage ? 'py-16 sm:py-24 px-6 min-h-[300px]' : 'py-8 sm:py-12 px-4 min-h-[160px]'
       } ${className}`}
     >
-      {/* Motorsport Dual-Ring Tachometer Spinner; tilted, a wheel turning on its side with a second ring riding above it */}
-      <div className={`relative mb-5 flex items-center justify-center ${tilted ? '[perspective:220px]' : ''}`}>
-        <div className={`relative flex items-center justify-center ${tilted ? '[transform-style:preserve-3d] [transform:rotateX(55deg)]' : ''}`}>
-          {/* Outer Rotating Track Accent Ring */}
-          <div
-            className={`border-4 border-lmu-accent/20 border-t-lmu-accent rounded-full animate-spin motion-reduce:animate-none ${
-              isPage || tilted ? 'w-12 h-12' : 'w-9 h-9'
-            }`}
-          />
-          {tilted && (
-            <div className="absolute w-6 h-6 rounded-full border-2 border-lmu-accent/25 border-b-lmu-accent animate-[spin_1.6s_linear_infinite_reverse] motion-reduce:animate-none [transform:translateZ(10px)]" />
-          )}
-        </div>
+      {/* Tachometer spinner: a turning ring around a centre point */}
+      <div className="relative mb-5 flex items-center justify-center">
+        <div
+          className={`border-4 border-lmu-accent/20 border-t-lmu-accent rounded-full animate-spin motion-reduce:animate-none ${
+            isPage ? 'w-12 h-12' : 'w-9 h-9'
+          }`}
+        />
 
         {/* Inner Tachometer Center Point */}
         <div className="absolute w-2 h-2 rounded-full bg-lmu-accent" />

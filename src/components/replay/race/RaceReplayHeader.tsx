@@ -1,7 +1,7 @@
 import React from 'react';
 import { Flag } from 'lucide-react';
 import type { RaceReplayOverview, ReplayDriverEntry, ReplayMetadata } from '../../../../shared/types/index.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { ReplayHeaderShell } from '../inspector/ReplayHeaderShell.js';
 import type { RaceClock } from './raceClock.js';
 import { lapAt } from './raceLaps.js';
@@ -40,7 +40,7 @@ export const RaceReplayHeader: React.FC<Props> = ({ onClose, metadata, overview,
         <button type="button" onClick={openLap} disabled={!canOpenLap}
           title={canOpenLap ? `Open ${followed!.name}'s lap at this time in the lap view (${MODE_SWITCH_KEY})` : 'Select a car of this session to open its lap'}
           aria-keyshortcuts={MODE_SWITCH_KEY}
-          className={`inline-flex h-8 w-[6.5rem] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-lmu-border bg-lmu-bg px-2.5 text-xs text-lmu-text-soft hover:bg-lmu-card disabled:opacity-40 ${FOCUS_RING}`}>
+          className={`${SECONDARY_BUTTON} w-[6.5rem] shrink-0`}>
           <Flag aria-hidden="true" className="h-3.5 w-3.5 text-lmu-accent-text" />Lap view
         </button>
       )}

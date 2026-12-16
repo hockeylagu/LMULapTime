@@ -51,7 +51,7 @@ export function GpsMapLapSelectors({ primaryLapNumber, baselineLapNumber, toggle
       disabled={primary.isLoading || baseline?.isLoading} className={baseline ? `${DROPDOWN_TRIGGER} min-w-0 flex-1 justify-between` : `${SECONDARY_BUTTON} justify-self-start`} onClick={onOpenBaselinePicker}>
       {/* No comparison yet: an action button, not a dropdown; once chosen it becomes the baseline lap selector. */}
       {baseline ? lapTriggerText('Baseline', baseline.lapNumber, TELEMETRY_COLORS.baseline) : <><Plus aria-hidden="true" size={12} />Compare</>}
-      {baseline?.isLoading ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin`} /> : baseline && <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
+      {baseline?.isLoading ? <LoaderCircle aria-hidden="true" className={`${DROPDOWN_CHEVRON} animate-spin motion-reduce:animate-none`} /> : baseline && <ChevronDown aria-hidden="true" className={DROPDOWN_CHEVRON} />}
     </button>
     {baseline && onRemoveBaseline && <button type="button" aria-label="Remove comparison lap" title="Remove comparison lap"
       className={`flex h-8 w-6 shrink-0 items-center justify-center rounded text-lmu-muted hover:bg-lmu-raised hover:text-lmu-text ${FOCUS_RING}`}

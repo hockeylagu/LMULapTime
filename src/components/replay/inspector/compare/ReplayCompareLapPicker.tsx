@@ -167,7 +167,7 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
         <div className="min-h-0 flex-1 overflow-auto custom-scrollbar px-4">
           {isLoading ? (
             <div role="status" className="flex items-center justify-center gap-2 py-8 text-xs text-lmu-muted">
-              <LoaderCircle className="w-4 h-4 animate-spin" /> Loading available laps...
+              <LoaderCircle aria-hidden="true" className="w-4 h-4 animate-spin motion-reduce:animate-none" /> Loading available laps…
             </div>
           ) : error ? (
             <LoadError message={error} onRetry={onRetry} className="m-4" />

@@ -7,7 +7,7 @@ import type { CompareLapControls } from './compare/compareLapControls.js';
 import { ReplayCompareButton } from './compare/ReplayCompareButton.js';
 import { ReplayHeaderShell } from './ReplayHeaderShell.js';
 import { TELEMETRY_COLORS } from '../../../utils/themeColors.js';
-import { FOCUS_RING, TEXT_LINK } from '../../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
 import { MODE_SWITCH_KEY, RaceModeContext, useModeSwitchKey } from '../race/raceModeContext.js';
 import { IconButton } from '../../common/controls/IconButton.js';
@@ -81,7 +81,7 @@ export const ReplayInspectorHeader: React.FC<ReplayInspectorHeaderProps> = React
         <button type="button" onClick={() => openRace(selectedDriverSlot, trajectory?.currentLap ?? null)} disabled={isLoading}
           title={`Session replay: every car of the session on one clock, from the cursor's moment of this lap (${MODE_SWITCH_KEY})`}
           aria-keyshortcuts={MODE_SWITCH_KEY}
-          className={`inline-flex h-8 w-[6.5rem] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-lmu-border bg-lmu-bg px-2.5 text-xs text-lmu-text-soft hover:bg-lmu-card disabled:opacity-40 ${FOCUS_RING}`}>
+          className={`${SECONDARY_BUTTON} w-[6.5rem] shrink-0`}>
           <ListOrdered aria-hidden="true" className="h-3.5 w-3.5 text-lmu-accent-text" />Session
         </button>
       )}
@@ -149,7 +149,7 @@ export const ReplayInspectorHeader: React.FC<ReplayInspectorHeaderProps> = React
               aria-busy={isBaselineLoading}
               title={baselineError ? `${baselineError}. Click to pick another comparison lap` : 'Click to change the comparison lap'}
             >
-              {isBaselineLoading ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 shrink-0 animate-spin" /> : <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-current" />}
+              {isBaselineLoading ? <LoaderCircle aria-hidden="true" className="w-3.5 h-3.5 shrink-0 animate-spin motion-reduce:animate-none" /> : <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-current" />}
               <span className="font-bold">vs </span>
               <span className="truncate">{baselineDriverName || baselineTrajectory?.driverName || 'Baseline'} L{baselineTrajectory?.currentLap ?? baselineLapNumber ?? '?'} </span>
               {baselineError ? <span className="font-sans font-semibold">(unavailable)</span> : null}

@@ -5,7 +5,7 @@ import { DEFAULT_LIVE_SETTINGS, PEDAL_TRACE_SECONDS_CHOICES, RESERVE_SECONDS_CHO
 import { apiErrorMessage, isAbortError } from '../../api/apiClient.js';
 import { fetchLiveSettings, saveLiveSettings } from '../../api/liveStream.js';
 import { Link } from 'react-router';
-import { FOCUS_RING, TEXT_LINK } from '../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { Select } from '../common/dropdown/Select.js';
 import { FeedbackMessage, SettingsPanel, type SettingsFeedback } from './SettingsPanel.js';
 import { BrowserMonitorSetting } from './BrowserMonitorSetting.js';
@@ -122,7 +122,7 @@ export const LiveDashboardCard: React.FC = () => {
                 disabled={settings === null || isSaving || !settings.voice} size="compact" mono className="w-28" />
               <button type="button" disabled={settings === null || !settings.voice}
                 onClick={() => playSample(clips, settings?.voiceOutput ?? null, settings?.voiceVolume ?? DEFAULT_LIVE_SETTINGS.voiceVolume)}
-                className={`rounded border border-lmu-rule px-3 py-1 text-sm text-lmu-text-soft hover:bg-lmu-card disabled:cursor-not-allowed disabled:text-lmu-faint ${FOCUS_RING}`}>
+                className={SECONDARY_BUTTON}>
                 Play sample
               </button>
             </div>
