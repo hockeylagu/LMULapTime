@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { X } from 'lucide-react';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { CHART_COLORS, MAP_COLORS, TELEMETRY_COLORS } from '../../../utils/themeColors.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { formatReading, hasReading } from './display/telemetryReadouts.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface ReplayFrictionCircleProps {
   points: ReplayTrajectoryPoint[];
@@ -186,15 +186,7 @@ export const ReplayFrictionCircle: React.FC<ReplayFrictionCircleProps> = React.m
 
       <div className="relative min-w-0 flex-1">
         {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close friction circle"
-            title="Close friction circle"
-            className={`absolute -top-1 -right-1 w-7 h-7 flex items-center justify-center rounded text-lmu-muted hover:text-lmu-text hover:bg-lmu-raised/70 transition-colors cursor-pointer ${FOCUS_RING}`}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <IconButton icon={X} label="Close friction circle" onClick={onClose} className="absolute -top-1 -right-1" />
         )}
         <div className={`text-[10px] font-bold tracking-wider text-lmu-muted ${onClose ? 'pr-7' : ''}`}>EST. GRIP UTILIZATION</div>
         <div className="mt-1 flex items-baseline gap-2">

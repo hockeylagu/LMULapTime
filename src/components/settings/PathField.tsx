@@ -60,7 +60,7 @@ export const PathField: React.FC<PathFieldProps> = ({
             <button
               type="button"
               onClick={() => onChange(savedValue ?? '')}
-              className="inline-flex items-center gap-1 font-semibold text-lmu-text-soft hover:text-lmu-text cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
+              className={`inline-flex items-center gap-1 font-semibold text-lmu-text-soft hover:text-lmu-text cursor-pointer ${FOCUS_RING}`}
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               Reset

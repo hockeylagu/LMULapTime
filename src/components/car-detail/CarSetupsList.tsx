@@ -1,7 +1,6 @@
 import React from 'react';
 import type { CarSetupUse } from '../../../shared/types/cars/carSetup.js';
-import { SEGMENT_NARROWED, SEGMENT_RESTING } from '../common/SessionTypePills.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { CHIP_IDLE, FILTER_CHIP, SEGMENT_NARROWED, SEGMENT_RESTING, segmentWellClass } from '../common/controls/segmentStyles.js';
 import type { SetupSlot } from '../setups/setupText.js';
 import { CAR_SETUP_FILTERS, drivenRuns, type CarSetupEntry, type CarSetupFilter } from './carSetupList.js';
 import { DrivenSetupRow, SavedSetupRow, SetupFileRow } from './CarSetupRows.js';
@@ -22,13 +21,13 @@ const HEADERS: ReadonlyArray<{ label: string; width: string; align: 'left' | 'ri
 
 /** The All / Mine / Driven / Game files segments, a count on each: the filter control, red when it narrows the list. */
 export const CarSetupsFilterPills: React.FC<{ filter: CarSetupFilter; counts: Record<CarSetupFilter, number>; onFilter: (filter: CarSetupFilter) => void }> = ({ filter, counts, onFilter }) => (
-  <div role="group" aria-label="Show setups" className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-lmu-border bg-lmu-bg px-1.5 font-semibold">
+  <div role="group" aria-label="Show setups" className={segmentWellClass('row')}>
     {CAR_SETUP_FILTERS.map(option => {
       const selected = filter === option.value;
       return (
         <button key={option.value} type="button" aria-pressed={selected} title={option.hint} onClick={() => onFilter(option.value)}
-          className={`inline-flex h-6 items-center gap-1.5 rounded-[5px] border px-3.5 font-mono text-xs font-bold uppercase leading-none tracking-wider whitespace-nowrap transition-colors cursor-pointer ${FOCUS_RING} ${
-            !selected ? 'border-lmu-border text-lmu-faint hover:border-lmu-rule hover:text-lmu-text' : option.value === 'all' ? SEGMENT_RESTING : SEGMENT_NARROWED}`}>
+          className={`${FILTER_CHIP} ${
+            !selected ? CHIP_IDLE : option.value === 'all' ? SEGMENT_RESTING : SEGMENT_NARROWED}`}>
           {option.label}<span className="tabular-nums">{counts[option.value]}</span>
         </button>
       );

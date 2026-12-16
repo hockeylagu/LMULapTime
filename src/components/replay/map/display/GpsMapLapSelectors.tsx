@@ -2,7 +2,7 @@ import { useContext, useRef, type ReactNode } from 'react';
 import { ChevronDown, LoaderCircle, Plus, X } from 'lucide-react';
 import { formatTime } from '../../../../../shared/domain/timing/timeFormat.js';
 import { ReplayFullscreenControlsContext } from '../../inspector/replayFullscreenControls.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../../../common/buttonStyles.js';
 import { TELEMETRY_COLORS } from '../../../../utils/themeColors.js';
 import { Select } from '../../../common/dropdown/Select.js';
 import { DROPDOWN_CHEVRON, DROPDOWN_TRIGGER } from '../../../common/dropdown/dropdownStyles.js';
@@ -61,7 +61,7 @@ export function GpsMapLapSelectors({ primaryLapNumber, baselineLapNumber, toggle
     {/* Always mounted: a live region inserted together with its text is often not announced. */}
     <p role="status" className={loading ? 'col-span-full' : 'sr-only'}>{loading && `Loading ${loading} lap…`}</p>
     {errors.map((choice, index) => choice && <div key={index} role="alert" className="col-span-full text-lmu-loss-soft">
-      {choice.error}<button type="button" className={`ml-1 underline ${FOCUS_RING}`} onClick={choice.onRetry}>Try again</button>
+      {choice.error}<button type="button" className={`${TEXT_LINK} ml-1`} onClick={choice.onRetry}>Try again</button>
     </div>)}
   </div>;
 }

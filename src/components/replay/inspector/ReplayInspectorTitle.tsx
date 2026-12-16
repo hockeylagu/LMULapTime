@@ -8,6 +8,7 @@ import { resolveDriverCarClass } from '../../../../shared/domain/vehicleMapping.
 import { CarIdentity } from '../../vehicle/CarIdentity.js';
 import { DROPDOWN_CONTENT_INSET, DROPDOWN_PANEL } from '../../common/dropdown/dropdownStyles.js';
 import { useOutsidePress } from '../../common/dropdown/useAnchoredPanel.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 export interface ReplayInspectorTitleProps {
   onClose: () => void;
@@ -68,7 +69,7 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
     <div className="flex items-center gap-4 min-w-0">
       {/* The page decides where Back goes: history back from the lap view, the lap view from the race replay. */}
       <button type="button" onClick={onClose} title="Return to previous page"
-        className="flex items-center gap-1.5 py-1.5 text-lmu-muted hover:text-white text-xs shrink-0 cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text">
+        className={`flex items-center gap-1.5 py-1.5 text-lmu-muted hover:text-white text-xs shrink-0 cursor-pointer rounded ${FOCUS_RING}`}>
         <ArrowLeft className="w-4 h-4" /> Back
       </button>
       <div className="min-w-0">
@@ -93,7 +94,7 @@ export const ReplayInspectorTitle: React.FC<ReplayInspectorTitleProps> = ({ onCl
           summaryRef.current?.focus();
         }
       }}>
-        <summary ref={summaryRef} aria-expanded={infoOpen} className="list-none flex items-center gap-1.5 text-[11px] text-lmu-muted hover:text-white aria-expanded:text-white cursor-pointer rounded py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text [&::-webkit-details-marker]:hidden">
+        <summary ref={summaryRef} aria-expanded={infoOpen} className={`list-none flex items-center gap-1.5 text-[11px] text-lmu-muted hover:text-white aria-expanded:text-white cursor-pointer rounded py-1.5 ${FOCUS_RING} [&::-webkit-details-marker]:hidden`}>
           <Info aria-hidden="true" className="w-3.5 h-3.5" /> Info
         </summary>
         <div className={`absolute top-full left-0 mt-1 w-[360px] max-h-[70vh] overflow-y-auto custom-scrollbar text-xs z-50 ${DROPDOWN_PANEL} ${DROPDOWN_CONTENT_INSET}`}>

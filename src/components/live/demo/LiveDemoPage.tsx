@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { LiveTimingStore } from '../../../api/liveStream.js';
 import { updateSearchParams } from '../../../utils/urlParams.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
 import { LiveFrame } from '../LiveFrame.js';
 import { LiveDashboardView } from '../display/LiveDashboardView.js';
@@ -104,7 +104,7 @@ export default function LiveDemoPage() {
         <button type="button" className={SECONDARY_BUTTON} aria-pressed={tour} onClick={() => { if (!tour) choose(DEMO_SCENARIOS[0].id); setTour(!tour); }}>{tour ? 'Stop tour' : 'Tour all · 5 s each'}</button>
         <label className="flex items-center gap-2"><input type="checkbox" checked={animate} onChange={e => setAnimate(e.target.checked)} className={FOCUS_RING} />Animate pedals</label>
         <DemoRadioSampler volume={voiceVolume} output={voiceOutput} />
-        <Link to="/live" className={`text-lmu-text-soft underline underline-offset-4 ${FOCUS_RING}`}>Exit demo</Link>
+        <Link to="/live" className={TEXT_LINK}>Exit demo</Link>
         {requested !== selected.id && <p role="status" className="w-full text-lmu-warn">Unknown scenario “{requested}”. Showing mid-stint.</p>}
         {requestedClass && !knownCarClass(requestedClass) && <p role="status" className="w-full text-lmu-warn">Unknown car class “{requestedClass}”. Using GT3.</p>}
       </div>}

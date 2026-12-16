@@ -46,7 +46,7 @@ export const ReplayCompareButton: React.FC<ReplayCompareButtonProps> = ({
           type="button"
           onClick={() => onSelectCompareLap(suggestion)}
           disabled={disabled}
-          className="flex h-8 items-center gap-1.5 px-2.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer bg-lmu-bg border-lmu-border hover:bg-lmu-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-card disabled:cursor-not-allowed"
+          className={`flex h-8 items-center gap-1.5 px-2.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer bg-lmu-bg border-lmu-border hover:bg-lmu-card ${FOCUS_RING} disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:hover:bg-lmu-card disabled:cursor-not-allowed`}
           style={{ color: TELEMETRY_COLORS.baseline }}
           title={`Compare with your fastest ${suggestion.carClass ?? ''} lap here, in the ${suggestion.carType}: ${suggestion.sessionType ?? ''} ${suggestion.timeString ?? ''}, lap ${suggestion.lapNumber}`}
         >

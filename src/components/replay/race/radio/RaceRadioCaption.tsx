@@ -4,8 +4,8 @@ import { radioCallWasSent } from '../../../../../shared/domain/live/radio/radioO
 import { apiErrorMessage } from '../../../../api/apiClient.js';
 import { fetchSessionRadio } from '../../../../api/sessionStrategyApi.js';
 import { useRequest } from '../../../../api/useRequest.js';
-import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import type { RaceClock } from '../raceClock.js';
+import { LoadError } from '../../../common/LoadError.js';
 
 const CAPTION_SECONDS = 4;
 const POSITION = 'absolute inset-x-0 bottom-4 z-20 flex justify-center px-6';
@@ -27,10 +27,7 @@ export function RaceRadioCaption({ sessionId, clock }: { sessionId: string; cloc
   if (error !== null) {
     return (
       <div className={`${POSITION} pointer-events-none`}>
-        <div role="alert" className={`pointer-events-auto flex items-center gap-3 px-3 py-2 text-xs ${CARD}`}>
-          <span>{apiErrorMessage(error, 'Could not load radio calls.')}</span>
-          <button type="button" className={`underline underline-offset-2 ${FOCUS_RING}`} onClick={reload}>Retry radio</button>
-        </div>
+        <LoadError message={apiErrorMessage(error, 'Could not load radio calls.')} onRetry={reload} className="pointer-events-auto" />
       </div>
     );
   }

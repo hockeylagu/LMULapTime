@@ -1,11 +1,10 @@
 import React from 'react';
-import { useModalFocus } from '../../common/useModalFocus.js';
-import { createPortal } from 'react-dom';
-import { X, Sliders, Shield, Fuel, Flame, Snowflake, Wrench, Clock, Flag, Globe, Gamepad2, Disc, Sun, CloudRain, CloudDrizzle, Thermometer } from 'lucide-react';
+import { Modal, MODAL_PANEL } from '../../common/modal/Modal.js';
+import { Sliders, Shield, Fuel, Flame, Snowflake, Wrench, Clock, Flag, Globe, Gamepad2, Disc, Sun, CloudRain, CloudDrizzle, Thermometer, X } from 'lucide-react';
 import { DetailedSession, SessionSettings } from '../../../../shared/types/index.js';
 import { formatRain } from '../../../../shared/domain/lapConditions.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { EMPTY_RECORD } from '../../../utils/emptyDefaults.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export type SessionConditionsInfo = Pick<NonNullable<DetailedSession['matchingReplayFile']>, 'weatherCondition' | 'maxRainIntensity' | 'ambientTemp' | 'trackTemp'>;
 
@@ -24,25 +23,10 @@ export const SessionRulesModal: React.FC<SessionRulesModalProps> = ({
   settings = EMPTY_RECORD,
   conditions,
 }) => {
-  const dialogRef = useModalFocus(isOpen, onClose);
-
-  if (!isOpen) return null;
   const weather = conditions?.weatherCondition;
 
-  return createPortal(
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Session Rules & Configuration"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-lg bg-lmu-card border border-lmu-rule/80 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-5"
-        onClick={e => e.stopPropagation()}
-      >
+  return (
+    <Modal open={isOpen} onClose={onClose} label="Session Rules & Configuration" className={`max-w-lg overflow-hidden p-6 space-y-5 ${MODAL_PANEL}`}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-lmu-border pb-3">
           <div className="flex items-center gap-2.5">
@@ -54,14 +38,7 @@ export const SessionRulesModal: React.FC<SessionRulesModalProps> = ({
               <p className="text-xs text-lmu-muted">Session multipliers, damage, setup parameters and conditions</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className={`p-1.5 rounded-lg text-lmu-muted hover:text-white hover:bg-lmu-raised transition-colors ${FOCUS_RING}`}
-            title="Close"
-            aria-label="Close rules"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close rules" title="Close" onClick={onClose} size="lg" />
         </div>
 
         {/* Configuration Grid */}
@@ -205,17 +182,6 @@ export const SessionRulesModal: React.FC<SessionRulesModalProps> = ({
             </div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="flex justify-end pt-3 border-t border-lmu-border">
-          <button
-            onClick={onClose}
-            className={`px-4 py-2 rounded-xl bg-lmu-raised hover:bg-lmu-rule text-xs font-semibold text-white transition-colors ${FOCUS_RING}`}
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>, document.body
+    </Modal>
   );
 };

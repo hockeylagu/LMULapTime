@@ -1,35 +1,6 @@
 import React from 'react';
-import { Search, X, FilterX } from 'lucide-react';
+import { FilterX } from 'lucide-react';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-
-/** Free-text search over the session list, with a clear button once something is typed. */
-export const SessionSearchField: React.FC<{
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-}> = ({ value, onChange, placeholder }) => (
-  <div className="relative flex-1 min-w-[240px]">
-    <Search className="w-3.5 h-3.5 text-lmu-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-    <input
-      type="text"
-      placeholder={placeholder}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`w-full bg-lmu-bg border border-lmu-border rounded-xl pl-9 pr-8 h-9 text-xs text-white placeholder-lmu-muted transition-colors ${FOCUS_RING}`}
-    />
-    {value && (
-      <button
-        type="button"
-        onClick={() => onChange('')}
-        className={`absolute right-2.5 top-1/2 -translate-y-1/2 text-lmu-muted hover:text-white p-0.5 rounded cursor-pointer ${FOCUS_RING}`}
-        title="Clear search"
-        aria-label="Clear search"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-    )}
-  </div>
-);
 
 /** Shown only while a filter narrows the list: one click back to every session. */
 export const ClearFiltersButton: React.FC<{ onClear?: () => void }> = ({ onClear }) =>

@@ -27,3 +27,13 @@ export const PRIMARY_BUTTON =
 /** Secondary button: a neutral 32px `lmu-card` button with a hairline, sentence-case label. */
 export const SECONDARY_BUTTON =
   `inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-lmu-card border border-lmu-rule text-lmu-text-soft font-semibold text-xs hover:bg-lmu-card-hover hover:text-white transition-colors cursor-pointer disabled:cursor-not-allowed disabled:text-lmu-faint disabled:hover:bg-lmu-card disabled:hover:text-lmu-faint ${FOCUS_RING}`;
+
+/** The ring for a focusable table row or list option: the same outline drawn inside it (DESIGN.md, Focus). */
+export const ROW_FOCUS_RING = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lmu-accent';
+
+/** An inline text link or text action ("Try again", "Check the results folder"): soft white, underlined in a hairline tone, white on hover. */
+export const TEXT_LINK =
+  `rounded-sm text-lmu-text-soft underline underline-offset-4 decoration-lmu-rule hover:text-white hover:decoration-current cursor-pointer ${FOCUS_RING}`;
+
+/** A name that opens its page (a car, a circuit in a row): its own colour, underlined and white on hover only. */
+export const NAME_LINK = `rounded-sm hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`;

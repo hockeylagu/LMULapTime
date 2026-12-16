@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import type { LeaderboardLayout } from '../../../../shared/types/leaderboard.js';
 import { TrackRibbonCard } from './TrackRibbonCard.js';
-import { LoadError } from '../LoadError.js';
+import { LoadError } from '../../common/LoadError.js';
 
 export interface TrackRibbonProps {
   layouts: LeaderboardLayout[];

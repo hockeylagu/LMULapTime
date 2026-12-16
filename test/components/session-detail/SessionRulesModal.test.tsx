@@ -75,13 +75,13 @@ describe('SessionRulesModal', () => {
     const overflow = document.body.style.overflow;
     const originalInert = container.inert;
     rerender(view(true));
+    // The heading's close control is the dialog's only control: Tab keeps focus on it.
     const first = screen.getByRole('button', { name: 'Close rules' });
-    const last = screen.getByRole('button', { name: /^Close$/ });
     expect(first).toHaveFocus();
     expect(container.inert).toBe(true);
     expect(document.body.style.overflow).toBe('hidden');
     fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
-    expect(last).toHaveFocus();
+    expect(first).toHaveFocus();
     fireEvent.keyDown(window, { key: 'Tab' });
     expect(first).toHaveFocus();
     trigger.focus();

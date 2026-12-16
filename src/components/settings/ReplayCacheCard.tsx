@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { RefreshCw } from 'lucide-react';
 import { ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
-import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { nextTableSort } from '../common/table/SortHeaderCell.js';
 import { TablePagination } from '../common/table/TablePagination.js';
 import { ReplayCacheFilters } from './replays/ReplayCacheFilters.js';
@@ -83,7 +83,7 @@ export const ReplayCacheCard: React.FC<ReplayCacheCardProps> = ({ replay: cache,
           onClick={cache.reload}
           disabled={cache.isLoading}
           aria-label="Refresh cached replays"
-          className="p-1.5 rounded-md text-lmu-muted hover:text-lmu-text hover:bg-lmu-card-hover transition-colors disabled:text-lmu-faint cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
+          className={`p-1.5 rounded-md text-lmu-muted hover:text-lmu-text hover:bg-lmu-card-hover transition-colors disabled:text-lmu-faint cursor-pointer ${FOCUS_RING}`}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${cache.isLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
         </button>

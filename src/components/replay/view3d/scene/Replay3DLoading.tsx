@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react';
-import { FOCUS_RING } from '../../../common/buttonStyles.js';
+import { SECONDARY_BUTTON } from '../../../common/buttonStyles.js';
 import { ReplayViewportLoading } from '../../ReplayViewportLoading.js';
 import { describeLoad, NO_LOAD_PROGRESS, type SceneLoadProgress } from './loadProgress.js';
 
@@ -18,7 +18,7 @@ export function Replay3DLoading({progress = NO_LOAD_PROGRESS, error, onRetry}: P
           <AlertTriangle aria-hidden className="mx-auto mb-4 h-7 w-7 text-lmu-loss" />
           <h3 className="text-sm font-bold uppercase tracking-wider text-white">3D replay unavailable</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-lmu-muted">{error}</p>
-          <button type="button" onClick={onRetry} className={`mt-4 rounded bg-lmu-raised px-3 py-1.5 text-xs text-lmu-text hover:bg-lmu-card-hover ${FOCUS_RING}`}>
+          <button type="button" onClick={onRetry} className={`mt-4 ${SECONDARY_BUTTON}`}>
             Retry 3D scene
           </button>
         </div>

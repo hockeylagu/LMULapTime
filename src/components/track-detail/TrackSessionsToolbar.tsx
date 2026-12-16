@@ -1,9 +1,9 @@
 import React from 'react';
 import { SessionTypePills } from '../common/SessionTypePills.js';
-import { HideEmptyToggle } from '../common/HideEmptyToggle.js';
-import { HasReplayToggle } from '../common/HasReplayToggle.js';
+import { SessionFilterToggles } from '../session-list/SessionFilterToggles.js';
 import { SortDropdown } from '../common/dropdown/SortDropdown.js';
-import { SessionFilterRows, SessionSearchField } from '../session-list/SessionFilterParts.js';
+import { SessionFilterRows } from '../session-list/SessionFilterParts.js';
+import { SearchField } from '../common/controls/SearchField.js';
 import { TRACK_DETAIL_SORT_OPTIONS } from './trackDetailSortOptions.js';
 import type { TrackDetailSortOption } from './trackDetailSortOptions.js';
 
@@ -44,7 +44,7 @@ export const TrackSessionsToolbar: React.FC<TrackSessionsToolbarProps> = ({
     <SessionFilterRows
       className="pb-4 mb-4 border-b border-lmu-border/50"
       onClear={onClearFilters}
-      find={<SessionSearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search car, file, driver..." />}
+      find={<SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search car, file, driver..." label="Search sessions" className="flex-1 min-w-[240px]" />}
       order={
         <>
           <SortDropdown value={sortBy} onChange={setSortBy} options={TRACK_DETAIL_SORT_OPTIONS} />
@@ -54,16 +54,8 @@ export const TrackSessionsToolbar: React.FC<TrackSessionsToolbarProps> = ({
       narrow={
         <>
           <SessionTypePills selectedType={filterType} onSelectType={setFilterType} />
-          <HideEmptyToggle hideEmpty={hideEmpty} onToggle={setHideEmpty} emptyCount={emptyCount} />
-          <HasReplayToggle
-            hasReplayOnly={hasReplay}
-            onToggle={setHasReplay}
-            replayCount={replayCount}
-            label="Has Replay"
-            ariaLabel="Filter sessions with replay"
-            titleActive="Showing only sessions with recorded replay (.Vcr). Click to show all."
-            titleInactive="Filter to sessions with recorded replay (.Vcr) telemetry."
-          />
+          <SessionFilterToggles hideEmpty={hideEmpty} setHideEmpty={setHideEmpty} emptyCount={emptyCount}
+            hasReplay={hasReplay} setHasReplay={setHasReplay} replayCount={replayCount} />
         </>
       }
     />

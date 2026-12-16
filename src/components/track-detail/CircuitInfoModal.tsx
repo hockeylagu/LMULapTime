@@ -1,7 +1,5 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import {
-  X,
   Ruler,
   Compass,
   Layers,
@@ -9,14 +7,17 @@ import {
   Award,
   Mountain,
   Tag,
+  X,
 } from 'lucide-react';
 import { CIRCUIT_SPECIFICATIONS } from '../../../shared/domain/circuitDefinitions.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { TrackCircuitLayout } from './TrackCircuitLayout.js';
 import { TrackSurfaceProfiles } from './TrackSurfaceProfiles.js';
-import { useModalFocus } from '../common/useModalFocus.js';
+import { Modal, MODAL_PANEL } from '../common/modal/Modal.js';
 import { useTrackBoundaryGeometry } from '../replay/map/useTrackBoundaryGeometry.js';
 import { TrackBoundaryGeometry } from '../../../shared/types/trackGeometry.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
+import { IconButton } from '../common/controls/IconButton.js';
 
 export interface CircuitInfoModalProps {
   isOpen: boolean;
@@ -45,8 +46,6 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
   );
   const trackGeometry = propGeometry !== undefined ? propGeometry : fetchedGeometry;
 
-  const dialogRef = useModalFocus(isOpen, onClose);
-
   if (!isOpen) return null;
 
   const displayLengthM = [xmlTrackLengthMeters, trackGeometry?.lengthM, specs.officialLengthMeters]
@@ -56,20 +55,9 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
 
   const timingGates = trackGeometry?.timingGates;
 
-  return createPortal(
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${specs.officialName} Circuit Information`}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
-      onClick={onClose}
-    >
-      <div
-        className="relative w-full max-w-2xl bg-lmu-card border border-lmu-border rounded-2xl overflow-hidden p-6 space-y-4 max-h-[90vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <Modal open onClose={onClose} label={`${specs.officialName} Circuit Information`}
+      className={`max-w-2xl overflow-hidden p-6 space-y-4 max-h-[90vh] flex flex-col ${MODAL_PANEL}`}>
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-lmu-border pb-3 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -97,19 +85,11 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            aria-label="Close circuit information"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-lmu-muted hover:text-white hover:bg-lmu-raised transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2"
-            title="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton icon={X} label="Close circuit information" title="Close" onClick={onClose} size="lg" />
         </div>
 
         {/* Scrollable Content */}
-        <div role="region" aria-label="Circuit specifications and sources" tabIndex={0} className="space-y-4 overflow-y-auto pr-1 min-h-0 flex-1 custom-scrollbar text-xs [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2">
+        <div role="region" aria-label="Circuit specifications and sources" tabIndex={0} className={`space-y-4 overflow-y-auto pr-1 min-h-0 flex-1 custom-scrollbar text-xs [overflow-wrap:anywhere] ${FOCUS_RING}`}>
           {/* Key Circuit Specifications Grid */}
           <div className={`grid gap-4 ${definedLayout ? 'grid-cols-4' : 'grid-cols-3'}`}>
             {/* Short name: a mod's fallback specification has none of its own */}
@@ -252,15 +232,7 @@ export const CircuitInfoModal: React.FC<CircuitInfoModalProps> = ({
         {/* Footer */}
         <div className="pt-3 border-t border-lmu-border flex items-center justify-between gap-3 text-[11px] text-lmu-muted shrink-0">
           <span>Layout Key: <span className="font-mono text-lmu-muted">{specs.layoutKey}</span></span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-lmu-raised hover:bg-lmu-rule text-white font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2"
-          >
-            Close
-          </button>
         </div>
-      </div>
-    </div>, document.body
+    </Modal>
   );
 };

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { CarClassGroup } from '../../../shared/types/cars/carsOverview.js';
 import { VEHICLE_CLASS_OPTIONS } from '../../../shared/domain/vehicleMapping.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { NAME_LINK } from '../common/buttonStyles.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { CarCard, formatKm } from './CarCard.js';
 import { carHref } from '../vehicle/carHref.js';
@@ -56,7 +56,7 @@ export const CarClassSection: React.FC<CarClassSectionProps> = ({ group, sort, s
           <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-lmu-muted">
             {undriven.map(car => (
               <li key={car.model}>
-                <Link to={carHref(car)} className={`inline-flex items-center gap-1.5 rounded-sm hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`}>
+                <Link to={carHref(car)} className={`${NAME_LINK} inline-flex items-center gap-1.5`}>
                   <CarLogo carType={car.model} size="xs" decorative className="opacity-60" />
                   {car.model}
                 </Link>

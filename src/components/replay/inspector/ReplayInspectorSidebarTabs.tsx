@@ -1,6 +1,7 @@
 import React from 'react';
 import { Timer, X } from 'lucide-react';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export type InspectorSidebarTab = 'map' | 'corners';
 
@@ -39,15 +40,7 @@ export const ReplayInspectorSidebarTabs: React.FC<ReplayInspectorSidebarTabsProp
     </div>
 
     {activeTab !== 'map' && (
-      <button
-        type="button"
-        onClick={onClosePanel}
-        className={`inline-flex items-center justify-center w-7 h-7 text-lmu-muted hover:text-white rounded-lg hover:bg-lmu-raised transition-colors cursor-pointer shrink-0 ${FOCUS_RING}`}
-        aria-label="Close side panel"
-        title="Close side panel"
-      >
-        <X className="w-4 h-4" />
-      </button>
+      <IconButton icon={X} label="Close side panel" onClick={onClosePanel} />
     )}
   </div>
 );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ReplayCompareLapPicker, type ReplayCompareLapPickerProps } from '../../../../../src/components/replay/inspector/compare/ReplayCompareLapPicker.js';
 import { DEFAULT_COMPARE_CONTROLS } from '../../../../../src/components/replay/inspector/compare/compareLapControls.js';
 import { ComparableLap } from '../../../../../shared/types/index.js';
@@ -153,17 +153,17 @@ describe('ReplayCompareLapPicker', () => {
     const otherSession = { ...baseline, id: 'other-session', sessionId: 'session-2' };
     const { rerender } = renderPicker({ laps: [baseline, otherDriver, otherLap, otherSession], filter: 'all' });
     expect(screen.getAllByText('Baseline')).toHaveLength(1);
-    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent(baseline.driverName);
+    expect(within(screen.getByRole('list', { name: 'Available comparison laps' })).getByRole('button', { pressed: true })).toHaveTextContent(baseline.driverName);
     rerender(<ReplayCompareLapPicker {...baseProps} laps={[baseline, otherDriver, otherLap, otherSession]}
       selectedDriverOrdinal={1} />);
     expect(screen.getAllByText('Baseline')).toHaveLength(1);
-    expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('Other Driver');
+    expect(within(screen.getByRole('list', { name: 'Available comparison laps' })).getByRole('button', { pressed: true })).toHaveTextContent('Other Driver');
   });
 
   it('does not mark another driver when the baseline is absent from the page', () => {
     renderPicker({ laps: [{ ...mockLaps[0], id: 'other-driver', driverOrdinal: 1 }] });
     expect(screen.queryByText('Baseline')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Available comparison laps' })).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
   it.each(['same-sessions', 'all', 'player', 'same-session-lap'] as const)(

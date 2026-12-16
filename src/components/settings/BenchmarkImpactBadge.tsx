@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Layers, Sparkles } from 'lucide-react';
 import { READOUT_LABEL } from './labelStyles.js';
 import { BenchmarkItemImpact } from '../../../shared/types/index.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 
 export interface BenchmarkImpactBadgeProps {
   impact?: BenchmarkItemImpact;
@@ -44,7 +45,7 @@ export const BenchmarkImpactBadge: React.FC<BenchmarkImpactBadgeProps> = ({ impa
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-md text-[11px] font-semibold text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-card-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-md text-[11px] font-semibold text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-card-hover transition-colors cursor-pointer ${FOCUS_RING}`}
             title="Show the laps that changed pace category"
           >
             <Sparkles className="w-3 h-3 text-lmu-muted shrink-0" />

@@ -11,11 +11,8 @@ import { CompoundCell, FuelCell, TireWearCell } from './SessionLapResourceCells.
 import { SessionLapTableActions } from './SessionLapTableActions.js';
 import { SessionLapDetailsRow } from './SessionLapDetailsRow.js';
 import { lapEventsTooltip, type LapDetailSection } from './lapDetailSections.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { FOCUS_RING, ROW_FOCUS_RING } from '../../common/buttonStyles.js';
 import { sessionLapComparePath, sessionTelemetryPath } from '../sessionDetailHelpers.js';
-
-/** A row that opens on Enter: the focus ring sits inside the row, so the table's edge does not clip it. */
-const FOCUS_ROW = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lmu-accent';
 
 /** A sector time; the driver's best of the sector takes its sector color and says so to screen readers. */
 const SectorCell: React.FC<{ time: number | null; sector: 1 | 2 | 3; isBest: boolean; bestClass: string }> = ({
@@ -135,9 +132,9 @@ export const SessionLapTableRow: React.FC<SessionLapTableRowProps> = ({
       tabIndex={hasDetails ? 0 : undefined}
       aria-expanded={hasDetails ? isExpanded : undefined}
       aria-label={`Lap ${l.lapNumber}, ${isInferredLap ? `about ${displayLapTimeString}` : displayLapTimeString}: ${hasDetails ? 'show or hide lap details' : 'no lap events'}`}
-      className={`transition-colors ${hasDetails ? 'cursor-pointer' : ''} group ${FOCUS_ROW} ${
+      className={`transition-colors ${hasDetails ? 'cursor-pointer' : ''} group ${ROW_FOCUS_RING} ${
         isLapAllTimePB ? 'bg-lmu-personal-best/8 hover:bg-lmu-personal-best/12' : isSessionBest ? 'bg-lmu-session-best-strong/10 hover:bg-lmu-session-best-strong/15' : 'hover:bg-lmu-cardHover'
-      } ${FOCUS_RING}`}
+      }`}
       title={`Details for Lap ${l.lapNumber}`}
     >
       <td

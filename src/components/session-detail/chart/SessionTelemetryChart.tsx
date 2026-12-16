@@ -20,6 +20,7 @@ import { SessionTelemetryTooltip } from './SessionTelemetryTooltip.js';
 import { SessionTelemetrySeries } from './SessionTelemetrySeries.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { SegmentedControl } from '../../common/controls/SegmentedControl.js';
 import { sessionLapComparePath, sessionTelemetryPath } from '../sessionDetailHelpers.js';
 
 export interface SessionTelemetryChartProps {
@@ -116,30 +117,15 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
       className="relative"
       actions={
         /* Metric switch: a view switch, so the selected view rests neutral, never red */
-        <div role="group" aria-label="Chart view" className="h-8 inline-flex items-center gap-0.5 bg-lmu-bg px-1 rounded-lg border border-lmu-border text-xs font-semibold shrink-0">
-          {METRIC_VIEWS.map(({ metric, label, icon: Icon }) => {
+        <SegmentedControl label="Chart view" size="card" value={activeChartMetric} onChange={setChartMetric}
+          options={METRIC_VIEWS.map(({ metric, label, icon }) => {
             const available = metric === 'tireWear' ? hasTireWearData : metric === 'fuelEnergy' ? hasFuelData : true;
-            const selected = activeChartMetric === metric;
-            return (
-              <button
-                key={metric}
-                type="button"
-                aria-pressed={selected}
-                disabled={!available}
-                onClick={() => setChartMetric(metric)}
-                title={available ? undefined : `No ${metric === 'tireWear' ? 'tire wear' : 'fuel or energy'} data in this session`}
-                className={`h-6 px-2.5 inline-flex items-center gap-1.5 rounded-[5px] transition-colors ${
-                  selected
-                    ? 'bg-lmu-raised text-white'
-                    : 'text-lmu-muted hover:text-white disabled:text-lmu-faint disabled:hover:text-lmu-faint disabled:cursor-not-allowed cursor-pointer'
-                } ${FOCUS_RING}`}
-              >
-                <Icon className={`w-3.5 h-3.5 ${selected ? 'text-lmu-text-soft' : ''}`} aria-hidden="true" />
-                {metric === 'fuelEnergy' && hasVirtualEnergyData ? 'Fuel & Energy' : label}
-              </button>
-            );
-          })}
-        </div>
+            return {
+              value: metric, icon, disabled: !available,
+              label: metric === 'fuelEnergy' && hasVirtualEnergyData ? 'Fuel & Energy' : label,
+              title: available ? undefined : `No ${metric === 'tireWear' ? 'tire wear' : 'fuel or energy'} data in this session`,
+            };
+          })} />
       }
     >
       {activeChartMetric === 'fuelEnergy' && hasFuelData && (
@@ -211,7 +197,7 @@ export const SessionTelemetryChart: React.FC<SessionTelemetryChartProps> = ({
                     aria-pressed={!isHidden}
                     onFocus={() => { if (activeChartMetric === 'positions' && typeof entry.dataKey === 'string') setFocusedSeries(entry.dataKey); }}
                     onBlur={() => setFocusedSeries(null)}
-                    className={`inline-flex items-center gap-1 rounded cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent ${
+                    className={`inline-flex items-center gap-1 rounded cursor-pointer select-none ${FOCUS_RING} ${
                       isHidden ? 'line-through text-lmu-faint' : 'font-semibold text-lmu-text-soft'
                     }`}
                     title={`Click to toggle ${value} visibility`}

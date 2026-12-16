@@ -12,8 +12,8 @@ import { ReplayInspectorTelemetryColumn } from './ReplayInspectorTelemetryColumn
 import { MapColorMode } from '../map/replayMapUtils.js';
 import { ReplayInspectorSidebar } from './ReplayInspectorSidebar.js';
 import { TelemetryResolution } from '../telemetry/telemetryResolution.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { ReplayFullscreenControlsContext, type ReplayFullscreenControls } from './replayFullscreenControls.js';
+import { LoadError } from '../../common/LoadError.js';
 
 export interface ReplayInspectorModalBodyProps {
   fullscreenControls?: ReplayFullscreenControls;
@@ -217,10 +217,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
       />
 
       {error && (
-        <div role="alert" className="px-4 py-1.5 text-xs text-lmu-loss-soft bg-lmu-loss-deep/40 border-b border-lmu-loss-deep/60">
-          {error}
-          {handleRetryLoad && <button type="button" onClick={handleRetryLoad} disabled={isLoading || isTrajLoading} className={`ml-3 underline underline-offset-4 disabled:text-lmu-faint disabled:cursor-not-allowed ${FOCUS_RING}`}>Try again</button>}
-        </div>
+        <LoadError message={error} onRetry={handleRetryLoad} retrying={isLoading || isTrajLoading} className="mx-4 mt-2" />
       )}
 
       <ReplayFullscreenControlsContext.Provider value={fullscreenControls ?? null}>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { ChevronDown } from 'lucide-react';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { FOCUS_RING, quietSwitchClass } from '../common/buttonStyles.js';
 
 /** Number of ranked items shown in each summary card when collapsed (leader + 3 rows, matching the 3 rows in Totals). */
 export const SUMMARY_COLLAPSED_COUNT = 4;
@@ -23,16 +23,14 @@ export const ShowAllToggle: React.FC<{ expanded: boolean; showAllLabel: string; 
 
 /** Laps / km switch: a quiet neutral segment, so it never outshouts the figures it changes. */
 export const UnitToggle: React.FC<{ unit: 'laps' | 'km'; onChange: (unit: 'laps' | 'km') => void }> = ({ unit, onChange }) => (
-  <div role="group" aria-label="Unit" className="flex items-center gap-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider">
+  <div role="group" aria-label="Unit" className="flex items-center gap-0.5">
     {([['laps', 'Laps'], ['km', 'Km']] as const).map(([u, label]) => (
       <button
         key={u}
         type="button"
         aria-pressed={unit === u}
         onClick={() => onChange(u)}
-        className={`px-1.5 py-0.5 rounded transition-colors ${
-          unit === u ? 'bg-lmu-raised text-lmu-text' : 'text-lmu-muted hover:text-lmu-text-soft'
-        } ${FOCUS_RING}`}
+        className={quietSwitchClass(unit === u)}
       >
         {label}
       </button>

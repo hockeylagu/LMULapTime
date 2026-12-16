@@ -43,7 +43,7 @@ export const TelemetryPresetChannelRow: React.FC<TelemetryPresetChannelRowProps>
           type="checkbox"
           checked={isActive}
           onChange={() => onToggle(channel.id)}
-          className="w-3.5 h-3.5 rounded bg-black border-lmu-rule accent-lmu-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text cursor-pointer"
+          className={`w-3.5 h-3.5 rounded bg-black border-lmu-rule accent-lmu-text ${FOCUS_RING} cursor-pointer`}
         />
         <span className={`whitespace-nowrap justify-self-start px-1.5 py-px rounded font-mono font-bold text-[10px] tracking-wider shrink-0 ${channel.badgeColor}`}>
           {channel.shortName}

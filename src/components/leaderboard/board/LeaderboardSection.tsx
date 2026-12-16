@@ -9,12 +9,13 @@ import { StandingHeader } from './StandingHeader.js';
 import { carClassLabel } from './leaderboardFormat.js';
 import { boardLapId } from './leaderboardLaps.js';
 import { CompareBar } from './CompareBar.js';
-import { LoadError } from '../LoadError.js';
+import { LoadError } from '../../common/LoadError.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 import { SortHeaderCell } from '../../common/table/SortHeaderCell.js';
 import { HEADER_CELL, TABLE, TABLE_HEAD } from '../../common/table/tableStyles.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { EMPTY_ARRAY } from '../../../utils/emptyDefaults.js';
+import { SegmentedControl } from '../../common/controls/SegmentedControl.js';
 
 export interface LeaderboardSectionProps {
   board: Leaderboard | null;
@@ -42,11 +43,6 @@ export interface LeaderboardSectionProps {
   /** Loads the board again after an error. */
   retry?: () => void;
 }
-
-const pill = (active: boolean) =>
-  `px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-    active ? 'bg-lmu-accent text-white' : 'text-lmu-muted hover:text-white'
-  }`;
 
 /** The board of the selected layout and class: the player's standing, then every driver met there. */
 /** The board's sectors are each driver's best, which may come from different laps than the best lap. */
@@ -78,21 +74,10 @@ export const LeaderboardSection: React.FC<LeaderboardSectionProps> = ({
         {onCompare && ' Compare puts a driver\'s best lap against yours; hover a row for more.'}
       </>}
       actions={
-        <div role="group" aria-label="Board scope" className="flex items-center gap-1 bg-lmu-bg p-1 rounded-xl border border-lmu-border">
-          <button type="button" aria-pressed={scope === 'class'} onClick={() => onScopeChange('class')} className={`${pill(scope === 'class')} ${FOCUS_RING}`}>
-            Whole class
-          </button>
-          <button
-            type="button"
-            aria-pressed={scope === 'car'}
-            disabled={!playerCarType}
-            onClick={() => onScopeChange('car')}
-            className={`${pill(scope === 'car')} disabled:text-lmu-faint disabled:cursor-not-allowed ${FOCUS_RING}`}
-            title={playerCarType ?? 'No lap of yours in this class yet to pick your car from'}
-          >
-            My car
-          </button>
-        </div>
+        <SegmentedControl label="Board scope" size="card" value={scope} onChange={onScopeChange} options={[
+          { value: 'class', label: 'Whole class' },
+          { value: 'car', label: 'My car', disabled: !playerCarType, title: playerCarType ?? 'No lap of yours in this class yet to pick your car from' },
+        ]} />
       }
     >
 

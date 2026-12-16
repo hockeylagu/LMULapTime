@@ -14,6 +14,7 @@ import {
 } from './lapPickerModel.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { recordedCondition, type SessionKind } from '../../../../shared/domain/compareLapScope.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface CompareLapPickerProps {
   /** The player's laps on this layout and class. */
@@ -63,9 +64,7 @@ export const CompareLapPicker: React.FC<CompareLapPickerProps> = ({ laps, anchor
             {anchor && <>, against {lapName(anchor)} <span className="font-mono">{formatTime(anchor.lapTime)}</span></>}.
           </p>
         </div>
-        <button type="button" onClick={onClose} className={`p-1.5 rounded-lg text-lmu-muted hover:text-lmu-text hover:bg-lmu-card transition-colors cursor-pointer ${FOCUS_RING}`} aria-label="Close the lap picker" title="Close">
-          <X className="w-4 h-4" />
-        </button>
+        <IconButton icon={X} label="Close the lap picker" onClick={onClose} title="Close" />
       </div>
 
       <div className="space-y-1">
@@ -85,7 +84,7 @@ export const CompareLapPicker: React.FC<CompareLapPickerProps> = ({ laps, anchor
             </div>
           )}
           <div role="group" aria-label="Filters" className="ml-auto flex flex-wrap items-center gap-2">
-            <SessionTypePills size="xs" selectedType={PILL_BY_KIND[filters.kind]} onSelectType={(type) => update({ kind: KIND_BY_PILL[type] ?? 'all' })} />
+            <SessionTypePills size="card" selectedType={PILL_BY_KIND[filters.kind]} onSelectType={(type) => update({ kind: KIND_BY_PILL[type] ?? 'all' })} />
             {anchor && (
               <button type="button" aria-pressed={filters.condition === 'same'} onClick={() => update({ condition: filters.condition === 'same' ? 'all' : 'same' })} className={toggle(filters.condition === 'same')} title="Only sessions in the same conditions as the lap kept">
                 Same conditions ({recordedCondition(anchor.weatherCondition, anchor.hasRain)})

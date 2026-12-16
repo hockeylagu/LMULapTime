@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowDown } from 'lucide-react';
 import type { Leaderboard } from '../../../../shared/types/leaderboard.js';
 import { boardLapId } from './leaderboardLaps.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 interface CompareBarProps {
   board: Leaderboard;
@@ -26,7 +27,7 @@ export const CompareBar: React.FC<CompareBarProps> = ({ board, comparedLapIds, o
         <button
           type="button"
           onClick={onGoToCompare}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-lmu-accent-text hover:bg-lmu-border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent"
+          className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-lmu-accent-text hover:bg-lmu-border cursor-pointer ${FOCUS_RING}`}
         >
           Go to compare
           <ArrowDown className="w-3 h-3" aria-hidden="true" />

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { X, Check, SlidersHorizontal } from 'lucide-react';
+import { Check, SlidersHorizontal, X } from 'lucide-react';
+import { Modal, MODAL_PANEL } from '../../../common/modal/Modal.js';
 import {
   TelemetryPreset,
   TelemetryChannelId,
@@ -10,6 +11,7 @@ import { TelemetryPresetChannelRow } from './TelemetryPresetChannelRow.js';
 import { TelemetryPresetToolbar } from './TelemetryPresetToolbar.js';
 import { TelemetryPresetSidebar } from './TelemetryPresetSidebar.js';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
+import { IconButton } from '../../../common/controls/IconButton.js';
 
 export interface TelemetryPresetModalProps {
   isOpen: boolean;
@@ -146,18 +148,8 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Telemetry Channel Presets"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in select-none"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-4xl bg-lmu-dark border border-lmu-border rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
-        onClick={e => e.stopPropagation()}
-        data-testid="telemetry-preset-modal"
-      >
+    <Modal open onClose={onClose} label="Telemetry Channel Presets" data-testid="telemetry-preset-modal"
+      className={`max-w-4xl flex flex-col max-h-[85vh] overflow-hidden select-none ${MODAL_PANEL}`}>
         {/* Modal Header */}
         <div className="px-5 py-3.5 bg-lmu-card border-b border-lmu-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -166,14 +158,7 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
               Telemetry Channel Presets
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close telemetry presets"
-            className={`p-1 rounded-lg text-lmu-muted hover:text-white hover:bg-white/10 transition-colors cursor-pointer ${FOCUS_RING}`}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <IconButton icon={X} label="Close telemetry presets" title="Close" onClick={onClose} size="lg" />
         </div>
 
         {/* Modal Body */}
@@ -267,7 +252,6 @@ export const TelemetryPresetModal: React.FC<TelemetryPresetModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

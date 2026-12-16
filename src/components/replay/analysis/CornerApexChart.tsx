@@ -7,6 +7,7 @@ import { CornerTechniqueDeck } from './CornerTechniqueDeck.js';
 import { CornerSpeedGraph } from './CornerSpeedGraph.js';
 import { TrackBoundaryGeometry } from '../../../../shared/types/trackGeometry.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface CornerApexChartProps {
   corner: CornerSegmentComparison;
@@ -73,9 +74,7 @@ export const CornerApexChart: React.FC<CornerApexChartProps> = ({
               </button>
             )}
             {onClose && (
-              <button type="button" onClick={onClose} aria-label="Close corner detail" className={`inline-flex items-center justify-center w-5 h-5 text-lmu-muted hover:text-white rounded hover:bg-lmu-raised ${FOCUS_RING}`}>
-                <X className="w-3.5 h-3.5" />
-              </button>
+              <IconButton icon={X} label="Close corner detail" onClick={onClose} size="sm" />
             )}
           </div>
         </div>
@@ -120,9 +119,7 @@ export const CornerApexChart: React.FC<CornerApexChartProps> = ({
 
         <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           {onClose && (
-            <button type="button" onClick={onClose} aria-label="Close corner detail" className={`inline-flex items-center justify-center w-6 h-6 text-lmu-muted hover:text-white rounded hover:bg-lmu-raised/60 transition-colors shrink-0 ${FOCUS_RING}`}>
-              <X className="w-4 h-4" />
-            </button>
+            <IconButton icon={X} label="Close corner detail" onClick={onClose} size="sm" />
           )}
         </div>
       </div>

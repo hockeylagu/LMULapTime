@@ -15,6 +15,7 @@ import { ImprovementMetric } from './ImprovementChartControls.js';
 import { ImprovementPaceTooltip } from './ImprovementPaceTooltip.js';
 import { ImprovementPaceSeries } from './ImprovementPaceSeries.js';
 import type { ImprovementChartPoint } from './improvementChartTypes.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 export interface ImprovementPaceChartProps {
   chartData: ImprovementChartPoint[];
@@ -42,7 +43,7 @@ const PersonalBestLegend: React.FC<PersonalBestLegendProps> = ({ gradient, hidde
       aria-pressed={!hidden}
       onClick={event => { event.stopPropagation(); onToggle(); }}
       title="Click to toggle Personal Best Over Time visibility"
-      className={`inline-flex items-center gap-1.5 cursor-pointer select-none rounded-sm focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${
+      className={`inline-flex items-center gap-1.5 cursor-pointer select-none rounded-sm ${FOCUS_RING} ${
         hidden ? 'line-through text-lmu-faint' : 'font-semibold text-lmu-text-soft'
       }`}
     >
@@ -67,7 +68,7 @@ const SeriesLegend: React.FC<SeriesLegendProps> = ({ payload, hiddenSeries, onTo
         <button key={key} type="button" aria-pressed={!hidden}
           title={`Click to toggle ${entry.value} visibility`}
           onClick={event => { event.stopPropagation(); onToggle(entry); }}
-          className={`inline-flex items-center gap-1.5 rounded-sm focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${hidden ? 'line-through text-lmu-faint' : 'font-semibold text-lmu-text-soft'}`}>
+          className={`inline-flex items-center gap-1.5 rounded-sm ${FOCUS_RING} ${hidden ? 'line-through text-lmu-faint' : 'font-semibold text-lmu-text-soft'}`}>
           <span aria-hidden="true" className="w-4 h-0 border-t-2" style={{ borderColor: entry.color }} />
           {entry.value}
         </button>

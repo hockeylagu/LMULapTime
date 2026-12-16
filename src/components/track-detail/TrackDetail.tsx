@@ -12,8 +12,9 @@ import { useTrackDetailState } from './useTrackDetailState.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
 import { LoadingState } from '../common/LoadingState.js';
 import { MessageCard } from '../common/layout/MessageCard.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
+import { LoadError } from '../common/LoadError.js';
 
 export interface TrackDetailProps {
   trackName: string;
@@ -74,11 +75,11 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
       <MessageCard role={error ? 'alert' : 'status'}>
         <p className="text-lg font-bold text-white mb-3">{error ? 'Unable to load track details' : 'Track Not Found'}</p>
         {error && <p className="mb-4 break-words">{error}</p>}
-        {error && <button type="button" onClick={retry} className="px-4 py-2 mr-3 bg-lmu-raised text-lmu-text rounded-xl text-xs focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2">Try again</button>}
+        {error && <button type="button" onClick={retry} className={`mr-3 ${SECONDARY_BUTTON}`}>Try again</button>}
         <Link
           to="/tracks"
           onClick={linkClickHandler(() => onBack())}
-          className="inline-block px-4 py-2 bg-lmu-accent text-white rounded-xl font-medium text-xs uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2"
+          className={`inline-block px-4 py-2 bg-lmu-accent text-white rounded-xl font-medium text-xs uppercase tracking-wider ${FOCUS_RING}`}
         >
           Return to Tracks
         </Link>
@@ -120,10 +121,7 @@ export const TrackDetail: React.FC<TrackDetailProps> = ({
   return (
     <div className="space-y-6">
       {error && (
-        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl border border-lmu-warn-strong/40 bg-lmu-warn-strong/10 text-sm">
-          <p className="text-lmu-warn-soft">Track data could not be refreshed: {error}</p>
-          <button type="button" onClick={retry} className={`text-xs font-bold text-lmu-info hover:text-lmu-info-soft whitespace-nowrap ${FOCUS_RING}`}>Try again</button>
-        </div>
+        <LoadError tone="stale" message={`Track data could not be refreshed: ${error}`} onRetry={retry} />
       )}
       <TrackDetailHeader
         trackName={trackName}

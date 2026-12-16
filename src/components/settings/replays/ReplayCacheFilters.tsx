@@ -1,8 +1,7 @@
 import React from 'react';
-import { Search } from 'lucide-react';
-import { SEGMENT_NARROWED, SEGMENT_RESTING } from '../../common/SessionTypePills.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { CHIP_IDLE, FILTER_CHIP, SEGMENT_NARROWED, SEGMENT_RESTING, segmentWellClass } from '../../common/controls/segmentStyles.js';
 import { REPLAY_SHOW_HINTS, REPLAY_SHOW_OPTIONS, ReplayCounts, ReplayShow } from './replayModel.js';
+import { SearchField } from '../../common/controls/SearchField.js';
 
 export interface ReplayCacheFiltersProps {
   text: string;
@@ -27,22 +26,12 @@ function countFor(show: ReplayShow, counts: ReplayCounts | null): number | null 
 export const ReplayCacheFilters: React.FC<ReplayCacheFiltersProps> = ({ text, onTextChange, show, onShowChange, counts, resultText }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
     <div className="flex flex-wrap items-center gap-3">
-      <div className="relative w-72">
-        <Search className="w-3.5 h-3.5 text-lmu-muted absolute left-3 top-[11px] pointer-events-none" aria-hidden="true" />
-        <input
-          type="search"
-          value={text}
-          onChange={(e) => onTextChange(e.target.value)}
-          placeholder="Filter by replay name"
-          aria-label="Filter replays by name"
-          className={`w-full h-9 bg-lmu-bg border border-lmu-border rounded-xl pl-9 pr-3 text-xs text-lmu-text placeholder-lmu-muted ${FOCUS_RING}`}
-        />
-      </div>
+      <SearchField value={text} onChange={onTextChange} placeholder="Filter by replay name" label="Filter replays by name" className="w-72" />
 
       <div
         role="group"
         aria-label="Show replays"
-        className="inline-flex items-center gap-1.5 bg-lmu-bg px-1.5 rounded-xl border border-lmu-border font-semibold shrink-0 box-border h-9"
+        className={segmentWellClass('row')}
       >
         {REPLAY_SHOW_OPTIONS.map((option) => {
           const selected = show === option.value;
@@ -55,9 +44,9 @@ export const ReplayCacheFilters: React.FC<ReplayCacheFiltersProps> = ({ text, on
               aria-pressed={selected}
               title={REPLAY_SHOW_HINTS[option.value]}
               aria-description={REPLAY_SHOW_HINTS[option.value]}
-              className={`h-[24px] px-3.5 text-xs inline-flex items-center justify-center gap-1.5 font-mono leading-none rounded-[5px] border transition-colors whitespace-nowrap font-bold uppercase select-none cursor-pointer tracking-wider box-border ${FOCUS_RING} ${
+              className={`${FILTER_CHIP} ${
                 !selected
-                  ? 'border-lmu-border text-lmu-faint hover:text-lmu-text hover:border-lmu-rule'
+                  ? CHIP_IDLE
                   : option.value === 'all'
                   ? SEGMENT_RESTING
                   : SEGMENT_NARROWED

@@ -9,7 +9,7 @@ import type { SessionStrategyResult } from '../../../api/sessionStrategyApi.js';
 import type { RequestState } from '../../../api/useRequest.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SummaryStat } from '../overview/SummaryStat.js';
-import { useModalFocus } from '../../common/useModalFocus.js';
+import { useModalFocus } from '../../common/modal/useModalFocus.js';
 import { StrategyPlanVsActual } from './StrategyPlanVsActual.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
 

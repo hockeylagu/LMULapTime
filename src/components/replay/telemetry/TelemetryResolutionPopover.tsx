@@ -3,6 +3,7 @@ import { Activity, Zap, Cpu, Sparkles, X, Info, Film } from 'lucide-react';
 import { TELEMETRY_POINT_SPACING_M, TelemetryResolution } from './telemetryResolution.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { DROPDOWN_PANEL } from '../../common/dropdown/dropdownStyles.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 export interface TelemetryResolutionPopoverProps {
   id?: string;
@@ -74,15 +75,7 @@ export const TelemetryResolutionPopover: React.FC<TelemetryResolutionPopoverProp
             <p className="text-[10px] text-lmu-muted">Sample Rate & Precision</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className={`p-1 rounded text-lmu-muted hover:text-white hover:bg-white/10 transition-colors ${FOCUS_RING}`}
-          title="Close"
-          aria-label="Close resolution selector"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <IconButton icon={X} label="Close resolution selector" onClick={onClose} title="Close" size="sm" />
       </div>
 
       {/* Replay Fidelity Stats Card */}

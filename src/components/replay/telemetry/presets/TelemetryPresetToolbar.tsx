@@ -40,10 +40,10 @@ export const TelemetryPresetToolbar: React.FC<TelemetryPresetToolbarProps> = ({
             onChange={e => onEditingNameChange(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter') onSaveRename();
-              if (e.key === 'Escape') onCancelRename();
+              if (e.key === 'Escape') { e.stopPropagation(); onCancelRename(); } // Escape ends the rename, not the dialog
             }}
             autoFocus
-            className="bg-black/60 border border-lmu-rule rounded px-2.5 py-1 text-xs text-white font-bold font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text w-full max-w-xs"
+            className={`bg-black/60 border border-lmu-rule rounded px-2.5 py-1 text-xs text-white font-bold font-mono ${FOCUS_RING} w-full max-w-xs`}
           />
           <button
             type="button"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { LayoutGrid, Table as TableIcon } from 'lucide-react';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { SegmentedControl } from '../common/controls/SegmentedControl.js';
 
 export interface SessionListHeaderProps {
   headerTitle?: React.ReactNode;
@@ -15,40 +15,13 @@ export interface SessionViewModeToggleProps {
   onViewModeChange: (mode: 'grid' | 'table') => void;
 }
 
-export const SessionViewModeToggle: React.FC<SessionViewModeToggleProps> = ({
-  viewMode,
-  onViewModeChange,
-}) => (
-  <div className="h-9 inline-flex items-center gap-1.5 bg-lmu-bg px-1.5 rounded-xl border border-lmu-border text-xs font-semibold shrink-0 box-border">
-    <button
-      type="button"
-      onClick={() => onViewModeChange('grid')}
-      className={`h-[24px] w-[24px] inline-flex items-center justify-center rounded-[5px] transition-all cursor-pointer box-border ${
-        viewMode === 'grid'
-          ? 'bg-lmu-raised text-white'
-          : 'text-lmu-muted hover:text-white'
-      } ${FOCUS_RING}`}
-      title="Cards view"
-      aria-label="Cards view"
-      aria-pressed={viewMode === 'grid'}
-    >
-      <LayoutGrid className="w-3.5 h-3.5" />
-    </button>
-    <button
-      type="button"
-      onClick={() => onViewModeChange('table')}
-      className={`h-[24px] w-[24px] inline-flex items-center justify-center rounded-[5px] transition-all cursor-pointer box-border ${
-        viewMode === 'table'
-          ? 'bg-lmu-raised text-white'
-          : 'text-lmu-muted hover:text-white'
-      } ${FOCUS_RING}`}
-      title="Table view"
-      aria-label="Table view"
-      aria-pressed={viewMode === 'table'}
-    >
-      <TableIcon className="w-3.5 h-3.5" />
-    </button>
-  </div>
+const VIEW_MODES = [
+  { value: 'grid', label: null, icon: LayoutGrid, ariaLabel: 'Cards view', title: 'Cards view' },
+  { value: 'table', label: null, icon: TableIcon, ariaLabel: 'Table view', title: 'Table view' },
+] as const;
+
+export const SessionViewModeToggle: React.FC<SessionViewModeToggleProps> = ({ viewMode, onViewModeChange }) => (
+  <SegmentedControl label="Session view" options={VIEW_MODES} value={viewMode} onChange={onViewModeChange} />
 );
 
 export const SessionListHeader: React.FC<SessionListHeaderProps> = ({

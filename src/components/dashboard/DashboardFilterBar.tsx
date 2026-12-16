@@ -2,11 +2,11 @@ import React from 'react';
 import { MapPin, X } from 'lucide-react';
 import { VehicleClassPills } from '../common/VehicleClassPills.js';
 import { SessionTypePills } from '../common/SessionTypePills.js';
-import { HideEmptyToggle } from '../common/HideEmptyToggle.js';
-import { HasReplayToggle } from '../common/HasReplayToggle.js';
+import { SessionFilterToggles } from '../session-list/SessionFilterToggles.js';
 import { SortDropdown } from '../common/dropdown/SortDropdown.js';
 import { Select } from '../common/dropdown/Select.js';
-import { SessionFilterRows, SessionSearchField } from '../session-list/SessionFilterParts.js';
+import { SessionFilterRows } from '../session-list/SessionFilterParts.js';
+import { SearchField } from '../common/controls/SearchField.js';
 import { DASHBOARD_SORT_OPTIONS } from './dashboardSortOptions.js';
 import type { DashboardSortOption } from './dashboardSortOptions.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
@@ -73,7 +73,7 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
       onClear={onClearFilters}
       find={
         <>
-          <SessionSearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search track, car, file..." />
+          <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search track, car, file..." label="Search sessions" className="flex-1 min-w-[240px]" />
           <div className="relative w-[300px] shrink-0">
             <Select
               aria-label="Filter by track"
@@ -108,18 +108,8 @@ export const DashboardFilterBar: React.FC<DashboardFilterBarProps> = ({
         <>
           <VehicleClassPills selectedClass={selectedCarClass} onSelectClass={setSelectedCarClass} />
           <SessionTypePills selectedType={filterType} onSelectType={setFilterType} />
-          <HideEmptyToggle hideEmpty={hideEmpty} onToggle={setHideEmpty} emptyCount={emptyCount} />
-          {setHasReplay && (
-            <HasReplayToggle
-              hasReplayOnly={Boolean(hasReplay)}
-              onToggle={setHasReplay}
-              replayCount={replayCount}
-              label="Has Replay"
-              ariaLabel="Filter sessions with replay"
-              titleActive="Showing only sessions with recorded replay (.Vcr). Click to show all."
-              titleInactive="Filter to sessions with recorded replay (.Vcr) telemetry."
-            />
-          )}
+          <SessionFilterToggles hideEmpty={hideEmpty} setHideEmpty={setHideEmpty} emptyCount={emptyCount}
+            hasReplay={hasReplay} setHasReplay={setHasReplay} replayCount={replayCount} />
         </>
       }
     />

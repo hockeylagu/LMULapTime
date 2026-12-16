@@ -8,6 +8,7 @@ import { CarLogo } from '../vehicle/CarLogo.js';
 import { PaceCategory, TrackSummary } from '../../../shared/types/index.js';
 import { TrackCircuitLayout } from '../track-detail/TrackCircuitLayout.js';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
 
 interface TrackSummaryCardProps {
   track: TrackSummary;
@@ -42,7 +43,7 @@ export const TrackSummaryCard: React.FC<TrackSummaryCardProps> = ({
           onSelectTrack(t);
         }
       }}
-      className="min-w-0 bg-lmu-card border border-lmu-border transition-colors duration-200 hover:bg-lmu-cardHover hover:border-lmu-rule p-5 rounded-2xl cursor-pointer space-y-3 flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-4"
+      className={`min-w-0 bg-lmu-card border border-lmu-border transition-colors duration-200 hover:bg-lmu-cardHover hover:border-lmu-rule p-5 rounded-2xl cursor-pointer space-y-3 flex flex-col justify-between ${FOCUS_RING}`}
     >
       <div className="space-y-4">
         <div className="grid grid-cols-[128px_minmax(0,1fr)] items-center gap-5">

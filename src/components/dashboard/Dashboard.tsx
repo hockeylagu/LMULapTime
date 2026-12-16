@@ -12,7 +12,7 @@ import { DashboardHero } from './DashboardHero.js';
 import { DashboardFilterBar } from './DashboardFilterBar.js';
 import { DashboardSortOption } from './dashboardSortOptions.js';
 import { useSessionViewMode } from '../session-list/useSessionViewMode.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { TEXT_LINK } from '../common/buttonStyles.js';
 import { useDashboardData } from './useDashboardData.js';
 
 export interface DashboardProps {
@@ -186,7 +186,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             onResetFilters={resetFilters}
             hideEmptyNotice={hideEmpty && emptyCount > 0 ? (
               <span>
-                Note: {emptyCount} empty session{emptyCount > 1 ? 's are' : ' is'} hidden. <button onClick={() => setHideEmpty(false)} className={`text-lmu-accent-text underline hover:text-white ${FOCUS_RING}`}>Click here to show empty results</button>.
+                Note: {emptyCount} empty session{emptyCount > 1 ? 's are' : ' is'} hidden. <button type="button" onClick={() => setHideEmpty(false)} className={TEXT_LINK}>Click here to show empty results</button>.
               </span>
             ) : undefined}
           />

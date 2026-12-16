@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { GitCompareArrows, SlidersHorizontal, X } from 'lucide-react';
 import type { SessionSetupRun, SessionSetups } from '../../../../shared/types/cars/carSetup.js';
 import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
 import { SectionCard } from '../../common/layout/SectionCard.js';
-import { useModalFocus } from '../../common/useModalFocus.js';
+import { Modal } from '../../common/modal/Modal.js';
 import { SetupNames } from '../../setups/SetupNames.js';
 import { SetupSheet } from '../../setups/SetupSheet.js';
 import { SetupSheetSwitches } from '../../setups/SetupSheetSwitches.js';
 import { carSetupsHref, FIXED_SETUP_HINT, OPEN_SETUP_HINT } from '../../setups/setupText.js';
 import { lapCount, SessionSetupRuns } from './SessionSetupRuns.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 
 /** "2", "2 and 3", "2, 3 and 5". */
@@ -69,29 +69,18 @@ interface SessionSetupDialogProps { setups: SessionSetups; carId: string; open: 
  * "All settings" for the whole setup), the "Car setups" link, then how every other run differed.
  */
 function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialogProps) {
-  const dialogRef = useModalFocus(open, onClose);
   const [allSettings, setAllSettings] = useState(false);
   if (!open || !setups.setup) return null;
   const main = setups.runs.find(run => run.main);
-  return createPortal(
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="session-setup-title"
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
-      data-testid="session-setup-dialog"
-    >
+  return (
+    <Modal open={open} onClose={onClose} labelledBy="session-setup-title" className="max-w-[1440px]" data-testid="session-setup-dialog">
       <SectionCard
         icon={SlidersHorizontal}
         title="Setup"
         headingId="session-setup-title"
         headingLevel="h2"
         subtitle={<SetupFacts setups={setups} />}
-        className="flex max-h-[90dvh] w-full max-w-[1440px] flex-col overflow-hidden"
-        onClick={event => event.stopPropagation()}
+        className="flex max-h-[90dvh] flex-col overflow-hidden"
         actions={(
           <>
             <SetupSheetSwitches allSettings={allSettings} onAllSettings={setAllSettings} />
@@ -100,9 +89,7 @@ function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialog
                 <GitCompareArrows className="size-3.5" aria-hidden="true" />Car setups
               </Link>
             )}
-            <button type="button" onClick={onClose} aria-label="Close setup" className={`rounded-lg p-2 text-lmu-muted hover:bg-lmu-raised hover:text-white ${FOCUS_RING}`}>
-              <X aria-hidden="true" className="size-5" />
-            </button>
+            <IconButton icon={X} label="Close setup" title="Close" onClick={onClose} size="lg" />
           </>
         )}
       >
@@ -111,8 +98,7 @@ function SessionSetupDialog({ setups, carId, open, onClose }: SessionSetupDialog
           <SessionSetupRuns runs={setups.runs} />
         </div>
       </SectionCard>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { FOCUS_RING } from '../buttonStyles.js';
 
 export interface SectionCardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
   icon: LucideIcon;
@@ -52,7 +53,7 @@ export const SectionCard: React.FC<SectionCardProps> = ({
           <Heading
             id={id}
             tabIndex={headingTabIndex}
-            className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-lmu-text${focusable ? ' focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lmu-accent-text' : ''}`}
+            className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-lmu-text${focusable ? ` ${FOCUS_RING}` : ''}`}
           >
             <Icon className="w-4 h-4 text-lmu-muted shrink-0" aria-hidden="true" />
             {title}

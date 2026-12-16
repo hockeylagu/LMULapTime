@@ -4,7 +4,7 @@ import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE
 import type { CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
 import { PaceBadge } from '../common/PaceBadge.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { TEXT_LINK } from '../common/buttonStyles.js';
 import { ClassStroke } from './CarsPaceTooltip.js';
 import { levelMove, paceDayTime, type PaceChartRow, type PacePeriod } from './carsPaceSeries.js';
 
@@ -44,7 +44,7 @@ const Fact: React.FC<FactProps> = ({ label, value, note, noteTitle, className = 
       <span className="block text-xl leading-7 font-mono font-extrabold text-lmu-text-soft tabular-nums">{value}</span>
       {note && onOpen && (
         <button type="button" onClick={onOpen} title={noteTitle ? `Open the session at ${noteTitle}` : 'Open the session'}
-          className={`block max-w-full truncate text-left text-[11px] leading-4 mt-1 rounded-sm cursor-pointer text-lmu-text-soft underline underline-offset-2 decoration-lmu-rule hover:text-white ${FOCUS_RING}`}>
+          className={`${TEXT_LINK} block max-w-full truncate text-left text-[11px] leading-4 mt-1`}>
           {note}
         </button>
       )}

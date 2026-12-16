@@ -6,7 +6,7 @@ import { formatPacePercentage, getPaceCategoryFromPercentage, MIN_BENCHMARK_PACE
 import type { CarClassCircuit, CarClassPace } from '../../../shared/types/cars/carsOverview.js';
 import { getPaceCategoryStyle } from '../../utils/paceCategoryStyles.js';
 import { CarClassBadge } from '../common/CarClassBadge.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { NAME_LINK } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { bestPaceTitle } from './CarCard.js';
 import { classLabel } from './CarClassSection.js';
@@ -35,7 +35,7 @@ const circuitTitle = (circuit: CarClassCircuit): string =>
 const Circuit: React.FC<{ circuit: CarClassCircuit; carClass: string }> = ({ circuit, carClass }) => (
   <span className="flex items-baseline justify-between gap-2 min-w-0">
     <Link to={circuitHref(circuit.best.track, carClass)} title={circuitTitle(circuit)}
-      className={`min-w-0 truncate rounded-sm text-lmu-text-soft hover:text-white hover:underline underline-offset-4 ${FOCUS_RING}`}>
+      className={`${NAME_LINK} min-w-0 truncate text-lmu-text-soft`}>
       {getCircuitSpecification(circuit.trackVenue, circuit.trackCourse, null, null, circuit.best.layoutKey).shortName}
     </Link>
     <span className={`shrink-0 font-mono tabular-nums ${getPaceCategoryStyle(getPaceCategoryFromPercentage(circuit.best.percentage)).textClass}`}>

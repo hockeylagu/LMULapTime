@@ -199,7 +199,7 @@ export const CarClassBadge: React.FC<CarClassBadgeProps> = ({
   const isFaded = isButton && selected === false;
   const colorClasses = isFaded ? config.fadedClass : `${config.borderClass} ${config.textClass} ${config.bgClass}`;
   const interactiveClasses = isButton
-    ? `cursor-pointer focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 transition-colors ${
+    ? `cursor-pointer ${FOCUS_RING} transition-colors ${
         selected === true ? 'brightness-110 opacity-100 z-10' : selected === false ? '' : 'hover:brightness-110'
       }`
     : '';

@@ -4,7 +4,8 @@ import { CheckCircle2, LoaderCircle, Undo2, X } from 'lucide-react';
 import type { SavedSetupBody } from '../../../shared/types/cars/carSetup.js';
 import { apiErrorMessage } from '../../api/apiClient.js';
 import { deleteSavedSetup, replaceSavedSetup } from '../../api/savedSetupApi.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { IconButton } from '../common/controls/IconButton.js';
 
 /** How a save is taken back: a new saved setup is deleted; an overwritten one gets its earlier identity and values again. */
 export type SavedUndo = { kind: 'delete'; savedId: number } | { kind: 'restore'; savedId: number; body: SavedSetupBody };
@@ -57,9 +58,7 @@ export const SavedNotice: React.FC<SavedNoticeProps> = ({ carId, onUndone }) => 
           title={undo.kind === 'delete' ? 'Delete the setup just saved' : 'Put the setup back as it was before this save'}>
           {busy ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Undo2 className="size-3.5" aria-hidden="true" />}Undo
         </button>
-        <button type="button" onClick={dismiss} aria-label="Dismiss" className={`rounded-md p-1 text-lmu-muted hover:text-white ${FOCUS_RING}`}>
-          <X className="size-4" aria-hidden="true" />
-        </button>
+        <IconButton icon={X} label="Dismiss" onClick={dismiss} />
       </span>
     </div>
   );

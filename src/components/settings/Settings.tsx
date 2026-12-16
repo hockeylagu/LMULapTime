@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { AlertCircle, Search, Settings as SettingsIcon } from 'lucide-react';
 import { AppStatus, ReplayScanStatus, ScanStatus } from '../../../shared/types/index.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { PageHeader } from '../common/layout/PageHeader.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
 import { OverviewCard } from './OverviewCard.js';
@@ -157,7 +157,7 @@ export const Settings: React.FC<SettingsProps> = ({ status, onUpdatePaths, repla
           <button
             type="button"
             onClick={() => goToSection('folder-paths', true)}
-            className={`font-semibold text-lmu-text underline underline-offset-2 hover:decoration-2 cursor-pointer ${FOCUS_RING}`}
+            className={`${TEXT_LINK} font-semibold`}
           >
             Fix folder paths
           </button>

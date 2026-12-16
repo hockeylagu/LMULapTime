@@ -10,6 +10,8 @@ import { CircuitInfoModal } from './CircuitInfoModal.js';
 import { CarLogo } from '../vehicle/CarLogo.js';
 import { ReferenceLaptimeEntry } from '../../../shared/types/index.js';
 import { linkClickHandler } from '../../utils/linkClick.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
+import { CHIP_IDLE, FILTER_CHIP, SEGMENT_NARROWED, SEGMENT_RESTING } from '../common/controls/segmentStyles.js';
 
 export interface TrackDetailHeaderProps {
   trackName: string;
@@ -55,7 +57,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
         <Link
           to={backUrl}
           onClick={linkClickHandler(() => onBack())}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-accent transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2"
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-semibold text-lmu-muted hover:text-white hover:border-lmu-accent transition-colors ${FOCUS_RING}`}
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Tracks
@@ -63,7 +65,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
 
         <Link
           to={compareUrl}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-medium text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-cardHover transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2"
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-lmu-card border border-lmu-border text-xs font-medium text-lmu-text-soft hover:text-lmu-text hover:bg-lmu-cardHover transition-colors ${FOCUS_RING}`}
           title="Compare laps on this track"
         >
           <ArrowLeftRight className="w-4 h-4 text-lmu-muted" />
@@ -88,7 +90,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsInfoModalOpen(true)}
-                  className="p-1 rounded-md bg-lmu-raised/80 border border-lmu-rule/60 text-lmu-muted hover:text-lmu-accent-text hover:border-lmu-accent/40 hover:bg-lmu-raised transition-all shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
+                  className={`p-1 rounded-md bg-lmu-raised/80 border border-lmu-rule/60 text-lmu-muted hover:text-lmu-accent-text hover:border-lmu-accent/40 hover:bg-lmu-raised transition-all shrink-0 ${FOCUS_RING}`}
                   title={`View circuit info for ${spec.shortName}`}
                   aria-label={`View circuit info for ${spec.shortName}`}
                 >
@@ -115,10 +117,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
                 type="button"
                 aria-pressed={selectedCarModel === 'All'}
                 onClick={() => setSelectedCarModel('All')}
-                className={`px-3 py-1 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${selectedCarModel === 'All'
-                  ? 'bg-lmu-accent/20 text-lmu-accent-text border border-lmu-accent/40 font-bold'
-                  : 'bg-lmu-bg text-lmu-muted hover:text-white border border-lmu-border'
-                  }`}
+                className={`${FILTER_CHIP} ${selectedCarModel === 'All' ? SEGMENT_RESTING : CHIP_IDLE}`}
               >
                 All {selectedClass} Cars ({availableCarTypes.length})
               </button>
@@ -129,10 +128,7 @@ export const TrackDetailHeader: React.FC<TrackDetailHeaderProps> = ({
                   aria-pressed={selectedCarModel === car}
                   dir="auto"
                   onClick={() => setSelectedCarModel(car)}
-                  className={`inline-flex items-center gap-1.5 max-w-full [overflow-wrap:anywhere] px-3 py-1 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${selectedCarModel === car
-                    ? 'bg-lmu-accent text-white font-bold'
-                    : 'bg-lmu-bg text-lmu-muted hover:text-white border border-lmu-border'
-                    }`}
+                  className={`${FILTER_CHIP} max-w-full ${selectedCarModel === car ? SEGMENT_NARROWED : CHIP_IDLE}`}
                 >
                   <CarLogo carType={car} size="xs" decorative />
                   <span>{car}</span>

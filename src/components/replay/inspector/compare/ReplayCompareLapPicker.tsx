@@ -1,14 +1,15 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { LoaderCircle, X } from 'lucide-react';
 import type { ComparableLap, WeatherCondition } from '../../../../../shared/types/index.js';
 import { recordedCondition, sessionKindOf, type SessionKind } from '../../../../../shared/domain/compareLapScope.js';
 import type { CompareLapControls } from './compareLapControls.js';
 import { ReplayCompareLapRow, REPLAY_COMPARE_COLUMNS } from './ReplayCompareLapRow.js';
-import { FOCUS_RING } from '../../../common/buttonStyles.js';
 import { CompareLapPaginationControls, type CompareLapPagination } from './CompareLapPagination.js';
-import { useModalFocus } from '../../../common/useModalFocus.js';
+import { Modal, MODAL_PANEL } from '../../../common/modal/Modal.js';
+import { SegmentedControl } from '../../../common/controls/SegmentedControl.js';
 import { Select } from '../../../common/dropdown/Select.js';
+import { LoadError } from '../../../common/LoadError.js';
+import { IconButton } from '../../../common/controls/IconButton.js';
 
 export type CompareLapFilter = 'same-session-lap' | 'player' | 'same-sessions' | 'all';
 
@@ -77,7 +78,6 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
   onClose,
   onSelectLap,
 }) => {
-  const dialogRef = useModalFocus(true, onClose);
   const effectiveSessionId = currentSessionId || selectedSessionId || null;
   const isCurrent = (lap: ComparableLap) => matchesIdentity(lap, effectiveSessionId) &&
     (currentLapNumber == null || lap.lapNumber === currentLapNumber) &&
@@ -93,46 +93,22 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
   const carOptions = controls.carType === 'all' || carTypes.includes(controls.carType) ? carTypes : [...carTypes, controls.carType];
   const change = (patch: Partial<CompareLapControls>) => onChangeControls({ ...controls, ...patch });
 
-  return createPortal(
-    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Choose comparison lap"
-      className="fixed inset-0 z-[1100] flex items-start justify-center bg-black/60 p-4 animate-fade-in">
-      <div className="flex h-full min-h-0 w-full max-w-[1200px] flex-col border border-lmu-border bg-lmu-strip shadow-2xl rounded-xl overflow-hidden">
+  return (
+    <Modal open onClose={onClose} label="Choose comparison lap" align="top"
+      className={`flex h-full min-h-0 max-w-[1200px] flex-col overflow-hidden ${MODAL_PANEL}`}>
         <div className="shrink-0 px-4 py-3 border-b border-lmu-border/60 space-y-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-bold text-white">Available laps with replay telemetry</p>
               <p className="text-xs text-lmu-muted">Choose a baseline from this session, player history, or all drivers.</p>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className={`p-1.5 rounded-lg text-lmu-muted hover:text-white hover:bg-lmu-card transition-colors shrink-0 ${FOCUS_RING}`}
-              aria-label="Close comparison lap picker"
-              title="Close lap picker"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <IconButton icon={X} label="Close comparison lap picker" title="Close" onClick={onClose} size="lg" />
           </div>
 
           <div className="flex items-center justify-between gap-3 overflow-x-auto">
             <div className="flex items-center gap-2 shrink-0">
-              {/* Session Scope Tabs */}
-              <div className="flex items-center gap-1 rounded-lg bg-lmu-bg border border-lmu-border p-0.5 shrink-0">
-                {FILTER_OPTIONS.map(option => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => onChangeFilter(option.key)}
-                    title={option.title}
-                    aria-label={option.label}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
-                      filter === option.key ? 'bg-lmu-accent text-white' : 'text-lmu-muted hover:text-white'
-                    } ${FOCUS_RING}`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl label="Laps from" value={filter} onChange={onChangeFilter}
+                options={FILTER_OPTIONS.map(({ key, label, title }) => ({ value: key, label, title }))} />
 
               {/* Car Filter with Current Car Badge in Dropdown */}
               <Select
@@ -194,10 +170,7 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
               <LoaderCircle className="w-4 h-4 animate-spin" /> Loading available laps...
             </div>
           ) : error ? (
-            <div role="alert" className="py-8 text-center text-xs space-y-2">
-              <p className="text-lmu-loss-soft">{error}</p>
-              {onRetry && <button type="button" onClick={onRetry} className={`text-lmu-text-soft underline underline-offset-4 ${FOCUS_RING}`}>Try again</button>}
-            </div>
+            <LoadError message={error} onRetry={onRetry} className="m-4" />
           ) : laps.length === 0 ? (
             <p className="py-8 text-center text-xs text-lmu-muted">
               {filter === 'same-session-lap' && 'None of your other laps in this session match these filters.'}
@@ -242,7 +215,6 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
           )}
         </div>
         {pagination && <CompareLapPaginationControls pagination={pagination} loading={isLoading} />}
-      </div>
-    </div>, document.body
+    </Modal>
   );
 };

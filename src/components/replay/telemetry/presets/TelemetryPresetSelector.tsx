@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { SlidersHorizontal, ChevronDown, Check, Settings2 } from 'lucide-react';
 import { TelemetryPreset } from './telemetryPresets.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../../common/buttonStyles.js';
+import { FOCUS_RING, ROW_FOCUS_RING, SECONDARY_BUTTON } from '../../../common/buttonStyles.js';
 import { DROPDOWN_CHEVRON, DROPDOWN_GROUP_LABEL, DROPDOWN_OPTION, DROPDOWN_OPTION_SELECTED, DROPDOWN_PANEL, DROPDOWN_TRIGGER_COMPACT } from '../../../common/dropdown/dropdownStyles.js';
 import { useOutsidePress } from '../../../common/dropdown/useAnchoredPanel.js';
 
@@ -111,7 +111,7 @@ export const TelemetryPresetSelector: React.FC<TelemetryPresetSelectorProps> = (
                   key={p.id}
                   type="button"
                   onClick={() => finish(() => onSelectPreset(p.id))}
-                  className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lmu-accent-text`}
+                  className={`${DROPDOWN_OPTION} ${isSelected ? DROPDOWN_OPTION_SELECTED : ''} ${ROW_FOCUS_RING}`}
                   aria-pressed={isSelected}
                   data-testid={`telemetry-preset-option-${p.id}`}
                 >

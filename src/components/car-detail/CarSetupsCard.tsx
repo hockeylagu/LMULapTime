@@ -5,12 +5,13 @@ import type { CarSetups } from '../../../shared/types/cars/carSetup.js';
 import { apiErrorMessage, fetchJson } from '../../api/apiClient.js';
 import { fetchSetupDefinition } from '../../api/savedSetupApi.js';
 import { useRequest } from '../../api/useRequest.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { carSetupsHref, setupSlotParam, type SetupSlot } from '../setups/setupText.js';
 import { NewSetupButton } from '../setups/NewSetupButton.js';
 import { carSetupCounts, carSetupEntries, emptyListText, type CarSetupFilter } from './carSetupList.js';
 import { CarSetupsFilterPills, CarSetupsList } from './CarSetupsList.js';
+import { LoadError } from '../common/LoadError.js';
 
 /** The car's setups, and whether the data package has its setup definition ("New setup", "Edit"). */
 interface CardData { list: CarSetups; buildable: boolean; }
@@ -65,10 +66,7 @@ export const CarSetupsCard: React.FC<{ carId: string }> = ({ carId }) => {
       )}>
       {!data ? (
         loading ? <p role="status" className="py-4 text-center text-xs text-lmu-muted animate-pulse">Loading setups</p> : (
-          <div className="flex items-center justify-between gap-3 py-2">
-            <p role="alert" className="text-xs text-lmu-loss">{apiErrorMessage(error, 'The setups could not be loaded.')}</p>
-            <button type="button" onClick={reload} className={`text-xs font-bold text-lmu-text-soft hover:text-white ${FOCUS_RING}`}>Try again</button>
-          </div>
+          <LoadError message={apiErrorMessage(error, 'The setups could not be loaded.')} onRetry={reload} />
         )
       ) : (
         <div className="space-y-3">

@@ -5,7 +5,8 @@ import type { LiveRadioOutcome, SessionRadioCall } from '../../../../shared/type
 import { apiErrorMessage } from '../../../api/apiClient.js';
 import type { RequestState } from '../../../api/useRequest.js';
 import { radioCallWasSent } from '../../../../shared/domain/live/radio/radioOutcome.js';
-import { FOCUS_RING, SECONDARY_BUTTON } from '../../common/buttonStyles.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { LoadError } from '../../common/LoadError.js';
 
 /** What became of a call, as a short note; null when it was said in full. */
 const OUTCOME_NOTES: Record<LiveRadioOutcome, string | null> = {
@@ -44,10 +45,7 @@ export function SessionRadioCard({ state, replayPath }: { state: RequestState<Se
         {calls.length > 0 && <p className="text-[11px] text-lmu-muted">{heard} of {calls.length} said</p>}
       </div>
       {state.error !== null && (
-        <div className="space-y-2">
-          <p role="alert" className="text-xs text-lmu-loss">{apiErrorMessage(state.error, 'Could not read the radio log.')}</p>
-          <button type="button" onClick={state.reload} className={SECONDARY_BUTTON}>Retry radio</button>
-        </div>
+        <LoadError message={apiErrorMessage(state.error, 'Could not read the radio log.')} onRetry={state.reload} />
       )}
       {open && calls.length > 0 && (
         <ol className="max-h-80 space-y-1.5 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">

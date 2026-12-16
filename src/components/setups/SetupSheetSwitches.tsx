@@ -1,25 +1,22 @@
 import React from 'react';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { CHIP_IDLE, FILTER_CHIP, SEGMENT_RESTING, segmentWellClass } from '../common/controls/segmentStyles.js';
 
 interface SwitchProps { label: string; title: string; pressed: boolean; onChange: (pressed: boolean) => void; count?: number; }
 
 /**
- * A setup page switch (DESIGN.md, Setup switches): a 24px mono segment of the filter control, 11px, in its own
- * `lmu-border` hairline 6px from the next, as the filter's segments; pressed it rests neutral (`lmu-raised`, white,
- * `lmu-rule` hairline): it shows or links values, it never narrows a list in red. A count after its label is said by
- * its hover, so the switch keeps its name.
+ * A setup page switch (DESIGN.md, Segmented controls): a filter chip that rests neutral when pressed: it shows or links
+ * values, it never narrows a list in red. A count after its label is said by its hover, so the switch keeps its name.
  */
 export const SetupSwitch: React.FC<SwitchProps> = ({ label, title, pressed, onChange, count }) => (
   <button type="button" aria-pressed={pressed} title={title} onClick={() => onChange(!pressed)}
-    className={`inline-flex h-6 items-center rounded-[5px] border px-2 font-mono text-[11px] font-bold uppercase leading-none tracking-wider whitespace-nowrap transition-colors cursor-pointer ${
-      pressed ? 'border-lmu-rule bg-lmu-raised text-white' : 'border-lmu-border text-lmu-muted hover:border-lmu-rule hover:text-white'} ${FOCUS_RING}`}>
-    {label}{count !== undefined && <span aria-hidden="true" className="ml-1.5 tabular-nums" data-testid="setup-difference-count">{count}</span>}
+    className={`${FILTER_CHIP} ${pressed ? SEGMENT_RESTING : CHIP_IDLE}`}>
+    {label}{count !== undefined && <span aria-hidden="true" className="tabular-nums" data-testid="setup-difference-count">{count}</span>}
   </button>
 );
 
-/** A group of setup switches in the filter control's well: 32px, `lmu-bg`, hairline, 12px radius. */
+/** A group of setup switches in the card heading's 32px well. */
 export const SetupSwitchWell: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div role="group" aria-label={label} className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-lmu-border bg-lmu-bg px-1">{children}</div>
+  <div role="group" aria-label={label} className={segmentWellClass('card')}>{children}</div>
 );
 
 export interface SetupSheetSwitchesProps {

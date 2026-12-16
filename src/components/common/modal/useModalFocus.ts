@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { lockPageScroll } from './pageScrollLock.js';
+import { lockPageScroll } from '../pageScrollLock.js';
 
 /** Isolates a body-portaled dialog, traps focus, and restores its trigger and scrolling. */
 export function useModalFocus(isOpen: boolean, onClose: () => void) {

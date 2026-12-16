@@ -6,6 +6,7 @@ import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
 import { PbCelebration, WinPanel } from '../../common/wins/WinPanels.js';
 import { sessionLapComparePath, sessionTelemetryPath } from '../sessionDetailHelpers.js';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 export interface BestLapBlockProps {
   session: DetailedSession;
@@ -52,7 +53,7 @@ export const BestLapBlock: React.FC<BestLapBlockProps> = ({
     <Link
       to={targetUrl}
       title={hasReplay ? `Open telemetry for Lap ${bestLapNumber}` : `Open Lap ${bestLapNumber} on the leaderboard`}
-      className={`group inline-flex items-center gap-1 font-mono ${lapPb ? 'text-[28px]' : 'mt-0.5 text-3xl'} font-extrabold leading-tight cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent ${
+      className={`group inline-flex items-center gap-1 font-mono ${lapPb ? 'text-[28px]' : 'mt-0.5 text-3xl'} font-extrabold leading-tight cursor-pointer rounded-md ${FOCUS_RING} ${
         isPB || lapPb ? 'text-lmu-personal-best' : 'text-white'
       }`}
     >

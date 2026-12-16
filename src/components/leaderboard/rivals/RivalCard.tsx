@@ -9,7 +9,7 @@ import type { RivalState } from './useRival.js';
 import { RivalInsights } from './RivalInsights.js';
 import { RivalLadder } from './RivalLadder.js';
 import { SectorGapSummary } from '../debrief/SectorGapSummary.js';
-import { LoadError } from '../LoadError.js';
+import { LoadError } from '../../common/LoadError.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { CarLogo } from '../../vehicle/CarLogo.js';
 import { CarPageLink } from '../../vehicle/CarPageLink.js';

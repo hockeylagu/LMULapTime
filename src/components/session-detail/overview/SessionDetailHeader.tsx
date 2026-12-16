@@ -174,7 +174,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
               </div>
               <h2 className="mt-1.5 text-2xl font-extrabold text-white max-w-full min-w-0">
                 <Link to={`/track/${encodeURIComponent(trackName)}?${trackParams}`}
-                  className="inline-flex items-center gap-2 group max-w-full min-w-0 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent"
+                  className={`inline-flex items-center gap-2 group max-w-full min-w-0 rounded ${FOCUS_RING}`}
                   title={`View ${trackName} Track Details`}>
                   <span className="truncate">{shortName}</span>
                   <ChevronRight className="w-5 h-5 text-lmu-muted group-hover:text-white transition-colors shrink-0" />

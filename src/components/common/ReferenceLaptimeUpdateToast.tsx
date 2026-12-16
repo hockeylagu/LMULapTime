@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle2, Settings, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { FOCUS_RING } from './buttonStyles.js';
+import { IconButton } from './controls/IconButton.js';
 
 export interface ReferenceLaptimeUpdateToastProps {
   updatedCount: number;
@@ -29,14 +30,7 @@ export const ReferenceLaptimeUpdateToast: React.FC<ReferenceLaptimeUpdateToastPr
           Review in Settings
         </Link>
       </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Dismiss reference lap time update notification"
-        className={`rounded-md p-1 text-lmu-muted transition-colors hover:bg-lmu-border/50 hover:text-white ${FOCUS_RING}`}
-      >
-        <X className="h-4 w-4" />
-      </button>
+      <IconButton icon={X} label="Dismiss reference lap time update notification" onClick={onDismiss} size="sm" />
     </div>
   </div>
 );

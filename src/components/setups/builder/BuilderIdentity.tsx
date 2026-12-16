@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { MapPin } from 'lucide-react';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
-import { SEGMENT_RESTING } from '../../common/SessionTypePills.js';
+import { CHIP_IDLE, FILTER_CHIP, SEGMENT_RESTING, segmentWellClass } from '../../common/controls/segmentStyles.js';
 import { FIELD_LABEL } from '../../settings/labelStyles.js';
 import { CONDITIONS_WORDS, savedRuleHint, SESSION_WORDS } from '../setupText.js';
 import type { SetupStartKind } from '../../../../shared/domain/setups/setupDefaults.js';
@@ -27,13 +27,13 @@ function Segments<T extends string>({ label, value, words, title, disabled, onCh
     <div className="shrink-0">
       <span id={labelId} className={`mb-1.5 block ${FIELD_LABEL}`}>{label}</span>
       <div role="group" aria-labelledby={labelId}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-lmu-border bg-lmu-bg px-1.5 font-semibold box-border">
+        className={segmentWellClass('row')}>
         {(Object.keys(words) as T[]).map(option => {
           const reason = disabled?.(option) ?? null;
           return (
             <button key={option} type="button" aria-pressed={option === value} title={reason ?? title?.(option)} disabled={reason !== null} onClick={() => onChange(option)}
-              className={`h-6 px-3.5 inline-flex items-center rounded-[5px] border font-mono text-xs font-bold uppercase leading-none tracking-wider whitespace-nowrap transition-colors box-border ${FOCUS_RING} ${
-                option === value ? SEGMENT_RESTING : reason ? 'border-lmu-border text-lmu-faint opacity-40 cursor-not-allowed' : 'cursor-pointer border-lmu-border text-lmu-faint hover:text-lmu-text hover:border-lmu-rule'}`}>
+              className={`${FILTER_CHIP} ${
+                option === value ? SEGMENT_RESTING : reason ? 'border-lmu-border text-lmu-faint opacity-40 disabled:cursor-not-allowed' : CHIP_IDLE}`}>
               {words[option]}
             </button>
           );

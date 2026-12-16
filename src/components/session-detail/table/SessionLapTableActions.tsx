@@ -5,8 +5,7 @@ import { ReplayGlyph, REPLAY_ACTION } from '../../common/replay/ReplayGlyph.js';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
 import { sessionLapComparePath } from '../sessionDetailHelpers.js';
-
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent';
+import { FOCUS_RING } from '../../common/buttonStyles.js';
 
 export interface SessionLapTableActionsProps {
   session: DetailedSession;

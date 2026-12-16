@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search, X } from 'lucide-react';
 import { SettingsSectionDef } from './settingsSections.js';
+import { FOCUS_RING } from '../common/buttonStyles.js';
+import { SearchField } from '../common/controls/SearchField.js';
 
 export interface SettingsSidebarProps {
   sections: SettingsSectionDef[];
@@ -25,27 +26,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
     <div className="border-r border-lmu-border/70 pr-5 space-y-5">
       {/* Search Input */}
       <div className="space-y-2">
-        <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-lmu-muted absolute left-3 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search settings..."
-            aria-label="Search settings"
-            className="w-full bg-lmu-card border border-lmu-border rounded-lg pl-9 pr-8 py-2 text-xs text-lmu-text placeholder-lmu-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => onSearchChange('')}
-              aria-label="Clear search"
-              className="absolute right-2.5 p-1 rounded-md text-lmu-muted hover:text-lmu-text hover:bg-lmu-card-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchField value={searchQuery} onChange={onSearchChange} placeholder="Search settings..." label="Search settings" />
 
         <p aria-live="polite" className="text-[11px] text-lmu-muted px-1 min-h-4">
           {isSearching ? `${sections.length} of ${totalSectionsCount} sections match` : ''}
@@ -65,7 +46,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                 type="button"
                 onClick={() => onSelectSection(section.id)}
                 aria-current={isActive ? 'location' : undefined}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors text-left group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lmu-accent-text ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors text-left group ${FOCUS_RING} ${
                   isActive
                     ? 'bg-lmu-card text-lmu-text border-l-2 border-lmu-accent'
                     : 'text-lmu-muted hover:text-lmu-text hover:bg-lmu-card/60 border-l-2 border-transparent'

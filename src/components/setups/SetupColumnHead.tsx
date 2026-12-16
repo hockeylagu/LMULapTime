@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 import { Bookmark, FileText, X } from 'lucide-react';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import type { CarSetupFile, CarSetupUse, SavedSetup, SetupCircuit } from '../../../shared/types/cars/carSetup.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { TEXT_LINK } from '../common/buttonStyles.js';
 import { LastDriven } from '../cars/CarCard.js';
 import { SetupNames } from './SetupNames.js';
 import { CONDITIONS_WORDS, FIXED_SETUP_HINT, OPEN_SETUP_HINT, savedRuleHint, SESSION_WORDS } from './setupText.js';
+import { IconButton } from '../common/controls/IconButton.js';
 
-const LINK = `rounded-sm text-lmu-text-soft hover:text-white underline underline-offset-4 decoration-lmu-rule ${FOCUS_RING}`;
 
 /** What a sheet column shows: a driven setup (its row in the car's list), one of the car's setup files or one of its saved setups. */
 export type SetupSource = { kind: 'driven'; use: CarSetupUse } | { kind: 'file'; file: CarSetupFile } | { kind: 'saved'; saved: SavedSetup };
@@ -42,7 +42,7 @@ const SetupFacts: React.FC<{ use: CarSetupUse }> = ({ use }) => (
     <Dot />
     <span className="shrink-0 cursor-help" title={use.fixedSetup ? FIXED_SETUP_HINT : OPEN_SETUP_HINT}>{use.fixedSetup ? 'Fixed' : 'Open'}</span>
     <Dot />
-    <Link to={`/session/${encodeURIComponent(use.latestSessionId)}`} className={`shrink-0 ${LINK}`} title="Open the latest session with this setup">Latest session</Link>
+    <Link to={`/session/${encodeURIComponent(use.latestSessionId)}`} className={`${TEXT_LINK} shrink-0`} title="Open the latest session with this setup">Latest session</Link>
   </span>
 );
 
@@ -118,10 +118,7 @@ export const SetupColumnHead: React.FC<{ source: SetupSource; side: SetupSide; o
       <SetupTag side={side} />
       <span className={`${source.kind === 'driven' ? 'shrink-0' : 'min-w-0 max-w-[45%] truncate'} text-sm font-semibold text-lmu-text`} title={title.hover}>{title.text}</span>
       <SetupSourceFacts source={source} />
-      <button type="button" onClick={onRemove} aria-label={`Remove the ${what} from the comparison`} title="Remove from the comparison"
-        className={`ml-auto shrink-0 rounded p-0.5 text-lmu-faint hover:bg-lmu-raised hover:text-white transition-colors ${FOCUS_RING}`}>
-        <X className="size-3.5" aria-hidden="true" />
-      </button>
+      <IconButton icon={X} label={`Remove the ${what} from the comparison`} onClick={onRemove} title="Remove from the comparison" size="sm" className="ml-auto" />
     </div>
   );
 };

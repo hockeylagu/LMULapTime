@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useState } from 'react';
 import { isPageTarget, useReplayKeys } from '../../utils/replayShortcuts.js';
-import { useModalFocus } from '../common/useModalFocus.js';
+import { Modal, MODAL_PANEL } from '../common/modal/Modal.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
+import { IconButton } from '../common/controls/IconButton.js';
 
 const shortcuts = [
   ['Shift + wheel', 'Zoom around the mouse'], ['Shift + drag', 'Zoom into a range'],
@@ -60,8 +60,6 @@ const NOTES = {
 /** The help button and dialog of a view; `enabled` false (a view kept loaded, hidden) leaves ? to the view shown. */
 export function ReplayShortcutHelp({view = 'telemetry', enabled = true, className = 'h-7 w-7 text-xs'}: {view?: ShortcutView; enabled?: boolean; /** Size: the telemetry toolbar's is compact. */ className?: string} = {}) {
   const [open, setOpen] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useModalFocus(open, () => setOpen(false));
   // The race replay shows one view at a time: its ? works anywhere on the page. The lap view's 2D and 3D helps each take
   // the ? of their own view (with nothing focused, the view shown: a 3D view kept loaded behind the 2D map is hidden).
   const race = view === 'race' || view === 'race3d';
@@ -75,19 +73,12 @@ export function ReplayShortcutHelp({view = 'telemetry', enabled = true, classNam
   return <>
     <button type="button" onClick={() => setOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"
       className={`${className} shrink-0 font-mono text-lmu-muted hover:text-lmu-text rounded-lg hover:bg-lmu-raised/70 transition-colors cursor-pointer ${FOCUS_RING}`}>?</button>
-    {open && createPortal(<div ref={dialogRef} className="fixed inset-0 z-[1100] bg-black/60 flex items-center justify-center" onClick={() => setOpen(false)}>
-      <section role="dialog" aria-modal="true" aria-labelledby="replay-shortcut-title"
-        className="w-[440px] max-w-[90vw] rounded-xl border border-lmu-border bg-lmu-strip p-5 shadow-xl"
-        onClick={event => event.stopPropagation()} onKeyDown={event => {
-          if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); }
-          if (event.key === 'Tab') { event.preventDefault(); closeRef.current?.focus(); }
-        }}>
-        <div className="flex justify-between items-center mb-4"><h2 id="replay-shortcut-title" className="text-sm font-bold">{TITLES[view]}</h2>
-          <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close shortcuts" className={`px-2 py-1 rounded hover:bg-lmu-raised/70 transition-colors cursor-pointer ${FOCUS_RING}`}><X className="w-4 h-4" /></button></div>
-        <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-xs">{SHORTCUTS[view].map(([key, action]) =>
-          <div key={key} className="contents"><dt className="font-mono text-lmu-text-soft">{key}</dt><dd className="text-lmu-muted">{action}</dd></div>)}</dl>
-        <p className="mt-4 text-xs text-lmu-muted">{NOTES[view]}</p>
-      </section>
-    </div>, document.body)}
+    <Modal open={open} onClose={() => setOpen(false)} labelledBy="replay-shortcut-title" className={`max-w-[440px] p-5 ${MODAL_PANEL}`}>
+      <div className="flex justify-between items-center mb-4"><h2 id="replay-shortcut-title" className="text-sm font-bold">{TITLES[view]}</h2>
+        <IconButton icon={X} label="Close shortcuts" title="Close" onClick={() => setOpen(false)} size="lg" /></div>
+      <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-xs">{SHORTCUTS[view].map(([key, action]) =>
+        <div key={key} className="contents"><dt className="font-mono text-lmu-text-soft">{key}</dt><dd className="text-lmu-muted">{action}</dd></div>)}</dl>
+      <p className="mt-4 text-xs text-lmu-muted">{NOTES[view]}</p>
+    </Modal>
   </>;
 }

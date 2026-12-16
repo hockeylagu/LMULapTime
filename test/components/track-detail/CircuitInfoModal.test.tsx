@@ -173,7 +173,7 @@ describe('CircuitInfoModal', () => {
       <CircuitInfoModal isOpen onClose={vi.fn()} trackName="Spa" trackGeometry={null} />
     );
     const first = screen.getByRole('button', { name: 'Close circuit information' });
-    const last = screen.getByRole('button', { name: /^Close$/ });
+    const last = screen.getByRole('region', { name: 'Circuit specifications and sources' });
     expect(first).toHaveFocus();
     expect(container.inert).toBe(true);
     expect(trigger.inert).toBe(true);

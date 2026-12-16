@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar } from 'lucide-react';
 import { Select } from '../../common/dropdown/Select.js';
+import { SegmentedControl } from '../../common/controls/SegmentedControl.js';
 export type TimeRangeFilter = 'all' | 'last-5' | 'last-10' | 'last-20' | 'week' | 'month' | 'year';
 
 export type ImprovementMetric = 'bestLap' | 'sectors' | 'bestPr' | 'consistency';
@@ -49,55 +50,13 @@ export const ImprovementChartControls: React.FC<ImprovementChartControlsProps> =
         ]}
       />
 
-      {/* Metric Toggle */}
-      <div className="flex items-center bg-lmu-bg p-1 rounded-xl border border-lmu-border text-xs font-medium flex-wrap">
-        <button
-          type="button"
-          aria-pressed={metric === 'bestLap'}
-          onClick={() => setMetric('bestLap')}
-          className={`px-3 py-1.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${
-            metric === 'bestLap' ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-muted hover:text-white'
-          }`}
-        >
-          Lap Pace (Best, Top 3 & Trends)
-        </button>
-        <button
-          type="button"
-          aria-pressed={metric === 'sectors'}
-          onClick={() => setMetric('sectors')}
-          className={`px-3 py-1.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${
-            metric === 'sectors' ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-muted hover:text-white'
-          }`}
-        >
-          Sectors
-        </button>
-        <button
-          type="button"
-          aria-pressed={metric === 'bestPr'}
-          onClick={() => setMetric('bestPr')}
-          disabled={!personalBestEnabled}
-          className={`px-3 py-1.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${
-            metric === 'bestPr'
-              ? 'bg-lmu-raised text-lmu-text font-semibold'
-              : personalBestEnabled
-              ? 'text-lmu-muted hover:text-white'
-              : 'text-lmu-faint cursor-not-allowed'
-          }`}
-          title={personalBestEnabled ? undefined : 'Select a specific car class to view personal-best progression'}
-        >
-          Personal Best Over Time
-        </button>
-        <button
-          type="button"
-          aria-pressed={metric === 'consistency'}
-          onClick={() => setMetric('consistency')}
-          className={`px-3 py-1.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-lmu-accent-text focus-visible:outline-offset-2 ${
-            metric === 'consistency' ? 'bg-lmu-raised text-lmu-text font-semibold' : 'text-lmu-muted hover:text-white'
-          }`}
-        >
-          Consistency Rating (%)
-        </button>
-      </div>
+      <SegmentedControl label="Chart metric" value={metric} onChange={setMetric} options={[
+        { value: 'bestLap', label: 'Lap Pace (Best, Top 3 & Trends)' },
+        { value: 'sectors', label: 'Sectors' },
+        { value: 'bestPr', label: 'Personal Best Over Time', disabled: !personalBestEnabled,
+          title: personalBestEnabled ? undefined : 'Select a specific car class to view personal-best progression' },
+        { value: 'consistency', label: 'Consistency Rating (%)' },
+      ]} />
     </>
   );
 };

@@ -16,7 +16,7 @@ import { buildRibbonIndex } from '../map/scene/cornerRibbonClearance.js';
 import { GpsSectorMarkers } from '../map/scene/GpsSectorMarkers.js';
 import { GpsClassCorners, GpsOfficialTurns } from '../map/scene/GpsCornerLayer.js';
 import { GpsStartFinishLine } from '../map/scene/GpsStartFinishLine.js';
-import { FOCUS_RING, SURFACE_FOCUS_RING } from '../../common/buttonStyles.js';
+import { SURFACE_FOCUS_RING, TEXT_LINK } from '../../common/buttonStyles.js';
 import { ReplayViewportLoading } from '../ReplayViewportLoading.js';
 import { RaceCarMarkers, type RaceCarPosition } from './RaceCarMarkers.js';
 import { RaceLapTiming } from './RaceLapTiming.js';
@@ -212,7 +212,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
           <div role={poseError ? 'alert' : 'status'} className="absolute bottom-3 left-3 flex items-center gap-2 rounded-md border border-lmu-border bg-lmu-card px-3 py-1.5 text-xs text-lmu-text-soft">
             {poseError ? (
               <>Cars unavailable here: {poseError}
-                <button type="button" onClick={poses.retry} className={`underline underline-offset-4 ${FOCUS_RING}`}>Retry</button>
+                <button type="button" onClick={poses.retry} className={TEXT_LINK}>Retry</button>
               </>
             ) : (
               <><LoaderCircle aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin text-lmu-accent motion-reduce:animate-none" /> Loading car positions…</>

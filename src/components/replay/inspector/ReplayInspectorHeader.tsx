@@ -7,9 +7,10 @@ import type { CompareLapControls } from './compare/compareLapControls.js';
 import { ReplayCompareButton } from './compare/ReplayCompareButton.js';
 import { ReplayHeaderShell } from './ReplayHeaderShell.js';
 import { TELEMETRY_COLORS } from '../../../utils/themeColors.js';
-import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { FOCUS_RING, TEXT_LINK } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
 import { MODE_SWITCH_KEY, RaceModeContext, useModeSwitchKey } from '../race/raceModeContext.js';
+import { IconButton } from '../../common/controls/IconButton.js';
 
 /** Previous/next lap: square companions of the lap dropdown, in its well and hairline. */
 const LAP_STEP_BUTTON =
@@ -154,16 +155,8 @@ export const ReplayInspectorHeader: React.FC<ReplayInspectorHeaderProps> = React
               {baselineError ? <span className="font-sans font-semibold">(unavailable)</span> : null}
               {isBaselineLoading ? <span role="status" className="shrink-0 text-[11px]">Loading…</span> : baselineSummary?.lapTimeSec ? <span className="font-mono shrink-0">({formatLapTime(baselineSummary.lapTimeSec)})</span> : null}
             </button>
-            {baselineError && onRetryBaseline && <button type="button" onClick={onRetryBaseline} className={`text-xs text-lmu-text-soft underline underline-offset-4 ${FOCUS_RING}`} aria-label="Retry comparison lap">Retry</button>}
-            <button
-              type="button"
-              onClick={onRemoveCompare}
-              className={`p-1 rounded text-lmu-muted hover:text-lmu-loss-soft hover:bg-white/10 ${FOCUS_RING}`}
-              title="Remove comparison lap"
-              aria-label="Remove comparison lap"
-            >
-              <X className="w-3 h-3" />
-            </button>
+            {baselineError && onRetryBaseline && <button type="button" onClick={onRetryBaseline} className={`${TEXT_LINK} text-xs`} aria-label="Retry comparison lap">Retry</button>}
+            <IconButton icon={X} label="Remove comparison lap" onClick={onRemoveCompare} size="sm" />
             <button
               type="button"
               onClick={onSwapBaseline}

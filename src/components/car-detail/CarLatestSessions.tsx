@@ -4,7 +4,7 @@ import { History } from 'lucide-react';
 import { getCircuitSpecification } from '../../../shared/domain/circuitSpecs.js';
 import { formatTime } from '../../../shared/domain/timing/timeFormat.js';
 import type { CarSession } from '../../../shared/types/cars/carDetail.js';
-import { FOCUS_RING } from '../common/buttonStyles.js';
+import { FOCUS_RING, TEXT_LINK } from '../common/buttonStyles.js';
 import { SectionCard } from '../common/layout/SectionCard.js';
 import { LastDriven } from '../cars/CarCard.js';
 import { PANEL_BODY, PANEL_HEADER, PANEL_ROW, PANEL_ROWS } from '../cars/carsPanelRows.js';
@@ -27,7 +27,7 @@ export const CarLatestSessions: React.FC<CarLatestSessionsProps> = ({ sessions, 
   <SectionCard compact icon={History} title="Latest sessions" className="h-full"
     actions={(
       <Link to={carSessionsHref(carClass, model)} title={`Every session in the ${model}`}
-        className={`text-xs font-semibold text-lmu-text-soft hover:text-white underline underline-offset-4 decoration-lmu-rule rounded-sm ${FOCUS_RING}`}>
+        className={`${TEXT_LINK} text-xs font-semibold`}>
         All sessions
       </Link>
     )}>

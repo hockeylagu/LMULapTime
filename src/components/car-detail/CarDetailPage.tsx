@@ -4,7 +4,7 @@ import type { CarDetail } from '../../../shared/types/cars/carDetail.js';
 import { ApiError, apiErrorMessage, fetchJson } from '../../api/apiClient.js';
 import { useSessionDataContext } from '../../api/sessionDataContext.js';
 import { useRequest } from '../../api/useRequest.js';
-import { FOCUS_RING, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { LoadingState } from '../common/LoadingState.js';
 import { MessageCard } from '../common/layout/MessageCard.js';
 import { CarsPaceChart } from '../cars/CarsPaceChart.js';
@@ -12,6 +12,7 @@ import { BackToCars, CarDetailHeader, carsHref } from './CarDetailHeader.js';
 import { CarCircuitsTable } from './CarCircuitsTable.js';
 import { CarLatestSessions } from './CarLatestSessions.js';
 import { CarSetupsCard } from './CarSetupsCard.js';
+import { LoadError } from '../common/LoadError.js';
 
 export interface CarDetailPageProps {
   /** `carModelId` of the car. */
@@ -56,10 +57,7 @@ export const CarDetailPage: React.FC<CarDetailPageProps> = ({ carId, onSelectSes
   return (
     <div className="space-y-6">
       {error !== null && (
-        <div role="alert" className="flex items-center justify-between gap-2 p-3 rounded-xl border border-lmu-warn-strong/40 bg-lmu-warn-strong/10 text-sm">
-          <p className="text-lmu-warn-soft">The car could not be refreshed: {apiErrorMessage(error, 'request failed')}</p>
-          <button type="button" onClick={reload} className={`text-xs font-bold text-lmu-info hover:text-lmu-info-soft whitespace-nowrap ${FOCUS_RING}`}>Try again</button>
-        </div>
+        <LoadError tone="stale" message={`The car could not be refreshed: ${apiErrorMessage(error, 'request failed')}`} onRetry={reload} />
       )}
       <CarDetailHeader car={car} facts={data.facts} circuits={data.circuits.length} />
 
