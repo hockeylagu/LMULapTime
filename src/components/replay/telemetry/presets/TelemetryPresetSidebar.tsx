@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, RotateCcw } from 'lucide-react';
 import { TelemetryPreset } from './telemetryPresets.js';
 import { FOCUS_RING } from '../../../common/buttonStyles.js';
+import { READOUT_LABEL } from '../../../common/labelStyles.js';
 
 export interface TelemetryPresetSidebarProps {
   presets: TelemetryPreset[];
@@ -23,7 +24,7 @@ export const TelemetryPresetSidebar: React.FC<TelemetryPresetSidebarProps> = Rea
   return (
     <div className="w-full md:w-56 bg-lmu-deep border-b md:border-b-0 md:border-r border-lmu-border/60 flex flex-col shrink-0">
       <div className="p-2.5 flex items-center justify-between border-b border-white/5 shrink-0">
-        <span className="text-[10px] uppercase tracking-wider font-bold text-lmu-muted">Presets</span>
+        <span className={READOUT_LABEL}>Presets</span>
         <button
           type="button"
           onClick={onCreateNew}

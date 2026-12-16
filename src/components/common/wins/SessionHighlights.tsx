@@ -8,6 +8,7 @@ import type { SessionTruePacePbWin, SessionWinHighlight } from '../../../../shar
 import type { PersonalBest } from '../../../../shared/types/sessionSummaries.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { formatSessionHighlight, formatTruePaceHighlight, type FormattedHighlight } from './formatHighlight.js';
+import { READOUT_LABEL } from '../labelStyles.js';
 
 const ICONS: Record<FormattedHighlight['kind'], LucideIcon> = {
   first_race_finished: Compass,
@@ -103,7 +104,7 @@ function sectorBestHint(label: string, time: number | null, best: number | null,
 
 export const BestSectors: React.FC<{ driver: DriverData; personalBest?: PersonalBest | null }> = ({ driver, personalBest }) => (
   <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-    <span className="text-[10px] font-semibold uppercase tracking-wider text-lmu-muted">Best sectors</span>
+    <span className={READOUT_LABEL}>Best sectors</span>
     {(
       [
         ['S1', driver.bestS1, personalBest?.bestS1 ?? null],

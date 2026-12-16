@@ -15,6 +15,7 @@ import { FOCUS_RING, NAME_LINK } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
 import { formatSigned } from '../../../utils/format/signedFormat.js';
 import { plural } from '../../../utils/format/countFormat.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export const LEADERBOARD_COLUMNS = 11;
 
@@ -60,7 +61,7 @@ export const LeaderboardRow: React.FC<LeaderboardRowProps> = (props) => {
     return (
       <tr aria-label={`${row.label} pace, ${row.percent}%`}>
         <td colSpan={LEADERBOARD_COLUMNS} className="px-2 py-0.5">
-          <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-lmu-muted">
+          <div className={`flex items-center gap-2 ${READOUT_LABEL}`}>
             <span className="flex-1 border-t border-dashed border-lmu-rule-strong" />
             <span>{row.percent}% {row.label}</span>
             <span className="font-mono normal-case">{formatTime(row.time)}</span>

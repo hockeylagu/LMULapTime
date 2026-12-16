@@ -9,6 +9,7 @@ import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { linkClickHandler } from '../../../utils/linkClick.js';
 import { getTrackOutlineUrl } from '../../../api/trackGeometryApi.js';
 import { getCircuitSpecification } from '../../../../shared/domain/circuitSpecs.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export interface TrackRibbonCardProps {
   layout: LeaderboardLayout;
@@ -51,7 +52,7 @@ export const TrackRibbonCard: React.FC<TrackRibbonCardProps> = ({ layout, select
           </div>
         )}
         <div className="text-right min-w-0">
-          <div className="text-[10px] uppercase tracking-wider text-lmu-muted">{formatDrivenAgo(layout.lastDriven)}</div>
+          <div className={READOUT_LABEL}>{formatDrivenAgo(layout.lastDriven)}</div>
           {latest?.playerRank ? (
             <div className="text-lg font-extrabold font-mono text-white leading-tight">
               P{latest.playerRank}

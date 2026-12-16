@@ -4,6 +4,7 @@ import type { Leaderboard, LeaderboardEntry, LeaderboardScope } from '../../../.
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { getPaceCategoryFromPercentage } from '../../../../shared/domain/paceCategory.js';
 import { formatSigned } from '../../../utils/format/signedFormat.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export interface StandingHeaderProps {
   board: Leaderboard;
@@ -21,7 +22,7 @@ export function rankForTime(board: Leaderboard, time: number, player: Leaderboar
 
 const Stat: React.FC<{ label: string; value: React.ReactNode; hint?: React.ReactNode; title?: string }> = ({ label, value, hint, title }) => (
   <div className="rounded-xl border border-lmu-border bg-lmu-bg/60 px-3 py-2 min-w-0" title={title}>
-    <div className="text-[10px] uppercase tracking-wider text-lmu-muted">{label}</div>
+    <div className={READOUT_LABEL}>{label}</div>
     <div className="text-lg font-extrabold font-mono text-white leading-tight truncate">{value}</div>
     {hint && <div className="text-[11px] text-lmu-muted truncate">{hint}</div>}
   </div>

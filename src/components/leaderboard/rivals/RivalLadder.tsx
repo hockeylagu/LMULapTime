@@ -6,6 +6,7 @@ import type { LeaderboardEntry, RivalTarget } from '../../../../shared/types/lea
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { formatDrivenAgo } from '../board/leaderboardFormat.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export interface RivalLadderProps {
   beaten: RivalTarget[];
@@ -21,7 +22,7 @@ export const RivalLadder: React.FC<RivalLadderProps> = ({ beaten, nextUp, onPin,
   if (nextUp.length === 0 && beaten.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      {nextUp.length > 0 && <span className="text-[10px] uppercase tracking-wider text-lmu-muted mr-0.5">Next up</span>}
+      {nextUp.length > 0 && <span className={`${READOUT_LABEL} mr-0.5`}>Next up</span>}
       {nextUp.map((e) => (
         <button
           key={e.driverName}

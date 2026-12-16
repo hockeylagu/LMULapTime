@@ -1,4 +1,5 @@
 import { FOCUS_RING } from '../buttonStyles.js';
+import { READOUT_LABEL } from '../labelStyles.js';
 
 /**
  * The one dropdown family (DESIGN.md, Dropdowns): an `lmu-bg` well with a hairline and 8px corners (12px in 36px filter rows). Hover and
@@ -42,4 +43,4 @@ export const DROPDOWN_OPTION =
 export const DROPDOWN_OPTION_SELECTED = 'bg-lmu-raised font-semibold text-white';
 
 /** Uppercase caption of an option group. */
-export const DROPDOWN_GROUP_LABEL = 'px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-lmu-muted';
+export const DROPDOWN_GROUP_LABEL = `px-2.5 pt-2 pb-1 ${READOUT_LABEL}`;

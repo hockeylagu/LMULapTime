@@ -5,9 +5,9 @@ import { normalizeFolderPath } from '../../../shared/domain/folderPath.js';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../common/buttonStyles.js';
 import { PathField } from './PathField.js';
 import type { PathErrors } from './useSettingsActions.js';
-import { READOUT_LABEL } from './labelStyles.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
 import { EMPTY_RECORD } from '../../utils/emptyDefaults.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 export interface FolderPathsCardProps {
   status: AppStatus | null;

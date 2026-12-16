@@ -7,9 +7,9 @@ import { useInlineConfirm } from './controls/useInlineConfirm.js';
 import { ReplayCacheState } from './replays/useReplayCache.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
 import { getMissingPaths } from './settingsSections.js';
-import { READOUT_LABEL } from './labelStyles.js';
 import { formatBytes, formatNumber, pluralize } from '../../utils/format/countFormat.js';
 import { formatDateTime } from '../../utils/format/dateFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 interface ReadoutProps {
   label: string;

@@ -3,11 +3,11 @@ import { MapPin } from 'lucide-react';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
 import { Select } from '../../common/dropdown/Select.js';
 import { CHIP_IDLE, FILTER_CHIP, SEGMENT_RESTING, segmentWellClass } from '../../common/controls/segmentStyles.js';
-import { FIELD_LABEL } from '../../settings/labelStyles.js';
 import { CONDITIONS_WORDS, savedRuleHint, SESSION_WORDS } from '../setupText.js';
 import type { SetupStartKind } from '../../../../shared/domain/setups/setupDefaults.js';
 import { circuitKey, SAVED_NAME_MAX, SAVED_NOTE_MAX, type CircuitChoice, type SetupIdentity } from './builderEntry.js';
 import { START_WORDS } from './builderStart.js';
+import { FIELD_LABEL } from '../../common/labelStyles.js';
 
 const FIELD = `w-full bg-lmu-bg border border-lmu-border rounded-xl px-3 text-xs text-lmu-text placeholder-lmu-muted ${FOCUS_RING}`;
 const TRACK_HINT = 'The circuit the setup is for: its tyre compound lists follow the track. Saved with the setup.';

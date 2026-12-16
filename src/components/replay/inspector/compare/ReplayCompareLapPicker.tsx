@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../../common/controls/SegmentedControl.js';
 import { Select } from '../../../common/dropdown/Select.js';
 import { LoadError } from '../../../common/LoadError.js';
 import { IconButton } from '../../../common/controls/IconButton.js';
+import { READOUT_LABEL } from '../../../common/labelStyles.js';
 
 export type CompareLapFilter = 'same-session-lap' | 'player' | 'same-sessions' | 'all';
 
@@ -181,7 +182,7 @@ export const ReplayCompareLapPicker: React.FC<ReplayCompareLapPickerProps> = ({
             </p>
           ) : (
             <div className="min-w-[1040px]">
-              <div aria-hidden="true" className={`${REPLAY_COMPARE_COLUMNS} sticky top-0 z-10 border-b border-lmu-border bg-lmu-strip px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-lmu-muted`}>
+              <div aria-hidden="true" className={`${REPLAY_COMPARE_COLUMNS} sticky top-0 z-10 border-b border-lmu-border bg-lmu-strip px-3 py-2 ${READOUT_LABEL}`}>
                 <span>Session</span>
                 <span>Date</span>
                 <span>Driver</span>

@@ -16,6 +16,7 @@ import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { recordedCondition, type SessionKind } from '../../../../shared/domain/compareLapScope.js';
 import { IconButton } from '../../common/controls/IconButton.js';
 import { pluralize } from '../../../utils/format/countFormat.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export interface CompareLapPickerProps {
   /** The player's laps on this layout and class. */
@@ -101,7 +102,7 @@ export const CompareLapPicker: React.FC<CompareLapPickerProps> = ({ laps, anchor
           <p className="py-6 text-center text-xs text-lmu-muted">None of your laps on this layout match these filters.</p>
         ) : (
           <div>
-            <div className={`${PICKER_ROW_GRID} pt-3 pb-1.5 pr-1 border-b border-lmu-border/60 text-[10px] font-bold uppercase tracking-wider text-lmu-muted`}>
+            <div className={`${PICKER_ROW_GRID} pt-3 pb-1.5 pr-1 border-b border-lmu-border/60 ${READOUT_LABEL}`}>
               <span aria-hidden="true">Session</span>
               <span aria-hidden="true">Best{anchor?.lapTime ? ' · gap to kept lap' : ''}</span>
               <span className="flex items-baseline justify-between gap-3">

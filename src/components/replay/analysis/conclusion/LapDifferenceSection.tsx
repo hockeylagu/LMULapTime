@@ -1,8 +1,9 @@
 import React from 'react';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/index.js';
-import { CONCLUSION_HEADING, CONCLUSION_SHELL } from './SessionHabitSection.js';
+import { CONCLUSION_SHELL } from './SessionHabitSection.js';
 import { useCornerLapDifference } from './useCornerLapDifference.js';
 import { formatSigned } from '../../../../utils/format/signedFormat.js';
+import { READOUT_LABEL } from '../../../common/labelStyles.js';
 
 interface Props {
   trajectory: ReplayTrajectoryData;
@@ -24,7 +25,7 @@ export const LapDifferenceSection: React.FC<Props> = ({ trajectory, baseline, co
   const { difference } = state;
   return (
     <section className={`${CONCLUSION_SHELL} space-y-1`} aria-label="This lap against the baseline" data-testid="lap-difference">
-      <span className={CONCLUSION_HEADING} title="What the two laps on screen did differently through this corner, from their measured passes. One lap each: what differs here may not repeat on other laps.">
+      <span className={READOUT_LABEL} title="What the two laps on screen did differently through this corner, from their measured passes. One lap each: what differs here may not repeat on other laps.">
         This lap vs baseline
       </span>
       {difference?.notes.map(note => <p key={note} className="text-lmu-warn-soft">{note}</p>)}

@@ -9,6 +9,7 @@ import { ClassStroke } from './CarsPaceTooltip.js';
 import { levelMove, paceDayTime, type PaceChartRow, type PacePeriod } from './carsPaceSeries.js';
 import { pluralize } from '../../utils/format/countFormat.js';
 import { formatDayMonth } from '../../utils/format/dateFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 const PERIOD_SPAN: Record<Exclude<PacePeriod, 'all'>, string> = { year: ' in a year', quarter: ' in 3 months', month: ' in a month', week: ' in a week' };
 
@@ -41,7 +42,7 @@ interface FactProps { label: string; value: string; note?: string; noteTitle?: s
 
 const Fact: React.FC<FactProps> = ({ label, value, note, noteTitle, className = '', onOpen }) => (
   <div className={`min-w-0 ${className}`}>
-    <dt className="h-[19px] flex items-center text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{label}</dt>
+    <dt className={`h-[19px] flex items-center ${READOUT_LABEL}`}>{label}</dt>
     <dd className="mt-1.5">
       <span className="block text-xl leading-7 font-mono font-extrabold text-lmu-text-soft tabular-nums">{value}</span>
       {note && onOpen && (

@@ -4,6 +4,7 @@ import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
 import { formatSectorTime } from '../../live/liveFormat.js';
 import { PaceCategory } from '../../../../shared/types/index.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 /** Your best lap in scope and its rating. */
 export interface YourBest {
@@ -130,7 +131,7 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
           <div className="grid grid-cols-3 gap-2 mt-1">
             {SECTORS.map(({ key, label }) => (
               <div key={key}>
-                <p className="text-[10px] uppercase tracking-wider font-semibold text-lmu-muted">{label}</p>
+                <p className={READOUT_LABEL}>{label}</p>
                 <p className="text-base font-semibold text-white font-mono">{formatSectorTime(bestSectors?.[key])}</p>
               </div>
             ))}

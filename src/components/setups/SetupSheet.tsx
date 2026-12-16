@@ -7,6 +7,7 @@ import { SetupPairPane } from './SetupPairPane.js';
 import { SettingName } from './SettingName.js';
 import { buildSetupSheet, COMPOUND_ROW, hiddenByDefault, nameHover, SLOT_NAMES, visibleSheetGroups, type SheetCell, type SheetGroup, type SheetRow } from './setupSheetRows.js';
 import { hiddenDifferencesText, hiddenSameText } from './setupText.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 export interface SetupSheetProps {
   /** One setup, or two side by side on the same rows. */
@@ -104,7 +105,7 @@ const Pane: React.FC<{ groups: SheetGroup[] }> = ({ groups }) => (
     {groups.map((group, position) => (
       <tbody key={group.id} className="divide-y divide-lmu-border/40" data-testid="setup-group">
         <tr className={`${position === 0 ? 'h-7' : 'h-12'} border-b border-lmu-border/60`}>
-          <th scope="colgroup" colSpan={5} className="pb-1 text-left align-bottom text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{group.name}</th>
+          <th scope="colgroup" colSpan={5} className={`pb-1 text-left align-bottom ${READOUT_LABEL}`}>{group.name}</th>
         </tr>
         {group.rows.map(row => <Row key={row.id} row={row} />)}
       </tbody>

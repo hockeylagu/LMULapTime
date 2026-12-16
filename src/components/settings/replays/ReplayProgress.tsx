@@ -1,6 +1,6 @@
 import React from 'react';
-import { READOUT_LABEL } from '../labelStyles.js';
 import { ReplayScanStatus, ScanStatus } from '../../../../shared/types/index.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 interface ProgressBlockProps {
   title: string;

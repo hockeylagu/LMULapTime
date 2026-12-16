@@ -6,6 +6,7 @@ import { Term } from '../../../common/Term.js';
 import { HABIT_EXPLANATIONS, HABIT_LABELS, MISTAKE_EXPLANATIONS } from '../../../session-detail/debrief/habitText.js';
 import { cornerConclusion } from './cornerConclusion.js';
 import { useSessionCornerAnalysis } from './useSessionCornerAnalysis.js';
+import { READOUT_LABEL } from '../../../common/labelStyles.js';
 
 interface Props {
   /** The shown lap: the analysis is its session's, and only says something about the session player's laps. */
@@ -17,8 +18,6 @@ interface Props {
 }
 
 export const CONCLUSION_SHELL = 'border-t border-lmu-border/60 px-3 py-2 text-xs leading-snug';
-/** The Label (DESIGN.md): 10px bold tracked caps over each part. */
-export const CONCLUSION_HEADING = 'text-[10px] font-bold uppercase tracking-wider text-lmu-muted';
 
 /**
  * The second part of the lap view's corner conclusion: what the corner analysis engine concluded there (`cornerConclusion`). The cards
@@ -45,7 +44,7 @@ export const SessionHabitSection: React.FC<Props> = ({ sessionId, driverOrdinal,
   return (
     <section className={`${CONCLUSION_SHELL} space-y-1`} aria-label="Session corner analysis" data-testid="corner-conclusion">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <span className={CONCLUSION_HEADING} title="Your usual through this corner over the session's counted laps, against the layout's target. Not this lap against the compare lap.">
+        <span className={READOUT_LABEL} title="Your usual through this corner over the session's counted laps, against the layout's target. Not this lap against the compare lap.">
           Your session vs target
         </span>
         <span className="flex items-center gap-2">
@@ -77,7 +76,7 @@ export const SessionHabitSection: React.FC<Props> = ({ sessionId, driverOrdinal,
       )}
       {mistake && (
         <p className="text-lmu-text-soft" data-testid="corner-conclusion-lap">
-          <span className={CONCLUSION_HEADING}>This lap</span>{' '}
+          <span className={READOUT_LABEL}>This lap</span>{' '}
           <span className="font-mono font-bold tabular-nums text-lmu-loss">+{mistake.lossSec.toFixed(2)} s</span>
           {` vs. your usual at ${mistake.turnLabel}`}
           {mistake.cause && <> · <Term explanation={MISTAKE_EXPLANATIONS[mistake.cause]}>{MISTAKE_LINES[mistake.cause]}</Term></>}

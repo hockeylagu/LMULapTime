@@ -5,6 +5,7 @@ import type { DetailedSession } from '../../../shared/types/session.js';
 import { getSessionTypeStyle } from '../common/sessionTypeStyles.js';
 import { classResult } from '../../../shared/domain/classResult.js';
 import { formatSigned } from '../../utils/format/signedFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 /**
  * Session name (R1, Q1, P2) in its session type's hue (`SESSION_TYPE_STYLES`), at a fixed minimum
@@ -41,7 +42,7 @@ export const FinishPosition: React.FC<{ session: SessionCard | DetailedSession; 
 
   return (
     <span className="inline-flex items-baseline gap-1 font-mono text-xs" title={title}>
-      {label && <span className="font-sans text-[10px] font-semibold uppercase tracking-wider text-lmu-muted">{isRace ? 'Finish' : 'Qual'}</span>}
+      {label && <span className={`font-sans ${READOUT_LABEL}`}>{isRace ? 'Finish' : 'Qual'}</span>}
       <span className={`font-bold ${p.position === 1 ? 'text-lmu-gold' : 'text-white'}`}>P{p.position}</span>
       {gain !== null && gain !== undefined && (
         <span className={`text-[11px] font-semibold ${gain > 0 ? 'text-lmu-gain' : gain < 0 ? 'text-lmu-loss' : 'text-lmu-muted'}`}>

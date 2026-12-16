@@ -13,6 +13,7 @@ import {
   formatDistPoint,
 } from './CornerTableFormatters.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 export interface CornerSpeedTableProps {
   segments: LapSegmentComparison[];
@@ -95,7 +96,7 @@ export const CornerSpeedTable: React.FC<CornerSpeedTableProps> = ({
 
       {worstCorners.length > 0 && (
         <div className="flex items-center gap-1.5 px-3 py-2 shrink-0 border-b border-lmu-border/60 overflow-x-auto">
-          <span className="text-[10px] uppercase tracking-wider text-lmu-muted shrink-0">Costs the most</span>
+          <span className={`${READOUT_LABEL} shrink-0`}>Costs the most</span>
           {worstCorners.map(c => (
             <button
               key={c.cornerNumber}

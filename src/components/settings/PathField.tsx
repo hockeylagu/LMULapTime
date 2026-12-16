@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw } from 'lucide-react';
 import { FOCUS_RING } from '../common/buttonStyles.js';
-import { FIELD_LABEL } from './labelStyles.js';
+import { FIELD_LABEL } from '../common/labelStyles.js';
 
 export interface PathFieldProps {
   id: string;

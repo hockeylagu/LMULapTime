@@ -7,6 +7,7 @@ import { BuilderCompound, compoundHint } from './BuilderCompound.js';
 import { DEFAULT_MARK, type BuilderCell, type BuilderGroup, type BuilderRow } from './builderSheet.js';
 import { BuilderStepper } from './BuilderStepper.js';
 import { ResetCount } from './ResetCount.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 /** Per position of a pane: the marker, the value now and the steps (or the default mark); the start is in the hover. */
 const SLOT_COLUMNS = 3;
@@ -129,7 +130,7 @@ export const BuilderPane: React.FC<BuilderPaneProps> = ({ groups, onStep, onSet,
       {groups.map((group, position) => (
         <tbody key={group.id} className="divide-y divide-lmu-border/40" data-testid="builder-group">
           <tr className={`${position === 0 ? 'h-7' : 'h-12'} border-b border-lmu-border/60`}>
-            <th scope="colgroup" colSpan={1 + SLOT_COLUMNS * slots} className="pb-1 text-left align-bottom text-[10px] font-bold uppercase tracking-wider text-lmu-muted">
+            <th scope="colgroup" colSpan={1 + SLOT_COLUMNS * slots} className={`pb-1 text-left align-bottom ${READOUT_LABEL}`}>
               {group.name}
               {group.hidden && (
                 <span className="ml-2 font-normal normal-case tracking-normal text-lmu-faint" title={`Not adjustable here: ${group.hidden.join(', ')}. "All settings" shows them.`} data-testid="builder-group-hidden">

@@ -7,6 +7,7 @@ import { buildTelemetryComparePath } from '../../../utils/telemetryCompareLink.j
 import { DebriefCornerRow } from './DebriefCornerRow.js';
 import type { LapDebrief } from './loadLapDebrief.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
+import { READOUT_LABEL } from '../../common/labelStyles.js';
 
 type PanelState =
   | { kind: 'idle' }
@@ -62,7 +63,7 @@ export const LapDebriefPanel: React.FC<LapDebriefPanelProps> = ({ pairKey, again
   const { debrief } = state;
   return (
     <div className="w-full rounded-xl border border-lmu-border bg-lmu-bg/60 px-4 py-2" aria-label="Where the time is">
-      <div className="text-[10px] uppercase tracking-wider text-lmu-muted pt-1">Where the time is, against {againstLabel}</div>
+      <div className={`${READOUT_LABEL} pt-1`}>Where the time is, against {againstLabel}</div>
       {debrief.corners.length === 0 ? (
         <p className="text-xs text-lmu-muted py-2">No corner loses more than a few hundredths: the gap is spread along the lap.</p>
       ) : (

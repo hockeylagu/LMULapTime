@@ -5,6 +5,7 @@ import { SetupMeter } from './SetupMeter.js';
 import { SettingName } from './SettingName.js';
 import { nameHover, pairLabels, rowPairs, samePair, SLOT_NAMES, stepsText, stepsTone, type SheetCell, type SheetGroup, type SheetPair, type SheetRow } from './setupSheetRows.js';
 import { pluralize } from '../../utils/format/countFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 /** Per position of a pane: the marker, A's value, the arrow, B's value and the steps between them. */
 const SLOT_COLUMNS = 5;
@@ -210,7 +211,7 @@ export const SetupPairPane: React.FC<{ groups: SheetGroup[] }> = ({ groups }) =>
       {groups.map((group, position) => (
         <tbody key={group.id} className="divide-y divide-lmu-border/40" data-testid="setup-group">
           <tr className={`${position === 0 ? 'h-7' : 'h-12'} border-b border-lmu-border/60`}>
-            <th scope="colgroup" colSpan={1 + SLOT_COLUMNS * slots} className="pb-1 text-left align-bottom text-[10px] font-bold uppercase tracking-wider text-lmu-muted">{group.name}</th>
+            <th scope="colgroup" colSpan={1 + SLOT_COLUMNS * slots} className={`pb-1 text-left align-bottom ${READOUT_LABEL}`}>{group.name}</th>
           </tr>
           {group.rows.map(row => <PairRow key={row.id} row={row} slots={slots} />)}
         </tbody>

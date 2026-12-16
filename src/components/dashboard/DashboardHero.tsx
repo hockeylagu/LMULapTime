@@ -19,6 +19,7 @@ import { DashboardHighlights } from '../common/wins/SessionHighlights.js';
 import { NotableFinish, PbCelebration, WinPanel } from '../common/wins/WinPanels.js';
 import { formatSigned } from '../../utils/format/signedFormat.js';
 import { plural, pluralize } from '../../utils/format/countFormat.js';
+import { READOUT_LABEL } from '../common/labelStyles.js';
 
 export interface DashboardHeroProps {
   trends?: DashboardTrends;
@@ -146,7 +147,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                 </div>
               ) : (
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Best Lap</span>
+                  <span className={READOUT_LABEL}>Best Lap</span>
                   <span className="text-[28px] leading-8 font-extrabold text-white tabular-nums mt-0.5">
                     {formatTime(latestOuting.bestLapTime)}
                   </span>
@@ -163,12 +164,12 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
                 </div>
               ) : wins?.qualifyingPosition ? (
                 <div className="flex flex-col" data-testid="hero-finish">
-                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Qualifying</span>
+                  <span className={READOUT_LABEL}>Qualifying</span>
                   <span className="mt-0.5 text-xl font-extrabold text-white">P{wins.qualifyingPosition}</span>
                 </div>
               ) : latestOuting.sessionType === 'Race' && latestOuting.position && (
                 <div className="flex flex-col" data-testid="hero-finish">
-                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Finish</span>
+                  <span className={READOUT_LABEL}>Finish</span>
                   <span className="flex items-baseline gap-1.5 mt-0.5">
                     <span className={`text-xl font-extrabold ${latestOuting.position === 1 ? 'text-lmu-gold' : 'text-white'}`}>
                       P{latestOuting.position}
@@ -196,7 +197,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
 
               {(latestOuting.bestLapWet || (latestOuting.paceCategory && latestOuting.pacePercentage)) && (
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Benchmark Pace</span>
+                  <span className={READOUT_LABEL}>Benchmark Pace</span>
                   <div className="h-7 flex items-center mt-0.5">
                     <PaceBadge category={latestOuting.paceCategory} percentage={latestOuting.pacePercentage} wet={latestOuting.bestLapWet} showPercentage />
                   </div>
@@ -204,7 +205,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               )}
 
               <div className="flex flex-col ml-auto text-right">
-                <span className="text-[10px] uppercase tracking-wider text-lmu-muted">Laps</span>
+                <span className={READOUT_LABEL}>Laps</span>
                 <span className="text-xl font-extrabold text-lmu-text mt-0.5">{latestOuting.lapsCount}</span>
               </div>
             </div>
