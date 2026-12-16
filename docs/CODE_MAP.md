@@ -291,7 +291,9 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, first-view texture batches, c
 - Icon buttons and links: `common/controls/IconButton.tsx` (every icon-only close, dismiss or remove), `TEXT_LINK` and `NAME_LINK` in `common/buttonStyles.ts`.
 - Errors: `src/components/common/LoadError.tsx` is every part's "could not load" notice (`tone` failed or stale).
 - Loading: a part's API request goes through `src/api/useRequest.ts`; a settings form reads with it and lets what a save answered win. Hand-rolled loading is left only where the answer is not simply shown: polls on a timer (peripherals), an answer merged into the driver's edits (setup builder track switch), a session load that feeds the inspector's lap and driver picks (`useReplayInspectorData`), a lap shown before its extras (`useRaceCockpitLap`), searches over the race pose cache, and the 3D scene's asset streams.
-- Signed differences: `src/utils/signedFormat.ts` (`formatSigned`, `signedTone`, `SIGNED_TONE_TEXT`).
+- Formats: `src/utils/format/`: `signedFormat.ts` (`formatSigned`, `signedTone`, `SIGNED_TONE_TEXT`), `countFormat.ts` (`formatNumber`, `plural`, `pluralize`, `formatBytes`), `dateFormat.ts` (`formatDay`, `formatDayMonth`, `formatClock`, `formatDateTime`). A count's word, a date or a difference is never built inline.
+- Remembered view choices: `src/utils/storedSetting.ts` (`storedSetting`, `useStoredSetting`) for a choice shared by every view (corner card, dock channel, 3D trace, Consistency corners, 3D time of day); `replay/map/useStoredToggle.ts` for one component's switch.
+- Map controls: `mapControlClass` in `replay/map/MapControlsOverlay.tsx` is every 28px button over the 2D and 3D maps; their menus close through `useOutsidePress`.
 - Focus: `FOCUS_RING` and `ROW_FOCUS_RING` in `src/components/common/buttonStyles.ts`, imported, never typed out.
 - Session cards draw bundled `/track-outlines/<layoutKey>.svg`, never metric geometry.
 - Baseline identity = session id + driver ordinal + lap ordinal.
