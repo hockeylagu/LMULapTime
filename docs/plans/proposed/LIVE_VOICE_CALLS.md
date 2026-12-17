@@ -182,9 +182,10 @@ Race director calls (2026-12-08)
     time until the formation lap should be called when in the garage too, not only in the car, same thing for the pit
     open"). In the garage no pedal samples come, so the scheduler runs on the scoring reading's session clock there.
     The start calls and "Pit lane open." are keyed by the session (`sessionCallKey`), not the run, and the garage
-    before the session's first drive belongs to the run that drive opens: getting in says none of them again. They wait
-    for the snapshot's identity (`hasSessionCallKey`): at Sarthe 2026-12-16 the first garage reading had none, the
-    opening went out keyed without the layout and the 60 s mark, keyed with it 5.6 s later, was said as well.
+    before the session's first drive belongs to the run that drive opens: getting in says none of them again. The key
+    is the game's track name, there from the first reading, not the layout: the identity comes later and resolves later
+    still, and a key that changed with it said the minute twice at Sarthe (2026-12-16 with no identity first, 2026-12-17
+    with the unresolved "Circuit de la Sarthe" first, the resolved `sarthe_full` about 5.5 s later each time).
   - The green flag by class, as the game says it (driver, 2026-12-08: "can we have the same green flag call of the
     multiclass like the game does?"; LMU 1.5's `GreenFlag` event says the class, then "green flag", as each class
     starts). `GreenFlagWatch` (`radio/field/greenFlagCall.ts`), race, first lap: a class is green when its first car's

@@ -69,7 +69,7 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   const calls: LiveCall[] = [];
   // The start calls in the garage too (driver, 2026-12-15), keyed by the session alone: the run's recording opens
   // only on getting in, and a call said in the garage is not said again in the car.
-  if ((snapshot.lifecycle === 'garage' || snapshot.lifecycle === 'starting' || snapshot.lifecycle === 'driving') && hasSessionCallKey(snapshot)) {
+  if (snapshot.lifecycle === 'garage' || snapshot.lifecycle === 'starting' || snapshot.lifecycle === 'driving') {
     startCalls(session, (event, text, priority, family) => calls.push({ key: sessionCallKey(snapshot, event), text, priority, family }));
   }
   if ((snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session.inRealtime || !snapshot.strategy) return calls;
@@ -200,15 +200,13 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
 type CallSink = (event: string, text: string, priority: LiveCallPriority, family: LiveCallFamily) => void;
 
 /**
- * The key of a call said once a session, in the garage or the car: no run, which opens only on getting in. Such calls
- * wait for the identity (`hasSessionCallKey`): the first garage reading at Sarthe 2026-12-16 had none, so "in 1 minute"
- * went out keyed `|10|start-60` and the 60 s mark, keyed with the layout 5.6 s later, was said too. A layout the app
- * does not resolve keys by its name.
+ * The key of a call said once a session, in the garage or the car: no run, which opens only on getting in. The game's
+ * track name, there from the first reading: the identity comes later and resolves later still, and a key that changed
+ * with it said the minute twice at Sarthe (2026-12-16 `|10|start-60` then `sarthe_full|10|start-60`; 2026-12-17
+ * `Circuit de la Sarthe|10|start-60` then `sarthe_full|10|start-60`).
  */
-export const hasSessionCallKey = (snapshot: LiveSnapshot): boolean => snapshot.identity !== null;
-
 export const sessionCallKey = (snapshot: LiveSnapshot, event: string): string =>
-  [snapshot.identity?.layoutKey ?? snapshot.identity?.layoutName, snapshot.session?.sessionCode, event].join('|');
+  [snapshot.session?.trackName, snapshot.session?.sessionCode, event].join('|');
 
 /** rF2 game phases (`LiveSessionInfo.gamePhase`): before the session (the grid) and the formation lap. */
 const BEFORE_PHASE = 0;
