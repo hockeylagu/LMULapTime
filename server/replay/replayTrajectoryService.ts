@@ -49,8 +49,11 @@ export class ReplayTrajectoryService {
       ? Boolean(metadata?.drivers?.find(driver => driver.slot === driverSlot)?.isPlayer)
       : false;
 
-    // Kick off DuckDB lap decompression before VCR decompression so libuv decodes DuckDB while main thread reads VCR.
-    // Both prefetch and enrichWithTelemetry use the same lap time so cache keys always match.
+    // Start the DuckDB lap read before the replay lap: its cache blob is decompressed in the background (or the .duckdb
+    // file read on a miss) while the replay lap loads. That load is a short read of the SQLite cache, except on a
+    // cache miss, when the .Vcr is decoded in a worker and the overlap pays off.
+    // Both prefetch and enrichWithTelemetry use the same lap time so cache keys always match. The results XML time comes
+    // first: selectNativeLap matches DuckDB laps against the official time; the replay's lap time is the fallback.
     const expectedLapTimeSec = typeof recordingLap.lapTime === 'number' && recordingLap.lapTime > 0
       ? recordingLap.lapTime
       : metadata.laps?.find(lap => lap.lapNumber === recordingLap.lapNumber)?.lapTimeSec;
