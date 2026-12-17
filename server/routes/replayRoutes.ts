@@ -4,11 +4,9 @@ import { resolveVehicleHandling } from '../../shared/domain/vehicles/handling.js
 import path from 'path';
 import { Router } from 'express';
 import { ServerContext } from '../core/serverContext.js';
-import { composeReplayMetadata } from '../replay/replayMetadataService.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
 import { encodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
-import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
 import { getReplayLapBlobs, getReplayLapSignature } from '../core/replay/dbReplayLapRows.js';
 import { cornerPassLaps, readSessionCornerPasses } from '../corners/sessionCornerPasses.js';
@@ -29,7 +27,7 @@ import type { ReplayDaylightClock, ReplayMetadata, ReplayTrajectoryData, Session
 import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
 import type { ReplaySessionContext } from '../replay/replayServiceTypes.js';
 import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
-import { matchReplayDrivers } from '../../shared/domain/sessions/replayDrivers.js';
+import { loadSessionReplay, type LoadedSessionReplay } from '../replay/sessionReplay.js';
 import { nonFinishStatus } from '../../shared/domain/raceReplay/nonFinishStatus.js';
 import { getLiveLapEvidence } from '../live/capture/evidenceService.js';
 import { fuseLiveTelemetry } from '../../shared/domain/live/liveTelemetryFusion.js';
@@ -38,6 +36,12 @@ import type { LiveEvidenceReadRequest, LiveLapEvidence } from '../../shared/type
 
 /** Where a lap's live capture is read: the capture folder and its reader (a worker, queued). */
 export interface LiveEvidenceSource { directory: string; read: (request: LiveEvidenceReadRequest) => Promise<LiveLapEvidence> }
+
+/** The replay's cars as the corner passes name them. */
+const replayPassCars = (replay: LoadedSessionReplay) => replay.composed.drivers.flatMap(driver =>
+  typeof driver.slot === 'number' ? [{
+    slot: driver.slot, name: driver.name, carClass: resolveDriverCarClass(driver) || undefined, carNumber: driver.carNumber, sessionDriverOrdinal: driver.sessionDriverOrdinal,
+  }] : []);
 
 /** The session replay's routes; without `liveEvidence` a lap is served without its live capture. */
 export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEvidenceSource): Router {
@@ -66,34 +70,10 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.json(context.sessionDb.getReplayCacheList(context.replaysDir));
   });
 
-  /** The session replay's metadata, its drivers matched to the session's drivers by name; null without a replay. */
-  const sessionReplayMetadata = (sessionId: string) => {
-    const session = readReplaySessionContext(context.sessionDb.getDb(), sessionId, 'all');
-    const replayName = session?.matchingReplayFile?.name;
-    if (!session || !replayName) return null;
-    const filePath = path.join(context.replaysDir, replayName);
-    const metadata = context.replayRecordings.getMetadata(filePath, replayName, context.currentParser.configuredPlayerName);
-    const composed = composeReplayMetadata({
-      metadata,
-      replayName,
-      matchedSession: session,
-      duckdbFilename: TelemetryLinks.load(context.sessionDb, session.id).forSession(session),
-    });
-    for (const [driver, sessionDriver] of matchReplayDrivers(session.drivers, composed.drivers)) {
-      driver.sessionDriverOrdinal = sessionDriver.driverOrdinal ?? session.drivers.indexOf(sessionDriver);
-      const sessionLapOrdinals: Record<string, number> = {};
-      sessionDriver.laps.forEach((lap, lapOrdinal) => {
-        sessionLapOrdinals[String(lap.lapNumber)] = lap.lapOrdinal ?? lapOrdinal;
-      });
-      driver.sessionLapOrdinals = sessionLapOrdinals;
-    }
-    return { replayName, metadata, composed, session };
-  };
-
   // The session replay for both modes: its header, drivers (each with its session laps, steering and result) and weather, and the
   // race on the replay clock (laps, running order, events; the pose windows come apart).
   router.get('/sessions/:sessionId/replay', (req, res) => {
-    const replay = sessionReplayMetadata(req.params.sessionId);
+    const replay = loadSessionReplay(context, req.params.sessionId, 'all');
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
     const { composed, metadata, replayName, session } = replay;
     const finishStatus = (ordinal?: number) => session.drivers.find(driver => driver.driverOrdinal === ordinal)?.finishStatus;
@@ -180,13 +160,8 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
-  /** The replay's cars as the corner passes name them. */
-  const replayPassCars = (replay: NonNullable<ReturnType<typeof sessionReplayMetadata>>) => replay.composed.drivers.flatMap(driver =>
-    typeof driver.slot === 'number' ? [{
-      slot: driver.slot, name: driver.name, carClass: resolveDriverCarClass(driver) || undefined, carNumber: driver.carNumber, sessionDriverOrdinal: driver.sessionDriverOrdinal,
-    }] : []);
   /** The session replay's corner passes (every car's, or one driver's; turns or sequences), as the corner-passes route serves them. */
-  const sessionCornerPasses = (replay: NonNullable<ReturnType<typeof sessionReplayMetadata>>, slot?: number, kind?: PassKind) => {
+  const sessionCornerPasses = (replay: LoadedSessionReplay, slot?: number, kind?: PassKind) => {
     const cars = replayPassCars(replay);
     const sessionLaps = new Map(replay.session.drivers.map(driver => [driver.driverOrdinal, driver.laps]));
     return readSessionCornerPasses({
@@ -202,7 +177,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
 
   // Every car's distance along the track once a second (the race view's live gaps), from the corner passes.
   router.get('/sessions/:sessionId/replay/distances', (req, res) => {
-    const replay = sessionReplayMetadata(req.params.sessionId);
+    const replay = loadSessionReplay(context, req.params.sessionId, 'all');
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
     const passes = sessionCornerPasses(replay);
     if (!passes.available) return res.status(404).json({ error: passes.reason });
@@ -251,7 +226,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     }
     const segments = queryString(req.query.segments) ?? 'turns';
     if (segments !== 'turns' && segments !== 'sequences') return res.status(400).json({ error: 'segments is turns or sequences' });
-    const replay = sessionReplayMetadata(req.params.sessionId);
+    const replay = loadSessionReplay(context, req.params.sessionId, 'all');
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
     const slot = driverOrdinal === undefined ? undefined : replayPassCars(replay).find(car => car.sessionDriverOrdinal === driverOrdinal)?.slot;
     if (driverOrdinal !== undefined && slot === undefined) return res.status(404).json({ error: 'The driver is not in this session replay' });
