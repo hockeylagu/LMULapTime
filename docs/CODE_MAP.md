@@ -172,7 +172,7 @@ Binary .Vcr ──> Worker Decode ──> Facts & Trajectory Blobs (SQLite) ─�
   `lapColumnsCodec.ts` ([replay cache format](REPLAY_CACHE_FORMAT.md)), `trajectoryDownsampler.ts`,
   `dbReplayLapRows.ts`. Rows hold served values; rule changes rewrite rows offline.
 - Road water: `replaySurface.ts` (surface events, §4.21; `buildRoadWater`) → `dbRoadWaterStore.ts` (`replay_road_water`,
-  [format](REPLAY_CACHE_FORMAT.md#road-water)) → `GET /api/sessions/:sessionId/replay/road-water?t=`. Built once a replay's laps
+  [format](REPLAY_CACHE_FORMAT.md#road-water)) → `GET /api/sessions/:sessionId/replay/road-water?t=` (`encodeRoadWaterWire`, `shared/domain/scenery/roadWaterWire.ts`; the client decodes with `decodeRoadWaterWire`). Built once a replay's laps
   are stored (`server/replay/roadWaterBuild.ts`, on the file ingest worker; offline `tools/analysis/buildRoadWater.ts` for replays stored before their layout's package); `LMU_CACHE_DB` points the server at another
   database (a copy). Client: `scenery/roadWater.ts` (interpolation) → `useRaceScene` / `useReplayScene` → `realRoad.ts` `setWater` (per vertex, smoothed over the road triangles' neighbours, `refresh` as chunks arrive) and `medianWater` (the track median road decals take) → `materials/wetRoad.ts`.
 
@@ -193,19 +193,28 @@ Design rules are in the module comments (`turnLists.ts`, `cornerPasses.ts`, `seq
 | Offline tools | `tools/analysis/buildCornerPasses.ts` (rebuilds, app stopped), `buildRoadWater.ts` (replays without road water, app stopped), `buildSequenceMaps.ts`, `cornerAnalysis.ts`, `habitOutcomeCheck.ts` |
 
 Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/sessions/:id/corner-analysis`,
-`/api/sessions/:id/replay/corner-passes[?segments=sequences&driverOrdinal=]` (`sessionCornerPasses.ts`, `wet: null` for replay laps without matched session flags),
-`/api/layouts/:key/corners`, `/api/layouts/:key/corner-trends`, `/api/corner-sequences/maps[/regenerate]`, `/api/habit-focus/pin|unpin`.
+`/api/layouts/:key/corners`, `/api/layouts/:key/corner-trends`, `/api/corner-sequences/maps[/regenerate]` (the job: `sequenceMapRegeneration.ts`), `/api/habit-focus/pin|unpin`.
+In `replayRoutes.ts`: `/api/sessions/:id/replay/corner-passes[?segments=sequences&driverOrdinal=]` and `/replay/distances` (`sessionReplayCornerPasses` in
+`sessionCornerPasses.ts`, `wet: null` for replay laps without matched session flags).
 
 ### Serving
 - `server/telemetry/telemetryFusion.ts` materializes [native columns](TELEMETRY_FORMAT.md#native-lap-cache)
   into the request's own lap. `server/tracks/serverTrackSync.ts` handles projection and sample ownership
   with `lapLineCut.ts` and `trackProjection.ts`. The offline tool
   `tools/analysis/measureLapLineCuts.ts` uses `stationGlitches.ts`.
+- Session replay: `loadSessionReplay` (`server/replay/sessionReplay.ts`) reads a session and its replay once (context, stored and
+  composed metadata, matched drivers, DuckDB links). Session and replay drivers match by `matchReplayDrivers`
+  (`shared/domain/sessions/replayDrivers.ts`: a name unique on both sides, never a guess); `composeReplayMetadata` and
+  `resolveRosterVehicles` use the same rule.
 - `GET /api/sessions/:id/replay` (`replayRoutes.ts`): the session replay both modes read (header, drivers with their session
   laps, steering and result, weather, and the race timeline). Client: `fetchSessionReplay` (one shared request per session;
   the lap view asks fresh), `raceOverview` (the race mode's view of it).
-- `GET /api/sessions/:id/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` (`replayRoutes.ts`, `ReplayTrajectoryService` / `ReplayTelemetryService`): one lap, with the
-  player's verified live capture fused in on the server (`getLiveLapEvidence` → `fuseLiveTelemetry`) and replay wheel slip. Sent as binary
+- `GET /api/sessions/:id/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` (`replayRoutes.ts` → `ReplayTrajectoryService.getSessionLap`): one lap.
+  `loadLapContext` (driver, lap, slot, the player by `session_drivers.is_player`, official time, DuckDB files), then
+  `buildSessionLap` starts the DuckDB read (`ReplayTelemetryService.readLap`, failures fall back to replay data), the
+  replay lap and the player's verified live capture (`getLiveLapEvidence`) together; it builds the lap (`fuseNativeLap`,
+  official timing, projection and line cut, downsampling, car and steering-force fit) and annotates it (daylight clock,
+  personal best, `fuseLiveTelemetry`, replay wheel slip). Sent as binary
   `LMTL` columns (`shared/domain/telemetry/telemetryWireCodec.ts`, [wire format](TELEMETRY_FORMAT.md#http-wire-format-lmtl)),
   decoded by `fetchSessionTelemetry`.
 - Race replay (`server/traffic/`): `raceReplayService.ts` (`getTimeline` for `/replay`, `/replay/poses?window=N`), `racePoses.ts` +
@@ -410,7 +419,9 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 - **Session/driver/lap column**: `sessionRows/specs.ts` → `writer.ts`/`reader.ts` + round-trip tests; if derived,
   `shared/domain/sessionSummaries/` + bump `SESSION_SUMMARY_PROJECTION_VERSION` (+ `cards.ts`).
 - **API endpoint**: `server/routes/<domain>Routes.ts` (mount in `server/index.ts`) → supertest in
-  `test/server/routes/` → fetcher in `src/api/`.
+  `test/server/routes/` → fetcher in `src/api/`. A route parses, calls one service and responds; a service throws an
+  error carrying its HTTP `status` (404 not found, 400 bad request), which `server/errorHandler.ts` answers as JSON
+  (anything else is a logged 500). Live settings requests are checked by `readLiveSettingsPatch` (`server/live/liveSettings.ts`).
 - **SQLite table**: DDL in `dbSchema.ts` → `server/core/db<Name>Store.ts` taking `Database`.
 - **Circuit layout**: `shared/domain/circuitDefinitions.ts` (incl. its `shortName`, the name every page shows; only the circuit's own page shows the full name: rule in `DESIGN.md`, Circuit names) + basic SVG in `public/track-outlines/`.
 - **Vehicle**: `VEHICLE_MODELS` row in `shared/domain/vehicleMapping.ts`, then

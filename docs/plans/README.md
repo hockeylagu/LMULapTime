@@ -132,10 +132,6 @@ full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md
 
 ## Other proposals
 
-- [Route delegation](proposed/ROUTE_DELEGATION.md): routers only parse, call one service and respond; JSON errors with
-  meaningful statuses everywhere, one session↔replay driver matcher, the telemetry lap built by one service.
-  Three phases, one decision before Phase 2 (the player source).
-
 - Rival duel using two cars’ corner passes over the same laps.
 - [Live wetness projection](proposed/LIVE_WETNESS_PROJECTION.md): when the track will reach the next wetness step,
   wetting from rain intensity and drying after it stops, timed from the steps; tyre crossover timing first, then
