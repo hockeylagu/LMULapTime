@@ -80,7 +80,6 @@ export interface PackedLiveEvidencePayload {
 }
 
 export type LiveEvidenceWorkerResult =
-  | { type: 'evidence'; id?: number; evidence: LiveLapEvidence }
   | { type: 'evidence-packed'; id?: number; payload: PackedLiveEvidencePayload }
   | { type: 'failed'; id?: number; reason: LiveEvidenceUnavailableReason; error: string };
 

@@ -17,6 +17,7 @@ export interface TelemetryEnrichmentInput {
   fullTrajectory: ReplayTrajectoryData;
   currentTrajectory: ReplayTrajectoryData;
   lapNumber?: number;
+  lapTimeSec?: number;
   prefetchedLap?: PrefetchedNativeLap | null;
 }
 
@@ -96,15 +97,14 @@ export class ReplayTelemetryService {
         trajectory.duckdbFilename = links.forSession(session);
 
         const chosenLapNumber = trajectory.currentLap || input.lapNumber || 1;
-        const targetLapTimeSec = trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec
+        const targetLapTimeSec = input.lapTimeSec
+          ?? trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec
           ?? input.fullTrajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec;
 
         const prefetched = input.prefetchedLap;
         const canUsePrefetch = prefetched !== null && prefetched !== undefined
           && prefetched.lapNumber === chosenLapNumber
-          && (prefetched.lapTimeSec === targetLapTimeSec
-            || (prefetched.lapTimeSec !== undefined && targetLapTimeSec !== undefined
-              && Math.abs(prefetched.lapTimeSec - targetLapTimeSec) < 0.05));
+          && prefetched.lapTimeSec === targetLapTimeSec;
         const found = canUsePrefetch
           ? await prefetched.read
           : await this.readLap(session.id, files, chosenLapNumber, targetLapTimeSec);

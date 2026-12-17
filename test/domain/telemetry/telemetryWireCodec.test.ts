@@ -27,6 +27,10 @@ describe('telemetryWireCodec (LMTL)', () => {
           inPit: false,
           tcActive: true,
           headlights: true,
+          steerHoldStill: true,
+          passiveCounterSteer: true,
+          leftRoadDistanceM: 3.5,
+          rightRoadDistanceM: null,
           tirePressures: [181.5, 182.0, 179.25, 180.75],
           wheelSpeeds: [245.0, 245.5, 244.75, 245.25],
           liveDynamics: { yawRate: true, slipAngle: true, wheelSlip: true },
@@ -66,6 +70,10 @@ describe('telemetryWireCodec (LMTL)', () => {
     expect(p0.inPit).toBeUndefined();
     expect(p0.tcActive).toBe(true);
     expect(p0.headlights).toBe(true);
+    expect(p0.steerHoldStill).toBe(true);
+    expect(p0.passiveCounterSteer).toBe(true);
+    expect(p0.leftRoadDistanceM).toBe(3.5);
+    expect(p0.rightRoadDistanceM).toBeNull();
     expect(p0.tirePressures).toEqual([181.5, 182.0, 179.25, 180.75]);
     expect(p0.liveDynamics).toEqual({ yawRate: true, slipAngle: true, wheelSlip: true });
     expect(p0.wheelSlip?.ratios[0]).toBeCloseTo(-0.15, 5);
@@ -80,8 +88,24 @@ describe('telemetryWireCodec (LMTL)', () => {
     expect(p1.pitLimiter).toBe(true);
     expect(p1.absActive).toBe(true);
     expect(p1.tcActive).toBeUndefined();
+    expect(p1.steerHoldStill).toBeUndefined();
+    expect(p1.passiveCounterSteer).toBeUndefined();
+    expect(p1.leftRoadDistanceM).toBeNull();
+    expect(p1.rightRoadDistanceM).toBeNull();
     expect(p1.liveDynamics).toBeUndefined();
     expect(p1.wheelSlip).toBeUndefined();
+  });
+
+  it('preserves all-null road edge distances as null rather than undefined', () => {
+    const noWidth: ReplayTrajectoryData = {
+      replayName: 'NoWidth.Vcr',
+      bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 10, spanX: 10, spanZ: 10 },
+      pointsCount: 1,
+      points: [{ x: 0, y: 0, z: 0, leftRoadDistanceM: null, rightRoadDistanceM: null }],
+    };
+    const decoded = decodeTelemetryWire(encodeTelemetryWire(noWidth));
+    expect(decoded.points[0].leftRoadDistanceM).toBeNull();
+    expect(decoded.points[0].rightRoadDistanceM).toBeNull();
   });
 
   it('handles empty points arrays and rejects invalid magic or truncated buffers', () => {

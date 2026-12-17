@@ -50,12 +50,12 @@ export class ReplayTrajectoryService {
       : false;
 
     // Kick off DuckDB lap decompression before VCR decompression so libuv decodes DuckDB while main thread reads VCR.
+    // Both prefetch and enrichWithTelemetry use the same lap time so cache keys always match.
+    const expectedLapTimeSec = typeof recordingLap.lapTime === 'number' && recordingLap.lapTime > 0
+      ? recordingLap.lapTime
+      : metadata.laps?.find(lap => lap.lapNumber === recordingLap.lapNumber)?.lapTimeSec;
     const prefetchedLap = isPlayer && request.allowDuckDb
-      ? this.telemetryService.prefetchLap(
-        matchedSession.id,
-        recordingLap.lapNumber,
-        typeof recordingLap.lapTime === 'number' && recordingLap.lapTime > 0 ? recordingLap.lapTime : undefined,
-      )
+      ? this.telemetryService.prefetchLap(matchedSession.id, recordingLap.lapNumber, expectedLapTimeSec)
       : null;
 
     const fullTrajectory = await this.replayRecordings.getFullTrajectory(filePath, replayName, {
@@ -85,6 +85,7 @@ export class ReplayTrajectoryService {
       fullTrajectory,
       currentTrajectory: trajectory,
       lapNumber: recordingLap.lapNumber,
+      lapTimeSec: expectedLapTimeSec,
       prefetchedLap,
     });
     trajectory = telemetryResult.trajectory;

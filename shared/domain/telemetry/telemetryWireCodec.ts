@@ -3,14 +3,14 @@ import type { WheelPosition, WheelSlipRatios } from '../../types/liveEvidence.js
 import { WHEEL_POSITIONS } from '../live/wheelSlip.js';
 
 /**
- * Binary columnar wire format for single-lap telemetry (`GET .../telemetry`).
+ * Binary columnar wire format for single-lap telemetry (`GET .../telemetry`), see `docs/TELEMETRY_FORMAT.md`.
  *
  * Framing (matches `LMRP` in `poseWindow.ts` and `LMTB` in `lapColumnsCodec.ts`):
  *   [0..3]   u32 LE magic: 0x4c544d4c ("LMTL")
  *   [4..7]   u32 LE version: 1
  *   [8..11]  u32 LE headerBytes (UTF-8 JSON header length)
  *   [12..]   UTF-8 JSON header ({ meta, pointCount, columns })
- *   [aligned] raw typed-array column buffers (f64 aligned to 8, f32 to 4, i8/u8 to 1)
+ *   [aligned] raw typed-array column buffers (f64 aligned to 8, f32 to 4, u16 to 2, i8/u8 to 1)
  */
 const MAGIC = 0x4c544d4c; // "LMTL" little endian
 const VERSION = 1;
@@ -20,7 +20,7 @@ const GEAR_MISSING = -128;
 const F32_SCALAR_KEYS = [
   'x', 'y', 'z', 'rotX', 'rotY', 'rotZ', 'speedKmh', 'throttle', 'brake', 'steerYaw',
   'engineRpm', 'steerTorqueNm', 'ffbPct', 'driverForcePct', 'distM', 'stationM',
-  'lateralOffsetM', 'leftRoadDistanceM', 'rightRoadDistanceM',
+  'lateralOffsetM',
   'accelLonG', 'accelLatG', 'accelTotalG', 'yawRateDeg', 'velocityLon', 'velocityLat',
   'slipAngleDeg', 'understeerDeg', 'tireSlipPct', 'fuel',
   'tcMap', 'tcCut', 'tcSlip', 'absMap', 'engineMixture', 'brakeBiasRear',
@@ -28,6 +28,10 @@ const F32_SCALAR_KEYS = [
   'rainIntensity', 'ambientTemp', 'trackTemp',
 ] as const;
 type F32ScalarKey = typeof F32_SCALAR_KEYS[number];
+
+/** Numeric channels where explicit `null` (unavailable measurement) is distinct from `undefined` (legacy). */
+const NULLABLE_F32_SCALAR_KEYS = ['leftRoadDistanceM', 'rightRoadDistanceM'] as const;
+type NullableF32ScalarKey = typeof NULLABLE_F32_SCALAR_KEYS[number];
 
 const F32_QUAD_KEYS = [
   'tireTemps', 'tireWear', 'tirePressures', 'rideHeight', 'wheelSpeeds', 'brakeTemps',
@@ -37,12 +41,26 @@ type F32QuadKey = typeof F32_QUAD_KEYS[number];
 
 const FLAG_BITS = [
   'inPit', 'inGarage', 'isTeleport', 'tcActive', 'absActive', 'pitLimiter', 'headlights', 'rainLight',
+  'steerHoldStill', 'passiveCounterSteer',
 ] as const;
+type FlagKey = typeof FLAG_BITS[number];
 
-type WireColumnKind = 'f64' | 'f32' | 'f32x4' | 'i8' | 'u8';
+/** Fields computed exclusively during client post-processing and never sent by the server. */
+type ClientOnlyPointKey = 'driverForceEstimated' | 'accelerationProvenance' | 'wheelLockActive';
+type EncodedPointKey =
+  | 'timeSec' | F32ScalarKey | NullableF32ScalarKey | F32QuadKey | 'gear'
+  | FlagKey | 'liveDynamics' | 'wheelSlip';
+
+// Compile-time guard: adding a field to ReplayTrajectoryPoint without encoding it or marking it client-only fails tsc.
+type AssertNever<T extends never> = T;
+type UnaccountedPointKey = Exclude<keyof ReplayTrajectoryPoint, EncodedPointKey | ClientOnlyPointKey>;
+export type TelemetryWireExhaustiveCheck = AssertNever<UnaccountedPointKey>;
+
+type WireColumnKind = 'f64' | 'f32' | 'f32x4' | 'u16' | 'i8' | 'u8';
 type WireColumnName =
   | 'timeSec'
   | F32ScalarKey
+  | NullableF32ScalarKey
   | F32QuadKey
   | 'gear'
   | 'flags'
@@ -72,6 +90,7 @@ function alignUp(offset: number, align: number): number {
 function alignmentOf(kind: WireColumnKind): number {
   if (kind === 'f64') return 8;
   if (kind === 'f32' || kind === 'f32x4') return 4;
+  if (kind === 'u16') return 2;
   return 1;
 }
 
@@ -79,6 +98,7 @@ function byteLengthOf(kind: WireColumnKind, count: number): number {
   if (kind === 'f64') return count * 8;
   if (kind === 'f32') return count * 4;
   if (kind === 'f32x4') return count * 16;
+  if (kind === 'u16') return count * 2;
   return count;
 }
 
@@ -100,6 +120,8 @@ function wheelsFromMask(mask: number): WheelPosition[] {
   return out;
 }
 
+const NULLABLE_SET = new Set<string>(NULLABLE_F32_SCALAR_KEYS);
+
 export function encodeTelemetryWire(trajectory: ReplayTrajectoryData): Uint8Array<ArrayBuffer> {
   const { points, ...meta } = trajectory;
   const n = points.length;
@@ -110,11 +132,15 @@ export function encodeTelemetryWire(trajectory: ReplayTrajectoryData): Uint8Arra
     for (const key of F32_SCALAR_KEYS) {
       if (points.some(p => typeof p[key] === 'number')) columns.push({ name: key, kind: 'f32' });
     }
+    for (const key of NULLABLE_F32_SCALAR_KEYS) {
+      // Preserve explicit null (track has no width profile) vs undefined (legacy trajectory).
+      if (points.some(p => p[key] !== undefined)) columns.push({ name: key, kind: 'f32' });
+    }
     for (const key of F32_QUAD_KEYS) {
       if (points.some(p => p[key] !== undefined)) columns.push({ name: key, kind: 'f32x4' });
     }
     if (points.some(p => p.gear !== undefined)) columns.push({ name: 'gear', kind: 'i8' });
-    if (points.some(p => FLAG_BITS.some(flag => p[flag] === true))) columns.push({ name: 'flags', kind: 'u8' });
+    if (points.some(p => FLAG_BITS.some(flag => p[flag] === true))) columns.push({ name: 'flags', kind: 'u16' });
     if (points.some(p => p.liveDynamics !== undefined)) columns.push({ name: 'liveDynamics', kind: 'u8' });
     if (points.some(p => p.wheelSlip !== undefined)) {
       columns.push({ name: 'wheelSlipRatios', kind: 'f32x4' });
@@ -150,7 +176,7 @@ export function encodeTelemetryWire(trajectory: ReplayTrajectoryData): Uint8Arra
       const arr = new Int8Array(out.buffer, start, n);
       for (let i = 0; i < n; i++) arr[i] = points[i].gear ?? GEAR_MISSING;
     } else if (col.name === 'flags') {
-      const arr = new Uint8Array(out.buffer, start, n);
+      const arr = new Uint16Array(out.buffer, start, n);
       for (let i = 0; i < n; i++) {
         const p = points[i];
         let bits = 0;
@@ -188,7 +214,7 @@ export function encodeTelemetryWire(trajectory: ReplayTrajectoryData): Uint8Arra
         arr[i] = wheelMask(ws.lockup) | (wheelMask(ws.wheelspin) << 4);
       }
     } else if (col.kind === 'f32') {
-      const key = col.name as F32ScalarKey;
+      const key = col.name as F32ScalarKey | NullableF32ScalarKey;
       const arr = new Float32Array(out.buffer, start, n);
       for (let i = 0; i < n; i++) {
         const v = points[i][key];
@@ -254,7 +280,7 @@ export function decodeTelemetryWire(input: ArrayBuffer | Uint8Array): ReplayTraj
         if (v !== GEAR_MISSING) points[i].gear = v;
       }
     } else if (col.name === 'flags') {
-      const arr = new Uint8Array(buffer, absOffset, n);
+      const arr = new Uint16Array(buffer, absOffset, n);
       for (let i = 0; i < n; i++) {
         const bits = arr[i];
         if (bits === 0) continue;
@@ -279,11 +305,19 @@ export function decodeTelemetryWire(input: ArrayBuffer | Uint8Array): ReplayTraj
     } else if (col.name === 'wheelSlipEvents') {
       wheelSlipEventsArr = new Uint8Array(buffer, absOffset, n);
     } else if (col.kind === 'f32') {
-      const key = col.name as F32ScalarKey;
       const arr = new Float32Array(buffer, absOffset, n);
-      for (let i = 0; i < n; i++) {
-        const v = arr[i];
-        if (!Number.isNaN(v)) (points[i] as Record<F32ScalarKey, number | undefined>)[key] = v;
+      if (NULLABLE_SET.has(col.name)) {
+        const key = col.name as NullableF32ScalarKey;
+        for (let i = 0; i < n; i++) {
+          const v = arr[i];
+          points[i][key] = Number.isNaN(v) ? null : v;
+        }
+      } else {
+        const key = col.name as F32ScalarKey;
+        for (let i = 0; i < n; i++) {
+          const v = arr[i];
+          if (!Number.isNaN(v)) (points[i] as Record<F32ScalarKey, number | undefined>)[key] = v;
+        }
       }
     } else if (col.kind === 'f32x4') {
       const key = col.name as F32QuadKey;

@@ -66,7 +66,7 @@ export class LiveEvidenceReader {
     return this.reads.run(async () => {
       const answer = this.execute ? await this.execute(request) : await this.runInPooledWorker(request);
       if (answer.type === 'failed') throw new LiveEvidenceReadError(answer.reason, answer.error);
-      return answer.type === 'evidence-packed' ? unpackEvidence(answer.payload) : answer.evidence;
+      return unpackEvidence(answer.payload);
     });
   }
 
@@ -138,7 +138,7 @@ export class LiveEvidenceReader {
         outcome();
       };
       const onMessage = (message: unknown) => {
-        if (!isWorkerMessage<LiveEvidenceWorkerResult>(message, ['evidence', 'evidence-packed', 'failed'])) return;
+        if (!isWorkerMessage<LiveEvidenceWorkerResult>(message, ['evidence-packed', 'failed'])) return;
         if (message.id !== undefined && message.id !== id) return;
         finish(true, () => resolve(message));
       };

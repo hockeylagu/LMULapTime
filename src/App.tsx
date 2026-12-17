@@ -178,7 +178,7 @@ function AnalysisApp() {
       {/* Main Content Area: a fixed 1500px column; the 1480px floor above (a 1500px window less its scrollbar) scrolls sideways rather than reflowing */}
       <main className={isTelemetryRoute ? 'flex-1 min-h-0 w-full' : 'flex-1 max-w-[1500px] w-full mx-auto px-8 py-6'}>
 
-        {/* Above the loading switch so a page still downloading keeps the loading screen up (see startTransition). */}
+        {/* Above the serverStarting switch so a lazy route still downloading shows its fallback cleanly. */}
         <Suspense fallback={isTelemetryRoute
           ? <ReplayViewportLoading title={telemetryLoadingTitle} subtitle="Opening telemetry…" dataTestId="route-loading-state" backdrop />
           : <LoadingState size="compact" showQuote={false} title="Loading page" dataTestId="route-loading-state" />}>

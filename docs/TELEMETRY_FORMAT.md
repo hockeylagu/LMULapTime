@@ -364,3 +364,29 @@ References:
 ### Node.js client
 
 The telemetry reader and worker-owned live recording store use `@duckdb/node-api`. Native telemetry and live catalog reads open instances with `access_mode: READ_ONLY`; recording writes remain in the worker. Queries bind typed values and materialize row objects, preserving SQL NULLs and BIGINT values. Connections close before their instances to release file handles.
+
+## HTTP Wire Format (`LMTL`)
+
+Single-lap telemetry (`GET /api/sessions/:sessionId/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry`) is served as `application/octet-stream` using the `LMTL` columnar binary codec (`shared/domain/telemetry/telemetryWireCodec.ts`), matching the `LM__` little-endian header convention of `LMRP` (`poseWindow.ts`) and `LMTB` (`lapColumnsCodec.ts`).
+
+### Layout
+
+| Offset | Type | Field |
+|---|---|---|
+| `0` | `u32 LE` | Magic `0x4c544d4c` (`"LMTL"`) |
+| `4` | `u32 LE` | Format version (`1`) |
+| `8` | `u32 LE` | `headerBytes`: byte length of UTF-8 JSON header |
+| `12` | `u8[headerBytes]` | UTF-8 JSON `{ meta, pointCount, columns }` where `meta` is `Omit<ReplayTrajectoryData, 'points'>` and `columns` lists `{ name, kind }` in payload order |
+| aligned | typed arrays | Raw little-endian column buffers, each aligned up to its element size (`f64`: 8, `f32`/`f32x4`: 4, `u16`: 2, `i8`/`u8`: 1) |
+
+### Column Kinds & Sentinels
+
+- `f64` (`timeSec`): `NaN` encodes `undefined`.
+- `f32`: scalar numeric channels; `NaN` encodes `undefined`, except for `leftRoadDistanceM` and `rightRoadDistanceM` where presence of the column preserves explicit `null` (`NaN` → `null`) distinct from legacy `undefined` (column omitted).
+- `f32x4`: interleaved `[FL, FR, RL, RR]` 4-wheel channels and `wheelSlipRatios` (`NaN` encodes `null` per wheel; all-`NaN` omits the tuple).
+- `i8` (`gear`): `-128` encodes `undefined`.
+- `u16` (`flags`): bitmask for `inPit` (0), `inGarage` (1), `isTeleport` (2), `tcActive` (3), `absActive` (4), `pitLimiter` (5), `headlights` (6), `rainLight` (7), `steerHoldStill` (8), `passiveCounterSteer` (9).
+- `u8` (`liveDynamics`): bit 0 `present`, bit 1 `yawRate`, bit 2 `slipAngle`, bit 3 `wheelSlip`.
+- `u8` (`wheelSlipEvents`): bits 0–3 `lockup` (`FL..RR`), bits 4–7 `wheelspin` (`FL..RR`).
+
+A compile-time exhaustiveness guard in `telemetryWireCodec.ts` ensures every key of `ReplayTrajectoryPoint` is either encoded or explicitly listed as client-only.

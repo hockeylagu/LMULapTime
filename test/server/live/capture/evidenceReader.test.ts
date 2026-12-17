@@ -112,17 +112,19 @@ describe('live evidence reader', () => {
   it('queues a few reads behind two running ones, asks the rest to retry and reports worker failures', async () => {
     const answers: Array<(answer: LiveEvidenceWorkerResult) => void> = [];
     const request: LiveEvidenceReadRequest = { directory: 'unused', manifest: {} as LiveCaptureManifest, lapNumber: 2, startSeconds: 100, durationSeconds: 1 };
-    const evidence = { recordingId: 'queued' } as LiveLapEvidence;
+    const evidenceHeader = { recordingId: 'queued', channels: [] } as unknown as Omit<LiveLapEvidence, 'points'>;
+    const evidence = { ...evidenceHeader, points: [] } as LiveLapEvidence;
+    const packed: LiveEvidenceWorkerResult = { type: 'evidence-packed', payload: { evidence: evidenceHeader, packedPoints: new Float64Array(0) } };
     const reader = new LiveEvidenceReader(() => new Promise(resolve => { answers.push(resolve); }));
     readers.push(reader);
     const settled = Promise.allSettled(Array.from({ length: 4 }, () => reader.read(request)));
     await expect(reader.read(request)).rejects.toMatchObject({ reason: 'busy' });
     expect(answers).toHaveLength(2);
     answers[0]({ type: 'failed', reason: 'missing', error: 'Live capture file was removed' });
-    answers[1]({ type: 'evidence', evidence });
+    answers[1](packed);
     await vi.waitFor(() => expect(answers).toHaveLength(4));
-    answers[2]({ type: 'evidence', evidence });
-    answers[3]({ type: 'evidence', evidence });
+    answers[2](packed);
+    answers[3](packed);
     const [failed, ...rest] = await settled;
     expect(failed).toMatchObject({ status: 'rejected', reason: { reason: 'missing', message: 'Live capture file was removed' } });
     expect(rest).toEqual(Array.from({ length: 3 }, () => ({ status: 'fulfilled', value: evidence })));
