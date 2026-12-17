@@ -55,7 +55,9 @@ const makeSession = (drivers: DriverData[]): DetailedSession => ({
   drivers: drivers.map((driver, driverOrdinal) => ({ ...driver, driverOrdinal })),
 });
 
-const getDriverRows = () => screen.getAllByRole('row').slice(1);
+const getDriverRows = () => screen.getAllByRole('row', { name: /show their laps/ });
+
+const raceDriverOrder = () => getDriverRows().map(row => within(row).getAllByRole('cell')[3].textContent);
 
 describe('SessionRaceStandings', () => {
   it('leads with class position for both GT3 and Hypercar, keeping overall secondary', () => {
@@ -69,15 +71,39 @@ describe('SessionRaceStandings', () => {
       const row = screen.getByText(driver.name).closest('tr')!;
       const position = within(row).getAllByRole('cell')[0];
       expect(within(position).getByText(`P${driver.classPosition}`, { exact: true })).toHaveClass('text-sm', 'font-bold', 'text-lmu-text');
-      if (driver.classPosition !== driver.position) {
+      if (driver.position === driver.classPosition) {
+        expect(position).toHaveTextContent(`P${driver.classPosition}`);
+        expect(within(position).queryByText(`(P${driver.position})`)).toBeNull();
+      } else {
         expect(within(position).getByText(`(P${driver.position})`)).toHaveClass('text-[11px]', 'font-normal', 'text-lmu-muted');
         expect(within(position).getByLabelText(`P${driver.position} overall`)).toBeInTheDocument();
-      } else {
-        expect(within(position).queryByText(`(P${driver.position})`)).not.toBeInTheDocument();
       }
       expect(row).toHaveAccessibleName(new RegExp(`P${driver.classPosition} in ${driver.carClass}`));
     }
   });
+  it('sorts class rank and gain across the entire field, keeping missing class results last', () => {
+    render(<SessionRaceStandings session={makeSession([
+      makeDriver({ name: 'GT second', carClass: 'GT3', position: 11, classPosition: 2, classPositionGain: 5 }),
+      makeDriver({ name: 'Second', position: 2, classPosition: 2, positionGain: 8, classPositionGain: -1 }),
+      makeDriver({ name: 'Leader', position: 1, classPosition: 1, positionGain: 4, classPositionGain: null }),
+      makeDriver({ name: 'Other', carClass: 'GT3', position: 10, classPosition: 1, positionGain: -3, classPositionGain: 3 }),
+      makeDriver({ name: 'Overall', position: 4, classPosition: 0, positionGain: 1 }),
+      makeDriver({ name: 'Unknown', position: 0, classPosition: 0 }),
+    ])} selectedDriverOrdinal={null} setSelectedDriverOrdinal={vi.fn()} isMultiClass />);
+    expect(screen.queryByRole('rowheader')).toBeNull();
+    expect(raceDriverOrder()).toEqual(['Leader', 'Other', 'Second', 'GT second', 'Overall', 'Unknown']);
+    const unranked = within(screen.getByText('Overall').closest('tr')!).getAllByRole('cell');
+    expect(unranked[0]).toHaveTextContent('-(P4)');
+    expect(unranked[1]).toHaveTextContent('-');
+    fireEvent.click(screen.getByRole('button', { name: 'Pos' }));
+    expect(raceDriverOrder()).toEqual(['Second', 'GT second', 'Leader', 'Other', 'Overall', 'Unknown']);
+    const gain = screen.getByRole('button', { name: '+/-' });
+    fireEvent.click(gain);
+    expect(raceDriverOrder()).toEqual(['GT second', 'Other', 'Second', 'Leader', 'Overall', 'Unknown']);
+    fireEvent.click(gain);
+    expect(raceDriverOrder()).toEqual(['Second', 'Other', 'GT second', 'Leader', 'Overall', 'Unknown']);
+  });
+
   it('shows the places gained within the class beside a class position', () => {
     render(<SessionRaceStandings session={makeSession([
       makeDriver({ name: 'Hypercar driver', carClass: 'Hyper', position: 2, classPosition: 2, positionGain: 1, classPositionGain: 1 }),
@@ -227,6 +253,21 @@ const qualifying = (drivers: DriverData[]): DetailedSession => ({ ...makeSession
 
 describe('SessionRaceStandings outside a race', () => {
 
+  it('keeps qualifying gaps class-specific in the combined standings', () => {
+    const select = vi.fn();
+    render(<SessionRaceStandings session={qualifying([
+      makeDriver({ name: 'GT second', carClass: 'GT3', position: 3, classPosition: 2, bestLapTime: 105.321 }),
+      makeDriver({ name: 'Prototype', position: 1, classPosition: 1, bestLapTime: 93 }),
+      makeDriver({ name: 'GT leader', carClass: 'GT3', position: 2, classPosition: 1, bestLapTime: 105 }),
+    ])} selectedDriverOrdinal={null} setSelectedDriverOrdinal={select} isMultiClass />);
+    expect(screen.queryByRole('rowheader')).toBeNull();
+    expect(screen.getAllByText('Fastest')).toHaveLength(2);
+    const second = screen.getByText('GT second');
+    expect(second.closest('tr')).toHaveTextContent('+0.321s');
+    fireEvent.click(second);
+    expect(select).toHaveBeenCalledWith(0);
+  });
+
   it('drops the grid gain and shows the gap of the best lap', () => {
     render(
       <SessionRaceStandings
@@ -242,6 +283,7 @@ describe('SessionRaceStandings outside a race', () => {
 
     const headers = screen.getAllByRole('columnheader').map((header) => header.textContent?.trim());
     expect(headers).not.toContain('+/-');
+    expect(screen.queryByRole('rowheader')).toBeNull();
     expect(headers.slice(-2)).toEqual(['Gap', 'Safety']);
     expect(screen.getByText('Fastest')).toBeInTheDocument();
     expect(screen.getByText('+0.456s')).toBeInTheDocument();

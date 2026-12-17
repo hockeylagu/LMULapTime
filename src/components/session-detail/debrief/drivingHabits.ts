@@ -9,15 +9,9 @@ import { buildTelemetryComparePath, type TelemetryLapRef } from '../../../utils/
 
 /** Where the session stands against the next pace level, one line above the focus. */
 export interface DebriefGoal {
-  /** At the top level: nothing above to find. */
-  reached: boolean;
-  /** Current pace level and percentage for the PaceBadge. */
   level: PaceCategory;
-  percent: number;
   /** Next pace level and seconds to find; null at the top level. */
   next: { level: PaceCategory; toFindSec: number } | null;
-  /** "0.76 s to find for Competitive pace · Good now", or "Alien pace: the top level". */
-  line: string;
   /** The numbers behind the line: the true pace's percent of the benchmark target, and where the next level starts. */
   title: string;
 }
@@ -123,13 +117,11 @@ export function cornerNumbering(layout: LayoutCorners | null): (cornerId: number
 
 function watchGoal({ benchmarkSec, percent, level, next }: PaceGoal): DebriefGoal {
   const now = `Your true pace (the average of your 3 fastest clean dry laps) is ${percent.toFixed(1)}% of the benchmark target of this layout and class, ${formatTime(benchmarkSec)}: ${level}`;
-  return next
-    ? {
-      reached: false, level, percent, next: { level: next.level, toFindSec: next.toFindSec },
-      line: `${next.toFindSec.toFixed(2)} s to find for ${next.level} pace · ${level} now`,
-      title: `${now}. ${next.level} starts at ${next.maxPercent.toFixed(1)}%, ${formatTime((benchmarkSec * next.maxPercent) / 100)}`,
-    }
-    : { reached: true, level, percent, next: null, line: `${level} pace: the top level`, title: now };
+  return {
+    level,
+    next: next && { level: next.level, toFindSec: next.toFindSec },
+    title: next ? `${now}. ${next.level} starts at ${next.maxPercent.toFixed(1)}%, ${formatTime((benchmarkSec * next.maxPercent) / 100)}` : now,
+  };
 }
 
 
@@ -152,7 +144,9 @@ const TRY_AT: Record<HabitActionType, string> = {
 function speedTarget(habit: CornerHabit): DebriefFocus['speedTarget'] {
   const { minKmh, targetMinKmh, exitKmh, targetExitKmh } = habit.speeds;
   const [own, target] = habit.rule === 'exitSpeed' ? [exitKmh, targetExitKmh] : [minKmh, targetMinKmh];
-  return own !== null && target !== null ? { measure: habit.rule === 'exitSpeed' ? 'exit' : 'min', kmh: Math.round(target), ownKmh: Math.round(own) } : null;
+  if (own === null || target === null) return null;
+  const kmh = Math.round(target), ownKmh = Math.round(own);
+  return kmh > ownKmh ? { measure: habit.rule === 'exitSpeed' ? 'exit' : 'min', kmh, ownKmh } : null;
 }
 
 export function drivingHabits(

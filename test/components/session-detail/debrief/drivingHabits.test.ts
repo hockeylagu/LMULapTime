@@ -57,6 +57,13 @@ describe('drivingHabits', () => {
     expect(habits.hasReference).toBe(false);
   });
 
+  it.each([[91, 89], [89.1, 89.4]])('keeps the braking advice without a redundant speed target (%s vs %s)', (minKmh, targetMinKmh) => {
+    const brake = analysis.focus.corners[1];
+    const habit = { ...brake.habit!, speeds: { ...brake.habit!.speeds, minKmh, targetMinKmh } };
+    const { focus } = habitsOf({ focus: { ...analysis.focus, corners: [{ ...brake, habit }] } });
+    expect(focus[0]).toMatchObject({ doLine: 'Brake 10 m later into T4', speedTarget: null });
+  });
+
   it('keeps speed targets on actionless speed habits and words brakeShorter with "for"', () => {
     const [first] = analysis.focus.corners;
     const noAction = { ...first, habit: { ...first.habit!, action: null } };
@@ -104,12 +111,11 @@ describe('drivingHabits', () => {
   it('puts the session against the next pace level in one line', () => {
     const goal = analysis.goal as PaceGoal;
     expect(habitsOf().goal).toEqual({
-      reached: false, level: 'Good', percent: 102.3, next: { level: 'Competitive', toFindSec: 0.76 },
-      line: '0.76 s to find for Competitive pace · Good now',
+      level: 'Good', next: { level: 'Competitive', toFindSec: 0.76 },
       title: 'Your true pace (the average of your 3 fastest clean dry laps) is 102.3% of the benchmark target of this layout and class, 1:35.000: Good. Competitive starts at 101.5%, 1:36.425',
     });
     // Nothing above the top level.
-    expect(habitsOf({ goal: { ...goal, percent: 100.3, level: 'Alien', next: null } }).goal).toMatchObject({ reached: true, level: 'Alien', next: null, line: 'Alien pace: the top level' });
+    expect(habitsOf({ goal: { ...goal, percent: 100.3, level: 'Alien', next: null } }).goal).toMatchObject({ level: 'Alien', next: null });
     expect(habitsOf({ goal: null }).goal).toBeNull();
   });
 

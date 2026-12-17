@@ -16,6 +16,15 @@ describe('lapClassPosition', () => {
     expect(lapClassPosition(session, me, me.laps[0], false)).toBe(5);
   });
 
+  it('counts a same-name rival in the same class and keeps distinct classes separate', () => {
+    const selected = { ...driver('Alex', 'LMP2', [5]), driverOrdinal: 0 };
+    const field = { drivers: [selected, { ...driver('Alex', 'LMP2', [2]), driverOrdinal: 1 },
+      driver('Other', 'LMP2_ELMS', [1])] } as DetailedSession;
+    const lap = selected.laps[0];
+    expect(lapClassPosition(field, selected, lap, true)).toBe(2);
+    expect(lapClassPositions(field, selected, true).get(lap)).toBe(2);
+  });
+
   it('indexes the same ranks with missing laps, tied positions, unknown positions and mixed-case classes', () => {
     const selected = driver('Me', 'GT3', [5, 0, -1, 3]);
     const rival = driver('Rival', 'gt3', [4, 1, 1, 3]);

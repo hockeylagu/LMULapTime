@@ -1,4 +1,5 @@
 import React from 'react';
+import { classResult } from '../../../../shared/domain/classResult.js';
 import { DriverSafetySummary } from './DriverSafetySummary.js';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { CarIdentity } from '../../vehicle/CarIdentity.js';
@@ -50,9 +51,9 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
   const isBestS3 = bestLap?.s3 === sessionBestSectors.s3;
   const overallPosition = d.position > 0 ? `P${d.position}` : '-';
   const hasClassPosition = isMultiClass && d.classPosition > 0;
-  const primaryPosition = hasClassPosition ? `P${d.classPosition}` : overallPosition;
-  // The gain follows the position shown: within the class when that is the primary figure.
-  const gain = (hasClassPosition ? d.classPositionGain : d.positionGain) ?? null;
+  const result = isMultiClass ? (hasClassPosition ? classResult(d) : null) : d;
+  const primaryPosition = result && result.position > 0 ? `P${result.position}` : '-';
+  const gain = result?.positionGain ?? null;
   const finish = raceFinishSeconds(d, finishFromXml);
   const raceTime = finish !== null ? formatElapsedSeconds(finish) : '-';
   const finishStatus = d.finishStatus || (d.position > 0 ? 'Finished' : 'Unknown');
@@ -79,16 +80,16 @@ export const SessionRaceStandingsRow: React.FC<SessionRaceStandingsRowProps> = (
       }}
       tabIndex={0}
       aria-current={isSelected ? 'true' : undefined}
-      aria-label={`${primaryPosition}${hasClassPosition ? ` in ${d.carClass}, ${overallPosition} overall` : ''} ${d.name}${isPlayer ? ' (you)' : ''}: show their laps`}
+      aria-label={`${primaryPosition}${isMultiClass ? ` in ${d.carClass}, ${overallPosition} overall` : ''} ${d.name}${isPlayer ? ' (you)' : ''}: show their laps`}
       className={`hover:bg-lmu-card/60 transition-colors cursor-pointer ${ROW_FOCUS_RING} ${
         isSelected ? 'bg-lmu-accent/15 border-l-lmu-accent' : ''
       }`}
     >
       <td className="px-3 py-2.5 text-center font-mono whitespace-nowrap"
-        title={hasClassPosition ? `${d.carClass}: ${primaryPosition} · Overall: ${overallPosition}` : undefined}>
+        title={isMultiClass ? `${d.carClass}: ${primaryPosition} · Overall: ${overallPosition}` : undefined}>
         <div className="inline-flex items-baseline gap-1.5">
           <span className="text-sm font-bold text-lmu-text">{primaryPosition}</span>
-          {hasClassPosition && d.classPosition !== d.position && <span className="text-[11px] font-normal text-lmu-muted" aria-label={`${overallPosition} overall`}>({overallPosition})</span>}
+          {isMultiClass && d.position > 0 && d.position !== d.classPosition && <span className="text-[11px] font-normal text-lmu-muted" aria-label={`${overallPosition} overall`}>({overallPosition})</span>}
         </div>
       </td>
       {isRace && (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { classResult } from '../../../../shared/domain/classResult.js';
 import { DetailedSession, DriverData, SessionWins } from '../../../../shared/types/index.js';
 import { lapClassPositions } from '../../../../shared/domain/lapPlaces.js';
 import { NotableFinish, WinMark, WinPanel } from '../../common/wins/WinPanels.js';
@@ -22,11 +23,8 @@ const Overall: React.FC<{ position?: number | null; title: string }> = ({ positi
  * gain and loss for places, loss for incidents and penalties, warn for track limits.
  */
 export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ session, selectedDriver: d, isMultiClass, sessionWins }) => {
-  const byClass = isMultiClass && Boolean(d.classPosition && d.classPosition > 0);
-  const finish = byClass ? d.classPosition : d.position;
-  const grid = isMultiClass && d.classGridPosition ? d.classGridPosition : d.gridPosition;
-  const delta =
-    isMultiClass && d.classGridPosition && d.classPosition ? d.classGridPosition - d.classPosition : d.positionGain;
+  const byClass = isMultiClass && d.classPosition > 0;
+  const { position: finish, gridPosition: grid, positionGain: delta } = isMultiClass ? classResult(d) : d;
   const incidents = d.incidents?.length ?? 0;
   const penalties = d.penalties?.length ?? 0;
   const trackLimits = d.trackLimits?.length ?? 0;
@@ -59,14 +57,14 @@ export const DriverRaceStandingsRow: React.FC<DriverRaceStandingsRowProps> = ({ 
       ) : (
         <SummaryStat
           label={byClass ? 'Class finish' : 'Finish'}
-          value={finish ? <span className="inline-flex items-baseline gap-2.5"><span className="text-2xl leading-tight font-extrabold">P{finish}</span>{byClass && <Overall position={d.position} title="Overall finish position" />}</span> : '-'}
+          value={finish > 0 ? <span className="inline-flex items-baseline gap-2.5"><span className="text-2xl leading-tight font-extrabold">P{finish}</span>{byClass && <Overall position={d.position} title="Overall finish position" />}</span> : '-'}
           valueClass={finish === 1 ? 'text-lmu-first' : 'text-lmu-text'}
-          title={grid ? `Started P${grid}${isMultiClass ? ' in class' : ''}` : undefined}
+          title={grid ? `Started P${grid}${byClass ? ' in class' : ''}` : undefined}
         />
       )}
       <div className="grid grid-cols-6 gap-4">
         <SummaryStat
-          label={isMultiClass ? 'Class places' : 'Places'}
+          label={byClass ? 'Class places' : 'Places'}
           value={delta !== null && delta !== undefined ? formatSigned(delta, 0) : '-'}
           valueClass={(delta ?? 0) > 0 ? 'text-lmu-gain' : (delta ?? 0) < 0 ? 'text-lmu-loss' : 'text-lmu-text'}
           hint="grid to finish"

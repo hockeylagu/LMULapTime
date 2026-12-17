@@ -4,15 +4,19 @@ function classPosition(position: number, peerPositions: readonly number[]): numb
   return position <= 0 ? position : 1 + peerPositions.filter(peer => peer > 0 && peer < position).length;
 }
 
+function isClassPeer(other: DriverData, driver: DriverData | undefined): boolean {
+  return !!driver && other !== driver && other.carClass === driver.carClass
+    && (driver.driverOrdinal == null || other.driverOrdinal !== driver.driverOrdinal);
+}
+
 /** Index a driver's lap positions once, preserving the first recorded lap of each rival. */
 export function lapClassPositions(session: DetailedSession, driver: DriverData | undefined, isMultiClass: boolean): ReadonlyMap<LapData, number> {
   const positions = new Map<LapData, number>();
   const laps = driver?.laps ?? [];
   const peers = new Map<number, number[]>();
   if (isMultiClass) {
-    const carClass = driver?.carClass ?? '';
     for (const other of session.drivers || []) {
-      if (other.name === driver?.name || other.carClass !== carClass) continue;
+      if (!isClassPeer(other, driver)) continue;
       const seen = new Set<number>();
       for (const lap of other.laps || []) {
         if (seen.has(lap.lapNumber)) continue;
@@ -36,9 +40,8 @@ export function lapClassPositions(session: DetailedSession, driver: DriverData |
  */
 export function lapClassPosition(session: DetailedSession, driver: DriverData | undefined, lap: LapData, isMultiClass: boolean): number {
   if (!isMultiClass || lap.position <= 0) return lap.position;
-  const carClass = driver?.carClass ?? '';
   const peerPositions = (session.drivers || []).flatMap(other => {
-    if (other.name === driver?.name || other.carClass !== carClass) return [];
+    if (!isClassPeer(other, driver)) return [];
     const firstLap = other.laps?.find(candidate => candidate.lapNumber === lap.lapNumber);
     return firstLap ? [firstLap.position] : [];
   });

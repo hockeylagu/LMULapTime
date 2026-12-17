@@ -28,7 +28,7 @@ describe('SessionLapTable optimal delta', () => {
       { ...base.laps[0], lapNumber: 1, position: 11 },
       { ...base.laps[1], lapNumber: 2, position: 12 },
     ] } as unknown as DriverData;
-    const rival = { ...selectedDriver, name: 'GT3 rival', laps: [
+    const rival = { ...selectedDriver, driverOrdinal: 1, name: 'GT3 rival', laps: [
       { ...selectedDriver.laps[0], position: 10 },
       { ...selectedDriver.laps[1], position: 20 },
     ] };

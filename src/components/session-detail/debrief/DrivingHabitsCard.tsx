@@ -17,7 +17,7 @@ import { formatSigned } from '../../../utils/format/signedFormat.js';
 function GoalLine({ goal }: { goal: DebriefGoal }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid="debrief-goal" title={goal.title}>
-      <Flag aria-hidden="true" className={`size-4 shrink-0 ${goal.reached ? 'text-lmu-gain' : 'text-lmu-muted'}`} />
+      <Flag aria-hidden="true" className={`size-4 shrink-0 ${goal.next ? 'text-lmu-muted' : 'text-lmu-gain'}`} />
       <PaceBadge category={goal.level} size="sm" />
       {goal.next ? (
         <>

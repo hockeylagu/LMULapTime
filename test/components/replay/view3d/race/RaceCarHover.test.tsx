@@ -31,8 +31,9 @@ function setup(active = true) {
   const element = screen.getByTestId('host');
   Object.defineProperty(element, 'clientWidth', { value: 1000 });
   Object.defineProperty(element, 'clientHeight', { value: 600 });
+  const bounds = vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600));
   return {
-    view, pick, element, tooltip: () => screen.queryByTestId('tooltip'),
+    view, pick, element, bounds, tooltip: () => screen.queryByTestId('tooltip'),
     setSlot: (next: number | null) => { slot = next; },
     tick: (afterMs = 200) => { nowMs += afterMs; act(() => listeners.forEach(listener => listener())); },
   };
@@ -57,6 +58,15 @@ describe('RaceCarHover', () => {
     expect(tooltip()).toHaveTextContent('car 3');
     tick(150); await settle();
     expect(tooltip()).toBeNull();
+  });
+
+  it('maps an offset, scaled host into the same client pixels as the scene and tooltip', async () => {
+    const { pick, element, tooltip, bounds } = setup();
+    bounds.mockReturnValue(new DOMRect(20, 10, 500, 300));
+    fireEvent.pointerMove(element, { clientX: 220, clientY: 110 });
+    await settle();
+    expect(pick).toHaveBeenLastCalledWith(400, 200);
+    expect(tooltip()!.parentElement).toHaveStyle({ left: '414px', top: '214px' });
   });
 
   it('runs one look at a time: the pointer that moved meanwhile is looked at once the first answers', async () => {

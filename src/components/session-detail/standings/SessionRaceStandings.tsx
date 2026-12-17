@@ -1,4 +1,5 @@
 import React from 'react';
+import { classResult } from '../../../../shared/domain/classResult.js';
 import { Trophy } from 'lucide-react';
 import { DetailedSession, DriverData } from '../../../../shared/types/index.js';
 import { SessionRaceStandingsRow } from './SessionRaceStandingsRow.js';
@@ -26,8 +27,12 @@ function getBestLap(driver: DriverData) {
 }
 
 function getSortValue(driver: DriverData, column: SortableColumn, isMultiClass: boolean): number | null {
-  if (column === 'position') return driver.position > 0 ? driver.position : null;
-  if (column === 'gain') return (isMultiClass && driver.classPosition > 0 ? driver.classPositionGain : driver.positionGain) ?? null;
+  if (column === 'position' || column === 'gain') {
+    if (isMultiClass && !(driver.classPosition > 0)) return null;
+    const result = isMultiClass ? classResult(driver) : driver;
+    if (column === 'gain') return result.positionGain ?? null;
+    return result.position > 0 ? result.position : null;
+  }
   if (column === 'number') {
     const carNumber = Number.parseInt(driver.carNumber, 10);
     return Number.isNaN(carNumber) ? null : carNumber;
@@ -50,6 +55,7 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
     return null;
   }
 
+  // Overall finish breaks ties between class ranks and still determines the race winner.
   const sortedDrivers = [...session.drivers].sort((firstDriver, secondDriver) => {
     const firstPosition = firstDriver.position > 0 ? firstDriver.position : Number.MAX_SAFE_INTEGER;
     const secondPosition = secondDriver.position > 0 ? secondDriver.position : Number.MAX_SAFE_INTEGER;
@@ -89,13 +95,13 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
   );
   // A race is classified by the finish; practice and qualifying by the best lap, so no grid gain or race time.
   const isRace = session.sessionType === 'Race';
-  const fastestByClass = session.drivers.reduce<Record<string, number>>((fastest, driver) => {
+  const fastestByClass = new Map<string, number>();
+  for (const driver of session.drivers) {
     const key = isMultiClass ? driver.carClass : '';
     if (driver.bestLapTime !== null && driver.bestLapTime > 0) {
-      fastest[key] = Math.min(fastest[key] ?? Number.POSITIVE_INFINITY, driver.bestLapTime);
+      fastestByClass.set(key, Math.min(fastestByClass.get(key) ?? Infinity, driver.bestLapTime));
     }
-    return fastest;
-  }, {});
+  }
   const overallWinner = session.drivers.find((driver) => driver.position === 1) ?? sortedDrivers[0];
   const finishFromXml = typeof overallWinner?.finishTime === 'number';
   const leaderFinishTime = overallWinner ? raceFinishSeconds(overallWinner, finishFromXml) : null;
@@ -141,7 +147,7 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
           <tbody className={TABLE_BODY}>
             {displayDrivers.map((d) => (
               <SessionRaceStandingsRow
-                key={d.name}
+                key={d.driverOrdinal ?? d.name}
                 driver={d}
                 session={session}
                 selectedDriverOrdinal={selectedDriverOrdinal}
@@ -152,7 +158,7 @@ export const SessionRaceStandings: React.FC<SessionRaceStandingsProps> = ({
                 finishFromXml={finishFromXml}
                 leaderLaps={leaderLaps}
                 isRace={isRace}
-                fastestInClass={fastestByClass[isMultiClass ? d.carClass : ''] ?? null}
+                fastestInClass={fastestByClass.get(isMultiClass ? d.carClass : '') ?? null}
               />
             ))}
           </tbody>

@@ -64,7 +64,11 @@ export function RaceCarHover({ host, scene, clock, index, active }: Props) {
     };
     const move = (event: PointerEvent) => {
       const rect = element.getBoundingClientRect();
-      pointer = event.buttons ? null : { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      // The scene projects in host client pixels. The visible rect may be scaled or fractional.
+      pointer = event.buttons || !rect.width || !rect.height ? null : {
+        x: (event.clientX - rect.left) * element.clientWidth / rect.width,
+        y: (event.clientY - rect.top) * element.clientHeight / rect.height,
+      };
       // The shown car's tooltip moves with the pointer at once; the look says whether it is still that car.
       const at = pointer;
       if (at) setHover(current => (current ? { ...current, x: at.x, y: at.y } : current));
