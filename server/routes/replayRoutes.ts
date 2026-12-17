@@ -8,6 +8,7 @@ import { composeReplayMetadata } from '../replay/replayMetadataService.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
 import { LapTelemetryCache } from '../replay/lapTelemetryCache.js';
+import { compactTrajectoryForTransport } from '../replay/compactTelemetryPayload.js';
 import { ReplayDriverNotFoundError } from '../replay/replayServiceTypes.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
@@ -210,7 +211,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       let lap: ReplayTrajectoryData = { ...trajectory, ...(daylightClock ? { daylightClock } : {}) };
       // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
       if (evidence) lap = fuseLiveTelemetry(lap, evidence);
-      const payload = Buffer.from(JSON.stringify({ ...lap, points: withReplayWheelSlip(lap.points) }), 'utf8');
+      const payload = Buffer.from(JSON.stringify(compactTrajectoryForTransport({ ...lap, points: withReplayWheelSlip(lap.points) })), 'utf8');
       if (lap.liveCaptureOverlay?.state !== 'unavailable') {
         lapTelemetryCache.set(cacheKey, payload);
       }

@@ -77,10 +77,6 @@ export type LiveEvidenceWorkerResult =
   | { type: 'failed'; id?: number; reason: LiveEvidenceUnavailableReason; error: string };
 
 export interface LiveDynamicsProvenance {
-  recordingId: string;
-  sampleIndex: number;
-  /** Original sample time minus target chart-point lap time. No interpolation of live values. */
-  offsetSeconds: number;
   yawRate: boolean;
   /** Beta derived from measured body velocity, not a directly measured angle. */
   slipAngle: boolean;
