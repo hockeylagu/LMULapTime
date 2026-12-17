@@ -97,7 +97,8 @@ export class ReplayTelemetryService {
         trajectory.duckdbFilename = links.forSession(session);
 
         const chosenLapNumber = trajectory.currentLap || input.lapNumber || 1;
-        const targetLapTimeSec = input.lapTimeSec
+        // The caller's lap time belongs to the requested lap only; another chosen lap looks up its own.
+        const targetLapTimeSec = (chosenLapNumber === input.lapNumber ? input.lapTimeSec : undefined)
           ?? trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec
           ?? input.fullTrajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec;
 
