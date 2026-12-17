@@ -3,6 +3,7 @@ import { dataPlugin } from '../plugins/dataPlugin.js';
 import type { ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
 import type { LiveEvidenceReadRequest, LiveEvidenceResponse, LiveLapEvidence } from '../../shared/types/liveEvidence.js';
 import type { ReplayRecordingService } from './replayRecordingService.js';
+import type { NativeLapResult } from '../telemetry/nativeLap.js';
 import { fuseNativeLap, type ReplayTelemetryService, type SessionDuckDbFiles } from './replayTelemetryService.js';
 import {
   ReplayDriverNotFoundError, ReplayLapNotRecordedError, ReplayUnavailableError,
@@ -124,7 +125,7 @@ export class ReplayTrajectoryService {
   }
 
   /** Fusion, official timing, the session lap list, track projection and line cut, downsampling, then the car. */
-  private async build(context: LapContext, replayRead: Promise<ReplayTrajectoryData>, nativeRead: Promise<Awaited<ReturnType<ReplayTelemetryService['readLap']>>> | null,
+  private async build(context: LapContext, replayRead: Promise<ReplayTrajectoryData>, nativeRead: Promise<NativeLapResult> | null,
     options: SessionLapOptions): Promise<ReplayTrajectoryData> {
     const { session, driver, lap, composed, replayName } = context;
     const fullTrajectory = await replayRead;
