@@ -2,8 +2,9 @@ import type { LiveCarReading } from '../../shared/domain/live/liveCarCondition.j
 import type { LiveScoringReading } from '../../shared/domain/live/liveLifecycle.js';
 import type { LivePedalSample } from '../../shared/types/live.js';
 import type { LiveCaptureSampleBatch } from '../../shared/types/liveCapture.js';
+import type { LiveLapStart } from '../../shared/types/liveField.js';
 import { LiveCaptureRows } from './capture/decode.js';
-import { readPedalFrame, readScoringFrame } from './rf2Decode.js';
+import { readLapStarts, readPedalFrame, readScoringFrame } from './rf2Decode.js';
 import { SCORING_BUFFER, SCORING_MAPPING_NAME, TELEMETRY_BUFFER, TELEMETRY_MAPPING_NAME } from './rf2Layout.js';
 import type { MappedBuffer } from './sharedMemory.js';
 import type { GameProcessProbe } from './gameProcess.js';
@@ -14,7 +15,9 @@ export type LiveReaderMessage =
   | { type: 'diagnostic'; event: DiagnosticEvent }
   | { type: 'process'; running: boolean | null }
   /** `car` (fuel, damage flags, compound) rides along at most every CAR_POST_MS. */
-  | { type: 'frame'; scoring?: LiveScoringReading; pedal?: LivePedalSample; tyreSurfaceAvgC?: number | null; car?: LiveCarReading }
+  /** `lapStarts`: the cars whose telemetry lap start was just set, from the formation lap to the player's first line. */
+  | { type: 'frame'; scoring?: LiveScoringReading; pedal?: LivePedalSample; tyreSurfaceAvgC?: number | null; car?: LiveCarReading;
+    lapStarts?: LiveLapStart[] }
   /**
    * Durable capture rows of a confirmed live session, a few times a second (its rows own a transferable buffer).
    * They are posted before the next scoring change or any other notice, so each row arrives in the state it was read in.
@@ -49,6 +52,9 @@ const OPEN_RETRY_MS = 3000;
 export const PROCESS_POLL_MS = 500;
 const REALTIME_INTERVAL_MS = 20;
 const IDLE_INTERVAL_MS = 1000;
+/** rF2 game phases the start scan runs in: the formation lap to the green. */
+const FORMATION_PHASE = 3;
+const GREEN_PHASE = 5;
 /** The car reading goes out at most this often: fuel and damage need no more. */
 export const CAR_POST_MS = 500;
 /** The game is asked this often what it shows (one local `navigation/state`, its cheapest read). */
@@ -102,6 +108,8 @@ export class LiveReader {
   private inRealtime = false;
   private readonly captureRows: LiveCaptureRows | null;
   private readonly tickAction = (): void => this.tick();
+  /** Each car's telemetry lap start was set at the last start scan (`startScan`); empty outside one. */
+  private readonly lapStarted = new Map<number, boolean>();
 
   public constructor(private readonly deps: LiveReaderDeps) {
     this.captureRows = deps.capture ? new LiveCaptureRows() : null;
@@ -209,6 +217,7 @@ export class LiveReader {
     let pedal: LivePedalSample | undefined;
     let tyreSurfaceAvgC: number | null | undefined;
     let car: LiveCarReading | undefined;
+    let lapStarts: LiveLapStart[] | undefined;
 
     const scoringRead = readScoringFrame(scoringMap, this.scoringVersion);
     if (scoringRead.status === 'ok') {
@@ -237,18 +246,37 @@ export class LiveReader {
           this.lastCarAt = now;
         }
       }
+      lapStarts = this.startScan(telemetryMap);
     }
 
     // While a cue waits for the game's answer nothing goes out: the frames may be a replay's, or the last session
     // LMU writes again as it exits. The first scoring change after the answer carries the current reading.
-    if (!this.cue && (scoring || pedal || car)) {
+    if (!this.cue && (scoring || pedal || car || lapStarts)) {
       if (scoring) this.heldScoring = null;
-      this.post({ type: 'frame', scoring, pedal, tyreSurfaceAvgC, car });
+      this.post({ type: 'frame', scoring, pedal, tyreSurfaceAvgC, car, ...(lapStarts ? { lapStarts } : {}) });
     }
     if (this.captureRows?.full) this.flushCapture();
     const asking = this.screen === 'loading' || this.cue;
     if (now - this.lastProbeAt >= (asking ? CUE_PROBE_MS : PROBE_MS) && !this.probing) this.probe(now);
     this.schedule(this.inRealtime ? REALTIME_INTERVAL_MS : IDLE_INTERVAL_MS, this.tickAction);
+  }
+
+  /**
+   * From the formation lap to the player's first line, the cars whose telemetry lap start was just set: each class's
+   * green, up to 0.2 s before the scoring shows it. Only a car seen unset before counts, not one already set when the
+   * scan begins (joined after its green).
+   */
+  private startScan(telemetry: MappedBuffer): LiveLapStart[] | undefined {
+    const last = this.lastScoring;
+    if (!last || last.gamePhase < FORMATION_PHASE || last.gamePhase > GREEN_PHASE || last.player?.totalLaps !== 0) {
+      this.lapStarted.clear();
+      return undefined;
+    }
+    const read = readLapStarts(telemetry);
+    if (read.status !== 'ok') return undefined;
+    const started = read.value.filter(start => start.lapStartEt !== null && this.lapStarted.get(start.id) === false);
+    for (const start of read.value) this.lapStarted.set(start.id, start.lapStartEt !== null);
+    return started.length > 0 ? started : undefined;
   }
 
   /** Any write on the menu, or a reading that is not the next one of the same session. */

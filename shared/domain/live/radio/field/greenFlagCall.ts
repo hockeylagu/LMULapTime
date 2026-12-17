@@ -1,6 +1,6 @@
 import type { LiveSnapshot } from '../../../../types/live.js';
 import type { LiveFieldCar } from '../../../../types/liveField.js';
-import { SAFETY_CAR_CLASS } from '../../../vehicleMapping.js';
+import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../../vehicleMapping.js';
 import type { LiveCall } from '../liveCalls.js';
 import { carClassOf, classWord } from './spokenCar.js';
 
@@ -19,6 +19,16 @@ export function classGreenFlagText(carClass: string): string | null {
   return `${word === 'IC' ? 'I-C' : word} green flag.`;
 }
 
+/** Every green flag call: the single start's and each class's. */
+export const GREEN_FLAG_TEXTS: readonly string[] = [...new Set(['Green flag.',
+  ...VEHICLE_MODELS.map(model => classGreenFlagText(model.carClass)).filter(text => text !== null)])];
+
+/** A car's class at the start; null for a car in the garage, out of the race or the safety car. */
+function startingClass(car: LiveFieldCar): string | null {
+  const carClass = carClassOf(car) ?? car.vehicleClass;
+  return car.inGarage || car.finishStatus !== 0 || carClass === SAFETY_CAR_CLASS ? null : carClass;
+}
+
 /**
  * Each class's first car (the best placed) and its own phase (`mIndividualPhase`), keys sorted: what the green flag
  * call reads, and what the recording keeps. The class is the canonical one, the game's name when unknown; cars in the
@@ -27,8 +37,8 @@ export function classGreenFlagText(carClass: string): string | null {
 export function classPhases(cars: readonly LiveFieldCar[]): Record<string, number> {
   const first = new Map<string, LiveFieldCar>();
   for (const car of cars) {
-    const carClass = carClassOf(car) ?? car.vehicleClass;
-    if (car.inGarage || car.finishStatus !== 0 || carClass === SAFETY_CAR_CLASS) continue;
+    const carClass = startingClass(car);
+    if (carClass === null) continue;
     const leader = first.get(carClass);
     if (!leader || car.place < leader.place) first.set(carClass, car);
   }
@@ -41,7 +51,9 @@ export function classPhases(cars: readonly LiveFieldCar[]): Record<string, numbe
  * session's; when no car's phase ever moves from 0, every class at the session's green. Every class green within 1 s
  * is one start: "Green flag." (P1, key `green`). Classes started apart are said each: "Hyper green flag.", the
  * player's own class P1, the classes before it P2 at once (the player's start is next), nothing after it. Only on
- * the race's first lap with the player in the car.
+ * the race's first lap with the player in the car. A class is also green from its first car's telemetry lap start
+ * (`carGreen`) when that comes before the scoring's green: up to 0.16 s sooner at Sarthe (2026-12-17, driver: "this
+ * is the most critical call"); every class in the same telemetry update is a single start, said at once.
  */
 export class GreenFlagWatch {
   private session: string | null = null;
@@ -50,6 +62,14 @@ export class GreenFlagWatch {
   /** When each class went green. */
   private readonly greenAt = new Map<string, number>();
   private start: 'single' | 'staggered' | null = null;
+  /** When each class's first car began its first lap in telemetry this session. */
+  private readonly telemetryAt = new Map<string, number>();
+
+  /** The car began its first lap in telemetry at `t` (session seconds): its class went green then. */
+  public carGreen(car: LiveFieldCar, t: number): void {
+    const carClass = startingClass(car);
+    if (carClass !== null && !this.telemetryAt.has(carClass)) this.telemetryAt.set(carClass, t);
+  }
 
   public calls(t: number, gamePhase: number, cars: readonly LiveFieldCar[], snapshot: LiveSnapshot | null): LiveCall[] {
     const session = snapshot?.session;
@@ -59,16 +79,22 @@ export class GreenFlagWatch {
       this.moved = false;
       this.greenAt.clear();
       this.start = null;
+      this.telemetryAt.clear();
     }
     if (!snapshot || !session || session.kind !== 'race') return [];
     const phases = classPhases(cars);
     if (Object.values(phases).some(phase => phase !== 0)) this.moved = true;
-    if (gamePhase === GREEN_PHASE) {
+    const player = cars.find(car => car.isPlayer);
+    const playerClass = player ? carClassOf(player) ?? player.vehicleClass : null;
+    // Telemetry counts only while the scoring has not caught up: after the green it is the scoring's phase that says.
+    const green = gamePhase === GREEN_PHASE || (this.telemetryAt.size > 0 && gamePhase < GREEN_PHASE);
+    if (green) {
+      for (const [carClass, at] of this.telemetryAt) if (!this.greenAt.has(carClass)) this.greenAt.set(carClass, at);
       for (const [carClass, phase] of Object.entries(phases)) {
         if (!this.greenAt.has(carClass) && (pastGreen(phase) || !this.moved)) this.greenAt.set(carClass, t);
       }
     }
-    if (gamePhase !== GREEN_PHASE || session.playerLapsCompleted !== 0 || this.greenAt.size === 0) return [];
+    if (!green || session.playerLapsCompleted !== 0 || this.greenAt.size === 0) return [];
     if (this.start === null) {
       const times = [...this.greenAt.values()];
       const first = Math.min(...times);
@@ -77,11 +103,10 @@ export class GreenFlagWatch {
       else if (allGreen || t - first > SINGLE_START_S) this.start = 'staggered';
       else return [];
     }
-    if (snapshot.lifecycle !== 'driving' || !session.inRealtime) return [];
+    // Still `starting` at the telemetry green: the scoring's phase, and the lifecycle with it, come up to 0.2 s later.
+    if ((snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session.inRealtime) return [];
     const key = (event: string) => [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, event].join('|');
     if (this.start === 'single') return [{ key: key('green'), text: 'Green flag.', priority: 1, family: 'clock' }];
-    const player = cars.find(car => car.isPlayer);
-    const playerClass = player ? carClassOf(player) ?? player.vehicleClass : null;
     const ownGreen = playerClass !== null && this.greenAt.has(playerClass);
     const calls: LiveCall[] = [];
     for (const [carClass] of [...this.greenAt].toSorted((a, b) => a[1] - b[1])) {

@@ -93,6 +93,13 @@ const fieldCar = (id: number, lapDist: number, sector: number, speed = 50) => ({
   pathLateral: 2, trackEdge: 6, inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase: 5,
 });
 
+/** The race's formation lap at `t`: the player and one car on lap 0. */
+const formation = (t: number) => reading({ sessionCode: 10, gamePhase: 3, currentEt: t, trackLength: 3000,
+  player: vehicleReading({ id: 1, place: 2, totalLaps: 0, vehicleName: 'Car', vehicleClass: 'GT3' }),
+  field: { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: [{ ...fieldCar(1, 900, 1), totalLaps: 0, individualPhase: 3 },
+    { ...fieldCar(2, 1000, 1), totalLaps: 0, individualPhase: 3 }] } });
+const pedal = (t: number) => ({ t, throttle: 1, brake: 0 });
+
 describe('LiveService', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -358,6 +365,23 @@ describe('LiveService', () => {
     expect(await qualifyingCalls(30)).toBe(0);
     privateQualifying = 0;
     expect(await qualifyingCalls(30)).toBeGreaterThan(0);
+  });
+
+  it('says the green at the cars\' telemetry lap start, before the scoring shows it (Sarthe 2026-12-17)', () => {
+    const { service, worker } = setup({ radio: { enabled: true, log: vi.fn(() => 7), settle: vi.fn(() => true) } });
+    const sink = new FakeSink();
+    service.addClient(sink);
+    worker.emit('message', { type: 'frame', scoring: formation(187.6), pedal: pedal(187.6) });
+    worker.emit('message', { type: 'frame', pedal: pedal(187.8) });
+    const said = () => sink.events().flatMap((event, index) => (event === 'call' ? [(sink.data(index) as { text: string }).text] : []));
+    expect(said()).toEqual(['Formation lap. Pit lane closed.']);
+    // Telemetry starts the lap; the scoring still reads the formation.
+    worker.emit('message', { type: 'frame', pedal: pedal(187.84), lapStarts: [{ id: 1, lapStartEt: 187.822 }, { id: 2, lapStartEt: 187.822 }] });
+    expect(said()).toEqual(['Formation lap. Pit lane closed.', 'Green flag.']);
+    // The scoring catches up: said once.
+    worker.emit('message', { type: 'frame', scoring: { ...formation(188), gamePhase: 5 }, pedal: pedal(188) });
+    expect(said()).toEqual(['Formation lap. Pit lane closed.', 'Green flag.']);
+    void service.stop();
   });
 
   it('says a car stopped ahead under the yellow, placed on the layout', () => {

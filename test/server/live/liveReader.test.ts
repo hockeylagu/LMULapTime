@@ -48,6 +48,14 @@ function capturedRows(posted: LiveReaderMessage[]): Array<Omit<LiveCaptureSparse
   });
 }
 
+/** The player (12) and two cars on the formation lap, with each one's telemetry lap start. */
+const field = (version: number, lapStarts: number[]) => {
+  const buffer = telemetryBuffer(version, [{ id: 12, et: 187.8, throttle: 1, brake: 0 }, { id: 20, et: 187.8, throttle: 1, brake: 0 },
+    { id: 21, et: 187.8, throttle: 1, brake: 0 }]);
+  lapStarts.forEach((value, slot) => buffer.writeDoubleLE(value, TELEMETRY.vehicles + slot * TELEMETRY.vehicleStride + VEHICLE_TELEMETRY.offsets.lapStartET));
+  return buffer;
+};
+
 const lastNavigation = (posted: LiveReaderMessage[]): LiveReaderMessage | undefined =>
   posted.findLast(message => message.type === 'navigation');
 
@@ -287,6 +295,32 @@ describe('LiveReader', () => {
     t.setTelemetry(telemetryBuffer(5, [{ id: 12, et: 100.02, throttle: 1, brake: 0 }]));
     vi.advanceTimersByTime(20);
     expect(t.posted).toEqual([{ type: 'frame', scoring: undefined, pedal: { t: 100.02, throttle: 1, brake: 0 }, tyreSurfaceAvgC: null }]);
+    t.reader.stop();
+  });
+
+  it('posts the cars whose telemetry lap start was just set, from the formation lap to the player\'s first line', () => {
+    const t = setup();
+    const onGrid = { ...PLAYER, totalLaps: 0 };
+    const starts = () => t.posted.flatMap(message => (message.type === 'frame' ? message.lapStarts ?? [] : []));
+    t.setScoring(scoringBuffer(2, [onGrid], { phase: 3 }));
+    // Car 21 already started (joined after its green): never posted.
+    t.setTelemetry(field(5, [-1, -1, 150]));
+    t.available.value = true;
+    t.reader.start();
+    vi.advanceTimersByTime(40);
+    expect(starts()).toEqual([]);
+    t.setTelemetry(field(6, [187.822, 187.822, 150]));
+    vi.advanceTimersByTime(20);
+    expect(starts()).toEqual([{ id: 12, lapStartEt: 187.822 }, { id: 20, lapStartEt: 187.822 }]);
+    vi.advanceTimersByTime(100);
+    expect(starts()).toHaveLength(2);
+    // Past the player's first line, nothing is read.
+    t.setScoring(scoringBuffer(4, [{ ...PLAYER, totalLaps: 1 }], { phase: 5 }));
+    t.setTelemetry(field(7, [-1, -1, -1]));
+    vi.advanceTimersByTime(20);
+    t.setTelemetry(field(8, [290, 290, 290]));
+    vi.advanceTimersByTime(20);
+    expect(starts()).toHaveLength(2);
     t.reader.stop();
   });
 

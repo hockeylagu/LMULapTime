@@ -6,7 +6,7 @@ import { rejoinText } from '../../../../../shared/domain/live/radio/field/rejoin
 import { spokenCar } from '../../../../../shared/domain/live/radio/field/spokenCar.js';
 import type { LiveFieldCar, LivePrivateSessions } from '../../../../../shared/types/liveField.js';
 import type { LiveSnapshot } from '../../../../../shared/types/live.js';
-import { liveSnapshot, liveStrategy } from '../../../../helpers/liveSnapshot.js';
+import { liveSession, liveSnapshot, liveStrategy } from '../../../../helpers/liveSnapshot.js';
 
 const LENGTH = 3000;
 const HZ = 5;
@@ -614,5 +614,27 @@ describe('field calls', () => {
     expect(watch.observe(1050, LENGTH, 6, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: leaderOnLap(10) }, context)).toEqual([]);
     expect(watch.observe(1101, LENGTH, 6, { sectorFlags: [11, 11, 11], maxLaps: 2147483647, cars: leaderOnLap(11) }, context))
       .toMatchObject([{ text: 'Leader on the last lap.', priority: 3, family: 'clock' }]);
+  });
+
+  it('says the green at the cars\' telemetry lap start, before the scoring reading shows it (Sarthe 2026-12-17)', () => {
+    const watch = new FieldWatch();
+    // The formation lap: lifecycle `starting` until the scoring shows the green.
+    const snapshot = liveSnapshot({ lifecycle: 'starting', audit: { runId: 'run', status: 'recording' }, session: liveSession({ playerLapsCompleted: 0, gamePhase: 3 }) });
+    const context = { snapshot, pitLaneSeconds: null, turnAt: () => null };
+    const formation = { sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647,
+      cars: [car(1, 0, { isPlayer: true, individualPhase: 3, totalLaps: 0 }), car(2, 10, { individualPhase: 3, totalLaps: 0 })] };
+    expect(watch.observe(187.6, LENGTH, 3, formation, context)).toEqual([]);
+    // A car not in the last reading starts no class.
+    expect(watch.observeLapStarts([{ id: 9, lapStartEt: 187.822 }], 3, snapshot)).toEqual([]);
+    expect(watch.observeLapStarts([{ id: 1, lapStartEt: 187.822 }, { id: 2, lapStartEt: 187.822 }], 3, snapshot))
+      .toMatchObject([{ text: 'Green flag.', priority: 1 }]);
+  });
+
+  it('takes no telemetry lap start as the green on the grid', () => {
+    const watch = new FieldWatch();
+    const snapshot = liveSnapshot({ audit: { runId: 'run', status: 'recording' }, session: liveSession({ playerLapsCompleted: 0, gamePhase: 0 }) });
+    const field = { sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true, individualPhase: 0 })] };
+    watch.observe(10, LENGTH, 0, field, { snapshot, pitLaneSeconds: null, turnAt: () => null });
+    expect(watch.observeLapStarts([{ id: 1, lapStartEt: 12 }], 0, snapshot)).toBeNull();
   });
 });

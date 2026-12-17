@@ -16,6 +16,11 @@ const car = (id: number, carClass: string, individualPhase: number, isPlayer = f
   inPits: false, inGarage: false, control: 2, finishStatus: 0, individualPhase,
 });
 
+/** Hyper and LMP2 green, the player's GT3 at `gt3`. */
+const later = (gt3: number) => [car(1, 'Hyper', 5), car(3, 'LMP2', 5), car(5, 'GT3', gt3, true)];
+/** Every class at `phase`. */
+const all = (phase: number) => [car(1, 'Hyper', phase), car(3, 'LMP2', phase), car(5, 'GT3', phase, true)];
+
 const snapshot = (playerLapsCompleted = 0) =>
   liveSnapshot({ audit: { runId: 'run', status: 'recording' }, session: liveSession({ playerLapsCompleted }) });
 
@@ -69,6 +74,48 @@ describe('green flag call', () => {
   it('falls back to the session phase when the car phases never move from 0', () => {
     const heard = run(new GreenFlagWatch(), 0, 30, () => 0, t => (t >= 10 ? 5 : 3));
     expect(heard.map(call => [call.text, Math.round(call.t)])).toEqual([['Green flag.', 10]]);
+  });
+
+  it('says the green at the telemetry lap start, before the scoring shows it (Sarthe 2026-12-17)', () => {
+    // One class: the scoring still read the formation when telemetry started the lap.
+    const watch = new GreenFlagWatch();
+    const before = [car(1, 'GT3', 3), car(2, 'GT3', 3, true)];
+    const formation = { ...snapshot(), lifecycle: 'starting' as const };
+    expect(watch.calls(187.8, 3, before, formation)).toEqual([]);
+    watch.carGreen(before[1], 187.822);
+    const green = watch.calls(187.822, 3, before, formation);
+    expect(green).toMatchObject([{ text: 'Green flag.', priority: 1 }]);
+    // The scoring catches up with the same call: said once.
+    expect(watch.calls(187.982, 5, [car(1, 'GT3', 5), car(2, 'GT3', 5, true)], snapshot()).map(call => call.key)).toEqual([green[0].key]);
+  });
+
+  it('says the player\'s class at its telemetry green in a staggered start', () => {
+    const staggered = new GreenFlagWatch();
+    staggered.calls(10, 5, later(9), snapshot());
+    staggered.calls(20, 5, later(9), snapshot());
+    staggered.carGreen(later(9)[2], 30.03);
+    expect(staggered.calls(30.03, 5, later(9), snapshot()).find(call => call.priority === 1)).toMatchObject({ text: 'GT3 green flag.' });
+  });
+
+  it('says a multiclass single start at once when every class starts its lap in the same telemetry update', () => {
+    const formation = { ...snapshot(), lifecycle: 'starting' as const };
+    // A formation reading first, as in the app: the session is known before any telemetry green.
+    const single = new GreenFlagWatch();
+    single.calls(9.8, 3, all(3), formation);
+    for (const entry of all(3)) single.carGreen(entry, 10.02);
+    expect(single.calls(10.02, 3, all(3), formation)).toMatchObject([{ text: 'Green flag.', priority: 1 }]);
+    // Only the player's car in telemetry (another car's lap start not set): the scoring reading after it says it.
+    const playerOnly = new GreenFlagWatch();
+    playerOnly.calls(9.8, 3, all(3), formation);
+    playerOnly.carGreen(all(3)[2], 10.02);
+    expect(playerOnly.calls(10.02, 3, all(3), formation)).toEqual([]);
+    expect(playerOnly.calls(10.2, 5, all(5), snapshot())).toMatchObject([{ text: 'Green flag.', priority: 1 }]);
+    // The safety car and the garage start no class.
+    const ignored = new GreenFlagWatch();
+    ignored.calls(9.8, 3, all(3), formation);
+    ignored.carGreen({ ...all(3)[0], inGarage: true }, 10.02);
+    ignored.carGreen({ ...all(3)[0], vehicleClass: 'Safety Car', vehFilename: '', vehicleName: 'Pace Car' }, 10.02);
+    expect(ignored.calls(10.02, 3, all(3), formation)).toEqual([]);
   });
 
   it('says nothing after the first lap', () => {

@@ -1,6 +1,6 @@
 import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
-import { classGreenFlagText } from './field/greenFlagCall.js';
+import { GREEN_FLAG_TEXTS } from './field/greenFlagCall.js';
 import { classPlural, classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
 import { CLOCK_MARKS, START_MARKS, START_OPENING_MAX_MINUTES, WETNESS_STEPS, startMarkText } from './liveCalls.js';
@@ -47,8 +47,7 @@ function fixed(): string[] {
     ...START_MARKS.map(startMarkText),
     ...range(5, 55, 5).map(seconds => `Formation lap in ${seconds} seconds.`),
     ...range(2, START_OPENING_MAX_MINUTES).map(minutes => `Formation lap in ${minutes} minutes.`),
-    'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.',
-    ...VEHICLE_MODELS.map(model => classGreenFlagText(model.carClass)).filter(text => text !== null),
+    'Formation lap.', 'Pit lane closed.', 'Pit lane open.', ...GREEN_FLAG_TEXTS,
     'Box this lap for wets.', 'Box this lap for slicks.', 'Set new wets.', 'Set new slicks.',
     // The dry compounds the pit menu names (TYRES), for the change back to slicks.
     ...TYRES.filter(tyres => tyres.startsWith('new ') && tyres !== 'new wet').map(tyres => `Set ${tyres}.`),

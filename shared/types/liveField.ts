@@ -48,3 +48,6 @@ export interface LiveFieldReading {
   maxLaps: number;
   cars: LiveFieldCar[];
 }
+
+/** A car's lap start in telemetry (`mLapStartET`): session seconds, null before its first lap (the game writes -1 until its green). */
+export interface LiveLapStart { id: number; lapStartEt: number | null }

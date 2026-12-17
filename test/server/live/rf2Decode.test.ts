@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePedalSlot, decodeScoring, readPedalFrame, readScoringFrame } from '../../../server/live/rf2Decode.js';
+import { decodePedalSlot, decodeScoring, readLapStarts, readPedalFrame, readScoringFrame } from '../../../server/live/rf2Decode.js';
 import { LiveCaptureRows } from '../../../server/live/capture/decode.js';
 import { LIVE_CAPTURE_SAMPLE_WIDTH } from '../../../shared/types/liveCapture.js';
 import { SCORING, SCORING_INFO, TELEMETRY, VEHICLE_SCORING, VEHICLE_TELEMETRY, WHEEL } from '../../../server/live/rf2Layout.js';
@@ -277,6 +277,18 @@ describe('rF2 pedal decode', () => {
     expect(car((buffer, base, at) => {
       buffer.writeUInt8(1, base + at.electricBoostMotorState); buffer.writeDoubleLE(Number.NaN, base + at.batteryChargeFraction);
     })?.hybrid).toEqual({ batteryChargeFraction: 0, soc: 0, motorMap: 0, motorMapMax: 0, motorState: 1, regen: 0 });
+  });
+
+  it('reads every car\'s lap start, none before its first lap (the game writes -1 until its green)', () => {
+    const buffer = telemetryBuffer(4, [...slots, { id: 20, et: 1, throttle: 0, brake: 0 }]);
+    const at = VEHICLE_TELEMETRY.offsets;
+    const lapStart = (slot: number, value: number) => buffer.writeDoubleLE(value, TELEMETRY.vehicles + slot * TELEMETRY.vehicleStride + at.lapStartET);
+    lapStart(0, -1);
+    lapStart(1, 187.822);
+    lapStart(2, Number.NaN);
+    expect(readLapStarts(source(() => buffer))).toEqual({ status: 'ok', version: 4, value: [
+      { id: 7, lapStartEt: null }, { id: 12, lapStartEt: 187.822 }, { id: 20, lapStartEt: null },
+    ] });
   });
 
   it('matches the player by id and remembers its slot', () => {

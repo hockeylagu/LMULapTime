@@ -5,7 +5,7 @@ import type { LiveGameScreen, LiveScoringReading, LiveVehicleReading } from '../
 import type { LiveCarReading } from '../../shared/domain/live/liveCarCondition.js';
 import type { LiveRaceStrategies } from '../../shared/types/liveStrategy.js';
 import type { SessionStrategy } from '../../shared/types/session.js';
-import type { LivePrivateSessions } from '../../shared/types/liveField.js';
+import type { LiveLapStart, LivePrivateSessions } from '../../shared/types/liveField.js';
 import { LiveStrategyTracker } from '../../shared/domain/live/liveStrategyTracker.js';
 import { DEFAULT_PIT_LANE_LOSS_SECONDS } from '../../shared/domain/live/livePitLane.js';
 import { LiveResultTracker } from '../../shared/domain/live/liveResults.js';
@@ -382,12 +382,20 @@ export class LiveService {
       this.bufferPedal(message.pedal);
       this.radio?.observePedal(message.pedal);
     }
+    if (message.lapStarts) this.followLapStarts(message.lapStarts);
     const { car } = message;
     if (car) this.record(() => this.options.capture?.observe({ source: 'shared-memory', kind: 'car-condition',
       elapsedSeconds: message.pedal?.t ?? this.lastReading?.currentEt ?? null, receivedAt: Date.now(), data: {
         fuelCapacityLitres: car.fuelCapacityLiters,
         dents: car.dentSeverity, detached: car.detached, lastImpactEt: car.lastImpactEt, compound: car.compound,
       } }));
+  }
+
+  /** The cars whose telemetry lap start was just set: their classes' green flag, said before the scoring shows it. */
+  private followLapStarts(starts: LiveLapStart[]): void {
+    if (!this.radio || !this.lastReading) return;
+    const calls = this.field.observeLapStarts(starts, this.lastReading.gamePhase, this.snapshot);
+    if (calls) this.radio.observeField(Math.max(...starts.map(start => start.lapStartEt ?? 0)), calls);
   }
 
   /** The whole field into the radio's incident, traffic and rejoin calls, with the layout's turns, pit lane and lane loss. */

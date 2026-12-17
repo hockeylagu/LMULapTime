@@ -2,7 +2,7 @@ import type { LiveCarReading } from '../../shared/domain/live/liveCarCondition.j
 import type { LiveScoringReading, LiveVehicleReading } from '../../shared/domain/live/liveLifecycle.js';
 import type { LivePedalSample } from '../../shared/types/live.js';
 import type { LivePitState } from '../../shared/types/liveStrategy.js';
-import type { LiveFieldCar, LiveFieldReading } from '../../shared/types/liveField.js';
+import type { LiveFieldCar, LiveFieldReading, LiveLapStart } from '../../shared/types/liveField.js';
 import { knownCarClass } from '../../shared/domain/vehicleMapping.js';
 import { MAX_MAPPED_VEHICLES, SCORING, SCORING_BUFFER, SCORING_INFO, TELEMETRY, VEHICLE_SCORING, VEHICLE_TELEMETRY, WHEEL } from './rf2Layout.js';
 import type { MappedBuffer } from './sharedMemory.js';
@@ -316,4 +316,24 @@ export function readPedalFrame(source: FrameSource, playerId: number, lastVersio
     slot: result.value, sample: decoded?.sample ?? null, tyreSurfaceAvgC: decoded?.tyreSurfaceAvgC ?? null,
     car: decoded?.car ?? null,
   } };
+}
+
+const lapStartCopy = Buffer.alloc(8);
+
+/**
+ * Every car's lap start (`mLapStartET`) from one coherent telemetry update: the race's green sets a car's within one
+ * frame, the scoring shows it up to 0.2 s later (Sarthe races 2026-12-16 and 17, 0-0.16 s).
+ */
+export function readLapStarts(source: FrameSource): FrameRead<LiveLapStart[]> {
+  return readCoherent(source, TELEMETRY.versionBegin, TELEMETRY.versionEnd, null, () => {
+    const count = Math.max(0, Math.min(source.readU32(TELEMETRY.numVehicles) | 0, MAX_MAPPED_VEHICLES));
+    const starts: LiveLapStart[] = [];
+    for (let slot = 0; slot < count; slot++) {
+      const base = TELEMETRY.vehicles + slot * TELEMETRY.vehicleStride;
+      source.readInto(base + VEHICLE_TELEMETRY.offsets.lapStartET, lapStartCopy, 0, 8);
+      const value = lapStartCopy.readDoubleLE(0);
+      starts.push({ id: source.readU32(base) | 0, lapStartEt: Number.isFinite(value) && value >= 0 ? value : null });
+    }
+    return starts;
+  });
 }

@@ -1,5 +1,5 @@
 import type { LiveSessionKind, LiveSnapshot } from '../../../../types/live.js';
-import type { LiveFieldReading, LivePrivateSessions } from '../../../../types/liveField.js';
+import type { LiveFieldReading, LiveLapStart, LivePrivateSessions } from '../../../../types/liveField.js';
 import { START_OPENING_MAX_MINUTES, sessionCallKey, startOpening, type LiveCall } from '../liveCalls.js';
 import { racePlanMode } from '../racePlanMode.js';
 import { FieldTrack, type PitLaneEnds } from './fieldTrack.js';
@@ -11,6 +11,7 @@ import { TrafficWatch, type TrafficMiss } from './trafficCalls.js';
 
 /** rF2 game phases: before the session (the grid) and the green flag. Formation, countdown and pause speeds would spoil the field's speed profile. */
 const BEFORE_PHASE = 0;
+const FORMATION_PHASE = 3;
 const GREEN_PHASE = 5;
 
 /** What the field calls read besides the cars: the snapshot (session, run, strategy), the turns and the pit lane loss. */
@@ -57,8 +58,33 @@ export class FieldWatch {
   /** The session, and the countdown's first call kept from its first grid reading: null for none, undefined before. */
   private openingSession: string | null = null;
   private opening: { event: string; text: string } | null | undefined = undefined;
+  /** The last reading's calls but the green flag's, and its cars: what a telemetry green proposes again. */
+  private last: { calls: LiveCall[]; cars: LiveFieldReading['cars'] } | null = null;
 
   public observe(t: number, trackLength: number, gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
+    const calls = this.fieldCalls(t, trackLength, gamePhase, field, context);
+    this.last = { calls, cars: field.cars };
+    // The green flag first: within a priority the earlier call is said first.
+    return [...this.green.calls(t, gamePhase, field.cars, context.snapshot), ...calls];
+  }
+
+  /**
+   * The cars whose telemetry lap start was just set (the reader's start scan, formation lap to the player's first
+   * line): their classes' green, up to 0.2 s before the scoring shows it. The last reading's calls come back with the
+   * green flag's, else null.
+   */
+  public observeLapStarts(starts: readonly LiveLapStart[], gamePhase: number, snapshot: LiveSnapshot | null): LiveCall[] | null {
+    if (!this.last || gamePhase < FORMATION_PHASE || gamePhase > GREEN_PHASE) return null;
+    let t = 0;
+    for (const { id, lapStartEt } of starts) {
+      const car = this.last.cars.find(entry => entry.id === id);
+      if (car && lapStartEt !== null) this.green.carGreen(car, lapStartEt);
+      t = Math.max(t, lapStartEt ?? 0);
+    }
+    return [...this.green.calls(t, gamePhase, this.last.cars, snapshot), ...this.last.calls];
+  }
+
+  private fieldCalls(t: number, trackLength: number, gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
     const snapshot = context.snapshot;
     const session = snapshot?.session;
     const run = session ? `${snapshot.audit?.runId ?? ''}|${session.sessionCode}` : null;
@@ -69,7 +95,7 @@ export class FieldWatch {
       this.traffic.reset();
     }
     const clock = [...this.pitLaneOpen(gamePhase, field, context), ...this.startOpen(t, gamePhase, snapshot),
-      ...this.green.calls(t, gamePhase, field.cars, snapshot), ...this.leaderLastLap.calls(field.cars, field.maxLaps, snapshot)];
+      ...this.leaderLastLap.calls(field.cars, field.maxLaps, snapshot)];
     if (!snapshot || !session || gamePhase !== GREEN_PHASE || !session.inRealtime || trackLength <= 0) return clock;
     this.track.pitLane = context.pitLane ?? null;
     this.track.observe(t, trackLength, field.cars);
