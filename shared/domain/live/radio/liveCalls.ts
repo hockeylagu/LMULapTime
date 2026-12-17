@@ -97,9 +97,12 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   // No damage call on the last lap, where no stop is possible (Road Atlanta race 2026-12-01, driver: "the call for the
   // damage at the end of the last race was not necessary").
   const lastLap = snapshot.lapsLeft != null && snapshot.lapsLeft.laps <= 1;
-  // No wheel call in the pit lane, leaving it included: "Front right puncture." came as the refitted wheel left the
-  // pits (Road Atlanta race 2026-12-01; the driver: "a call was also done when the repairs was made").
-  if (damage?.wheel && !inPit && pit?.state !== 'exiting' && !lastLap) {
+  // No damage call in the pit lane, leaving it included: the game's damage readings trail the repair. "Front right
+  // puncture." came as the refitted wheel left the pits (Road Atlanta race 2026-12-01; the driver: "a call was also
+  // done when the repairs was made"); "Damage. Stop 30 seconds." 1 s after the repair, the estimate still 30 s for 4 s
+  // more (Sarthe race 2026-12-17).
+  const damageCalls = !inPit && pit?.state !== 'exiting' && !lastLap;
+  if (damage?.wheel && damageCalls) {
     call(`wheel-${damage.wheel.corner}-${damage.wheel.problem}`,
       `${SPOKEN_CORNERS[damage.wheel.corner]} ${damage.wheel.problem === 'flat' ? 'puncture' : 'wheel lost'}. Box this lap.`, 1, 'damage');
   }
@@ -170,14 +173,14 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
     }
   }
   const stopSeconds = spokenSeconds(pit?.serviceSeconds ?? 0);
-  if (damage?.significant && !lastLap && damage.lossToFinish === null && damage.repairSeconds !== null && pit?.serviceSeconds != null) {
+  if (damage?.significant && damageCalls && damage.lossToFinish === null && damage.repairSeconds !== null && pit?.serviceSeconds != null) {
     // Before the pace loss is known (two laps after the impact): how long the stop stands, from the game's estimate as
     // the MFD is set (Sebring race 2026-11-25: 87 s known 10 s after the crash, the pits 3 minutes later, nothing said).
     // Keyed by the repair, which settles within seconds of the impact while the total creeps with the fuel.
     call(`damage-stop-${spokenSeconds(damage.repairSeconds) ?? 'long'}`,
       `Damage. Stop ${stopSeconds === null ? 'over 5 minutes' : `${stopSeconds} seconds`}.`, 2, 'damage');
   }
-  if (damage?.significant && !lastLap && damage.lossToFinish !== null && damage.repairSeconds !== null) {
+  if (damage?.significant && damageCalls && damage.lossToFinish !== null && damage.repairSeconds !== null) {
     // LMU's repair estimate against our measured loss to the flag; staying out is said only when the repair alone costs more.
     const what = damage.suspension ? 'Suspension damage' : 'Damage';
     const verdict = damage.repairSeconds >= damage.lossToFinish ? ' Stay out.' : '';

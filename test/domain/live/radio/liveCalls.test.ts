@@ -107,6 +107,22 @@ describe('radio calls', () => {
     expect(texts(damaged)).toEqual([]);
   });
 
+  it('makes no damage call in the pit lane, where the estimate trails the repair (Sarthe race 2026-12-17)', () => {
+    // As read 1 s after the repair: the game's estimate and damage report still the impact's.
+    const repaired = snapshot();
+    repaired.strategy!.damage = { wheel: null, body: 0.09, suspension: 0.13, partsDetached: false, impactLap: 1, lapsSinceImpact: 1,
+      paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
+    repaired.strategy!.pit = { ...repaired.strategy!.pit!, serviceSeconds: 30 };
+    expect(texts(repaired)).toEqual(['Damage. Stop 30 seconds.']);
+    for (const state of ['entering', 'stopped', 'exiting'] as const) {
+      repaired.strategy!.pit.state = state;
+      expect(texts(repaired), state).toEqual([]);
+    }
+    repaired.strategy!.pit.state = 'exiting';
+    repaired.strategy!.damage = { ...repaired.strategy!.damage, paceLossPerLap: 1, lossToFinish: 5 };
+    expect(texts(repaired)).toEqual([]);
+  });
+
   it('makes no damage call on the last lap, where no stop is possible (Road Atlanta race 2026-12-01)', () => {
     const damaged = snapshot();
     damaged.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: 0.7, partsDetached: false,

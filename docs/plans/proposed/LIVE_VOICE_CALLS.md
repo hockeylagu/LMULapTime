@@ -256,7 +256,7 @@ would ask it? Silence is an answer too: no call means "on plan".
 | Is my pit menu right? | Silence = yes; "Set energy 62." "Set new tyres." | When a stop is planned and the MFD is wrong (2026-12-08) |
 | Puncture, wheel gone? | "Front right puncture. Box this lap." | At once; never in the pit lane, leaving it included, nor on the last lap (Road Atlanta 2026-12-01) |
 | Where do I rejoin after the stop? | "Rejoin P6. Behind the BMW. Ahead of two Hypers." | With "Box in 2 laps" and on the box lap |
-| Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read; never on the last lap, where no stop is possible (Road Atlanta 2026-12-01) |
+| Is the damage worth fixing? | "Repair 30 seconds. Costs 15 seconds to the flag. Stay out." | First straight after the damage read; never on the last lap, where no stop is possible (Road Atlanta 2026-12-01), nor in the pit lane, leaving it included, where the game's estimate trails the repair (Sarthe 2026-12-17: "Damage. Stop 30 seconds." 1 s after the repair) |
 | Will my tyres last? | "Tyres won't reach the flag. Plan a change." | After the line, once |
 | Wets or slicks? | "Box this lap for wets." "Box this lap for slicks." "Set new wets." | Races: when the track reaches Slightly wet / Dry, unless the planned stop's box call is due; the menu check per stop; not in the pit lane nor on the last lap (Road Atlanta 2026-12-01) |
 | Is rain coming, is the track changing? | "Rain expected around lap 14." "Rain stopping around lap 20." "Track now damp." "Track drying, now damp." | Races and qualifying, on track: once per forecast node, once per step as the track gets wetter or dries (Road Atlanta 2026-12-01) |
