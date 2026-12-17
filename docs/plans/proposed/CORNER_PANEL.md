@@ -16,7 +16,7 @@ sample data, inline styling and arithmetic are illustrative. Do not edit the gal
 
 ## Correction pass
 
-Review the working tree including new files under `src/components/replay/corners/`.
+Review the implementation under `src/components/replay/corners/`.
 The checkboxes below are for independent sign-off. Keep the gallery until the review is complete.
 Run `npm test`, `npm run lint` and `npm run build`. For a focused check run
 `npm test -- test/components/replay test/utils/cornerAnalysis.test.ts test/server/corners/sessionCornerPasses.test.ts`.
@@ -344,71 +344,24 @@ in its owner before rollout.
 | Missing sequence map, geometry or replay | Use verified official turns if available. Without reliable placement keep the rest of telemetry usable and explain why corner navigation is unavailable. Recorded passes can still be reviewed without a linked trace. |
 | Missing channels, flat turns, traffic or incidents | Omit unavailable detail, use a dash for missing table cells, retain measured zero. Say “No braking” only with evidence. Keep compromised passes inspectable and marked, with their eligibility unchanged. |
 
-## Implementation checklist
+## Regression checks for the reviewer
 
-Work in order. Check off a phase when its acceptance checks pass. Paths under the replay feature
-are relative to [src/components/replay](../../../src/components/replay/). Use synthetic fixtures in
-the matching test directories. No local game installation or personal replay belongs in the fixtures.
+- Verify legacy indices, turn ID zero, stale indices, ambiguous membership, malformed or duplicate
+  parameters, missing placement and baseline removal. Check one Escape action and one seek per
+  interaction, including history entry versus 3D lead-in after a late trajectory load.
+- Compare pair rankings and deltas at 0.029, 0.0296 and 0.030 s. Include a 4 m hidden straight,
+  entry loss with net gain, seam distances, missing phases, rounding and resolution changes.
+  Check for per-row or per-tick requests.
+- Test identical lap and segment numbers across cars, only one class mapped, weather changes,
+  traffic, null channels on the fastest pass and late responses after rebuilding a map.
+  Verify refresh both mounted and after remount.
+- Check zero to three passes, flat series, outliers, pit separators, long stints, excluded passes,
+  missing metrics and retry. Compare deviations and unfiltered spread across views.
+- Exercise embedded 3D above 640 px, fullscreen, race tower restoration, cockpit request sharing,
+  failed Technique loading and driver switches in flight. Expanding and collapsing must preserve
+  the race clock.
 
-### 0. Lock the integration contracts
-
-- [ ] Add failing tests for the navigation and race rules before changing the existing wiring.
-  Cover a legacy index, turn ID zero, valid turn with stale index, ambiguous membership, malformed,
-  duplicate and out-of-range parameters, missing placement and failed or removed baseline.
-- [ ] **Pass when** the tests distinguish a deliberate history entry from a minimum or 3D lead-in,
-  require one action per Escape, and cover expand/collapse with the same race clock. The expected
-  outcomes are fixed above. Make these tests green in phases 2 and 4.
-
-### 1. Establish the shared measurements
-
-- [ ] Characterise the same lap pair and counted passes in `test/utils/cornerAnalysis.test.ts`,
-  `test/utils/sessionDebrief.test.ts`, `test/components/replay/cornerCard/cornerInsight.test.ts` and
-  `test/utils/consistency/cornerConsistency.test.ts`. Capture intentional differences in timing windows.
-- [ ] Apply the ownership table above. Start with `inspector/useLapSegments.ts`, `cornerCard/cornerInsight.ts`,
-  `analysis/useCornerConsistency.ts` and `src/components/leaderboard/debrief/loadLapDebrief.ts`.
-  Share requests by scope, reuse trajectories, invalidate on map changes and load detailed evidence lazily.
-- [ ] **Pass when** the same inputs produce identical pair rankings and deltas across consumers.
-  Test 0.029, 0.0296 and 0.030 s, a 4 m hidden straight, entry loss with net gain, seam distances,
-  rounding drift, missing phases and resolution changes. Verify no requests per row or playback tick.
-- [ ] **Isolation checks** include two cars with identical lap and segment numbers, two classes with
-  only one mapped, wet/dry transitions, traffic, null channels on the fastest pass and a late response
-  after a map rebuild. Verify actual refresh while mounted and no stale cache on remount.
-
-### 2. Coordinate selection
-
-- [ ] Centralise selection in `inspector/ReplayInspectorContent.tsx`. Connect sidebar, strip, map,
-  history and links to the same transitions. Separate selecting a location from requesting a seek.
-- [ ] **Pass when** each event in the selection table has a regression test. Include selecting twice,
-  Escape precedence, focus restoration, closed pane, late loads, changing baseline, class/layout changes
-  and history seeking once to entry. Preserve the active tab across compatible changes. Verify
-  `useCornerFocus` never overrides a history seek after the destination trajectory loads.
-
-### 3. Deliver Insight and the shared history
-
-- [ ] Replace the default `analysis/CornerSpeedTable.tsx` and `analysis/CornerApexChart.tsx` composition
-  in `inspector/ReplayInspectorSidebar.tsx`. Reuse `analysis/conclusion/` for evidence and coaching.
-  Retire unused presentation components only after checking their other callers.
-- [ ] Build one responsive history component at the existing `cornerCard/CornerStrip.tsx` boundary.
-  Use it in Insight, both modes of `CornerInsightCard.tsx` and selected Consistency. Keep the active
-  point in view with horizontal navigation on long stints. Never aggregate away selectable laps.
-- [ ] **Pass when** opening both overviews, selecting a sequence, switching references and returning
-  preserve the intended context. Check focus and cost against the debrief. Test zero through three
-  passes, a flat series, outliers, wet/dry, stopped or excluded passes, missing metrics and retry.
-
-### 4. Deliver Consistency, Technique and race integration
-
-- [ ] Adapt `analysis/ConsistencyPanel.tsx` and the lap selector. Build the short Technique picker
-  and selected measurement rows. Use absolute measurements without a baseline, including for a rival.
-- [ ] Connect `cornerCard/LapCornerCard.tsx` and `cornerCard/RaceCornerCard.tsx` to the same chart.
-  Provide an explicit expand/collapse action on the race card. Expanded review follows the current
-  car until manual selection. Collapsing returns to follow without resetting playback.
-- [ ] **Pass when** an identical fixture has the same deviations and unfiltered spread in all views.
-  Check filtering leaves usual unchanged, pit separators, keyboard picks, race clock seeks, rival
-  isolation, no duplicate overlays and no loss of map/3D controls. Test embedded 3D above 640 px,
-  fullscreen, race tower restoration, cockpit request sharing, failed Technique loading and switching
-  drivers mid-request. Run the existing lap and race card tests.
-
-### 5. Implementation checks and independent acceptance
+### Independent acceptance
 
 - [ ] Compare the five workflows with the gallery at 490 × 640 px, narrower resizable widths and
   288 px overlays. Verify no horizontal page overflow, clipped controls or obscured playback.

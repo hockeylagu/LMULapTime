@@ -128,4 +128,4 @@ that drops to one completed lap while damage shows. Detailed analysis belongs af
 
 - Seat check still pending: read every state from the seat at 50+ inches on the 27-inch display, including pit
   instructions, class-relevant fuel/VE targets, the full-width pedal trace, and the wet-track and online forecast
-  states (docs/plans/README.md, Live dashboard and learning).
+  states (docs/plans/README.md, Live dashboard).

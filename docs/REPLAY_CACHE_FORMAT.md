@@ -15,9 +15,7 @@ replay cache list's sizes. SQLite row ownership and worker ingestion are describ
 
 Encoding version **2** is inside each blob. The row's `parser_version` identifies decoder semantics,
 not the binary encoding. The reader rejects missing magic and unknown encoding versions; it has
-no legacy JSON or encoding 1 branch. The 2026-10-22 binary rewrite and the 2026-11-10 encoding 2
-rewrite are completed; its execution checklist
-is not a current recovery procedure and local backup availability is not established here.
+no legacy JSON or encoding 1 branch.
 Future compatibility changes need a documented supported migration/rebuild path that
 preserves retained rows whose original VCR files have been deleted.
 

@@ -56,7 +56,7 @@ clients while the plugin is enabled. Disabled plugins make no vendor requests.
 Disable the former daemon's Startup shortcut and stop its running copy before enabling this plugin.
 The migration preserves its private `local/` data but does not import legacy configuration.
 The host contract is defined in `server/peripherals/peripheralContract.ts`; the vendor contract is
-maintained by the sibling plugin repository. See [remaining acceptance](plans/README.md#peripheral-acceptance).
+maintained by the sibling plugin repository. The driver confirmed preset switching in LMU with SimPro on 2026-11-24.
 
 ## Track and vehicle data packages
 
@@ -82,13 +82,13 @@ The backend listens on loopback. Plugin endpoints use the same server access beh
 ## Contract
 
 ```json
-{ "schemaVersion": 33, "id": "personal-data", "version": "1" }
+{ "schemaVersion": 36, "id": "personal-data", "version": "1" }
 ```
 
 The manifest is exactly these three keys; the catalogs sit at fixed paths (`tracks/index.json`, `vehicles/index.json`,
 `vehicles/logos.json`, `vehicles/outlines.json`, `vehicles/setups.json`, `scenery/index.json`, `rendering/index.json`) and all seven
 are required; the loader also checks that every car body has exactly one outline and every vehicle id exactly one setup definition.
-Schema 33 is the only supported format: any other `schemaVersion`
+Only `PACKAGE_SCHEMA` in [manifest.ts](../shared/packageContract/manifest.ts) is accepted. Any other `schemaVersion`
 invalidates the package, with no fallback. The file shapes, path rules and
 parsers are the pipeline's contract module (its `shared/contract/`), copied here verbatim as `shared/packageContract/` by the
 pipeline's `npm run package -- sync-contract` (never edited here; `sync-contract --check` there verifies the copy). The app's
@@ -134,9 +134,9 @@ as approximate placement. It does not recenter the outline or invent a provider 
 Exact aliases win; ambiguous model matches remain unresolved. Primary and comparison
 vehicles resolve independently. Body direction continues to use replay yaw.
 
-## 3D scenery and vehicle bodies (package schema 12)
+## 3D scenery and vehicle bodies
 
-This app loads schema 12 only (see Contract above). The pipeline repository's `docs/PACKAGE_FORMAT.md`, `docs/SCENE_PACKAGE.md` and
+The pipeline repository's `docs/PACKAGE_FORMAT.md`, `docs/SCENE_PACKAGE.md` and
 `docs/VEHICLE_PIPELINE.md` own the file formats; this section records what the app reads and checks. In the package, the API and
 the code, a *vehicle* is a catalog record (model, class, VEH ids, handling) and a *body* is a 3D model of the top-level `bodies`
 list of the vehicle catalog; every record id has exactly one body.

@@ -35,9 +35,9 @@ function readPackageJson(base: string, relative: string, max: number): Buffer {
 }
 
 /**
- * A schema 12 package, checked by the pipeline before it publishes (`npm run package -- validate`): startup parses the manifest and catalogs, and each
- * track file is read the first time it is asked for (parsing all 32 cost about 0.3 s before the server could listen). Scenery, body and cloud map
- * files are served as is from `filesRoot()`.
+ * The pipeline validates the package before publishing. Startup checks the manifest and catalogs.
+ * Load track geometry on first use to avoid parsing every layout before the server can listen.
+ * Serve scenery, body and cloud map files directly from filesRoot().
  */
 export class DataPlugin {
   public readonly status: DataPluginStatus;

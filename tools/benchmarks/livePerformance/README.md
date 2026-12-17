@@ -17,40 +17,9 @@ measured count. `decode` calls the coherent decoders alone. `reader+transport` d
 worker boundary's serialization and deserialization. Minor collection counts/durations come from Node's
 GC performance observer; mapping read counters distinguish allocating copies from reused copies.
 
-On 2026-10-22, one before/after run on this Windows host (Node v24.21.0) produced:
-
-| Measurement | Before | After |
-|---|---:|---:|
-| Decode/FFI elapsed time | 2,553.83 ms | 1,011.47 ms |
-| Minor collections | 270 | 93 |
-| Minor collection duration | 23.27 ms | 7.87 ms |
-| Allocating mapping reads | 240,000 | 0 |
-| Bytes copied by allocating mapping reads | 1,136,320,000 | 0 |
-| Bytes copied into reused storage | 0 | 1,136,320,000 |
-| Checksum (warmup included) | 189,000 | 189,000 |
-
-This is about 60% less elapsed time and 66% fewer minor collections in the isolated workload.
-These counters exclude the original scoring `Buffer.concat` allocation and do not mean the whole
-pipeline is allocation-free. Independent decoded samples and worker/SSE transport still allocate.
-The loop compresses 4,000 seconds of nominal polling into a burst: GC heap sizing, wall-clock
-cadence, producer races, disk writes and browser behavior differ during an actual LMU session.
-It does not measure the reader's JSON suppression or navigation/cadence scheduling changes.
-
-Later on 2026-10-22, the capture rows were moved out of the 50 Hz frame into packed, transferred
-batches (see `docs/LIVE_CAPTURE_FORMAT.md`). The two-phase benchmark, two runs each on the same host:
-
-| `reader+transport` phase | Per-frame capture | Packed batches |
-|---|---:|---:|
-| Elapsed time | 2,294–2,380 ms | 1,710–1,767 ms |
-| Minor collections | 210 | 167–168 |
-| Minor collection duration | 17.7–18.4 ms | 14.8–15.6 ms |
-| Worker messages | 200,000 | 220,000 (200,000 frames + 20,000 batches) |
-| Transferred bytes | 0 | 56,000,000 |
-
-The `decode` phase (decoders without capture) stayed at 580–648 ms and 67–74 minor collections.
-In a CPU profile of the new code, `structuredClone` of the remaining frame messages is the largest
-single cost (about a quarter), followed by the 5 Hz scoring decode. Both runs simulate 4,000 seconds
-of driving, so the whole reader path costs well under 1 ms of CPU per second of real time.
+Compare phases on the same host and tick count. Verify checksums before interpreting CPU or GC.
+Reused mappings still allocate decoded samples and transport messages. A burst of synthetic ticks
+does not exercise wall-clock scheduling, disk writes or real producer races.
 
 ## Dashboard harness
 

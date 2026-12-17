@@ -123,7 +123,7 @@ with each other, not with numbers from other tools. A hidden or throttled browse
 
 ## Reference laps
 
-Local sessions of the 2026-11-04 baseline (the car must have a textured body in the package):
+The suite requires local sessions and textured car bodies. See `REFERENCE_LAPS` in [suite.ts](suite.ts).
 
 | Label | Session | Driver | Lap | Car |
 |---|---|---|---|---|
@@ -131,6 +131,3 @@ Local sessions of the 2026-11-04 baseline (the car must have a textured body in 
 | silverstone | 2026_10_30_12_58_04-48R1 | 1 | 20 | BMW M4 LMGT3 |
 | algarveNight | 2026_10_29_09_37_07-18R1 | 4 | 2 | GT3, the night race of the night picture set (lamps, night sky) |
 | spaRace | 2026_11_26_21_53_52-83R1 | 5 | 6 | LMP3, a race lap in traffic; its scenery-heavy stretches made the slowest frames |
-
-With the player's own cars (Ginetta at Fuji: driver 3 lap 10; Aston Martin at Silverstone: driver 19 lap 24; McLaren at
-Le Mans 2026_11_03_09_38_24-03R1: driver 6 lap 2) once their car bodies validate.

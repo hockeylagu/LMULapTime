@@ -85,11 +85,11 @@ under the reserve). Needs the lap time per step at a layout first.
 4. **Pace and fuel.** Lap time per step per layout and class from stored laps; laps left and fuel per lap from the
    projected pace. Only after phase 2 holds over several wet races.
 
-## Learning
+## Updating the estimates
 
-Start with the fixed table in code, updated through race reviews when several races agree. Per-layout durations
-(track temperature, sun) once three or more wet races at a layout are recorded; automatic fitting through the existing
-learning gates only after that, never replacing the table without a held-out check.
+Start with a fixed table in code. Review changes against several races and a held-out recording.
+Consider layout-specific durations only after three wet races there, controlling for track temperature
+and sunlight. Forecast records support offline review only.
 
 ## Open questions
 

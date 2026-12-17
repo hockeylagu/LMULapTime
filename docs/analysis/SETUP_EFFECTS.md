@@ -745,29 +745,8 @@ marked True or True in LMU can be used to explain a setup now.
 
 ## 11. Hub setups checked against the game's bands (2026-12-02)
 
-The app's reading (removed 2026-12-03) placed a setup on four axes: the balance per phase of a corner, then downforce,
-ride height and stiffness, each against the band the game's own setups of the car span across its tracks. To check it, eight of the most downloaded GT3 setups on Ultimate Setup Hub (455 setups listed,
-201 GT3) were read three ways: by the app's rules; blind, by an analyst given only the values, the ranges and the game's
-bands (no names, no descriptions); and against what the authors wrote, where they wrote anything.
-
-| # | Setup (downloads) | Author's claim |
-|---|---|---|
-| 1 | 296 at Spa, "high downforce" (2582) | "quite safe but very grippy"; needs smoothness at the corner after the straight |
-| 2 | 296 at Monza, BSR (2647) | none |
-| 3 | 296 at Le Mans, BSR (2142) | none |
-| 4 | 296 at Barcelona, sprint (52) | "built to attack": sharp turn-in, mid-corner rotation, rear lets go if you stamp on it |
-| 5 | 296 at Barcelona, endurance (50) | the sprint made calmer on exit, rotation "without the edge", softer front spring for kerbs |
-| 6 | Vantage at Spa (1852) | none |
-| 7 | M4 at Le Mans, "Safe Race Setup" (3823) | safe; tips only |
-| 8 | 720S at Monza (4202, the most downloaded GT3) | none |
-
-**The app against the blind read** (56 readings): 27 the same, 26 one step apart, 3 opposite. Downforce and ride height
-agree best (6 of 8 each the same, the rest one step). The balance phases agree in direction almost everywhere: both
-read setups 2 and 3 as stiff-fronted low-drag trims that push in slow corners, and setup 4 as pointier than setup 5.
-
-**Against the authors.** Setups 4 → 5: the app reads exit "much pointier" → "pointier", slow corners pointier in both,
-stiffness softer: what the author says changed. Setup 1: more downforce and a much pointier entry (no rear toe, little
-TC), which fits "smoothness at the corner after the straight"; both reads find it pointier than "quite safe".
+The retired balance display compared setups against the car's range of game defaults.
+Eight GT3 setups exposed disagreements between that comparison, blind reads and author descriptions.
 
 **What it settled.**
 - Brake balance moved rearward stays pointier on entry, ABS or not. The game data alone did not settle it (Coach Dave's

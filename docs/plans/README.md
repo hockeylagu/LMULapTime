@@ -1,21 +1,12 @@
 # Work queue
 
-Reviewed 2026-12-03 against the race review log.
-Current implementation belongs in [CODE_MAP](../CODE_MAP.md), not in completed delivery plans.
+Current implementation and ownership are in the [code map](../CODE_MAP.md).
 
 ## Corner analysis and trends
 
 - [Corner panel correction pass](proposed/CORNER_PANEL.md#correction-pass) — ready for independent validation.
   Compare the [ten approved views](proposed/corner-panel.html) with the implementation and verify
   selection, condition isolation and playback on recorded sessions before acceptance.
-
-Delivered 2026-11-20: the corner analysis engine (`shared/domain/cornerAnalysis/`: habits against the layout's target,
-mistakes against the driver's own usual), the debrief's driving habits and the track page's corner trends. Delivered
-2026-11-21 (`031d193a`, plan retired): the habit focus. That is 2 focus corners per layout and car, kept stable from
-session to session, measured against a fixed target. It comes with the goal (the next pace level of the Reference
-Benchmarks), pins, the reworked engine (only measures that pass `tools/analysis/habitOutcomeCheck.ts` headline) and
-the lap view's corner conclusion. Rules, thresholds and their validation sit in the module comments (`habitRules.ts`,
-`habitFocus.ts`, `paceGoal.ts`, `cornerPasses.ts`); ownership in [CODE_MAP](../CODE_MAP.md). Open:
 
 - **Drive with it first (driver, 2026-11-21):** nothing more is built until the driver has driven with the focus. Then,
   each on the driver's go:
@@ -45,25 +36,16 @@ the lap view's corner conclusion. Rules, thresholds and their validation sit in 
   fastest stays the target.
 - **Road use** (where the car sits between the white lines): road position alone does not carry the time (measured
   2026-11-20), so it is drawn on the map and is no advice line. The arc radius and the sideways g at the slowest point
-  pass the check and become the cause under "minimum speed lower". 13 of 34 layouts have 1 or 2 turns with an odd road
-  edge, fixed in the track pipeline when a turn matters.
+  pass the check and become the cause under "minimum speed lower". The November check found odd road edges on 13 of 34 layouts examined.
+  Correct affected turns in the track pipeline.
 
 ## Live dashboard
 
-Capture, forecast records and the dashboard are implemented. [Live capture format](../LIVE_CAPTURE_FORMAT.md)
-owns channels, schema, clocks and recording ownership; it supersedes old inventories. The automatic fuel/VE learning
-was removed on 2026-12-09 (no correction ever passed its gates).
-Tyre crossover is locally implemented (wetness-step rule, race plan/MFD, garage check and demo scenarios;
-rule in `shared/domain/live/liveTyreCrossover.ts`). Voice integration remains in the voice proposal.
-Slightly wet = 0.125 is confirmed (Daytona 2026-11-05). Compare the crossover advice with actual stops and lap times
-through the race-review skill; thresholds change only when several races agree.
+Use the [race review watch list](../evidence/RACE_REVIEW_LOG.md#plan-and-fuel) after each event.
+Change crossover thresholds only when several races agree. For radio checks see
+[voice calls](proposed/LIVE_VOICE_CALLS.md#open).
 
-Every race goes through the race-review skill (local) and its
-[log](../evidence/RACE_REVIEW_LOG.md): about 20 reviewed events since 2026-10-23 cover full practice, qualifying and
-race weekends, real stops (service, refuel, tyres), capture/native/replay linking, wet and online forecast states,
-the stored forecasts against each lap (box 1), and tyre wear (box 6).
-Recovery was seen twice: the game crashing (Daytona 2026-11-05, two recordings) and the app server closed mid-race
-(capture `interrupted`, laps before it kept). Still never checked:
+Still to verify in the game
 
 - Pause, HUD/sector agreement, and that watching a replay records nothing.
 - The page from the seat (27-inch 1440p at 50+ inches): pit instructions, fuel/VE targets, the pedal trace.
@@ -73,17 +55,12 @@ Recovery was seen twice: the game crashing (Daytona 2026-11-05, two recordings) 
 
 Automatic recording eviction remains separate future work; diagnostic deletion is manual.
 
-### Agreed next direction, not fresh delivery claims
+### Strategy follow-ups
 
-Fuel-ratio guidance for VE cars is built. Prioritize deterministic saving targets (finish reserve versus avoiding a
-stop), tyre/set coverage and MFD-versus-intended service checks, including early/emergency
-stops and penalties. Retain insufficient-confidence states. Post-qualifying, pre-race and post-race
-screen refinements remain proposals: qualifying results may be provisional, garage settings should
-be checked against targets, and official XML owns final results. Multi-stint comparison and duplicate
-nearby-car traffic views are deferred. Strategy calls speak on the real dashboard in the browser voice
-(2026-11-22), with the voice on/off and volume in Settings and the calls in the debrief, plus incident, yellow,
-multiclass traffic, rejoin and clock calls from every car in shared memory; the rest is the
-[voice calls plan](proposed/LIVE_VOICE_CALLS.md).
+Check saving targets for finish reserve versus avoiding a stop, tyre sets and planned service
+against the MFD, including early stops and penalties. Keep explicit low-confidence states.
+Proposed screen changes cover provisional qualifying results, garage settings against targets
+and post-race results from official XML. Multi-stint comparison and duplicate traffic views are deferred.
 
 ### Offline preview
 
@@ -94,8 +71,7 @@ selector. Keep cockpit feedback authoritative over screenshot approval.
 
 ### Hypercar deployment
 
-Built 2026-10-27, adjusted 2026-11-05 (`shared/domain/live/energy/`, rules in `deploymentGuidance.ts`). A GT3 shows no
-deployment (every GT3 race since). No Hypercar has been driven since Daytona 2026-11-05, so at the next hybrid race:
+At the next hybrid race
 
 1. Check that map i reads `deploymentKw[i]` on the MFD (9x8: map 2 = 40 kW, map 3 = 60 kW).
 2. Check the earlier advice against when the driver changes (Daytona: 4 → 9 and 26 → 29 laps), and the in-lap low
@@ -106,12 +82,6 @@ describes VE as a combined allowance and hybrid power as replacing combustion po
 fuel use. Do not infer a fixed VE saving/penalty from a deployment-map change. Compare observed VE
 and fuel per clean lap after settling, controlling layout, car, conditions and pace; only then use
 that evidence in the next-stop load and fuel-ratio estimates. The deployment advice makes no VE effect claim.
-
-## Peripheral acceptance
-
-Done 2026-11-24: the optional Simagic integration passed its hardware gate in real LMU + SimPro
-events (driver-confirmed: the mapped wheel preset switches as intended). Nothing open;
-[plugin setup](../PLUGINS.md) owns operation.
 
 ## Analysis backlog
 
@@ -129,18 +99,14 @@ events (driver-confirmed: the mapped wheel preset switches as intended). Nothing
 
 ## 3D replay
 
-[3D replay](proposed/REPLAY_3D.md): lap and race views share one scene on personal-v31, day and night in one continuous scene;
-the performance goal is met. Open: the incident replays (next UX pick), the 10 vs 20 Hz pose check, the night performance
-review, parked fidelity items and the night leftovers.
+[Incident replays, pose sampling and night checks](proposed/REPLAY_3D.md) remain open.
+Recheck performance with the current package before claiming the targets are met.
 
 ## Cars and setups (on hold)
 
-The driver stopped this work on 2026-12-03 ("i dont have enough expertise and we are doing yoyo"); nothing here starts
-until the driver restarts it. What is built is in [DESIGN.md](../../DESIGN.md) and the Cars, Car page, Car setups and Setup
-review rows of the [code map](../CODE_MAP.md); the `.svm` contract is [SVM_FORMAT](../SVM_FORMAT.md), the setting
-evidence [SETUP_EFFECTS](../analysis/SETUP_EFFECTS.md).
+Paused by the driver on 2026-12-03. Resume only at the driver's request. See the
+[setup contract](../SVM_FORMAT.md) and [setting evidence](../analysis/SETUP_EFFECTS.md).
 
-Left:
 - **Export**: write a new `.svm` into the game's settings folder, never over a file the app did not write; round-trips
   byte-identical apart from the name, BMW M4 GT3 first. A driven Oreca 07 cannot state its front third spring.
 - **Definitions without a package**: a shipped ranges file plus ranges learned here; settle its shape, stored or
@@ -168,12 +134,9 @@ against the understeer estimate on the 24 driven setups. Schema 34 reverted as p
 `F:/LMUTrackPipeline/pipeline-data/review/schema34-subset/`; proof scripts in `docs/local/setup-balance-proof/`; the
 full plan in Git history (1d088b0ce, `docs/plans/proposed/SETUP_BALANCE_MODEL.md`).
 
-## Unstarted proposals
+## Other proposals
 
-- Rival duel: two cars' corner passes over the same laps, on the corner passes and sequences already built
-  (corner insight delivered 2026-11-19; see [code map](../CODE_MAP.md#3-life-of-a-replay-lap-vcr--telemetry-studio)).
-- [Live voice calls](proposed/LIVE_VOICE_CALLS.md): the driver's call decisions and questions, phrasing and
-  timing rules; steps 1b-4 built in George's prepared clips, next the live yellow test with the voice on.
+- Rival duel using two cars’ corner passes over the same laps.
 - [Live wetness projection](proposed/LIVE_WETNESS_PROJECTION.md): when the track will reach the next wetness step,
   wetting from rain intensity and drying after it stops, timed from the steps; tyre crossover timing first, then
   pace and fuel. Starts by recording the rain unrounded.

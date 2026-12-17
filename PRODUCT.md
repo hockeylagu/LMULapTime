@@ -16,9 +16,9 @@ web
 
 A local telemetry analytics, lap comparison and race intelligence hub for Le Mans Ultimate. It reads LMU's own files (results XML, 100 Hz DuckDB telemetry, binary `.Vcr` replays) and turns them into clean laps, true pace, corner-by-corner analysis, comparisons, a leaderboard and a rival to chase.
 
-Supplemental player evidence is also recorded by the running backend into per-session DuckDB files.
-It augments measured dynamics and supplies fuel/VE learning examples. Corrections are used only after
-calibration, prospective acceptance and current-run identity/patch gates pass. See [live capture](docs/LIVE_CAPTURE_FORMAT.md).
+The backend records [live evidence](docs/LIVE_CAPTURE_FORMAT.md) in per-session DuckDB files.
+Race reviews compare each lap’s frozen fuel and VE forecasts with measured use.
+Plans use event laps, history or game estimates. The app fits no corrections.
 
 Success means the driver leaves a session review knowing a few specific, correct things to work on, backed by numbers they can trust.
 
@@ -36,16 +36,17 @@ Success means the driver leaves a session review knowing a few specific, correct
 - Supplemental capture runs whenever the backend and LMU have an eligible loaded live session, even without the dashboard open.
 - A Node/Express server on port 3001 plus the Vite client; started with `npm run dev` / `launch.bat`.
 - Sources: `UserData/LOG/Results/*.xml`, `UserData/Telemetry/*.duckdb`, `UserData/Replays/*.Vcr`, plus shared memory and LMU's embedded REST API for live evidence. Replays can be several hundred MB to 1 GB and are decoded in workers and cached. The cache is the source of truth once replays are deleted.
-- Main areas: dashboard, sessions and session detail (debrief), tracks and track detail, leaderboard and rivals, telemetry/replay studio (`/telemetry`), settings.
+- Main areas: dashboard, sessions and session detail (debrief), tracks and track detail, cars and setups, leaderboard and rivals, telemetry/replay studio (`/telemetry`), settings.
 
 ## Capabilities and Constraints
 
 - The capability list is in `README.md` and `AGENTS.md`; the code map is in `docs/CODE_MAP.md`.
-- **Layouts never mix.** Benchmarks, records, comparisons and geometry are strictly per layout (32 layouts), and comparisons stay within one car class.
+- **Layouts never mix.** Benchmarks, records, comparisons and geometry are strictly per layout, and comparisons stay within one car class.
 - **Lap classification is fixed.** True pace and consistency use clean flying laps only. Start, out, in, partial and wet laps are judged apart.
 - **Numbers must be exact.** Lap times, deltas and units are shown precisely. Nothing is rounded or estimated silently, and unknown or inferred values are labeled as such.
 - **Advice must be right or absent.** No advice is better than bad advice, and any coaching shown to the driver needs very high confidence. Metrics and lap detection are deterministic. The app runs no AI model: coaching wording is fixed text reviewed before it ships.
-- VCR/XML do not establish damage/repair state. Recorded live condition and REST repair estimates add evidence when available; an estimate does not prove a repair occurred. Inferred repairs remain labeled as estimates.
+- Replay repair markers can show detached parts being restored. Live condition and REST estimates
+  add context. Label inferred repairs and distinguish estimated repair time from observed service.
 
 ## Brand Commitments
 
@@ -79,7 +80,7 @@ unsupported repair verdict. Detailed analysis belongs after driving. Remaining a
 unimplemented screen directions belong in the work queue, not in a retained prototype or delivery log.
 
 Race tyre crossover uses wetness steps: advise wets from Slightly wet (average path wetness >= 0.125),
-and slicks only at Dry (exactly 0); Damp holds either tyre. Merge with a resource stop within three laps,
+and slicks only at Dry (exactly 0) with no rain falling; Damp holds either tyre. Merge with a resource stop within three laps,
 otherwise pit this lap. Silent in the last two laps, where a stop cannot pay back. The tyre cell gives the reason and flags a mismatched MFD setting; return to the
 last dry compound run in the event, or unnamed slicks when unknown. Race garage checks follow the same
 surface thresholds. Practice and qualifying stay silent. No pace model or forecast term is used;

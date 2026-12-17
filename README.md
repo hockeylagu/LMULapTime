@@ -75,20 +75,8 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 
 ---
 
-## 🛠️ Documentation
-
-- [`docs/README.md`](docs/README.md): documentation guide.
-- [`docs/plans/README.md`](docs/plans/README.md): completed work, active branch work and remaining priorities.
-- [`docs/CODE_MAP.md`](docs/CODE_MAP.md): implementation, routes, storage and cache versions.
-- [`docs/PLUGINS.md`](docs/PLUGINS.md): optional local data packages, setup and fallback.
-- [`docs/LIVE_CAPTURE_FORMAT.md`](docs/LIVE_CAPTURE_FORMAT.md): app-owned live recordings, diagnostics and forecast records.
-- [`docs/TELEMETRY_FORMAT.md`](docs/TELEMETRY_FORMAT.md): LMU 100 Hz DuckDB telemetry tables and channels.
-- [`docs/VCR_FORMAT.md`](docs/VCR_FORMAT.md) / [`docs/analysis/VCR_ANALYSIS.md`](docs/analysis/VCR_ANALYSIS.md): the reverse-engineered binary replay format (`gMb1.002f`) and its accuracy.
-- [`docs/XML_FORMAT.md`](docs/XML_FORMAT.md): LMU results XML schema.
-- [`docs/SVM_FORMAT.md`](docs/SVM_FORMAT.md): LMU `.svm` setup file format.
-- [`docs/LMU_REST_API.md`](docs/LMU_REST_API.md): LMU's embedded REST API (`:6397`).
-
----
+See the [documentation index](docs/README.md) for data formats, [plugin setup](docs/PLUGINS.md),
+the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
 
 ## 🚀 Quick Start
 
@@ -158,7 +146,7 @@ To adjust your paths or driver profile:
 | `npm run dev:client` | Starts the Vite development server. |
 | `npm run build` | Validates TypeScript types and compiles the production client bundle. |
 | `npm run lint` | Runs type-aware oxlint checks (zero warnings enforced). |
-| `npm test` | Runs the complete Vitest suite; latest verification is recorded in [CODE_MAP](docs/CODE_MAP.md). |
+| `npm test` | Runs the complete Vitest suite. |
 | `npm run test:watch` | Runs Vitest in interactive watch mode. |
 | `npm run test:coverage` | Runs the test suite and generates V8 code coverage reports. |
 | `npm run telemetry:probe` | Probes live memory-mapped telemetry structures via TypeScript diagnostic tool. |
