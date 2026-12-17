@@ -1,13 +1,17 @@
 import { describeTurn } from '../../shared/domain/circuitTurns/turnLabel.js';
 import { numberedTurnNames, sequenceTurnsText, turnName } from '../../shared/domain/cornerSequences/sequenceLabel.js';
-import type { LapConditions, NonRepresentativeReason } from '../../shared/types/index.js';
+import type { Database } from 'better-sqlite3';
+import type { LapConditions, NonRepresentativeReason, ReplayMetadata } from '../../shared/types/index.js';
+import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
 import type {
   CornerPass, CornerPassCar, CornerPassContact, CornerPassLap, CornerTurn, LayoutCorners, SessionCornerPasses,
 } from '../../shared/types/corners/cornerPasses.js';
-import type { CornerPassBuild, PassKind } from '../core/replay/dbCornerPassStore.js';
-import type { StoredSequenceMap } from '../core/replay/dbSequenceMapStore.js';
+import { getCornerPassBuild, listCornerPasses, type CornerPassBuild, type PassKind } from '../core/replay/dbCornerPassStore.js';
+import { getSequenceMap as readSequenceMap, type StoredSequenceMap } from '../core/replay/dbSequenceMapStore.js';
+import { getReplayLapSignature } from '../core/replay/dbReplayLapRows.js';
+import { getDriverEvents, getReplayLaps } from '../core/replay/dbReplayLapStore.js';
 import {
-  mapRuleHash, placeLayout, planLayoutCornerPasses, planSequencePasses, sequenceSegments, type PlacedLayout, type TrackLoader,
+  mapRuleHash, placeLayout, planLayoutCornerPasses, planSequencePasses, replayClassesBySlot, sequenceSegments, type PlacedLayout, type TrackLoader,
 } from './cornerPassService.js';
 
 export interface CornerPassReader {
@@ -185,4 +189,37 @@ export function readSessionCornerPasses(
     laps: ofCar(reader.listCornerPassLaps(replayName)),
     contacts: ofCar(reader.listContacts(replayName)),
   };
+}
+
+/** A session replay as its corner passes read it (`loadSessionReplay` fits it). */
+export interface CornerPassSessionReplay {
+  replayName: string;
+  /** The stored metadata: each car's class as the build read it. */
+  metadata: Pick<ReplayMetadata, 'drivers'>;
+  /** The metadata composed with the session: each car's session driver. */
+  composed: Pick<ReplayMetadata, 'drivers'>;
+  session: { drivers: ReadonlyArray<{ driverOrdinal?: number; laps: readonly SessionLapFlags[] }> };
+}
+
+/** The replay's cars as the corner passes name them. */
+export function replayPassCars(replay: Pick<CornerPassSessionReplay, 'composed'>): CornerPassCar[] {
+  return replay.composed.drivers.flatMap(driver => typeof driver.slot === 'number' ? [{
+    slot: driver.slot, name: driver.name, carClass: resolveDriverCarClass(driver) || undefined, carNumber: driver.carNumber,
+    sessionDriverOrdinal: driver.sessionDriverOrdinal,
+  }] : []);
+}
+
+/** The session replay's corner passes (every car's, or one car's; turns or sequences), with its session's lap flags. */
+export function sessionReplayCornerPasses(db: Database, replay: CornerPassSessionReplay, options: Omit<ReadCornerPassOptions, 'loadTrack'> = {}): SessionCornerPasses {
+  const cars = replayPassCars(replay);
+  const sessionLaps = new Map(replay.session.drivers.map(driver => [driver.driverOrdinal, driver.laps]));
+  return readSessionCornerPasses({
+    getReplayLapSignature: filename => getReplayLapSignature(db, filename),
+    getCornerPassBuild: (filename, kind) => getCornerPassBuild(db, filename, kind),
+    listCornerPasses: (filename, kind) => listCornerPasses(db, filename, kind),
+    listCornerPassLaps: filename => cornerPassLaps(getReplayLaps(db, filename), cars, ordinal => sessionLaps.get(ordinal)),
+    listContacts: filename => getDriverEvents(db, filename).flatMap(event => event.kind === 'contact' ? [{ slot: event.driverSlot, timeSec: event.timeSec }] : []),
+    classesBySlot: () => replayClassesBySlot(replay.metadata),
+    getSequenceMap: (layoutKey, carClass) => readSequenceMap(db, layoutKey, carClass),
+  }, replay.replayName, cars, options);
 }

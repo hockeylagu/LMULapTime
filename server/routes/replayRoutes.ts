@@ -7,10 +7,8 @@ import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService, type LiveEvidenceSource } from '../replay/replayTrajectoryService.js';
 import { encodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
-import { getReplayLapBlobs, getReplayLapSignature } from '../core/replay/dbReplayLapRows.js';
-import { cornerPassLaps, readSessionCornerPasses } from '../corners/sessionCornerPasses.js';
-import { replayClassesBySlot } from '../corners/cornerPassService.js';
-import type { PassKind } from '../core/replay/dbCornerPassStore.js';
+import { getReplayLapBlobs } from '../core/replay/dbReplayLapRows.js';
+import { replayPassCars, sessionReplayCornerPasses } from '../corners/sessionCornerPasses.js';
 import { raceDistancesFromPasses } from '../traffic/raceDistances.js';
 import { getReplayStoredSignature } from '../core/replay/dbReplayIngestStore.js';
 import { getDriverEvents, getReplayLaps, getReplayRunningOrder } from '../core/replay/dbReplayLapStore.js';
@@ -19,15 +17,8 @@ import { parseBoundedInteger, queryString } from './queryParams.js';
 import { readReplaySessionContext } from '../core/sessionRows/replayContext.js';
 import type { SessionReplay } from '../../shared/types/index.js';
 import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
-import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
-import { loadSessionReplay, type LoadedSessionReplay } from '../replay/sessionReplay.js';
+import { loadSessionReplay } from '../replay/sessionReplay.js';
 import { nonFinishStatus } from '../../shared/domain/raceReplay/nonFinishStatus.js';
-
-/** The replay's cars as the corner passes name them. */
-const replayPassCars = (replay: LoadedSessionReplay) => replay.composed.drivers.flatMap(driver =>
-  typeof driver.slot === 'number' ? [{
-    slot: driver.slot, name: driver.name, carClass: resolveDriverCarClass(driver) || undefined, carNumber: driver.carNumber, sessionDriverOrdinal: driver.sessionDriverOrdinal,
-  }] : []);
 
 /** The session replay's routes; without `liveEvidence` a lap is served without its live capture. */
 export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEvidenceSource): Router {
@@ -93,26 +84,11 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
-  /** The session replay's corner passes (every car's, or one driver's; turns or sequences), as the corner-passes route serves them. */
-  const sessionCornerPasses = (replay: LoadedSessionReplay, slot?: number, kind?: PassKind) => {
-    const cars = replayPassCars(replay);
-    const sessionLaps = new Map(replay.session.drivers.map(driver => [driver.driverOrdinal, driver.laps]));
-    return readSessionCornerPasses({
-      getReplayLapSignature: filename => getReplayLapSignature(db(), filename),
-      getCornerPassBuild: (filename, passKind) => context.sessionDb.getCornerPassBuild(filename, passKind),
-      listCornerPasses: (filename, passKind) => context.sessionDb.listCornerPasses(filename, passKind),
-      listCornerPassLaps: filename => cornerPassLaps(getReplayLaps(db(), filename), cars, ordinal => sessionLaps.get(ordinal)),
-      listContacts: filename => getDriverEvents(db(), filename).flatMap(event => event.kind === 'contact' ? [{ slot: event.driverSlot, timeSec: event.timeSec }] : []),
-      classesBySlot: () => replayClassesBySlot(replay.metadata),
-      getSequenceMap: (layoutKey, carClass) => context.sessionDb.getSequenceMap(layoutKey, carClass),
-    }, replay.replayName, cars, { slot, kind });
-  };
-
   // Every car's distance along the track once a second (the race view's live gaps), from the corner passes.
   router.get('/sessions/:sessionId/replay/distances', (req, res) => {
     const replay = loadSessionReplay(context, req.params.sessionId, 'all');
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
-    const passes = sessionCornerPasses(replay);
+    const passes = sessionReplayCornerPasses(db(), replay);
     if (!passes.available) return res.status(404).json({ error: passes.reason });
     res.json(raceDistancesFromPasses(passes));
   });
@@ -163,7 +139,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
     const slot = driverOrdinal === undefined ? undefined : replayPassCars(replay).find(car => car.sessionDriverOrdinal === driverOrdinal)?.slot;
     if (driverOrdinal !== undefined && slot === undefined) return res.status(404).json({ error: 'The driver is not in this session replay' });
-    res.json(sessionCornerPasses(replay, slot, segments));
+    res.json(sessionReplayCornerPasses(db(), replay, { slot, kind: segments }));
   });
 
   return router;
