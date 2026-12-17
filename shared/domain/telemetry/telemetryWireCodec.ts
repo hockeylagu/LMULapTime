@@ -7,13 +7,13 @@ import { WHEEL_POSITIONS } from '../live/wheelSlip.js';
  *
  * Framing (matches `LMRP` in `poseWindow.ts` and `LMTB` in `lapColumnsCodec.ts`):
  *   [0..3]   u32 LE magic: 0x4c544d4c ("LMTL")
- *   [4..7]   u32 LE version: 1
+ *   [4..7]   u32 LE version: 2 (v2 widened `flags` to u16)
  *   [8..11]  u32 LE headerBytes (UTF-8 JSON header length)
  *   [12..]   UTF-8 JSON header ({ meta, pointCount, columns })
  *   [aligned] raw typed-array column buffers (f64 aligned to 8, f32 to 4, u16 to 2, i8/u8 to 1)
  */
 const MAGIC = 0x4c544d4c; // "LMTL" little endian
-const VERSION = 1;
+const VERSION = 2;
 const PREFIX_BYTES = 12;
 const GEAR_MISSING = -128;
 

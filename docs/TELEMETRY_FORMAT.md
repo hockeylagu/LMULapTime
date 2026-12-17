@@ -374,7 +374,7 @@ Single-lap telemetry (`GET /api/sessions/:sessionId/drivers/:driverOrdinal/laps/
 | Offset | Type | Field |
 |---|---|---|
 | `0` | `u32 LE` | Magic `0x4c544d4c` (`"LMTL"`) |
-| `4` | `u32 LE` | Format version (`1`) |
+| `4` | `u32 LE` | Format version (`2`; v2 widened `flags` from `u8` to `u16`) |
 | `8` | `u32 LE` | `headerBytes`: byte length of UTF-8 JSON header |
 | `12` | `u8[headerBytes]` | UTF-8 JSON `{ meta, pointCount, columns }` where `meta` is `Omit<ReplayTrajectoryData, 'points'>` and `columns` lists `{ name, kind }` in payload order |
 | aligned | typed arrays | Raw little-endian column buffers, each aligned up to its element size (`f64`: 8, `f32`/`f32x4`: 4, `u16`: 2, `i8`/`u8`: 1) |
