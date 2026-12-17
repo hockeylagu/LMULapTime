@@ -260,7 +260,7 @@ export interface CornerAnalysis {
   target: (Omit<CornerReference, 'usualSec' | 'usualLapOrdinal'> & { paceSec: number }) | null;
   /** The quickest driver in the driver's own car, checking a target in another car; null when there is none. */
   sameCarReference: Omit<CornerReference, 'usualSec' | 'usualLapOrdinal'> | null;
-  /** Ranked by priority (a view shows the first MAX_HABITS); the turns losing time that no rule explains follow separately. */
+  /** Ranked by priority; the turns losing time that no rule explains follow separately. */
   habits: CornerHabit[];
   unexplained: CornerHabit[];
   /** Losses to the reference that the quickest driver in the same car does not share: the car, not the driving. */

@@ -25,7 +25,8 @@ interface RivalRow {
 }
 
 const COLUMNS = 'id, kind, driver_name, target_time, start_time, pinned, status, set_at, ended_at, beaten_time, beaten_session_id';
-const IN_SCOPE = 'layout_key = ? AND car_class = ? AND car_type = ?';
+// Match the board's vehicles.car_model lookup, including existing rows with the original display casing.
+const IN_SCOPE = 'layout_key = ? AND car_class = ? AND lower(trim(car_type)) = lower(trim(?))';
 const scopeArgs = (scope: RivalScope) => [scope.layoutKey, scope.carClass, scope.carType];
 
 const toTarget = (row: RivalRow): RivalTarget => ({

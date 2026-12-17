@@ -89,11 +89,3 @@ export function useLapSegmentState(
     mapGeneration,
   };
 }
-
-/**
- * The lap view's segments (corners and straights) of the shown lap against its comparison lap (itself when none): the
- * corners are the class's sequences from its map, else the layout's official turns, each placed on the lap.
- */
-export function useLapSegments(trajectory: ReplayTrajectoryData | null | undefined, baselineTrajectory: ReplayTrajectoryData | null | undefined) {
-  return useLapSegmentState(trajectory, baselineTrajectory).segments;
-}

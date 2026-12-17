@@ -1,6 +1,6 @@
 import type { Database as DatabaseType } from 'better-sqlite3';
 import type { DetailedSession } from '../../../shared/types/index.js';
-import type { SessionSummaryProjection, SessionProjectionState, SessionCard } from '../../../shared/types/sessionSummaries.js';
+import type { SessionSummaryProjection, SessionCard } from '../../../shared/types/sessionSummaries.js';
 import { buildSessionSummaryProjection } from '../../../shared/domain/sessionSummaries/buildSessionSummaryProjection.js';
 import { SESSION_SUMMARY_PROJECTION_VERSION } from '../../../shared/types/sessionSummaries.js';
 import { persistSessionAggregate } from './aggregateStore.js';
@@ -51,11 +51,6 @@ export function markGuestSession(db: DatabaseType, sessionId: string, guest: boo
     const session = readSession(db, sessionId);
     if (session) persistSessionProjection(db, session);
   })();
-}
-
-export function projectionState(db: DatabaseType, sessionId: string): SessionProjectionState | null {
-  const row = db.prepare('SELECT source_revision, projection_revision, projection_version FROM sessions WHERE id = ?').get(sessionId) as { source_revision: number; projection_revision: number; projection_version: number } | undefined;
-  return row ? { sourceRevision: row.source_revision, projectionRevision: row.projection_revision, projectionVersion: row.projection_version } : null;
 }
 
 export function readCompactSession(db: DatabaseType, sessionId: string): SessionCard | null {
@@ -142,4 +137,3 @@ export function *iterateStoredSessions(db: DatabaseType, batchSize = 10): Genera
     }
   }
 }
-

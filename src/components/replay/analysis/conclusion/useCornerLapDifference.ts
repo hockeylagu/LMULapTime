@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { areComparableCarClasses, resolveDriverCarClass } from '../../../../../shared/domain/vehicleMapping.js';
+import { areComparableCarClasses, carIdentityKey, resolveDriverCarClass } from '../../../../../shared/domain/vehicleMapping.js';
 import type { ReplayTrajectoryData } from '../../../../../shared/types/index.js';
 import type { CornerPass, CornerTurn } from '../../../../../shared/types/corners/cornerPasses.js';
 import { apiErrorMessage } from '../../../../api/apiClient.js';
@@ -64,7 +64,8 @@ export function useCornerLapDifference(
   const state = useMemo((): Loaded | null =>
     data ?? (error ? { status: 'unavailable', reason: apiErrorMessage(error, 'Could not read the corner passes') } : null), [data, error]);
   const lapNumber = trajectory.currentLap, baseLapNumber = baseline?.currentLap;
-  const sameCar = Boolean(trajectory.vehicleIdentity?.carType) && trajectory.vehicleIdentity?.carType === baseline?.vehicleIdentity?.carType;
+  const car = carIdentityKey(trajectory.vehicleIdentity);
+  const sameCar = car !== null && car === carIdentityKey(baseline?.vehicleIdentity);
   const difference = useMemo(() => {
     if (state?.status !== 'ready') return null;
     const corner = state.corners[cornerNumber - 1] as CornerTurn | undefined;

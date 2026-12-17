@@ -7,8 +7,6 @@ import { habitActions, habitCauses, habitDetail, HABIT_RULES, lossKind, lossKind
 import { fromApexSec, isRepresentativeCornerPass, lapGapM, passSec, toApexSec, turnUsual, type TurnUsual } from './turnUsual.js';
 import { median } from '../numbers.js';
 
-/** The habits shown (the first of the ranked list): a few things to work on, never everything (driver, 2026-11-19). */
-export const MAX_HABITS = 3;
 /** A half of a turn losing less than this per lap (s) gives no line. */
 export const HALF_LOSS_SEC = 0.02;
 /** A turn losing at least this (s) with no rule explaining it is listed as unexplained. */

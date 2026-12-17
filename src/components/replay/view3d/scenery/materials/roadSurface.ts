@@ -6,10 +6,6 @@ export function readsRealRoad(config: SurfaceConfig): boolean {
   return (config.kind === 'road' || config.kind === 'kerb') && (config.flags.groove === 'perVertex' || !!config.flags.marbles);
 }
 
-/** Whether it reads the track's median rubber instead of its vertices' (`surface_realRoadMedian`). */
-export const readsTrackRubber = (config: SurfaceConfig): boolean =>
-  (config.kind === 'road' || config.kind === 'kerb') && config.flags.groove === 'trackAverage';
-
 /**
  * The surface state terms of a road or kerb: the rubber groove, then dust, then marbles, each mixing the finished surface toward its
  * own colour (squared, as the tint is), roughness and specular level and lifting its occlusion. The groove's mask (red and green weights)

@@ -244,7 +244,7 @@ export const CornerInsightSelected: React.FC<CornerInsightSelectedProps> = ({
             </div>}
           </div>
         )}
-        <LapDifferenceSection concise
+        <LapDifferenceSection
           trajectory={trajectory}
           baseline={baselineTrajectory}
           cornerNumber={corner.cornerNumber}

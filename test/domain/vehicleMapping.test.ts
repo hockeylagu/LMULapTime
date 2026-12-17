@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   resolveVehicle,
+  carIdentityKey,
   resolveRosterVehicles,
   resolveDriverCarClass,
   areComparableCarClasses,
@@ -13,6 +14,15 @@ import {
 } from '../../shared/domain/vehicleMapping.js';
 
 describe('vehicleMapping utility', () => {
+  it('matches model aliases within a class and never guesses an ambiguous or missing car', () => {
+    const gt3 = { carClass: 'GT3', carType: 'Ferrari 296 LMGT3' };
+    expect(carIdentityKey(gt3)).not.toBeNull();
+    expect(carIdentityKey({ ...gt3, carType: ' ferrari 296 lmgt3 EVO ' })).toBe(carIdentityKey(gt3));
+    expect(carIdentityKey({ carType: 'Oreca 07' })).toBeNull();
+    expect(carIdentityKey({ carClass: 'GT3', carType: 'Unknown Car' })).toBeNull();
+    expect(carIdentityKey({ carClass: 'GT3', carType: 'Mod-A' })).not.toBe(carIdentityKey({ carClass: 'GT3', carType: 'Mod A' }));
+  });
+
   describe('resolveVehicle', () => {
     it('resolves vehicle files of every season and folder to one public model and class', () => {
       expect(resolveVehicle('21_26_AFCO31910023')).toEqual({ model: 'Ferrari 296 LMGT3', carClass: 'GT3' });

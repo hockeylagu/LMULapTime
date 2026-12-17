@@ -51,7 +51,7 @@ describe('LapDifferenceSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent("Reading the two laps' corner passes");
     const section = await screen.findByTestId('lap-difference');
     expect(section).toHaveTextContent('This lap vs baseline');
-    expect(screen.getByTestId('lap-difference-line')).toHaveTextContent('+0.10 sinto T1 · This lap braked 10 m earlierAlso: braking 0.3 s longer');
+    expect(screen.getByTestId('lap-difference-line')).toHaveTextContent('+0.10 sinto T1 · This lap braked 10 m earlier');
     // The other corner of the lap view: the baseline is the slower lap there, a gain for the shown lap.
     view.rerender(<LapDifferenceSection trajectory={lap('A', 2, 5)} baseline={lap('B', 4, 3)} cornerNumber={1} />);
     expect(screen.getByTestId('lap-difference-line')).toHaveTextContent('−0.20 sout of T2 · The baseline lost time: nothing measured stands out');
@@ -59,7 +59,7 @@ describe('LapDifferenceSection', () => {
 
   it('keeps the strongest measured observation without secondary causes in the panel', async () => {
     mockServer(served([lapPass(0, 5, { brakeM: 690, toApex: 2.1, brakeSec: 1.3, fromApex: 2.3 })]), theirs);
-    render(<LapDifferenceSection concise trajectory={lap('A', 2, 5)} baseline={lap('B', 4, 3)} cornerNumber={2} />);
+    render(<LapDifferenceSection trajectory={lap('A', 2, 5)} baseline={lap('B', 4, 3)} cornerNumber={2} />);
     const line = await screen.findByTestId('lap-difference-line');
     expect(line).toHaveTextContent('out of T1');
     expect(line).not.toHaveTextContent('Also');

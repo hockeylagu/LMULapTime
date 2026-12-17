@@ -1,11 +1,8 @@
-import type { CornerHabit, HabitAction, HabitActionType, HabitCauseType, HabitRule, MistakeCause, OneOffCause, OneOffMistake } from '../../../../shared/types/corners/cornerAnalysis.js';
+import type { CornerHabit, HabitAction, HabitActionType, HabitCauseType, HabitRule, OneOffCause, OneOffMistake } from '../../../../shared/types/corners/cornerAnalysis.js';
 import type { GapUnit } from '../../../../shared/types/corners/habitFocus.js';
 import {
   BRAKE_GAP_MAX_M, LIFT_CORNER_BRAKE, LIFT_REFERENCE_BRAKE, POINT_GAP_M, SPEED_GAP_KMH,
 } from '../../../../shared/domain/cornerAnalysis/habitRules.js';
-import {
-  EARLY_BRAKE_MISTAKE_M, LIFT_MISTAKE_SEC, LOCKUP_ABS_SEC, SLOW_MISTAKE_KMH, TRAFFIC_SEC,
-} from '../../../../shared/domain/cornerAnalysis/analyzeCorners.js';
 import { CAR_CONTACT_N, ONE_OFF_MIN_SEC, ONE_OFF_SURE_SEC, WALL_IMPACT_N } from '../../../../shared/domain/cornerAnalysis/oneOffMistakes.js';
 
 export const HABIT_LABELS: Record<HabitRule, string> = {
@@ -93,16 +90,6 @@ export const CAUSE_EXPLANATIONS: Record<HabitCauseType, string> = {
   throttlePoint: 'You get back on the throttle (over 50%) further down the track than the target.',
   partThrottle: 'Time on partial throttle (10–95%, with traction control off) from the slowest point to the exit: feathering, hesitating, or lifting before full throttle.',
   gear: 'The gear held at the slowest point of the corner compared to the target in the same car.',
-};
-
-/** Why one lap lost time in a corner, against the driver's own usual there (shared/domain/cornerAnalysis/analyzeCorners.ts). */
-export const MISTAKE_EXPLANATIONS: Record<Exclude<MistakeCause, null>, string> = {
-  traffic: `Within ${TRAFFIC_SEC} s of the car ahead through the corner.`,
-  lockup: `ABS working at least ${LOCKUP_ABS_SEC} s longer than on your usual lap: a lockup under braking.`,
-  brakeEarly: `Braking at least ${EARLY_BRAKE_MISTAKE_M} m earlier than on your usual lap.`,
-  lift: `At least ${LIFT_MISTAKE_SEC} s more part throttle than on your usual lap: a lift.`,
-  slowMiddle: `At least ${SLOW_MISTAKE_KMH} km/h slower at the slowest point than on your usual lap.`,
-  slowExit: `At least ${SLOW_MISTAKE_KMH} km/h slower on the way out than on your usual lap.`,
 };
 
 /** What happened where a one-off lost its time (shared/domain/cornerAnalysis/oneOffMistakes.ts), in words. */

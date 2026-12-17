@@ -26,6 +26,19 @@ describe('rival store', () => {
     expect(getActiveRival(db.getDb(), { ...GT3, layoutKey: 'monza_curvagrande' })).toBeNull();
   });
 
+  it('finds existing pins and beaten history by model without merging classes or layouts', () => {
+    const variant = { ...MY_CAR, carType: ' ferrari 296 lmgt3 ' };
+    const id = create(MY_CAR, driverTarget('First', 99.7))!;
+    expect(getActiveRival(db.getDb(), variant)?.id).toBe(id);
+    expect(getActiveRival(db.getDb(), { ...variant, carClass: 'GTE' })).toBeNull();
+    expect(getActiveRival(db.getDb(), { ...variant, layoutKey: 'monza_curvagrande' })).toBeNull();
+    applyRivalResolution(db.getDb(), variant, {
+      beaten: { id, beatenTime: 99, beatenSessionId: 'r1', endedAt: 3 }, replaced: null, retimed: null, active: null, created: null,
+    });
+    expect(getBeatenRivals(db.getDb(), variant).map(row => row.id)).toEqual([id]);
+    expect(getBeatenRivals(db.getDb(), GT3)).toEqual([]);
+  });
+
   it('retimes, then ends a beaten rival and starts the next one in one step', () => {
     const first = create(GT3, driverTarget('Rival', 99.7));
     applyRivalResolution(db.getDb(), GT3, { beaten: null, retimed: { id: first!, targetTime: 99.6 }, replaced: null, created: null, active: null });

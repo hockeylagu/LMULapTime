@@ -11,7 +11,7 @@ vi.mock('../../../server/benchmarks/referenceLaptimes.js', async importOriginal 
 import { createLeaderboardRouter } from '../../../server/routes/leaderboardRoutes.js';
 import { ServerContext } from '../../../server/core/serverContext.js';
 import { SessionDatabase } from '../../../server/core/db.js';
-import type { LeaderboardWithRival, LeaderboardLayout } from '../../../shared/types/leaderboard.js';
+import type { LeaderboardWithRival, LeaderboardLayout, RivalStatus } from '../../../shared/types/leaderboard.js';
 import { DetailedSession } from '../../../shared/types/index.js';
 import { driver, lap, session } from '../../domain/leaderboardFixtures.js';
 
@@ -82,6 +82,15 @@ describe('leaderboardRoutes', () => {
 
   describe('rivals', () => {
     const BOARD = { layout: 'monza_gp', carClass: 'GT3' };
+
+    it('keeps the pinned rival across model casing and spacing without leaking to the class board', async () => {
+      const pinned = await request(app).post('/api/rivals/pin').send({ ...BOARD, carType: 'Ferrari 296 LMGT3', driverName: 'Rival' });
+      expect(pinned.status).toBe(200);
+      const board = await request(app).get('/api/leaderboard').query({ ...BOARD, carType: ' ferrari 296 lmgt3 ', includeRival: true });
+      expect(board.body).toHaveProperty('rivalStatus.rival', expect.objectContaining({ id: (pinned.body as RivalStatus).rival?.id, pinned: true }));
+      const classBoard = await request(app).get('/api/leaderboard').query({ ...BOARD, includeRival: true });
+      expect(classBoard.body).toHaveProperty('rivalStatus.rival.pinned', false);
+    });
 
     it('sets the driver about 0.3 s ahead as the rival, and keeps it on the next visit', async () => {
       const first = await request(app).get('/api/leaderboard?layout=monza_gp&carClass=GT3&includeRival=true');

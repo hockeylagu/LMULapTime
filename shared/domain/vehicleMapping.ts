@@ -644,6 +644,18 @@ export function resolveVehicle(value?: string | null): ResolvedVehicle | null {
   return { model: rows[0].model, carClass: classes.size === 1 ? rows[0].carClass : null };
 }
 
+/**
+ * Identity for comparing two entries across sessions. The same model can race in two classes.
+ * Resolve known aliases but keep unlisted models distinct, including their punctuation.
+ */
+export function carIdentityKey(entry?: { carClass?: string; carType?: string; vehicleId?: string }): string | null {
+  const type = entry?.carType?.trim();
+  const carClass = resolveDriverCarClass(entry);
+  if (!type || type.toLowerCase() === 'unknown car' || !carClass || carClass === 'General') return null;
+  const model = resolveVehicle(type)?.model ?? type;
+  return JSON.stringify([carClass, model.toLowerCase()]);
+}
+
 interface RosterVehicle {
   name: string;
   vehicleId?: string;

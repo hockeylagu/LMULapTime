@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeCorners, compareLapTurn, MAX_HABITS } from '../../../shared/domain/cornerAnalysis/analyzeCorners.js';
+import { analyzeCorners, compareLapTurn } from '../../../shared/domain/cornerAnalysis/analyzeCorners.js';
 import { isExitOnly } from '../../../shared/domain/cornerAnalysis/habitRules.js';
 import type { CornerPass } from '../../../shared/types/corners/cornerPasses.js';
 import type { AnalysisDriver, CornerAnalysisInput } from '../../../shared/types/corners/cornerAnalysis.js';
@@ -270,7 +270,7 @@ describe('analyzeCorners', () => {
     expect(analysis.habits).toEqual([]);
     expect(analysis.unexplained.map(habit => habit.line)).toEqual([
       'Losing time into T1: no clear cause', 'Losing time into T2: no clear cause']);
-    // Two turns of six corners each braking early: only the top MAX_HABITS.
+    // Keep all six early-braking turns in descending order of loss.
     const many: CornerAnalysisInput = {
       ...input(driver('Ann', 4, () => ({ brakeM: null })), []),
       corners: [0, 1, 2, 3, 4, 5].map(id => ({ id, label: `SQ${id + 1}`, name: `T${id + 1}`, turnIds: [id] })),
@@ -279,8 +279,8 @@ describe('analyzeCorners', () => {
     many.driver.laps = [2, 3, 4, 5].map((lapNumber, k) => ({ lapOrdinal: k + 1, passes: [0, 1, 2, 3, 4, 5].map(id => earlyPass(id, lapNumber, 2 + 0.05 * (id + 1))) }));
     many.others = [driver('Bob', 4)];
     many.others[0].laps = [2, 3, 4].map((lapNumber, k) => ({ lapOrdinal: k + 1, passes: [0, 1, 2, 3, 4, 5].map(id => pass(id, lapNumber)) }));
-    const top = analyzeCorners(many).habits.slice(0, MAX_HABITS);
-    expect(top.map(habit => habit.turnLabel)).toEqual(['T6', 'T5', 'T4']);
+    const ranked = analyzeCorners(many).habits;
+    expect(ranked.map(habit => habit.turnLabel)).toEqual(['T6', 'T5', 'T4', 'T3', 'T2', 'T1']);
   });
 
   it("finds the laps clearly worse than the driver's own usual, with their cause", () => {

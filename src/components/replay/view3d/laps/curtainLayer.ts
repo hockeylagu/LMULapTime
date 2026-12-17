@@ -177,5 +177,3 @@ export function createCurtainLayer(
     dispose() { clear(); },
   };
 }
-
-export type CurtainLayer = ReturnType<typeof createCurtainLayer>;

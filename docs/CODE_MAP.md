@@ -1,8 +1,7 @@
 # Code Map: Where Things Live and How They Flow
 
-A fast index: find the right file without searching. `AGENTS.md` holds the rules, the format docs hold the
-data contracts, and module header comments hold each module's design rules; this file only says **who owns
-what**. Keep it current (section 9).
+Use this map to find implementation owners. See [AGENTS.md](../AGENTS.md) for conventions,
+the [documentation index](README.md) for contracts and the [work queue](plans/README.md) for open issues.
 
 - Contracts: `shared/types/` (`index.ts` is the only barrel). Own-module contracts, imported directly to avoid
   cycles: `server/telemetry/duckdbTypes.ts`, `server/core/replay/replayStorageTypes.ts`,
@@ -131,9 +130,13 @@ Results XML ──> LmuParser ──> dbSessionSync ──> Normalized SQLite Ro
 3. **Serve**: `server/routes/sessionRoutes.ts` (`rateSessionDetail`, `querySessionContext`, pit stops via
    `sessionPitStops.ts` + `shared/domain/pitStops.ts`).
 4. **Client** (`src/components/session-detail/`, `useSessionDetailData.ts`, `SessionDetail.tsx`):
-   - `overview/`, `standings/`, `chart/`.
+   - `overview/` and `chart/` for the selected driver's summary and charts.
+   - `standings/` covers classification sorting (`SessionRaceStandings.tsx`), rows
+     (`SessionRaceStandingsRow.tsx`) and selected-driver results (`DriverRaceStandingsRow.tsx`).
+     `shared/domain/classResult.ts` selects finish, grid and gain together. Overall finish
+     determines the race winner and breaks class rank ties.
    - `table/`: `SessionLapTableRow.tsx`, `SessionLapDetailsRow.tsx`, `lapDetailSections.ts`, `pitStopText.ts`;
-     class ranks via `shared/domain/lapPlaces.ts`.
+     `shared/domain/lapPlaces.ts` ranks peers by canonical class and session driver ordinal.
    - `debrief/` (`SessionDebriefSection.tsx`): `DrivingHabitsCard.tsx` (`useDrivingHabits.ts`,
      `drivingHabits.ts`, `habitText.ts`; corner analysis, section 3; `FocusCornerMap.tsx` draws the focus corners, pinned at
      the advice turn from `LayoutCorners.turns`, on the outline through `centerlineStation` of `replay/map/scene/GpsCornerLayer.tsx`; shared pieces in `debriefParts.tsx`), `DebriefMistakes.tsx` (a race's big mistakes, collapsed), `SessionStrategyCard.tsx` +
@@ -196,7 +199,8 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
 ### Serving
 - `server/telemetry/telemetryFusion.ts` materializes [native columns](TELEMETRY_FORMAT.md#native-lap-cache)
   into the request's own lap. `server/tracks/serverTrackSync.ts` handles projection and sample ownership
-  with `lapLineCut.ts`, `trackProjection.ts` and `stationGlitches.ts`.
+  with `lapLineCut.ts` and `trackProjection.ts`. The offline tool
+  `tools/analysis/measureLapLineCuts.ts` uses `stationGlitches.ts`.
 - `GET /api/sessions/:id/replay` (`replayRoutes.ts`): the session replay both modes read (header, drivers with their session
   laps, steering and result, weather, and the race timeline). Client: `fetchSessionReplay` (one shared request per session;
   the lap view asks fresh), `raceOverview` (the race mode's view of it).
@@ -209,9 +213,12 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
 ### Replay Inspector UI (`src/components/replay/`, route `/telemetry`)
 - Page and data: `ReplayInspectorPage.tsx`, `telemetryVisit.ts`, `useReplayInspectorData.ts`,
   `replayPlaybackCursor.ts`, `useReplayPersonalBest.ts`, `useReferenceLapSuggestion.ts`.
+  Reference suggestions allow other models in the same layout and class.
 - Header and layout: `ReplayHeaderShell.tsx`, `ReplayInspectorTitle.tsx`, `inspector/PanelResizeHandle.tsx`,
   `ReplayInspectorSidebar.tsx`.
-- Keys: `src/utils/replayShortcuts.ts` (`useReplayKeys`, scopes, pointer vs keyboard focus).
+- Keyboard scopes and shortcuts live in `src/utils/replayShortcuts.ts`. Fullscreen focus
+  is in `map/useMapFullscreenFocus.ts`. `ReplayShortcutHelp.tsx` and the session rules dialog
+  use `src/components/common/modal/useModalFocus.ts`.
 - `map/`: `replayMapUtils.ts` (heatmaps, cull box), `scene/` (segments, surfaces, `markerPlacement.ts`,
   `cornerRibbonClearance.ts`, `startFinishPlacement.ts`, `GpsCornerLayer.tsx`), `display/`
   (`mapLayers.ts`, `useTrackMarkerPlacement.ts`, `liveSectorSplit.ts`), `GpsSceneCarMarkers.tsx`,
@@ -242,10 +249,10 @@ Open work, night included: [3D plan](plans/proposed/REPLAY_3D.md).
 | Folder / file | Owns |
 |---|---|
 | `scene/sceneShell.ts`, `sceneShells.ts` | Renderer, stream, ground, sky, exposure, reflection, cameras, draw loop; one shell per layout kept across lap ↔ race (`SceneContent` plugs in); `shownMatrices.ts`, `dayLight.ts`, `timeOfDay.ts`, `pointerSurface.ts`, `useSceneHost.ts`, `Scene3DFrame.tsx`, `loadProgress.ts`, `Replay3DLoading.tsx`; native→render handedness in `scene/replayPose.ts` |
-| `scenery/` | `residency.ts`, `sceneryStream.ts`, `chunkLoader.ts` (+ `cachedKtx2Loader.ts`), `streamView.ts`, `sceneryGround.ts` (BVH contact and camera rays; `roadHeightAt` first), `sceneryBatches.ts`, `lampSize.ts`, `realRoad.ts`, `warmup/`: `sceneWarmup.ts`, `geometryWarmup.ts`, `firstDraws.ts` (each new material drawn once a frame, main pass and sun shadow, before a car joins); `textureFocus.ts` (`textureFocusPart`), `materials/`: `configureSurfaceMaterial.ts` (a scenery mesh's composed surface), `surfaceProgram.ts` (a surface's parts on the lit template; `surfaceFamilyPart` and `surfaceValues` for the cars too), `shaderParts.ts` (family GLSL and its uniforms, UV sets as per-material weights), `coreSurface.ts` (car standard materials on the core maps share one program per part set: missing maps on a default texture, switched by uniforms), `sceneryReflection.ts` (`reflectionPart`: the package rule on shared or a car's own uniforms; the wet-path occlusion of the cube light where a surface's `flags.wetEffects` is set), `gltfSurface.ts` (glTF materials without a surface on the plain surface), `billboardCard.ts` (card turn and its shadow material) |
+| `scenery/` | `residency.ts`, `sceneryStream.ts`, `chunkLoader.ts` and `streamView.ts` manage loading. Ground queries use `sceneryGround.ts`. Drawing uses `sceneryBatches.ts`, `lampSize.ts` and `realRoad.ts`. See `warmup/` for first draws and `materials/` for surface programs, shader parts, reflections and billboards. |
 | `batching/batchedParts.ts` | The one `BatchedMesh` toolkit for scenery and cars |
 | `cars/` | `carParts.ts` (the part table owns every world matrix in its car: three's updates skip them, `sync` writes them; model measures read local matrices via `frameWithin` / `modelBox`), `carBatching.ts` (batches lit-template materials; batches shared by several cars draw from a camera-near origin, `sharedBatchOrigin`, as float32 world positions made number plates fight the body), `carMotion.ts`, `drawnCar.ts`, `keptCar.ts`, `carTemplates.ts`, `carModels.ts`, `farCars.ts` (far parts composed from the glTF material), `farGlows.ts`, `wheelGeometry.ts`, `wheelAnimation.ts`, `wheelMotion.ts`, `carObject.ts` (ghost: `composedGhost`, environment kept), `ghostFade.ts` |
-| `car/` | Materials and per-car effects, all composed on the lit template: `carMaterials.ts` (`createCarMaterial`: one entry, rear-view glass included; surface, paint and standard families), `carStandardSurface.ts` (`carMapPart`, `carStandardPart`), `carPaint.ts` (`carPaint`: the paint part), `wetPaint.ts` (`WET_PAINT`: raindrops on the clear coat, built up and faded by the last 30 s of rain), `paintLayers.ts` (`paintAlbedo`, shared with the far paint), `carContactShadow.ts` (the shade under a car, on its contact plane `createContactPlane`, which `cars/wheelAnimation.ts` lays through the tyres), `underCarBake.ts`, `carReflection.ts` (`carSurfaceProbe`; the probe as a material's own environment, `setOwnEnvironment`), `overheadMap.ts`, `cockpitOcclusion.ts` (`cockpitOcclusionPart`), `carLamps.ts`, `lampStates.ts`, `numberPlateGlow.ts` (`numberPlateGlowPart`), `readoutDraw.ts`, `readoutCanvas.ts` |
+| `car/` | `carMaterials.ts` selects standard surfaces, paint and glass. See `carPaint.ts`, `wetPaint.ts` and `paintLayers.ts` for bodywork, `carReflection.ts` and `overheadMap.ts` for reflections, `carContactShadow.ts` and `cockpitOcclusion.ts` for shading, `carLamps.ts` and `lampStates.ts` for lighting, `readoutDraw.ts` and `readoutCanvas.ts` for instruments. |
 | `laps/` | `Replay3DView.tsx`, `useReplayScene.ts` and `replayScene.ts` manage the scene. `lapLayer.ts` and `racingLine.ts` draw laps, `useCornerFocus.ts`, `CornerFocusBar.tsx` and `drivingMarks.ts` handle corner playback and markers. Trace curtains use `traceValues.ts`, `traceCurtain.ts` and `curtainLayer.ts`. |
 | `race/` | Race view: `raceScene.ts`, `raceField.ts` (near/far tiers), `standInCars.ts`, `blobShadows.ts`, `racePosePoints.ts`, `raceBeams.ts`, `carPick.ts`, `RaceCarHover.tsx`, `useRaceScene.ts` |
 | `camera/` | `cameraRig.ts` and `cameraModes.tsx` own controls and mode selection. `cameraTracking.ts` and `cameraNavigation.ts` move the camera. `driverCameras.ts`, `tracksideCameras.ts` and `cornerFraming.ts` define views. Development builds expose `window.lmuGameCameraPose` for frame comparisons. |
@@ -266,15 +273,15 @@ Loaders: `src/api/sceneryApi.ts` (layouts, chunks, first-view texture batches, c
 | Feature | Server | Shared domain | Client |
 |---|---|---|---|
 | Dashboard | `/api/dashboard` (`sessionSummaries/dashboardQueries.ts`; distance = track length × laps in SQL; `collection` layouts/classes progress) | `paceCategory.ts` | `components/dashboard/` |
-| Session wins | `sessionSummaries/winsQueries.ts` (`querySessionWinsForDetail` on `GET /api/sessions/:id` `historyContext.sessionWins`; `querySessionWinsById` on `/api/dashboard` `trends.latestOuting.sessionWins`); `session_driver_condition_summaries` (`longest_clean_run`, `best_ten_lap_avg`) and `session_summary_facts` (`finish_status`), `SESSION_SUMMARY_PROJECTION_VERSION = 8`; excludes guests and respects `isSessionSummaryReady` | `shared/domain/sessionWins/` (`evaluateSessionWins.ts`, `lapStints.ts`); contract `shared/types/sessionWins.ts` | `components/common/wins/` (`WinPanels.tsx`, `SessionHighlights.tsx`, `formatHighlight.ts`), wired into `session-detail/overview/` (`DriverPerformancePanel`, `BestLapBlock`, `DriverTimingMetricsRow`, `SummaryStat`), `session-detail/standings/DriverRaceStandingsRow.tsx`, and `dashboard/` (`DashboardHero`, `DashboardPaceSparkline`, `DrivingOverviewCard`) |
+| Session wins | `sessionSummaries/winsQueries.ts` supplies `historyContext.sessionWins` on session detail and `trends.latestOuting.sessionWins` on the dashboard. | `shared/domain/sessionWins/` (`evaluateSessionWins.ts`, `lapStints.ts`) and `shared/types/sessionWins.ts`. First drives use `carIdentityKey` in `vehicleMapping.ts` to compare class and model. | `components/common/wins/` provides panels and highlights for session overview, driver standings and dashboard. |
 | Session list | `/api/dashboard` (`pageQueries.ts`, `cards.ts`) | | `components/session-list/` |
 | Guest sessions | `PUT /api/sessions/:id/guest` calls `markGuestSession` in `sessionSummaries/store.ts` and rebuilds projections. `guestSessions.ts` owns persistent marks and direct query exclusions. | Guest sessions remain browsable. Exclude the player from personal statistics, comparisons, habit history and forecast inputs. Keep limiter-based pit losses. | `session-detail/overview/GuestSessionToggle.tsx`, `GuestMark` in `common/PaceBadge.tsx` and `ImprovementChart` |
 | Tracks | `/api/tracks`, `/api/tracks/:trackName` (`trackQueries.ts`) | `circuitSpecs.ts`, `circuitDefinitions.ts` | `components/track-summaries/`, `track-detail/` |
 | Cars | `/api/cars` (`sessionSummaries/carQueries.ts`: every `VEHICLE_MODELS` car with the player's totals by class, its own pace level and the records it holds; the laps split over all classes; per class the benchmark pace level by driving day and by rated session, and the circuits it counts, from `ratedSessionsCte`) | `vehicleMapping.ts`, `paceCategory.ts`; contract `shared/types/cars/` | `components/cars/` (`CarsPage`: pace chart, `CarsClassSplit` and `CarsCircuitStrengths` on the shared rows of `carsPanelRows.ts`, cards (`CarCard`: the car's outline in the picture slot) or the one-table `CarsTable`; chart rows in `carsPaceSeries.ts`, by date or by session evenly spaced) |
-| Car page | `/car/:id` (id `carModelId`: class + model slug); `/api/cars/:id` (`sessionSummaries/carDetailQueries.ts`: the list's own `CarSummary` via `queryCarsOverview`, the car's pace by `queryClassPace` scoped to the car, per layout its best lap and the class best from `layoutRecordsSql`, latest twelve sessions, the package catalog's facts every record of the car agrees on; 404 for an unknown id); setups: `/api/cars/:id/setups` (each car setup per layout), `/api/sessions/:id/setups` (runs with laps, the main run's setup, what each other run changed from it), `/api/setups/:id` (one setup view), all `server/core/setups/queries.ts` | `vehicleMapping.ts` (`carModelId`), `setups/`; contracts `shared/types/cars/carDetail.ts`, `carSetup.ts` | `components/car-detail/` (`CarDetailPage`, `CarDetailHeader` with the car's outline, `CarLatestSessions`, `CarCircuitsTable` sorted by `carCircuitSort.ts`, `CarSetupsCard` on its own request, two ticks open the comparison; chart is the list's `CarsPaceChart` with one series); a listed car's name links here from other pages through `components/vehicle/` (`carHref.ts`, `CarPageLink.tsx`, `CarIdentity linked`); tests `test/components/car-detail/`, `test/server/core/sessionSummaries/carDetailQueries.test.ts` |
+| Car page | `GET /api/cars/:id` uses `sessionSummaries/carDetailQueries.ts` for pace, layout records, recent sessions and package facts. `server/core/setups/queries.ts` owns car and session setup reads. | `vehicleMapping.ts` (`carModelId`), `shared/types/cars/carDetail.ts` and `carSetup.ts` | `components/car-detail/CarDetailPage` at `/car/:id` combines `CarDetailHeader`, `CarLatestSessions`, `CarCircuitsTable`, `CarsPaceChart` and `CarSetupsCard`. Links use `components/vehicle/carHref.ts` and `CarPageLink.tsx`. |
 | Car setups | `GET /api/cars/:id/setups`, `/api/setups/:id` and `/api/cars/:id/setup-files/:folder/:name`. Create with `POST /api/cars/:id/saved-setups`, read or change with `GET/PUT/DELETE` on `/:savedId` under it. Definitions use `/api/cars/:id/setup-definition?layout=<layoutKey>`. See SQLite storage above. | `setups/setupCompare.ts`, `setupView.ts` and `settingExplanations.ts` ([evidence](analysis/SETUP_EFFECTS.md)). | `car-detail/CarSetupsCard.tsx` and `carSetupList.ts` for saved, driven and file entries. `setups/CarSetupsPage` and `SetupSheet` compare slots at `/car/:carId/setups?a=&b=` (id, `file:<folder>/<name>` or `saved:<id>`). `setups/builder/` owns `edit?setup=<slot>` and `new`, identity, layout changes, locked settings and save. `SavedNotice.tsx` handles undo. Requests in `src/api/savedSetupApi.ts`. |
 | Setup review (offline, read only) | `tools/analysis/reviewSetupDrive.ts <session> [--wet]`: a drive's setup against the track's game and Coach Dave setups (`setupReview/trackSetupDiff.ts`, by place in the range), and over its clean laps the balance estimate by corner phase and speed band (the app's `computeUnderOversteer`, yaw from the native lateral g; `setupReview/measures.ts`), tread temperatures inner/middle/outer (`setupReview/nativeLaps.ts`), hot pressures, wear, brake and ride-height peaks, lockups and wheelspin (`setupReview/liveSlip.ts`, live recording), top speed against the class | | `.claude/skills/setup-review/` ([log](evidence/SETUP_REVIEW_LOG.md)); tests `test/tools/analysis/setupReview/` |
-| Leaderboard & rivals | `leaderboardRoutes.ts`, `dbRivalStore.ts` | `leaderboard.ts`, `rivals.ts`, `sessions/sessionRivals.ts` | `src/api/leaderboardApi.ts`, `components/leaderboard/` |
+| Leaderboard & rivals | `leaderboardRoutes.ts`, `dbRivalStore.ts`, `sessionSummaries/leaderboardQueries.ts` | `leaderboard.ts`, `rivals.ts` | `src/api/leaderboardApi.ts`, `components/leaderboard/` |
 | Lap comparison | `/api/laps` (`comparisonQueries.ts`, `comparisonLapRows.ts`) | `lapComparison.ts`, `compareLapScope.ts` | `components/leaderboard/`, `useCompareLapsData.ts`, `src/utils/telemetryCompareLink.ts` |
 | Rival debrief | | `rankDebriefCorners` (`src/utils/sessionDebrief.ts`) | `components/leaderboard/debrief/loadLapDebrief.ts` |
 | Benchmarks | `referenceRoutes.ts`, `server/benchmarks/`, `dbReferenceLaptimeStore.ts` | `paceCategory.ts` | `src/api/referenceApi.ts`, `common/BenchmarkLadder.tsx` |
@@ -419,25 +426,10 @@ Tests: commands in `AGENTS.md`; fixtures `test/fixtures/{results,replays,telemet
 
 ---
 
-## 8. Smells That Need Attention
+## 8. Keeping This File Current
 
-### UI
-- **Standings sorting vs class position**: standings emphasize class position while sorting and gains use
-  overall results (`SessionRaceStandings.tsx`, `SessionRaceStandingsRow.tsx`).
-- **Keyboard navigation**: focus containment and Escape restoration for session detail dialogs and the
-  fullscreen replay map (`SessionRulesModal.tsx`, `useMapFullscreenFocus.ts`, `ReplayShortcutHelp.tsx`).
-- **Focus speed cue**: a focus row's speed target (`speedTarget`, `debrief/drivingHabits.ts`) reads "→ min 89 km/h
-  (you 91)" even where the driver is already quicker, under a "Brake later" headline.
-- **Goal sentence not shown**: `DebriefGoal.line` (`debrief/drivingHabits.ts`) is built and tested, but the
-  card draws the goal from `level`, `next` and `title`.
-- **Race pick sizes**: `race/raceScene.ts` pick projects with the canvas client size while
-  `RaceCarHover.tsx` measures the pointer against the host rect.
-
-## 9. Keeping This File Current
-
-Update this file in the same commit when you add, move or rename a module or directory, or change an API
-endpoint, SQLite table, client route or cache version. Fixed smells leave section 8; review findings are fixed,
-not parked here. Behaviour and design rules go in the module's header comment, not here.
+Update ownership here when moving modules or changing routes, tables or cache versions.
+Keep design rationale beside the code and unresolved acceptance checks in the work queue.
 
 Refactoring boundaries: keep coupled replay selection/swap/retry transitions together unless explicit
 transition tests cover an extraction. Corner analysis and corner consistency read the same passes but keep

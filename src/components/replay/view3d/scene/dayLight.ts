@@ -1,5 +1,4 @@
 import type { SceneryShading } from '../../../../../shared/types/scenes/scenery.js';
-import type { SurfaceConfig } from '../scenery/materials/surfaceConfig.js';
 
 /**
  * The day share of the scene's light, 0 (night) to 1 (day): the scene's ambient level over the package's night level, saturated
@@ -19,10 +18,6 @@ import type { SurfaceConfig } from '../scenery/materials/surfaceConfig.js';
  */
 export const dayShare = (ambient: SceneryShading['ambient'], sunGreen: number): number =>
   Math.min(1, Math.max(0, ambient.perSunGreen[0] * sunGreen / ambient.nightLevel));
-
-/** Whether a surface's glow follows the day share: a screen, or a surface lit at night only. */
-export const readsDayLight = (config: Pick<SurfaceConfig, 'kind' | 'flags'>): boolean =>
-  config.kind === 'dashboard' || config.kind === 'externalMonitor' || config.flags.emissive === 'night';
 
 /** A screen's strength at a day share: its night strength in the dark, its day strength in full day. */
 export const screenStrength = (night: number, day: number, dayLight: number): number => night + (day - night) * dayLight;

@@ -255,6 +255,14 @@ describe('evaluateSessionWins', () => {
     }).cleanRace).toBeNull();
   });
 
+  it('counts the first drive separately for the WEC and ELMS Oreca and ignores unknown cars', () => {
+    const earlier = [baseEarlier({ carClass: 'LMP2_ELMS', carType: 'Oreca 07' })];
+    const first = evaluateSessionWins({ current: baseCurrent(), earlier, historyReady: true });
+    expect(first.highlights.some(h => h.kind === 'first_drive')).toBe(true);
+    const unknown = evaluateSessionWins({ current: baseCurrent({ carType: 'Unknown Car' }), earlier, historyReady: true });
+    expect(unknown.highlights.some(h => h.kind === 'first_drive')).toBe(false);
+  });
+
   it('handles race wins, podiums, pole margin, qualifying P3, DNF, canonical car first drive, rivals, and priority cap', () => {
     // First race win vs subsequent race win
     const firstWin = evaluateSessionWins({ current: baseCurrent({ position: 1 }), earlier: [baseEarlier({ position: 3 })], historyReady: true });

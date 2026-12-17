@@ -130,7 +130,7 @@ function queryRivalFact(db: DatabaseType, sessionId: string, layoutKey: string, 
   const row = db.prepare(`
     SELECT kind, driver_name, target_time, beaten_time, beaten_session_id, set_at
     FROM rival_targets
-    WHERE layout_key = ? AND car_class = ? AND (car_type = '' OR car_type = ?)
+    WHERE layout_key = ? AND car_class = ? AND (car_type = '' OR lower(trim(car_type)) = lower(trim(?)))
       AND (beaten_session_id = ? OR status = 'active')
     ORDER BY CASE WHEN beaten_session_id = ? THEN 0 ELSE 1 END, id DESC
     LIMIT 1

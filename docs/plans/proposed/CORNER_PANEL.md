@@ -41,7 +41,7 @@ header inside the available height. Test with a desktop viewport so the real des
   Keep the exclusion control reachable even when the filter leaves fewer than two passes.
 - [ ] **Technique · Picker** — In `corners/CornerTechniquePanel.tsx`, show one flat row per sequence,
   in track order, with official turns and a chevron. Remove the two-column button grid.
-- [ ] **Technique · Selected** — Replace `CornerTechniqueDeck` here. Use full-width Entry, Rotation
+- [ ] **Technique · Selected** — Verify full-width Entry, Rotation
   and Exit sections with aligned Measurement, primary lap, baseline driver/lap and Difference columns.
   Show brake point, turn-in and trail distance, then minimum speed, peak yaw and inside margin, then
   full throttle, exit speed and outside margin where measured. Use earlier/later for point differences.

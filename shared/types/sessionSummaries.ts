@@ -52,8 +52,6 @@ export interface SessionAggregateProjection {
   primaryLapCount: number; primaryValidLapCount: number;
 }
 
-export interface SessionProjectionState { sourceRevision: number; projectionRevision: number; projectionVersion: number; }
-
 export type SessionCard = Omit<SessionMetadata, 'playerDriver'> & {
   isEmpty: boolean;
   playerDriver?: Omit<DriverData, 'laps' | 'incidents' | 'trackLimits' | 'penalties'> & {

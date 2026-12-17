@@ -85,16 +85,12 @@ that evidence in the next-stop load and fuel-ratio estimates. The deployment adv
 
 ## Analysis backlog
 
-- Reconcile class/overall ranking, sorting and gain in session standings; test differing class and
-  overall gains and unknowns. Review canonical class identity through `shared/domain/lapPlaces.ts`.
 - Verify keyboard/focus/Escape layering in session detail and fullscreen replay with real recordings.
-  The user deferred 200% zoom acceptance on 2026-10-10. The removed turn selector is not a pending task.
+  Check Tab and Shift+Tab, help over the expanded map and focus after each Escape. 200% zoom remains deferred.
 - Profile broad count/special-best work in `server/core/sessionSummaries/comparisonQueries.ts` with
   paired query plans and matching datasets; preserve condition/eligibility distinctions and bounded hydration.
 - Measure cold/warm startup, track-package validation and telemetry preparation before changing
   cache retention. Keep work guards that prevent duplicate I/O or protect source ownership.
-- Do not replace `sameCar` in leaderboard/reference-lap logic with equality until all relevant model
-  producers demonstrably share canonical exact identity; resolve differences at source boundaries.
 - Pit repair benefit remains an inference limitation pending trustworthy recorded evidence.
 
 ## 3D replay

@@ -12,7 +12,7 @@ import type { LapConditionGroup } from '../lapConditions.js';
 import { PACE_CATEGORY_BANDS } from '../paceCategory.js';
 import { nonFinishStatus } from '../raceReplay/nonFinishStatus.js';
 import { compareSessions } from '../sessions/sessionOrder.js';
-import { resolveVehicle } from '../vehicleMapping.js';
+import { carIdentityKey, resolveVehicle } from '../vehicleMapping.js';
 import { collectExtraHighlights } from './extraHighlights.js';
 import {
   msImprove,
@@ -51,12 +51,6 @@ function isClassifiedQualifying(
   if (sessionType !== 'Qualifying') return false;
   if (!position || position <= 0 || !bestLapTime || bestLapTime <= 0) return false;
   return !nonFinishStatus(finishStatus);
-}
-
-function canonicalCarKey(carType: string): string {
-  const trimmed = carType.trim();
-  if (!trimmed) return '';
-  return (resolveVehicle(trimmed)?.model ?? trimmed).trim().toLowerCase();
 }
 
 function paceBandRank(category: PaceCategory | null | undefined): number | null {
@@ -330,9 +324,9 @@ export function evaluateSessionWins({ current, earlier, historyReady }: Evaluate
     }
 
     // 5b. First drive in canonical car across all layouts
-    const carKey = canonicalCarKey(current.carType);
+    const carKey = carIdentityKey(current);
     if (carKey && current.lapsCount > 0) {
-      const hadEarlierCar = prior.some(item => item.lapsCount > 0 && canonicalCarKey(item.carType) === carKey);
+      const hadEarlierCar = prior.some(item => item.lapsCount > 0 && carIdentityKey(item) === carKey);
       if (!hadEarlierCar) {
         candidates.push({
           priority: 12,

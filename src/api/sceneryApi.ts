@@ -70,9 +70,6 @@ const sceneryFile = (packagePath: string) => {
   return `${SCENERY_FILES}${packagePath.slice('scenery/'.length)}`;
 };
 
-/** Content-named cloud map files of the package's `rendering/` folder: `<sha256>.bin`, the decoded mip levels of one map, largest first. */
-export const RENDERING_FILES = '/api/data-plugin/rendering/files/';
-
 /** All distinct cloud map `.bin` files concatenated in `cloudMapFiles` order: fetched in one request alongside the layout JSON. */
 const RENDERING_CLOUDS = '/api/data-plugin/rendering/clouds';
 
