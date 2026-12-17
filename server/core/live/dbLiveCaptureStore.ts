@@ -14,21 +14,10 @@ export function getAvailableLiveCaptureCount(db: Database): number {
 
 /** Cheap hint for player telemetry requests; full identity/clock checks belong to the evidence reader. */
 export function hasVerifiedLiveCapture(db: Database, sessionId: string, driverOrdinal: number): boolean {
-  return Boolean(getVerifiedLiveCaptureVersion(db, sessionId, driverOrdinal));
-}
-
-/** Version token for verified live capture rows attached to a player session, or null when none are available. */
-export function getVerifiedLiveCaptureVersion(db: Database, sessionId: string, driverOrdinal: number): string | null {
-  const rows = db.prepare(`SELECT i.recording_id, i.match_version, i.updated_at FROM live_capture_index i
-    JOIN session_drivers d ON d.session_id=i.session_id
+  return Boolean(db.prepare(`SELECT 1 FROM live_capture_index i JOIN session_drivers d ON d.session_id=i.session_id
     WHERE i.session_id=? AND d.driver_ordinal=? AND d.is_player=1 AND i.available=1
-      AND i.match_status='verified' AND i.match_rule_version=?
-    ORDER BY i.recording_id LIMIT 2`)
-    .all(sessionId, driverOrdinal, LIVE_CAPTURE_MATCH_RULE_VERSION) as Array<{
-      recording_id: string; match_version: number; updated_at: number;
-    }>;
-  if (!rows.length) return null;
-  return rows.map(row => `${row.recording_id}:${row.match_version}:${row.updated_at}`).join('|');
+      AND i.match_status='verified' AND i.match_rule_version=? LIMIT 1`)
+    .get(sessionId, driverOrdinal, LIVE_CAPTURE_MATCH_RULE_VERSION));
 }
 
 function filenameOnly(filename: string): string {

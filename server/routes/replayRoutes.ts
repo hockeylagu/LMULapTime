@@ -7,7 +7,6 @@ import { ServerContext } from '../core/serverContext.js';
 import { composeReplayMetadata } from '../replay/replayMetadataService.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
-import { LapTelemetryCache } from '../replay/lapTelemetryCache.js';
 import { compactTrajectoryForTransport } from '../replay/compactTelemetryPayload.js';
 import { ReplayDriverNotFoundError } from '../replay/replayServiceTypes.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
@@ -22,7 +21,7 @@ import { getDriverEvents, getReplayLaps, getReplayRunningOrder } from '../core/r
 import { readRoadWaterAround } from '../core/replay/dbRoadWaterStore.js';
 import { parseBoundedInteger, queryString } from './queryParams.js';
 import { readReplaySessionContext } from '../core/sessionRows/replayContext.js';
-import { getVerifiedLiveCaptureVersion } from '../core/live/dbLiveCaptureStore.js';
+import { hasVerifiedLiveCapture } from '../core/live/dbLiveCaptureStore.js';
 import { readSteeringForceFit } from '../core/dbSteeringForceFitStore.js';
 import { carModel } from '../corners/cornerAnalysisService.js';
 import { replayDaylightClock } from '../../shared/domain/scenery/replayDaylightClock.js';
@@ -49,7 +48,6 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     context.currentParser,
     telemetryService
   );
-  const lapTelemetryCache = new LapTelemetryCache();
   const db = () => context.sessionDb.getDb();
   const raceService = new RaceReplayService({
     getReplaySignature: filename => getReplayStoredSignature(db(), filename),
@@ -167,35 +165,17 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     try {
       const trajectorySession = readReplaySessionContext(context.sessionDb.getDb(), sessionId, driverOrdinal);
       if (!trajectorySession) return res.status(404).json({ error: 'Session not found' });
-      const allowDuckDb = queryString(req.query.source)?.toLowerCase() !== 'vcr';
-      const replayName = trajectorySession.matchingReplayFile?.name ?? '';
-      const heldForLiveSession = Boolean(context.getScanStatus().heldForLiveSession);
-      const liveCaptureVersion = liveEvidence ? getVerifiedLiveCaptureVersion(db(), sessionId, driverOrdinal) : null;
-      const cacheKey = JSON.stringify([
-        sessionId, driverOrdinal, lapOrdinal, pointSpacingM ?? 0, allowDuckDb ? 1 : 0,
-        context.sessionDb.getSessionRevision(),
-        context.sessionDb.getTelemetryMetadataRevision(),
-        dataPlugin.status.revision,
-        replayName ? getReplayStoredSignature(db(), replayName) : null,
-        replayName ? getReplayLapSignature(db(), replayName) : null,
-        heldForLiveSession ? 1 : 0,
-        liveCaptureVersion,
-      ]);
-      const cachedPayload = lapTelemetryCache.get(cacheKey);
-      if (cachedPayload) {
-        return res.type('application/json').send(cachedPayload);
-      }
       const trajectoryRequest = trajectoryService.getTrajectory({
         session: trajectorySession,
         driverOrdinal,
         lapOrdinal,
         maxPoints: 0,
         pointSpacingM,
-        allowDuckDb,
+        allowDuckDb: queryString(req.query.source)?.toLowerCase() !== 'vcr',
       });
       // Start the capture worker alongside replay processing. Keep the final ownership check
       // inside getLiveLapEvidence after both reads, even when the capture finishes first.
-      const evidenceRequest = liveEvidence && liveCaptureVersion !== null
+      const evidenceRequest = liveEvidence && hasVerifiedLiveCapture(db(), sessionId, driverOrdinal)
         ? getLiveLapEvidence(db(), liveEvidence.directory, { sessionId, driverOrdinal, lapOrdinal },
           () => Boolean(context.getScanStatus().heldForLiveSession), async request => {
             const [samples] = await Promise.all([liveEvidence.read({ ...request, samplesOnly: true }), trajectoryRequest]);
@@ -211,11 +191,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       let lap: ReplayTrajectoryData = { ...trajectory, ...(daylightClock ? { daylightClock } : {}) };
       // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
       if (evidence) lap = fuseLiveTelemetry(lap, evidence);
-      const payload = Buffer.from(JSON.stringify(compactTrajectoryForTransport({ ...lap, points: withReplayWheelSlip(lap.points) })), 'utf8');
-      if (lap.liveCaptureOverlay?.state !== 'unavailable') {
-        lapTelemetryCache.set(cacheKey, payload);
-      }
-      res.type('application/json').send(payload);
+      res.json(compactTrajectoryForTransport({ ...lap, points: withReplayWheelSlip(lap.points) }));
     } catch (error: unknown) {
       if (error instanceof ReplayDriverNotFoundError) return res.status(404).json({ error: error.message });
       res.status(404).json({ error: error instanceof Error ? error.message : 'Session telemetry unavailable' });
