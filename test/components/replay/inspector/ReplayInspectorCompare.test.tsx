@@ -3,6 +3,8 @@ import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import type { ReactNode } from 'react';
 import { ReplayInspectorContent } from '../../../../src/components/replay/inspector/ReplayInspectorContent.js';
 import { chooseValue } from '../../../helpers/selectControl.js';
+import { telemetryResponse } from '../../../helpers/telemetryWireResponse.js';
+import type { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 
 vi.mock('recharts', () => ({
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -77,13 +79,10 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.includes('/telemetry')) {
         const lapMatch = url.match(/lap=(\d+)/);
         const requestedLap = lapMatch ? parseInt(lapMatch[1], 10) : 1;
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTrajWith3Laps,
-            currentLap: requestedLap,
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTrajWith3Laps,
+          currentLap: requestedLap,
+        } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -120,7 +119,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         const isBaseline = url.includes('/laps/2/');
         if (isBaseline) baselineRequests++;
         const points = isBaseline && baselineRequests === 1 ? [] : mockTraj.points;
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockTraj, points, currentLap: isBaseline ? 3 : 1 }) });
+        return Promise.resolve(telemetryResponse({ ...mockTraj, points, currentLap: isBaseline ? 3 : 1 } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -162,7 +161,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(otherMeta) });
       }
       if (url.includes('Other_Spa_Replay.vcr') && url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(otherTraj) });
+        return Promise.resolve(telemetryResponse(otherTraj as unknown as ReplayTrajectoryData));
       }
       if (url.endsWith('/replay')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
@@ -198,14 +197,11 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTraj,
-            currentLap: 1,
-            laps: [{ lapNumber: 1, lapTimeSec: 135.5, isBest: true }],
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTraj,
+          currentLap: 1,
+          laps: [{ lapNumber: 1, lapTimeSec: 135.5, isBest: true }],
+        } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -244,7 +240,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       if (url.includes('/api/laps')) {
         capturedCompareUrl = url;
@@ -298,7 +294,7 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [comparisonLap] }) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -373,17 +369,14 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
         const lapMatch = url.match(/\/laps\/(\d+)\//);
         const lapOrdinal = lapMatch ? parseInt(lapMatch[1], 10) : 0;
         const lap = lapOrdinal + 1;
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTraj,
-            currentLap: lap,
-            driverName: url.includes('/drivers/1/') ? 'Tomasz Kowalski' : 'Test Driver',
-            laps: [
-              { lapNumber: lap, lapTimeSec: lap === 12 ? 72.484 : 73.209, isBest: true },
-            ],
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTraj,
+          currentLap: lap,
+          driverName: url.includes('/drivers/1/') ? 'Tomasz Kowalski' : 'Test Driver',
+          laps: [
+            { lapNumber: lap, lapTimeSec: lap === 12 ? 72.484 : 73.209, isBest: true },
+          ],
+        } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error(`Unknown URL: ${url}`));
     });
@@ -427,14 +420,11 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       }
       if (url.includes('/telemetry')) {
         const isVcr = url.includes('source=vcr');
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTraj,
-            source: isVcr ? 'vcr' : 'duckdb',
-            duckdbFilename: 'Test_Duck.duckdb',
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTraj,
+          source: isVcr ? 'vcr' : 'duckdb',
+          duckdbFilename: 'Test_Duck.duckdb',
+        } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error(`Unknown URL: ${url}`));
     });
@@ -488,12 +478,12 @@ describe('ReplayInspectorContent - Comparison & Source Modes', () => {
       if (url.includes('/telemetry')) {
         requests.push(request);
         const ordinal = Number(request.pathname.match(/\/laps\/(\d+)\//)?.[1] ?? 0);
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockTraj,
+        return Promise.resolve(telemetryResponse({ ...mockTraj,
           sessionId: reference ? 'session-2' : 'session-1', driverOrdinal: reference ? 1 : 0,
           driverSlot: reference ? 2 : 1, lapOrdinal: ordinal,
           currentLap: reference ? ordinal === 6 ? 9 : 7 : ordinal + 1,
           laps: reference ? referenceLaps : primaryLaps,
-        }) });
+        } as ReplayTrajectoryData));
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [{ id: 'reference-9', sessionId: 'session-2', driverOrdinal: 1,
         lapOrdinal: 6, lapNumber: 9, lapTime: 142, driverName: 'Rival Racer', carType: 'BMW M4 GT3', carClass: 'GT3', isValid: true,

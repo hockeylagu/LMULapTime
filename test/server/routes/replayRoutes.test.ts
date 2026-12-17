@@ -20,6 +20,7 @@ import { setLiveCaptureMatch, upsertLiveCapture } from '../../../server/core/liv
 import type { LiveCaptureManifest } from '../../../shared/types/liveCapture.js';
 import type { LiveLapEvidence } from '../../../shared/types/liveEvidence.js';
 import { encodeRoadWater, replaceRoadWater } from '../../../server/core/replay/dbRoadWaterStore.js';
+import { decodeTelemetryWire } from '../../../shared/domain/telemetry/telemetryWireCodec.js';
 
 describe('session telemetry routes', () => {
   let db: SessionDatabase;
@@ -225,13 +226,13 @@ describe('session telemetry routes', () => {
     setLiveCaptureMatch(db.getDb(), 'capture', 'session-1', 'Build-42', 'verified');
     const url = '/api/sessions/session-1/drivers/0/laps/0/telemetry';
     // Checked and fused on the server: this stand-in capture's owner does not match the session's results, and the lap says so.
-    expect((await request(live).get(url)).body).toMatchObject({ liveCaptureOverlay: { state: 'unavailable', message: 'XML identity or lap evidence changed; reconciliation is required' } });
+    expect(decodeTelemetryWire((await request(live).get(url)).body as Uint8Array)).toMatchObject({ liveCaptureOverlay: { state: 'unavailable', message: 'XML identity or lap evidence changed; reconciliation is required' } });
     // Not the player, or the capture file gone: no read, the replay lap alone.
     db.getDb().prepare('UPDATE session_drivers SET is_player=0 WHERE session_id=?').run('session-1');
-    expect((await request(live).get(url)).body).not.toHaveProperty('liveCaptureOverlay');
+    expect(decodeTelemetryWire((await request(live).get(url)).body as Uint8Array)).not.toHaveProperty('liveCaptureOverlay');
     db.getDb().prepare('UPDATE session_drivers SET is_player=1 WHERE session_id=?').run('session-1');
     db.getDb().prepare('UPDATE live_capture_index SET available=0').run();
-    expect((await request(live).get(url)).body).not.toHaveProperty('liveCaptureOverlay');
+    expect(decodeTelemetryWire((await request(live).get(url)).body as Uint8Array)).not.toHaveProperty('liveCaptureOverlay');
     expect(read).not.toHaveBeenCalled();
   });
   it('keeps the replay cache available for maintenance', async () => {

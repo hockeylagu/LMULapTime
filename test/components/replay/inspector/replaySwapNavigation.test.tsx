@@ -6,6 +6,7 @@ import { useReplayInspectorData } from '../../../../src/components/replay/inspec
 import { updateSearchParams } from '../../../../src/utils/urlParams.js';
 import type { ReplayMetadata, ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { requestUrl } from '../../../fixtures/requestUrl.js';
+import { telemetryResponse } from '../../../helpers/telemetryWireResponse.js';
 
 function useRoutedInspector() {
   const [params, setParams] = useSearchParams();
@@ -59,7 +60,7 @@ it.each([false, true])('swaps exact session and lap locators through route updat
       laps: [{ lapNumber: lap, lapTimeSec: 100, s1Sec: 30, s2Sec: 35, s3Sec: 35, isValid: true }],
       bounds: { minX: 0, maxX: 10, minZ: 0, maxZ: 0, spanX: 10, spanZ: 0 },
     };
-    return Response.json(trajectory);
+    return telemetryResponse(trajectory);
   });
   const query = new URLSearchParams({
     sessionId: primarySession, lapOrdinal: '2', driverOrdinal: '0',

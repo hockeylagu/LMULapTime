@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useReplayInspectorData } from '../../../../src/components/replay/inspector/useReplayInspectorData.js';
 import type { ComparableLap, ReplayMetadata, ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { requestUrl } from '../../../fixtures/requestUrl.js';
+import { telemetryResponse } from '../../../helpers/telemetryWireResponse.js';
 
 const metadata: ReplayMetadata = {
   filename: 'Inspector_Test_P1.Vcr', filePath: '/tmp/Inspector_Test_P1.Vcr', fileSizeBytes: 1,
@@ -29,6 +30,7 @@ const trajectory: ReplayTrajectoryData = {
 };
 
 function response(value: unknown, ok = true): Response {
+  if (ok && value && typeof value === 'object' && 'points' in value) return telemetryResponse(value as ReplayTrajectoryData);
   return { ok, status: ok ? 200 : 404, json: async () => value } as Response;
 }
 

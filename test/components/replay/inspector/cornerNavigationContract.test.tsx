@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReplayInspectorPage } from '../../../../src/components/replay/ReplayInspectorPage.js';
 import { clearLayoutCornersCache } from '../../../../src/api/cornerApi.js';
+import { telemetryResponse } from '../../../helpers/telemetryWireResponse.js';
 import { forgetCornerInsightIndex } from '../../../../src/components/replay/cornerCard/useCornerInsightIndex.js';
 import type { LayoutCorners } from '../../../../shared/types/corners/cornerPasses.js';
 import type { ReplayMetadata, ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../../shared/types/replay.js';
@@ -144,7 +145,7 @@ function mockFetch(options: {
     }
     if (url.includes('/telemetry')) {
       const lapOrd = url.includes('/laps/2/') ? 2 : 1;
-      return Promise.resolve({ ok: true, json: () => Promise.resolve(makeTrajectory(lapOrd, lapOrd + 1)) });
+      return Promise.resolve(telemetryResponse(makeTrajectory(lapOrd, lapOrd + 1)));
     }
     return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [] }) });
   });

@@ -7,7 +7,7 @@ import { ServerContext } from '../core/serverContext.js';
 import { composeReplayMetadata } from '../replay/replayMetadataService.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
-import { compactTrajectoryForTransport } from '../replay/compactTelemetryPayload.js';
+import { encodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
 import { ReplayDriverNotFoundError } from '../replay/replayServiceTypes.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
@@ -197,7 +197,8 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       };
       // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
       if (evidence) lap = fuseLiveTelemetry(lap, evidence);
-      res.json(compactTrajectoryForTransport({ ...lap, points: withReplayWheelSlip(lap.points) }));
+      const body = encodeTelemetryWire({ ...lap, points: withReplayWheelSlip(lap.points) });
+      res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
     } catch (error: unknown) {
       if (error instanceof ReplayDriverNotFoundError) return res.status(404).json({ error: error.message });
       res.status(404).json({ error: error instanceof Error ? error.message : 'Session telemetry unavailable' });

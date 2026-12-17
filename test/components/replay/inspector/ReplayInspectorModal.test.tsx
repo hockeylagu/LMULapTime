@@ -6,6 +6,8 @@ import { GhostSyncContext } from '../../../../src/components/replay/inspector/gh
 import type { GhostSyncMode } from '../../../../src/components/replay/map/ghostSync.js';
 import { ConsistencyPanel } from '../../../../src/components/replay/analysis/ConsistencyPanel.js';
 import { chooseValue, openSelect, selectedValue } from '../../../helpers/selectControl.js';
+import { telemetryResponse } from '../../../helpers/telemetryWireResponse.js';
+import type { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 
 vi.mock('recharts', () => {
   return {
@@ -92,9 +94,9 @@ describe('ReplayInspectorContent', () => {
   });
 
   it('plays with Space from the chart, pauses on manual seek and leaves native controls alone', async () => {
-    global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? mockTraj : { laps: [] }),
-    }));
+    global.fetch = vi.fn().mockImplementation((url: string) => url.includes('/telemetry')
+      ? Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData))
+      : Promise.resolve({ ok: true, json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : { laps: [] }) }));
     render(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" />);
     const chart = await screen.findByLabelText('Telemetry charts');
     fireEvent.keyDown(chart, { key: ' ' });
@@ -106,9 +108,9 @@ describe('ReplayInspectorContent', () => {
   });
 
   it('replays from marker A with Backspace, and does nothing without a marker', async () => {
-    global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? mockTraj : { laps: [] }),
-    }));
+    global.fetch = vi.fn().mockImplementation((url: string) => url.includes('/telemetry')
+      ? Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData))
+      : Promise.resolve({ ok: true, json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : { laps: [] }) }));
     render(<Shared><ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" /></Shared>);
     const chart = await screen.findByLabelText('Telemetry charts');
     fireEvent.keyDown(chart, { key: 'Backspace' });
@@ -126,7 +128,7 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -172,7 +174,7 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(traj) });
+        return Promise.resolve(telemetryResponse(traj as ReplayTrajectoryData));
       }
       if (url.includes('/api/layouts/test_layout/corners')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(corners) });
@@ -200,9 +202,9 @@ describe('ReplayInspectorContent', () => {
   it('opens a linked corner with the car at its apex, not at the start of the lap', async () => {
     const traj = { ...mockTraj, layoutKey: 'test_layout', points: mockTraj.points.map((point, i) => ({ ...point, stationM: i * 50 })) };
     const corners = { kind: 'turns', startStationM: 0, lengthM: 1000, corners: [{ id: 1, label: 'T1', title: 'Turn 1', apexM: 60, startM: 40, endM: 80 }] };
-    global.fetch = vi.fn().mockImplementation((url: string) => Promise.resolve({ ok: true,
-      json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/telemetry') ? traj : url.includes('/corners?') ? corners : { laps: [] }),
-    }));
+    global.fetch = vi.fn().mockImplementation((url: string) => url.includes('/telemetry')
+      ? Promise.resolve(telemetryResponse(traj as ReplayTrajectoryData))
+      : Promise.resolve({ ok: true, json: () => Promise.resolve(url.endsWith('/replay') ? mockMeta : url.includes('/corners?') ? corners : { laps: [] }) }));
     render(<ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" initialCornerNumber={1} />);
 
     // The slowest sample in the corner is the one at 50 m, half a second into the lap.
@@ -215,17 +217,14 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/drivers/1/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTraj,
-            driverSlot: 2,
-            points: [{ x: 50, y: 5, z: 100, rotY: 0, speedKmh: 210, throttle: 95, brake: 0, timeSec: 0.0 }],
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTraj,
+          driverSlot: 2,
+          points: [{ x: 50, y: 5, z: 100, rotY: 0, speedKmh: 210, throttle: 95, brake: 0, timeSec: 0.0 }],
+        } as ReplayTrajectoryData));
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -252,7 +251,7 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -277,17 +276,14 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/drivers/1/')) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTraj,
-            driverSlot: 2,
-            points: [{ x: 50, y: 5, z: 100, rotY: 0, speedKmh: 210, throttle: 95, brake: 0, timeSec: 0.0 }],
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTraj,
+          driverSlot: 2,
+          points: [{ x: 50, y: 5, z: 100, rotY: 0, speedKmh: 210, throttle: 95, brake: 0, timeSec: 0.0 }],
+        } as ReplayTrajectoryData));
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -330,7 +326,7 @@ describe('ReplayInspectorContent', () => {
         ]) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTrajWithLaps) });
+        return Promise.resolve(telemetryResponse(mockTrajWithLaps as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -362,7 +358,7 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTraj) });
+        return Promise.resolve(telemetryResponse(mockTraj as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -402,7 +398,7 @@ describe('ReplayInspectorContent', () => {
         return Promise.resolve({ ok: true, json: () => Promise.resolve(mockMeta) });
       }
       if (url.includes('/telemetry')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve(trajWithBestLap) });
+        return Promise.resolve(telemetryResponse(trajWithBestLap as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });
@@ -429,8 +425,8 @@ describe('ReplayInspectorContent', () => {
     const requests: string[] = [];
     global.fetch = vi.fn().mockImplementation((url: string) => {
       requests.push(url);
-      const data = url.endsWith('/replay') ? mockMeta
-        : url.includes('/telemetry') ? traj : null;
+      if (url.includes('/telemetry')) return Promise.resolve(telemetryResponse(traj as ReplayTrajectoryData));
+      const data = url.endsWith('/replay') ? mockMeta : null;
       return data ? Promise.resolve({ ok: true, json: () => Promise.resolve(data) }) : Promise.reject(new Error('Unknown URL'));
     });
     render(<ReplayInspectorContent isOpen={true} onClose={vi.fn()} sessionId="session-1" />);
@@ -506,13 +502,10 @@ describe('ReplayInspectorContent', () => {
       if (url.includes('/telemetry')) {
         const lapMatch = url.match(/\/laps\/(\d+)\//);
         const requestedLap = lapMatch ? parseInt(lapMatch[1], 10) : 1;
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({
-            ...mockTrajWith2Laps,
-            currentLap: requestedLap,
-          }),
-        });
+        return Promise.resolve(telemetryResponse({
+          ...mockTrajWith2Laps,
+          currentLap: requestedLap,
+        } as ReplayTrajectoryData));
       }
       return Promise.reject(new Error('Unknown URL'));
     });

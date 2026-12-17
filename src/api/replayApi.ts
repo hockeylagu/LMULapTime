@@ -2,7 +2,9 @@ import type { RaceReplayOverview, RaceReplayProgress, ReplayTrajectoryData, Sess
 import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
 import type { SessionCornerPasses } from '../../shared/types/corners/cornerPasses.js';
 import { ApiError, fetchBinary, fetchJson } from './apiClient.js';
+import { isDemoMode, anonymizePayload, deanonymizeUrl } from './anonymizeData.js';
 import { decodeRacePoseWindow, type RacePoseWindow } from '../../shared/domain/raceReplay/poseWindow.js';
+import { decodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
 
 export type TelemetrySource = 'duckdb' | 'vcr';
 
@@ -112,8 +114,11 @@ export async function fetchRacePoseWindow(sessionId: string, index: number, init
 }
 
 /** One lap of a session driver: its live capture fused in when it has one, wheel slip from the replay's wheel speeds otherwise. */
-export function fetchSessionTelemetry(sessionId: string, request: SessionTelemetryRequest, init?: RequestInit): Promise<ReplayTrajectoryData> {
-  return fetchJson<ReplayTrajectoryData>(sessionTelemetryPath(sessionId, request), init);
+export async function fetchSessionTelemetry(sessionId: string, request: SessionTelemetryRequest, init?: RequestInit): Promise<ReplayTrajectoryData> {
+  const path = sessionTelemetryPath(sessionId, request);
+  const resolved = isDemoMode() ? deanonymizeUrl(path) : path;
+  const data = decodeTelemetryWire(await fetchBinary(resolved, init));
+  return isDemoMode() ? anonymizePayload(data) : data;
 }
 /** A session's corner passes (server/corners/), the driver's only when `driverOrdinal` is given. */
 export function fetchSessionCornerPasses(sessionId: string, driverOrdinal?: number, init?: RequestInit): Promise<SessionCornerPasses> {
