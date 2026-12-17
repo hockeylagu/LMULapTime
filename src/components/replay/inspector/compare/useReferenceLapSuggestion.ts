@@ -24,12 +24,12 @@ export function useReferenceLapSuggestion(target: SuggestionTarget): ComparableL
   const { sessionId, metadata, driver, driverName, lapOrdinal, lapTime } = target;
   const query = useMemo(() => {
     const scope = metadata && driverName && sessionId ? replayCompareScope(metadata, driver) : null;
-    // Any car of the class, never across classes: without a class there is no suggestion.
-    if (!scope?.has('carClass') || !driverName || !sessionId) return null;
+    // Wait for the loaded lap's ordinal so the suggestion excludes the lap on screen and fires once.
+    if (!scope?.has('carClass') || !driverName || !sessionId || lapOrdinal == null) return null;
     scope.set('telemetryOnly', 'true'); scope.set('representativeOnly', 'true'); scope.set('sort', 'lap');
     scope.set('driver', driverName); scope.set('driverExact', 'true');
     scope.set('playerOnly', String(driver?.isPlayer === true));
-    if (lapOrdinal != null) { scope.set('excludeSessionId', sessionId); scope.set('excludeLapOrdinal', String(lapOrdinal)); }
+    scope.set('excludeSessionId', sessionId); scope.set('excludeLapOrdinal', String(lapOrdinal));
     scope.set('pageSize', '1');
     return scope.toString();
   }, [sessionId, metadata, driver, driverName, lapOrdinal]);
