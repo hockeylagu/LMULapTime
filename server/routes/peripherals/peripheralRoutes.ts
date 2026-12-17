@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import type { NextFunction, Request, Response } from 'express';
 import { PeripheralError } from '../../peripherals/peripheralHost.js';
 import type { PeripheralHost } from '../../peripherals/peripheralHost.js';
 import { isPeripheralSettings, isRecord, isUuid } from '../../peripherals/peripheralSettings.js';
@@ -66,9 +65,6 @@ export function createPeripheralRouter(host: PeripheralHost): Router {
     if (body.model !== undefined && !car) throw new PeripheralError('Unknown car or car/class combination.', 400);
     if (!car && !VEHICLE_CLASS_OPTIONS.some(item => item.id !== 'All' && item.id === body.carClass)) throw new PeripheralError('Unknown car or class.', 400);
     res.json(await host.execute(car ?? { model: null, carClass: typeof body.carClass === 'string' ? body.carClass : null }));
-  });
-  router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    res.status(error instanceof PeripheralError ? error.status : 500).json({ error: error instanceof Error ? error.message : 'Peripheral request failed.' });
   });
   return router;
 }

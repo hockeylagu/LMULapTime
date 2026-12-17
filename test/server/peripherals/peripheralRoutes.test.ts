@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createPeripheralRouter } from '../../../server/routes/peripherals/peripheralRoutes.js';
+import { errorHandler } from '../../../server/errorHandler.js';
 import { setup, snapshot } from './fixtures.js';
 
 describe('peripheral API', () => {
@@ -10,6 +11,7 @@ describe('peripheral API', () => {
     const app = express();
     app.use(express.json());
     app.use('/api/peripherals', createPeripheralRouter(fixture.host));
+    app.use(errorHandler);
     try {
       expect((await request(app).get('/api/peripherals')).body).toHaveLength(1);
       const loaded = await request(app).get('/api/peripherals/simagic/loaded-presets');

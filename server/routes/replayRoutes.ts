@@ -8,7 +8,6 @@ import { composeReplayMetadata } from '../replay/replayMetadataService.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
 import { encodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
-import { ReplayDriverNotFoundError } from '../replay/replayServiceTypes.js';
 import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
 import { getReplayLapBlobs, getReplayLapSignature } from '../core/replay/dbReplayLapRows.js';
@@ -63,12 +62,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
   });
 
   router.get('/replays/cache', (_req, res) => {
-    try {
-      res.json(context.sessionDb.getReplayCacheList(context.replaysDir));
-    } catch (error: unknown) {
-      console.error('Failed to list cached replays:', error);
-      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to list cached replays' });
-    }
+    res.json(context.sessionDb.getReplayCacheList(context.replaysDir));
   });
 
   /** The session replay's metadata, its drivers matched to the session's drivers by name; null without a replay. */
@@ -109,20 +103,16 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
   // The session replay for both modes: its header, drivers (each with its session laps, steering and result) and weather, and the
   // race on the replay clock (laps, running order, events; the pose windows come apart).
   router.get('/sessions/:sessionId/replay', (req, res) => {
-    try {
-      const replay = sessionReplayMetadata(req.params.sessionId);
-      if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
-      const { composed, metadata, replayName, session } = replay;
-      const finishStatus = (ordinal?: number) => session.drivers.find(driver => driver.driverOrdinal === ordinal)?.finishStatus;
-      const drivers = composed.drivers.map(driver => ({ ...driver,
-        handling: resolveVehicleHandling(dataPlugin.vehicle({vehicleId: driver.vehicleId, carType: driver.carType, carClass: driver.carClass}) ?? undefined),
-        retired: nonFinishStatus(finishStatus(driver.sessionDriverOrdinal)) }));
-      const body: SessionReplay = { ...composed, drivers, race: raceService.getTimeline({ replayName, trackVenue: metadata.trackName,
-        trackCourse: metadata.trackCourse, sceneDesc: metadata.sceneDesc, slots: raceCars(drivers).map(car => car.slot) }) };
-      res.json(body);
-    } catch (error: unknown) {
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Session telemetry metadata unavailable' });
-    }
+    const replay = sessionReplayMetadata(req.params.sessionId);
+    if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
+    const { composed, metadata, replayName, session } = replay;
+    const finishStatus = (ordinal?: number) => session.drivers.find(driver => driver.driverOrdinal === ordinal)?.finishStatus;
+    const drivers = composed.drivers.map(driver => ({ ...driver,
+      handling: resolveVehicleHandling(dataPlugin.vehicle({vehicleId: driver.vehicleId, carType: driver.carType, carClass: driver.carClass}) ?? undefined),
+      retired: nonFinishStatus(finishStatus(driver.sessionDriverOrdinal)) }));
+    const body: SessionReplay = { ...composed, drivers, race: raceService.getTimeline({ replayName, trackVenue: metadata.trackName,
+      trackCourse: metadata.trackCourse, sceneDesc: metadata.sceneDesc, slots: raceCars(drivers).map(car => car.slot) }) };
+    res.json(body);
   });
 
   /** The lap start's in-game clock, from the session replay's race start and the lap's session start; none without a session replay. */
@@ -163,46 +153,41 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       pointSpacingM = /^\d+(\.\d+)?$/.test(spacing) ? Number(spacing) : NaN;
       if (!(pointSpacingM >= 0.25 && pointSpacingM <= 100)) return res.status(400).json({ error: 'Invalid pointSpacingM' });
     }
-    try {
-      const trajectorySession = readReplaySessionContext(context.sessionDb.getDb(), sessionId, driverOrdinal);
-      if (!trajectorySession) return res.status(404).json({ error: 'Session not found' });
-      const trajectoryRequest = trajectoryService.getTrajectory({
-        session: trajectorySession,
-        driverOrdinal,
-        lapOrdinal,
-        maxPoints: 0,
-        pointSpacingM,
-        allowDuckDb: queryString(req.query.source)?.toLowerCase() !== 'vcr',
-      });
-      // Start the capture worker alongside replay processing. Keep the final ownership check
-      // inside getLiveLapEvidence after both reads, even when the capture finishes first.
-      const evidenceRequest = liveEvidence && hasVerifiedLiveCapture(db(), sessionId, driverOrdinal)
-        ? getLiveLapEvidence(db(), liveEvidence.directory, { sessionId, driverOrdinal, lapOrdinal },
-          () => Boolean(context.getScanStatus().heldForLiveSession), async request => {
-            const [samples] = await Promise.all([liveEvidence.read({ ...request, samplesOnly: true }), trajectoryRequest]);
-            return samples;
-          })
-        : null;
-      const [trajectory, evidence] = await Promise.all([trajectoryRequest, evidenceRequest]);
-      // A lap without measured FFB gets its car's fit, from which the client estimates the steering force.
-      const steeringForceFit = trajectory.source === 'duckdb' ? undefined
-        : readSteeringForceFit(context.sessionDb.getDb(), carModel(trajectory.vehicleIdentity?.carType ?? null));
-      if (steeringForceFit) trajectory.steeringForceFit = steeringForceFit;
-      const daylightClock = lapDaylightClock(trajectorySession, driverOrdinal, lapOrdinal, trajectory);
-      const isPersonalBest = isPlayerLapPersonalBest(db(), sessionId, driverOrdinal, lapOrdinal);
-      let lap: ReplayTrajectoryData = {
-        ...trajectory,
-        ...(daylightClock ? { daylightClock } : {}),
-        ...(isPersonalBest ? { isPersonalBest: true } : {}),
-      };
-      // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
-      if (evidence) lap = fuseLiveTelemetry(lap, evidence);
-      const body = encodeTelemetryWire({ ...lap, points: withReplayWheelSlip(lap.points) });
-      res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
-    } catch (error: unknown) {
-      if (error instanceof ReplayDriverNotFoundError) return res.status(404).json({ error: error.message });
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Session telemetry unavailable' });
-    }
+    const trajectorySession = readReplaySessionContext(context.sessionDb.getDb(), sessionId, driverOrdinal);
+    if (!trajectorySession) return res.status(404).json({ error: 'Session not found' });
+    const trajectoryRequest = trajectoryService.getTrajectory({
+      session: trajectorySession,
+      driverOrdinal,
+      lapOrdinal,
+      maxPoints: 0,
+      pointSpacingM,
+      allowDuckDb: queryString(req.query.source)?.toLowerCase() !== 'vcr',
+    });
+    // Start the capture worker alongside replay processing. Keep the final ownership check
+    // inside getLiveLapEvidence after both reads, even when the capture finishes first.
+    const evidenceRequest = liveEvidence && hasVerifiedLiveCapture(db(), sessionId, driverOrdinal)
+      ? getLiveLapEvidence(db(), liveEvidence.directory, { sessionId, driverOrdinal, lapOrdinal },
+        () => Boolean(context.getScanStatus().heldForLiveSession), async request => {
+          const [samples] = await Promise.all([liveEvidence.read({ ...request, samplesOnly: true }), trajectoryRequest]);
+          return samples;
+        })
+      : null;
+    const [trajectory, evidence] = await Promise.all([trajectoryRequest, evidenceRequest]);
+    // A lap without measured FFB gets its car's fit, from which the client estimates the steering force.
+    const steeringForceFit = trajectory.source === 'duckdb' ? undefined
+      : readSteeringForceFit(context.sessionDb.getDb(), carModel(trajectory.vehicleIdentity?.carType ?? null));
+    if (steeringForceFit) trajectory.steeringForceFit = steeringForceFit;
+    const daylightClock = lapDaylightClock(trajectorySession, driverOrdinal, lapOrdinal, trajectory);
+    const isPersonalBest = isPlayerLapPersonalBest(db(), sessionId, driverOrdinal, lapOrdinal);
+    let lap: ReplayTrajectoryData = {
+      ...trajectory,
+      ...(daylightClock ? { daylightClock } : {}),
+      ...(isPersonalBest ? { isPersonalBest: true } : {}),
+    };
+    // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
+    if (evidence) lap = fuseLiveTelemetry(lap, evidence);
+    const body = encodeTelemetryWire({ ...lap, points: withReplayWheelSlip(lap.points) });
+    res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
   /** The replay's cars as the corner passes name them. */
@@ -227,15 +212,11 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
 
   // Every car's distance along the track once a second (the race view's live gaps), from the corner passes.
   router.get('/sessions/:sessionId/replay/distances', (req, res) => {
-    try {
-      const replay = sessionReplayMetadata(req.params.sessionId);
-      if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
-      const passes = sessionCornerPasses(replay);
-      if (!passes.available) return res.status(404).json({ error: passes.reason });
-      res.json(raceDistancesFromPasses(passes));
-    } catch (error: unknown) {
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Race progress unavailable' });
-    }
+    const replay = sessionReplayMetadata(req.params.sessionId);
+    if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
+    const passes = sessionCornerPasses(replay);
+    if (!passes.available) return res.status(404).json({ error: passes.reason });
+    res.json(raceDistancesFromPasses(passes));
   });
 
   router.get('/sessions/:sessionId/replay/poses', async (req, res) => {
@@ -247,15 +228,11 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     } catch (error: unknown) {
       return res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid window' });
     }
-    try {
-      const session = readReplaySessionContext(context.sessionDb.getDb(), req.params.sessionId, 'none');
-      const replayName = session?.matchingReplayFile?.name;
-      if (!replayName) return res.status(404).json({ error: 'Session replay is unavailable' });
-      const body = await raceService.getPoseWindow(replayName, index);
-      res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
-    } catch (error: unknown) {
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Race poses unavailable' });
-    }
+    const session = readReplaySessionContext(context.sessionDb.getDb(), req.params.sessionId, 'none');
+    const replayName = session?.matchingReplayFile?.name;
+    if (!replayName) return res.status(404).json({ error: 'Session replay is unavailable' });
+    const body = await raceService.getPoseWindow(replayName, index);
+    res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
   // The replay's road water around session time t: u32 LE elements, f32 LE t0, f32 LE t1, then the 4-bit packed water at t0 and at t1
@@ -263,20 +240,16 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
   router.get('/sessions/:sessionId/replay/road-water', (req, res) => {
     const t = Number(queryString(req.query.t));
     if (!Number.isFinite(t) || t < 0) return res.status(400).json({ error: 't is the session time in seconds' });
-    try {
-      const replayName = readReplaySessionContext(db(), req.params.sessionId, 'none')?.matchingReplayFile?.name;
-      const water = replayName ? readRoadWaterAround(db(), replayName, t) : null;
-      if (!water) return res.status(404).json({ error: 'The session replay has no road water' });
-      const half = Math.ceil(water.elements / 2), body = Buffer.alloc(12 + 2 * half);
-      body.writeUInt32LE(water.elements, 0);
-      body.writeFloatLE(water.t0, 4);
-      body.writeFloatLE(water.t1, 8);
-      body.set(water.at0, 12);
-      body.set(water.at1, 12 + half);
-      res.type('application/octet-stream').send(body);
-    } catch (error: unknown) {
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Road water unavailable' });
-    }
+    const replayName = readReplaySessionContext(db(), req.params.sessionId, 'none')?.matchingReplayFile?.name;
+    const water = replayName ? readRoadWaterAround(db(), replayName, t) : null;
+    if (!water) return res.status(404).json({ error: 'The session replay has no road water' });
+    const half = Math.ceil(water.elements / 2), body = Buffer.alloc(12 + 2 * half);
+    body.writeUInt32LE(water.elements, 0);
+    body.writeFloatLE(water.t0, 4);
+    body.writeFloatLE(water.t1, 8);
+    body.set(water.at0, 12);
+    body.set(water.at1, 12 + half);
+    res.type('application/octet-stream').send(body);
   });
 
   router.get('/sessions/:sessionId/replay/corner-passes', (req, res) => {
@@ -288,15 +261,11 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     }
     const segments = queryString(req.query.segments) ?? 'turns';
     if (segments !== 'turns' && segments !== 'sequences') return res.status(400).json({ error: 'segments is turns or sequences' });
-    try {
-      const replay = sessionReplayMetadata(req.params.sessionId);
-      if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
-      const slot = driverOrdinal === undefined ? undefined : replayPassCars(replay).find(car => car.sessionDriverOrdinal === driverOrdinal)?.slot;
-      if (driverOrdinal !== undefined && slot === undefined) return res.status(404).json({ error: 'The driver is not in this session replay' });
-      res.json(sessionCornerPasses(replay, slot, segments));
-    } catch (error: unknown) {
-      res.status(404).json({ error: error instanceof Error ? error.message : 'Corner passes unavailable' });
-    }
+    const replay = sessionReplayMetadata(req.params.sessionId);
+    if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
+    const slot = driverOrdinal === undefined ? undefined : replayPassCars(replay).find(car => car.sessionDriverOrdinal === driverOrdinal)?.slot;
+    if (driverOrdinal !== undefined && slot === undefined) return res.status(404).json({ error: 'The driver is not in this session replay' });
+    res.json(sessionCornerPasses(replay, slot, segments));
   });
 
   return router;

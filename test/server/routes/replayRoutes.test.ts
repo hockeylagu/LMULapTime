@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { ReplayRecordingService } from '../../../server/replay/replayRecordingService.js';
 import { SessionDatabase } from '../../../server/core/db.js';
 import { createReplayRouter } from '../../../server/routes/replayRoutes.js';
+import { errorHandler } from '../../../server/errorHandler.js';
 import { ServerContext } from '../../../server/core/serverContext.js';
 import { TelemetryCatalog } from '../../../server/telemetry/telemetryCatalog.js';
 import type { DetailedSession } from '../../../shared/types/index.js';
@@ -80,6 +81,7 @@ describe('session telemetry routes', () => {
     app = express();
     app.use(express.json());
     app.use('/api', createReplayRouter(context));
+    app.use(errorHandler);
   });
 
   afterEach(() => {
@@ -215,7 +217,7 @@ describe('session telemetry routes', () => {
     db.getDb().prepare('UPDATE session_drivers SET is_player=1 WHERE session_id=? AND driver_ordinal=0').run('session-1');
     vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory').mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
     const read = vi.fn(async () => ({ recordingId: 'capture' }) as LiveLapEvidence);
-    const live = express().use('/api', createReplayRouter(context, { directory: 'unused', read }));
+    const live = express().use('/api', createReplayRouter(context, { directory: 'unused', read })).use(errorHandler);
     const capture: LiveCaptureManifest = { recordingId: 'capture', filename: 'capture.live.duckdb', source: 'live-capture',
       schemaVersion: 1, normalizationVersion: 3, signConvention: 'iso8855', layoutKey: 'monza_gp', trackName: 'Monza',
       driverName: 'Route Driver', vehicleName: 'Test Car', vehicleModel: null, carClass: 'GT3', sessionCode: 1,
