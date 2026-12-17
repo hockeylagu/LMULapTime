@@ -38,3 +38,18 @@ export function tightenPauses(samples: Float32Array<ArrayBuffer>, sampleRate: nu
   }
   return out.slice(0, length);
 }
+
+/**
+ * Below this a clip's first samples are silence (−66 dBFS). Soft first sounds rise slowly from there ("Five minutes to
+ * go." is heard from 0.4 ms but reaches −46 dBFS only at 11.5 ms), so none is cut.
+ */
+const LEAD_SILENCE = 0.0005;
+
+/**
+ * The clip from its first sound: for a time-critical call, which plays alone, so the 20 ms kept for joins is not
+ * needed (22 ms before "Green flag.").
+ */
+export function trimLeadingSilence(samples: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
+  const first = samples.findIndex(value => Math.abs(value) >= LEAD_SILENCE);
+  return first > 0 ? samples.slice(first) : samples;
+}

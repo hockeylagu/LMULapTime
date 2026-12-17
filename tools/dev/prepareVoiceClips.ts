@@ -12,7 +12,8 @@ import { KokoroTTS } from 'kokoro-js';
 import { radioSentences } from '../../shared/domain/live/radio/radioSentences.js';
 import { DEMO_RADIO_CALLS } from '../../src/components/live/demo/demoRadio.js';
 import { callSentences, clipFile, radioSpeechText } from '../../src/components/live/voice/callPieces.js';
-import { tightenPauses } from '../../src/components/live/voice/tightenPauses.js';
+import { tightenPauses, trimLeadingSilence } from '../../src/components/live/voice/tightenPauses.js';
+import { GREEN_FLAG_TEXTS } from '../../shared/domain/live/radio/field/greenFlagCall.js';
 
 const VOICE = 'bm_george';
 const SPEED = 1.2;
@@ -57,7 +58,9 @@ if (mode === '--shard') {
   for (const text of missing) {
     const started = performance.now();
     const audio = await tts.generate(radioSpeechText(text), { voice: VOICE, speed: SPEED });
-    const samples = tightenPauses(new Float32Array(audio.audio), audio.sampling_rate, PAUSE_MS);
+    const tightened = tightenPauses(new Float32Array(audio.audio), audio.sampling_rate, PAUSE_MS);
+    // The green flag, the one time-critical call, starts at its first sound.
+    const samples = GREEN_FLAG_TEXTS.includes(text) ? trimLeadingSilence(tightened) : tightened;
     const file = path.join(OUT, clipFile(text));
     // Written aside then renamed: a stopped run never leaves half a clip that the next run would keep.
     fs.writeFileSync(`${file}.part`, wav(samples, audio.sampling_rate));

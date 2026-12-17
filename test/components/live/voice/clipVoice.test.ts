@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callSentences, clipFile } from '../../../../src/components/live/voice/callPieces.js';
 import { ClipVoice } from '../../../../src/components/live/voice/clipVoice.js';
 
-const MANIFEST = { clips: { 'Yellow, Turn 11.': 'yellow-turn11.wav', 'Box this lap.': 'box-this-lap-stop.wav' } };
+const MANIFEST = { clips: { 'Yellow, Turn 11.': 'yellow-turn11.wav', 'Box this lap.': 'box-this-lap-stop.wav', 'Green flag.': 'green-flag-stop.wav' } };
 /** Each clip decodes to as many samples as its name is long, at 1 kHz. */
 const clip = (length: number) => ({ length, sampleRate: 1000, getChannelData: () => new Float32Array(length) });
 let joined: { length: number; copies: number[] } | null = null;
@@ -58,6 +58,18 @@ describe('prepared engineer clips', () => {
     expect(await voice.files('Yellow, Turn 6.', false)).toBeNull();
     expect(await voice.say('Turn 12.', true, 0, 50)).toBe(false);
     voice.stop();
+  });
+
+  it('loads the preloaded clips with the first call, before they are said', async () => {
+    const read: string[] = [];
+    const voice = new ClipVoice(json, path => { read.push(path); return binary(path); });
+    voice.preload(['Green flag.']);
+    expect(read).toEqual([]);
+    await voice.say('Box this lap.', false, 0, 50);
+    expect(read).toEqual(['/voice/george/box-this-lap-stop.wav', '/voice/george/green-flag-stop.wav']);
+    // Said later, from the clip already read.
+    await voice.say('Green flag.', false, 0, 50);
+    expect(read).toHaveLength(2);
   });
 
   it('plays on the chosen output, set once until it changes', async () => {

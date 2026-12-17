@@ -6,6 +6,7 @@ import { LiveDashboardView } from './display/LiveDashboardView.js';
 import { LiveRadio } from './display/LiveRadio.js';
 import { RadioPlayer } from './display/radioPlayer.js';
 import { ClipVoice } from './voice/clipVoice.js';
+import { GREEN_FLAG_TEXTS } from '../../../shared/domain/live/radio/field/greenFlagCall.js';
 import { PeripheralStatusChip } from './PeripheralStatusChip.js';
 import { PedalBuffer } from './pedalBuffer.js';
 import { useLiveDashboardSettings } from '../../api/useLiveDashboardSettings.js';
@@ -23,7 +24,11 @@ export function LivePage() {
 function LiveConnectedPage() {
   const settings = useLiveDashboardSettings();
   const buffer = useMemo(() => new PedalBuffer(settings.pedalTraceSeconds), [settings.pedalTraceSeconds]);
-  const [player] = useState(() => new RadioPlayer(reportLiveCall, Date.now, new ClipVoice()));
+  const [player] = useState(() => {
+    const clips = new ClipVoice();
+    clips.preload(GREEN_FLAG_TEXTS);
+    return new RadioPlayer(reportLiveCall, Date.now, clips);
+  });
   const { snapshot, connection, timing } = useLiveStream({ onPedals: (batch) => buffer.push(batch.samples), onCall: call => player.play(call) });
 
   // The app's title comes back when the LMU link leads back to the dashboard.

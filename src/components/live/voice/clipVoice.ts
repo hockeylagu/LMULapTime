@@ -21,9 +21,20 @@ export class ClipVoice {
   private run = 0;
   private output: string | null = null;
   private routed: string | null | undefined;
+  /** Calls whose clips load with the next call (`preload`). */
+  private toLoad: readonly string[] = [];
 
   public constructor(private readonly readJson: (path: string) => Promise<unknown> = path => fetchJson(path, { cache: 'no-store' }),
     private readonly readBinary: (path: string) => Promise<ArrayBuffer> = fetchBinary) {}
+
+  /**
+   * Calls whose clips load with the session's first call, not when first said: the green flag, the only time-critical
+   * cue (driver, 2026-12-17: "this is the only audio cue that is really time sensitive"), plays from memory at once.
+   * Their clip files start at the first sound (`trimLeadingSilence`).
+   */
+  public preload(texts: readonly string[]): void {
+    this.toLoad = texts;
+  }
 
   /** The audio output to play on (Settings → Radio output), null for the Windows default. */
   public setOutput(output: string | null): void {
@@ -61,6 +72,11 @@ export class ClipVoice {
     const files = await this.files(text, whole);
     if (!files || files.length === 0) return false;
     const clips = await Promise.all(files.map(file => this.buffer(context, file)));
+    // After this call's own clips, so they do not wait behind them.
+    if (this.toLoad.length > 0) {
+      void this.loadAhead(context, this.toLoad);
+      this.toLoad = [];
+    }
     if (run !== this.run) return true;
     const gap = Math.round((gapMs / 1000) * clips[0].sampleRate);
     const joined = context.createBuffer(1, clips.reduce((sum, clip) => sum + clip.length, 0) + gap * (clips.length - 1), clips[0].sampleRate);
@@ -96,6 +112,12 @@ export class ClipVoice {
     void this.context?.close();
     this.context = null;
     this.routed = undefined;
+  }
+
+  private async loadAhead(context: AudioContext, texts: readonly string[]): Promise<void> {
+    const found = await Promise.all(texts.map(text => this.lookup(text, false)));
+    // A clip that fails here is read again when said.
+    for (const file of found.flatMap(files => files ?? [])) void this.buffer(context, file).catch(() => undefined);
   }
 
   private load(): Promise<ClipManifest | null> {

@@ -198,6 +198,18 @@ Race director calls (2026-12-08)
     letter sounds. Unverified until an online 1.5 race: whether LMU sets
     `mIndividualPhase` per class online (no 1.5 online race recorded yet). The race's pit lane opens at the green,
     so no second call.
+    As fast as the game's own (2026-12-17, the driver: "remove every hundredths this is the most critical call"):
+    the scoring that shows the green comes at 5 Hz, 0-0.16 s after it in four Sarthe races, while a car's telemetry
+    lap start (`mLapStartET`) is set within 0.04 s of it. From the formation lap to the player's first line the reader
+    reads every car's at 50 Hz (`readLapStarts`) and posts the cars whose lap start was just set; each is its class
+    going green, said then (lifecycle still `starting`), and the scoring's reading after it keeps the same call. A
+    single start of several classes is said at once when every class's cars start in the same telemetry update.
+    Unverified: whether online telemetry sets other cars' lap starts at their green (only the player's car is
+    recorded; Indianapolis 2026-12-16, staggered, had the player's GT3 at 192.79 s in both telemetry and scoring);
+    without them a multiclass single start waits for the scoring as before. On the page the green clips load with
+    the session's first call (`ClipVoice.preload`) and play from memory; their files start at the first sound
+    (`trimLeadingSilence` in the clip generator: 0.2-22.4 ms cut, 22.4 ms before "Green flag."). Only the green flag:
+    the one time-critical cue (driver: "no need to do it for all").
   - "Pit lane open." (P1, key `pit-lane-open`, `FieldWatch`): practice and qualifying, once, when the game phase turns
     green with the player in the garage or the pits, said there, the garage's monitor included (2026-12-15), and
     nothing once the player is out on track.
