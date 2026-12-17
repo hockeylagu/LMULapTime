@@ -533,4 +533,58 @@ describe('ReplayInspectorContent', () => {
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/laps/0/'), expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }));
     });
   });
+
+  it('fires each endpoint once without duplicate calls across Strict Mode and staggered /replay -> /telemetry loads', async () => {
+    const requests: string[] = [];
+    const meta = { ...mockMeta, layoutKey: 'spa_gp' };
+    const lap1 = { ...mockTraj, layoutKey: 'spa_gp', sessionId: 'session-1', driverOrdinal: 0, lapOrdinal: 0, currentLap: 1,
+      laps: [
+        { lapNumber: 1, lapTimeSec: 135.5, s1Sec: 40, s2Sec: 50, s3Sec: 45.5, isBest: false },
+        { lapNumber: 2, lapTimeSec: 134.0, s1Sec: 39.5, s2Sec: 49.5, s3Sec: 45.0, isBest: true },
+      ],
+    };
+    const lap2 = { ...lap1, lapOrdinal: 1, currentLap: 2 };
+    let resolveTelemetry: ((res: Response) => void) | null = null;
+    global.fetch = vi.fn().mockImplementation((url: string) => {
+      requests.push(url);
+      if (url.endsWith('/replay')) return Promise.resolve({ ok: true, json: () => Promise.resolve(meta) });
+      if (url.includes('/laps/0/telemetry')) return new Promise<Response>(resolve => { resolveTelemetry = resolve; });
+      if (url.includes('/laps/1/telemetry')) return Promise.resolve(telemetryResponse(lap2 as ReplayTrajectoryData));
+      if (url.includes('/layouts/spa_gp/corners')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ kind: 'turns', startStationM: 0, lengthM: 7004, corners: [] }) });
+      if (url.includes('/data-plugin/tracks/spa_gp')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ layoutKey: 'spa_gp', centerline: [[0, 0], [10, 10]], leftBoundary: [], rightBoundary: [] }) });
+      if (url.includes('/api/laps')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ laps: [] }) });
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    const { StrictMode } = await import('react');
+    render(<StrictMode><ReplayInspectorContent isOpen onClose={vi.fn()} sessionId="session-1" /></StrictMode>);
+
+    // /replay resolves first; corners preload in parallel while /telemetry is still in flight, and /api/laps does NOT fire yet.
+    await waitFor(() => expect(requests.filter(u => u.includes('/layouts/spa_gp/corners'))).toHaveLength(1));
+    expect(requests.filter(u => u.includes('/api/laps'))).toHaveLength(0);
+    expect(requests.filter(u => u.includes('/telemetry'))).toHaveLength(1);
+
+    // Resolve /telemetry -> suggestion fires once (with excludeLapOrdinal=0), track geometry once, zero /leaderboard or picker /api/laps.
+    await act(async () => { resolveTelemetry?.(telemetryResponse(lap1 as ReplayTrajectoryData)); });
+    await waitFor(() => expect(requests.filter(u => u.includes('/api/laps'))).toHaveLength(1));
+
+    expect(requests.filter(u => u.endsWith('/replay'))).toHaveLength(1);
+    expect(requests.filter(u => u.includes('/telemetry'))).toHaveLength(1);
+    expect(requests.filter(u => u.includes('/layouts/spa_gp/corners'))).toHaveLength(1);
+    expect(requests.filter(u => u.includes('/data-plugin/tracks/spa_gp'))).toHaveLength(1);
+    expect(requests.filter(u => u.includes('/leaderboard'))).toHaveLength(0);
+    expect(requests.find(u => u.includes('/api/laps'))).toContain('excludeLapOrdinal=0');
+
+    // Switching to Lap 2 fetches only Lap 2 telemetry + Lap 2 suggestion (never re-fetches /replay, corners, or track geometry).
+    const beforeSwitch = requests.length;
+    chooseValue(screen.getByLabelText(/Select Lap/i), '2');
+    await waitFor(() => expect(requests.slice(beforeSwitch).some(u => u.includes('excludeLapOrdinal=1'))).toBe(true));
+
+    const switchRequests = requests.slice(beforeSwitch);
+    expect(switchRequests.filter(u => u.includes('/telemetry'))).toHaveLength(1);
+    expect(switchRequests.filter(u => u.includes('/api/laps'))).toHaveLength(1);
+    expect(switchRequests.filter(u => u.endsWith('/replay'))).toHaveLength(0);
+    expect(switchRequests.filter(u => u.includes('/corners'))).toHaveLength(0);
+    expect(switchRequests.filter(u => u.includes('/data-plugin/tracks'))).toHaveLength(0);
+  });
 });
