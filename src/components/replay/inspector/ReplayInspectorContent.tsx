@@ -8,6 +8,7 @@ import { useLapSegmentState } from './useLapSegments.js';
 import { useCornerSelectionOwner } from '../corners/useCornerSelectionOwner.js';
 import type { CornerLinkRequest } from '../../../utils/telemetryCompareLink.js';
 import { computeLapConsistencyStats } from '../../../utils/lapConsistency.js';
+import { resolveDriverCarClass } from '../../../../shared/domain/vehicleMapping.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { ReplayInspectorModalBody } from './ReplayInspectorModalBody.js';
 import { RaceModeContext } from '../race/raceModeContext.js';
@@ -139,14 +140,9 @@ export const ReplayInspectorContent: React.FC<ReplayInspectorContentProps> = ({
     setColorBy('speed');
   }
 
-  const {
-    segments: lapSegments, totalDeltaSec,
-    layoutCorners,
-    isLoading: isLayoutLoading,
-    comparisonCompatible,
-    comparisonIncompatibleReason,
-    carClass,
-  } = useLapSegmentState(trajectory, isCompareMode ? baselineTrajectory : null);
+  const selectedMetaDriver = metadata?.drivers.find(d => d.slot === selectedDriverSlot) ?? metadata?.drivers.find(d => d.isPlayer);
+  const { segments: lapSegments, totalDeltaSec, layoutCorners, isLoading: isLayoutLoading, comparisonCompatible, comparisonIncompatibleReason, carClass } =
+    useLapSegmentState(trajectory, isCompareMode ? baselineTrajectory : null, metadata?.layoutKey, resolveDriverCarClass(selectedMetaDriver));
 
   const { availableConsistencyLaps, excludedConsistencyLaps, toggleConsistencyLap, eligible, panelSegments, ready } =
     usePanelLaps(activeTab === 'corners' && cornerSubView === 'consistency', trajectory, metadata, activeSessionId, selectedDriverSlot, layoutCorners?.kind);

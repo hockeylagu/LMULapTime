@@ -182,11 +182,9 @@ function AnalysisApp() {
         <Suspense fallback={isTelemetryRoute
           ? <ReplayViewportLoading title={telemetryLoadingTitle} subtitle="Opening telemetry…" dataTestId="route-loading-state" backdrop />
           : <LoadingState size="compact" showQuote={false} title="Loading page" dataTestId="route-loading-state" />}>
-        {loading ? (
-          isTelemetryRoute
-            ? <ReplayViewportLoading title={telemetryLoadingTitle} subtitle="Preparing the replay database…" dataTestId="app-loading-state" backdrop />
-            : <LoadingState title="Loading LMU Replay & Timing Database"
-                subtitle="Scanning UserData\LOG\Results and UserData\Replays..." dataTestId="app-loading-state" />
+        {loading && !isTelemetryRoute ? (
+          <LoadingState title="Loading LMU Replay & Timing Database"
+            subtitle="Scanning UserData\LOG\Results and UserData\Replays..." dataTestId="app-loading-state" />
         ) : (
           <Routes>
             <Route path="/dashboard" element={

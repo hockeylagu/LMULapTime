@@ -22,6 +22,7 @@ import { readRoadWaterAround } from '../core/replay/dbRoadWaterStore.js';
 import { parseBoundedInteger, queryString } from './queryParams.js';
 import { readReplaySessionContext } from '../core/sessionRows/replayContext.js';
 import { hasVerifiedLiveCapture } from '../core/live/dbLiveCaptureStore.js';
+import { isPlayerLapPersonalBest } from '../core/sessionSummaries/contextQueries.js';
 import { readSteeringForceFit } from '../core/dbSteeringForceFitStore.js';
 import { carModel } from '../corners/cornerAnalysisService.js';
 import { replayDaylightClock } from '../../shared/domain/scenery/replayDaylightClock.js';
@@ -188,7 +189,12 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
         : readSteeringForceFit(context.sessionDb.getDb(), carModel(trajectory.vehicleIdentity?.carType ?? null));
       if (steeringForceFit) trajectory.steeringForceFit = steeringForceFit;
       const daylightClock = lapDaylightClock(trajectorySession, driverOrdinal, lapOrdinal, trajectory);
-      let lap: ReplayTrajectoryData = { ...trajectory, ...(daylightClock ? { daylightClock } : {}) };
+      const isPersonalBest = isPlayerLapPersonalBest(db(), sessionId, driverOrdinal, lapOrdinal);
+      let lap: ReplayTrajectoryData = {
+        ...trajectory,
+        ...(daylightClock ? { daylightClock } : {}),
+        ...(isPersonalBest ? { isPersonalBest: true } : {}),
+      };
       // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
       if (evidence) lap = fuseLiveTelemetry(lap, evidence);
       res.json(compactTrajectoryForTransport({ ...lap, points: withReplayWheelSlip(lap.points) }));

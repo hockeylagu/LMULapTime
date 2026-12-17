@@ -130,14 +130,22 @@ describe('App component', () => {
     });
   });
 
-  it('uses the replay viewport loader from a cold telemetry URL', () => {
+  it('mounts telemetry directly from a cold URL without waiting for /api/status', async () => {
+    const answer = global.fetch as ReturnType<typeof vi.fn>;
+    const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
+    // Hold /api/status and /api/sessions/sess1/replay open to verify /telemetry starts loading immediately.
+    answer.mockImplementation((url: string) => {
+      if (url.includes('/api/status') || url.includes('/api/sessions/sess1/replay')) return new Promise(() => {});
+      return defaultAnswer(url);
+    });
     window.history.replaceState(null, '', '/telemetry?sessionId=sess1&mode=race&view=3d');
     render(<App />);
-    const loading = screen.getByTestId('app-loading-state');
+    const loading = await screen.findByTestId('race-replay-loading');
     expect(loading).toHaveTextContent('Loading 3D replay');
     expect(loading).toHaveClass('top-1/2', '-translate-y-6');
     expect(loading.parentElement).toHaveClass('fixed', 'inset-0');
     expect(loading.parentElement?.parentElement).toBe(document.body);
+    expect(answer).toHaveBeenCalledWith('/api/sessions/sess1/replay', expect.anything());
   });
 
   it('keeps the loading screen and retries while the server does not answer yet', async () => {

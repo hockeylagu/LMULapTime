@@ -138,6 +138,9 @@ describe('useReplayInspectorData session locators', () => {
       return response(trajectory);
     });
     const { result } = renderHook(() => useReplayInspectorData({ isOpen: true, sessionId: 'session-1' }), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(urls).toHaveLength(0);
+    act(() => result.current.handleToggleCompare());
     await waitFor(() => expect(result.current.availableCompareLaps.map(lap => lap.id)).toEqual(['first']));
     expect(urls[urls.length - 1]?.get('telemetryOnly')).toBe('true');
     act(() => result.current.comparePagination.onPageChange(2));
@@ -165,6 +168,8 @@ describe('useReplayInspectorData session locators', () => {
       return response(trajectory);
     });
     const { result } = renderHook(() => useReplayInspectorData({ isOpen: true, sessionId: 'session-1' }), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.handleToggleCompare());
     await waitFor(() => expect(result.current.compareCarTypes).toEqual(['BMW M4 LMGT3', 'Lexus RCF LMGT3']));
     const first = urls[urls.length - 1];
     expect(first.get('sort')).toBe('lap');
@@ -254,6 +259,8 @@ describe('useReplayInspectorData session locators', () => {
     });
 
     const { result } = renderHook(() => useReplayInspectorData({ isOpen: true, sessionId: 'session-1' }), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.handleToggleCompare());
     await waitFor(() => expect(result.current.availableCompareLaps).toHaveLength(1));
     act(() => result.current.handleSelectCompareLap(candidate));
     await waitFor(() => expect(result.current.baselineTrajectory?.sessionId).toBe('session-2'));

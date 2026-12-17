@@ -32,9 +32,11 @@ export interface LapSegmentState {
 export function useLapSegmentState(
   trajectory: ReplayTrajectoryData | null | undefined,
   baselineTrajectory: ReplayTrajectoryData | null | undefined,
+  fallbackLayoutKey?: string | null,
+  fallbackCarClass?: string | null,
 ): LapSegmentState {
-  const layoutKey = trajectory?.layoutKey;
-  const carClass = resolveDriverCarClass(trajectory?.vehicleIdentity);
+  const layoutKey = trajectory?.layoutKey ?? fallbackLayoutKey ?? undefined;
+  const carClass = resolveDriverCarClass(trajectory?.vehicleIdentity) || fallbackCarClass || '';
   const mapGeneration = useSequenceMapGeneration();
   const [loaded, setLoaded] = useState<{ key: string; corners: LayoutCorners | null } | null>(null);
   const key = layoutKey ? `${layoutKey}|${carClass}|${mapGeneration}` : null;

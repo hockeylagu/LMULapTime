@@ -73,6 +73,24 @@ export function queryLivePersonalBest(db: Database, playerName: string, layoutKe
   return driver ? queryPersonalBest(db, personalBestScope(layoutKey, '', ''), carClass, driver.driver_id).bestLapTime : null;
 }
 
+/** True when the given player lap is their fastest valid lap on this layout and canonical class (guest sessions excluded). */
+export function isPlayerLapPersonalBest(db: Database, sessionId: string, driverOrdinal: number, lapOrdinal: number): boolean {
+  if (!isSessionSummaryReady(db)) return false;
+  const target = db.prepare(`SELECT s.layout_key, s.track_venue, s.track_course, d.driver_id, d.driver_class, d.is_player,
+      l.lap_time, l.is_valid, l.is_pit_stop, l.is_out_lap
+    FROM sessions s
+    JOIN session_drivers d ON d.session_id=s.id AND d.driver_ordinal=?
+    JOIN session_laps l ON l.session_id=s.id AND l.driver_ordinal=d.driver_ordinal AND l.lap_ordinal=?
+    WHERE s.id=? AND ${notGuestPlayer('d')}`).get(driverOrdinal, lapOrdinal, sessionId) as {
+      layout_key: string; track_venue: string; track_course: string; driver_id: number; driver_class: string;
+      is_player: number; lap_time: number | null; is_valid: number; is_pit_stop: number; is_out_lap: number;
+    } | undefined;
+  if (!target || !target.is_player || !target.is_valid || target.is_pit_stop || target.is_out_lap) return false;
+  if (target.lap_time === null || !(target.lap_time > 0)) return false;
+  const best = queryPersonalBest(db, personalBestScope(target.layout_key, target.track_venue, target.track_course), target.driver_class, target.driver_id);
+  return best.bestLapTime !== null && Math.abs(target.lap_time - best.bestLapTime) < 0.0005;
+}
+
 export function querySessionContext(
   db: Database,
   session: DetailedSession,

@@ -419,26 +419,25 @@ describe('ReplayInspectorContent', () => {
   });
 
   it.each([
-    ['matching session locator', 'session-1', 0, true, 'Personal best · Replay GPS lap time', 'text-lmu-personal-best'],
-    ['different session', 'other-session', 0, true, 'Session best · Replay GPS lap time', 'text-lmu-session-best'],
-    ['different lap locator', 'session-1', 1, false, 'Replay GPS lap time', 'text-lmu-text'],
-  ])('colors the lap time for %s', async (_label, sessionId, lapOrdinal, isBest, title, color) => {
-    const traj = { ...mockTraj, layoutKey: 'spa_gp', currentLap: 1,
+    ['personal best lap', true, true, 'Personal best · Replay GPS lap time', 'text-lmu-personal-best'],
+    ['session best only', false, true, 'Session best · Replay GPS lap time', 'text-lmu-session-best'],
+    ['regular lap', false, false, 'Replay GPS lap time', 'text-lmu-text'],
+  ])('colors the lap time for %s without fetching /api/leaderboard', async (_label, isPersonalBest, isBest, title, color) => {
+    const traj = { ...mockTraj, layoutKey: 'spa_gp', currentLap: 1, isPersonalBest,
       laps: [{ lapNumber: 1, lapTimeSec: 135.5, s1Sec: 40, s2Sec: 50, s3Sec: 45.5, isBest }],
     };
     const requests: string[] = [];
     global.fetch = vi.fn().mockImplementation((url: string) => {
       requests.push(url);
       const data = url.endsWith('/replay') ? mockMeta
-        : url.includes('/telemetry') ? traj
-        : url.includes('/leaderboard') ? { entries: [{ isPlayer: true, bestLap: { sessionId, driverOrdinal: 0, lapOrdinal } }] } : null;
+        : url.includes('/telemetry') ? traj : null;
       return data ? Promise.resolve({ ok: true, json: () => Promise.resolve(data) }) : Promise.reject(new Error('Unknown URL'));
     });
     render(<ReplayInspectorContent isOpen={true} onClose={vi.fn()} sessionId="session-1" />);
     await waitFor(() => {
-      expect(requests.some(url => url.includes('/leaderboard') && url.includes('layout=spa_gp') && url.includes('carClass=GT3'))).toBe(true);
       expect(screen.getByTitle(title)).toHaveClass(color);
     });
+    expect(requests.some(url => url.includes('/leaderboard'))).toBe(false);
     expect(screen.queryByText(/Fastest Lap/i)).not.toBeInTheDocument();
   });
 

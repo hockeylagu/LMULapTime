@@ -286,7 +286,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
           availableConsistencyLaps={availableConsistencyLaps} excludedConsistencyLaps={excludedConsistencyLaps}
           toggleConsistencyLap={toggleConsistencyLap}
           trackVenue={metadata?.trackVenue} trackCourse={metadata?.trackCourse}
-          layoutKey={trajectory?.layoutKey}
+          layoutKey={trajectory?.layoutKey ?? metadata?.layoutKey}
           isExpanded={isExpanded} onToggleExpanded={onToggleExpanded}
           view={view} onChangeView={onChangeView}
         />

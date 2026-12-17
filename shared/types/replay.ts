@@ -59,6 +59,7 @@ export interface ReplayMetadata {
   trackVenue?: string;
   trackCourse?: string;
   displayTrack?: string;
+  layoutKey?: string;
   trackVersion?: string;
   modUid?: string;
   trackPath?: string;
@@ -327,6 +328,8 @@ export interface ReplayTrajectoryData {
   sessionId?: string;
   driverOrdinal?: number;
   lapOrdinal?: number;
+  /** True when this lap is the player's fastest valid lap on this layout and class. */
+  isPersonalBest?: boolean;
   vehicleIdentity?: { vehicleId?: string; carType?: string; carClass?: string; livery?: string };
   vehicleData?: VehicleRecord;
   /** Applied client calibration: the run's setup steering when the lap carries it, else the plugin's base defaults. */

@@ -229,7 +229,17 @@ export function useReplayInspectorData({
     const controller = new AbortController();
 
     Promise.all([
-      fetchSessionReplay(activeSessionId, controller.signal, true).catch((err: unknown) => {
+      fetchSessionReplay(activeSessionId, controller.signal, true).then(meta => {
+        // Expose metadata as soon as /replay returns (~15 ms) so track boundaries and layout corners load in parallel with /telemetry.
+        if (isMounted && meta) {
+          setMetadata(meta);
+          const pendingDriver = meta.drivers?.find((d: ReplayDriverEntry) => d.sessionDriverOrdinal === requestedDriver);
+          const markedPlayers = meta.drivers?.filter((d: ReplayDriverEntry) => d.isPlayer) ?? [];
+          const earlySlot = pendingDriver?.slot ?? (markedPlayers.length === 1 ? markedPlayers[0].slot : null) ?? null;
+          if (earlySlot !== null) setSelectedDriverSlot(prev => prev ?? earlySlot);
+        }
+        return meta;
+      }).catch((err: unknown) => {
         if (isAbortError(err)) throw err;
         metadataError = `Could not load metadata for session ${activeSessionId}: ${apiErrorMessage(err, 'request failed')}`;
         return null;
@@ -309,9 +319,8 @@ export function useReplayInspectorData({
   // Fetch replay-backed comparison laps. Player laps are the safe default; the
   // all-driver view exposes the same candidate pool as Compare Laps.
   const compareQuery = useMemo(() => {
-    // Wait for the metadata: before it the inspected driver's car class is unknown, and the
-    // request would be repeated with it (laps are only compared within one car class).
-    if (!isOpen || !metadata) return null;
+    // Wait for metadata and only query comparable laps once the picker is open or compare mode is active.
+    if (!isOpen || !metadata || (!isComparePickerOpen && !isCompareMode)) return null;
     const markedPlayers = metadata.drivers.filter(d => d.isPlayer);
     const activeDriver = metadata.drivers.find(d => d.slot === selectedDriverSlot) ||
       (markedPlayers.length === 1 ? markedPlayers[0] : undefined);
@@ -328,7 +337,7 @@ export function useReplayInspectorData({
     if (conditionFilter && conditionFilter !== 'all') query.set('condition', conditionFilter);
     if (compareLapFilter === 'same-session-lap' || compareLapFilter === 'same-sessions') query.set('sessionId', activeSessionId!);
     return query.toString();
-  }, [isOpen, metadata, activeSessionId, selectedDriverSlot, compareLapFilter, compareControls, conditionFilter, comparePage]);
+  }, [isOpen, metadata, isComparePickerOpen, isCompareMode, activeSessionId, selectedDriverSlot, compareLapFilter, compareControls, conditionFilter, comparePage]);
   // The list empties while a request loads; the total stays, so the pagination does not jump.
   const compareLaps = useRequest(compareQuery, async (query, signal) => {
     const data = await fetchComparableLaps(query, signal);

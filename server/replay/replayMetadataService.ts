@@ -4,6 +4,7 @@ import {
   ReplayMetadata,
 } from '../../shared/types/index.js';
 import { getDisplayTrackName } from '../../shared/domain/sessions/trackDisplayName.js';
+import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { resolveRosterVehicles } from '../../shared/domain/vehicleMapping.js';
 import type { ReplaySessionContext } from './replayServiceTypes.js';
 
@@ -79,6 +80,13 @@ export function composeReplayMetadata(options: ComposeReplayMetadataOptions): Re
       metadata.displayTrack = filenameTrack;
       metadata.trackName = filenameTrack;
     }
+  }
+
+  if (!metadata.layoutKey) {
+    const spec = getCircuitSpecification(
+      metadata.trackVenue, metadata.trackCourse, metadata.sceneDesc, options.replayName, null, matchedSession?.trackLengthMeters,
+    );
+    if (spec.layoutKey !== 'unknown') metadata.layoutKey = spec.layoutKey;
   }
 
   if (options.duckdbFilename) metadata.duckdbFilename = options.duckdbFilename;

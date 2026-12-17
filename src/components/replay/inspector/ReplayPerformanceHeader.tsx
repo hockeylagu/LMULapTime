@@ -1,7 +1,6 @@
 import React from 'react';
 import { Flag } from 'lucide-react';
 import { ReplayTrajectoryData, ReplayLapSummary, ReplayMetadata } from '../../../../shared/types/index.js';
-import { useReplayPersonalBest } from './useReplayPersonalBest.js';
 import { ComparisonAccuracyNotice } from './ComparisonAccuracyNotice.js';
 
 export interface ReplayPerformanceHeaderProps {
@@ -24,7 +23,7 @@ export interface ReplayPerformanceHeaderProps {
 }
 
 export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = React.memo(({
-  currentLap, metadata,
+  currentLap,
   currentLapSummary,
   bestS1Sec,
   bestS2Sec,
@@ -35,7 +34,7 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
   lapDeltas,
   formatLapTime,
 }) => {
-  const { isPersonalBest, error: personalBestError } = useReplayPersonalBest(metadata, trajectory);
+  const isPersonalBest = Boolean(trajectory?.isPersonalBest);
   if (!currentLapSummary) return null;
 
   const isS1Best = Boolean(currentLapSummary.s1Sec && bestS1Sec && Math.abs(currentLapSummary.s1Sec - bestS1Sec) < 0.0005);
@@ -122,7 +121,6 @@ export const ReplayPerformanceHeader: React.FC<ReplayPerformanceHeaderProps> = R
         </div>
       </div>
 
-      {personalBestError && <span role="alert" className="text-[10px] text-lmu-muted">Personal best unavailable: {personalBestError}</span>}
       {isCompareMode && <ComparisonAccuracyNotice trajectory={trajectory} baselineTrajectory={baselineTrajectory} />}
     </div>
   );
