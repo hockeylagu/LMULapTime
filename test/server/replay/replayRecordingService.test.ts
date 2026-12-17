@@ -39,33 +39,6 @@ describe('ReplayRecordingService', () => {
     expect(service.getMetadata(filePath, replayName)).toEqual(metadata);
   });
 
-  it('resolves driver slots by exact unique names only', () => {
-    const replayName = 'Driver_Match_P1.Vcr';
-    const filePath = path.join(tempDir, replayName);
-    fs.writeFileSync(filePath, createSliceVcrBuffer({
-      drivers: [{ name: 'Cache Driver', vehicleId: '21_26_AFCO95641716', team: 'Test Team', carNumber: '21' }],
-    }));
-
-    expect(service.resolveDriverSlot(filePath, replayName, 'Cache Driver')).toBe(1);
-    expect(service.resolveDriverSlot(filePath, replayName, 'Driver')).toBeUndefined();
-    expect(service.resolveDriverSlot(filePath, replayName, 'Unknown Driver')).toBeUndefined();
-    expect(service.resolveDriverSlot(filePath, replayName)).toBeUndefined();
-  });
-
-  it('prefers an exact normalized name and rejects ambiguous partial or duplicate names', () => {
-    const filePath = path.join(tempDir, 'Names_P1.Vcr');
-    fs.writeFileSync(filePath, createSliceVcrBuffer({ drivers: [
-      { name: 'Ann Smithson', vehicleId: 'A', team: 'Test', carNumber: '1' },
-      { name: 'Ann Smith', vehicleId: 'B', team: 'Test', carNumber: '2' },
-    ] }));
-    expect(service.resolveDriverSlot(filePath, 'Names_P1.Vcr', ' ann SMITH ')).toBe(2);
-    expect(service.resolveDriverSlot(filePath, 'Names_P1.Vcr', 'Ann')).toBeUndefined();
-    expect(service.resolveDriverSlot(filePath, 'Names_P1.Vcr', '   ')).toBeUndefined();
-    const metadata = service.getMetadata(filePath, 'Names_P1.Vcr');
-    vi.spyOn(service, 'getMetadata').mockReturnValue({ ...metadata, drivers: metadata.drivers.map(driver => ({ ...driver, name: 'Ann' })) });
-    expect(service.resolveDriverSlot(filePath, 'Names_P1.Vcr', 'Ann')).toBeUndefined();
-  });
-
   it('serves cached trajectory data when the source replay is deleted', async () => {
     const replayName = 'Trajectory_Cache_P1.Vcr';
     const filePath = path.join(tempDir, replayName);
@@ -78,11 +51,11 @@ describe('ReplayRecordingService', () => {
     }));
 
     const readMetadata = vi.spyOn(service, 'getMetadata');
-    const trajectory = await service.getFullTrajectory(filePath, replayName, { driverName: 'Cache Driver' });
+    const trajectory = await service.getFullTrajectory(filePath, replayName, { driverSlot: 1 });
     expect(trajectory.points.length).toBeGreaterThan(0);
     expect(readMetadata).toHaveBeenCalledTimes(1);
     readMetadata.mockClear();
-    await service.getFullTrajectory(filePath, replayName, { driverName: 'Cache Driver' });
+    await service.getFullTrajectory(filePath, replayName, { driverSlot: 1 });
     expect(readMetadata).toHaveBeenCalledTimes(1);
 
     fs.rmSync(filePath);
@@ -103,13 +76,6 @@ describe('ReplayRecordingService', () => {
     expect(db.getStoredReplayTrajectory(replayName, 1, -1)).toBeNull();
   });
 
-  it('does not treat an empty explicit driver name as a default-player request', async () => {
-    const filePath = path.join(tempDir, 'Empty_Name_P1.Vcr');
-    fs.writeFileSync(filePath, createSliceVcrBuffer({ drivers: [{ name: 'Cache Driver', vehicleId: '21_26_AFCO95641716', team: 'Test Team', carNumber: '21' }] }));
-    await expect(service.getFullTrajectory(filePath, 'Empty_Name_P1.Vcr', { driverName: '  ' }))
-      .rejects.toThrow(ReplayDriverNotRecordedError);
-  });
-
   it('reports a driver with no stored laps once the replay is deleted, instead of serving the player\'s lap', async () => {
     const replayName = 'Missing_Driver_P1.Vcr';
     const filePath = path.join(tempDir, replayName);
@@ -121,7 +87,7 @@ describe('ReplayRecordingService', () => {
       ],
     }));
     service.getMetadata(filePath, replayName, 'Cache Driver');
-    await service.getFullTrajectory(filePath, replayName, { driverName: 'Cache Driver' });
+    await service.getFullTrajectory(filePath, replayName, { driverSlot: 1 });
     fs.rmSync(filePath);
 
     await expect(service.getFullTrajectory(filePath, replayName, { driverSlot: 7 })).rejects.toThrow(ReplayDriverNotRecordedError);

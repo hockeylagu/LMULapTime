@@ -190,7 +190,6 @@ describe('ReplayTrajectoryService', () => {
   });
 
   it('resolves the recording driver slot from the selected session driver', async () => {
-    const resolveDriverSlot = vi.spyOn(replayRecordings, 'resolveDriverSlot').mockReturnValue(1);
     const getFullTrajSpy = vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue({
       ...mockFullTrajectory,
       driverSlot: 1,
@@ -203,17 +202,10 @@ describe('ReplayTrajectoryService', () => {
       allowDuckDb: false,
     });
 
-    expect(resolveDriverSlot).toHaveBeenCalledWith(
-      expect.stringContaining('Daytona.Vcr'),
-      'Daytona.Vcr',
-      'Other Driver',
-      'Jordan Taylor',
-      mockMetadata,
-    );
     expect(getFullTrajSpy).toHaveBeenCalledWith(
       expect.any(String),
       'Daytona.Vcr',
-      expect.objectContaining({ driverSlot: 1, driverName: 'Other Driver' })
+      expect.objectContaining({ driverSlot: 1 })
     );
     expect(traj.driverSlot).toBe(1);
   });

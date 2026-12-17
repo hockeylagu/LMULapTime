@@ -29,6 +29,7 @@ import type { ReplayDaylightClock, ReplayMetadata, ReplayTrajectoryData, Session
 import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
 import type { ReplaySessionContext } from '../replay/replayServiceTypes.js';
 import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
+import { matchReplayDrivers } from '../../shared/domain/sessions/replayDrivers.js';
 import { nonFinishStatus } from '../../shared/domain/raceReplay/nonFinishStatus.js';
 import { getLiveLapEvidence } from '../live/capture/evidenceService.js';
 import { fuseLiveTelemetry } from '../../shared/domain/live/liveTelemetryFusion.js';
@@ -78,21 +79,10 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       matchedSession: session,
       duckdbFilename: TelemetryLinks.load(context.sessionDb, session.id).forSession(session),
     });
-    const replayNameCounts = new Map<string, number>();
-    for (const driver of composed.drivers) {
-      const key = driver.name.trim().toLowerCase();
-      if (key) replayNameCounts.set(key, (replayNameCounts.get(key) ?? 0) + 1);
-    }
-    for (const driver of composed.drivers) {
-      const key = driver.name.trim().toLowerCase();
-      const matches = key && replayNameCounts.get(key) === 1
-        ? session.drivers.flatMap((item, ordinal) => item.name.trim().toLowerCase() === key ? [ordinal] : [])
-        : [];
-      if (matches.length !== 1) continue;
-      const ordinal = matches[0];
-      driver.sessionDriverOrdinal = session.drivers[ordinal].driverOrdinal ?? ordinal;
+    for (const [driver, sessionDriver] of matchReplayDrivers(session.drivers, composed.drivers)) {
+      driver.sessionDriverOrdinal = sessionDriver.driverOrdinal ?? session.drivers.indexOf(sessionDriver);
       const sessionLapOrdinals: Record<string, number> = {};
-      session.drivers[ordinal].laps.forEach((lap, lapOrdinal) => {
+      sessionDriver.laps.forEach((lap, lapOrdinal) => {
         sessionLapOrdinals[String(lap.lapNumber)] = lap.lapOrdinal ?? lapOrdinal;
       });
       driver.sessionLapOrdinals = sessionLapOrdinals;

@@ -6,6 +6,7 @@ import {
 import { getDisplayTrackName } from '../../shared/domain/sessions/trackDisplayName.js';
 import { getCircuitSpecification } from '../../shared/domain/circuitSpecs.js';
 import { resolveRosterVehicles } from '../../shared/domain/vehicleMapping.js';
+import { driverNameKey, matchReplayDrivers } from '../../shared/domain/sessions/replayDrivers.js';
 import type { ReplaySessionContext } from './replayServiceTypes.js';
 
 export function cloneReplayMetadata(metadata: ReplayMetadata): ReplayMetadata {
@@ -41,13 +42,11 @@ export function composeReplayMetadata(options: ComposeReplayMetadataOptions): Re
 
     resolveRosterVehicles(metadata, matchedSession.drivers);
     const driver = matchedSession.playerDriver;
-    const exactName = driver?.name.trim().toLowerCase();
-    const matchingSessionDrivers = exactName
-      ? matchedSession.drivers.filter(item => item.name.trim().toLowerCase() === exactName) : [];
-    const matchingReplayDrivers = exactName
-      ? metadata.drivers.filter(item => item.name.trim().toLowerCase() === exactName) : [];
-    const linkedPlayer = matchingSessionDrivers.length === 1 && matchingReplayDrivers.length === 1
-      ? matchingReplayDrivers[0] : undefined;
+    const playerKey = driver ? driverNameKey(driver.name) : '';
+    const linkedPlayer = playerKey
+      ? [...matchReplayDrivers(matchedSession.drivers, metadata.drivers)]
+        .find(([, sessionDriver]) => driverNameKey(sessionDriver.name) === playerKey)?.[0]
+      : undefined;
     if (driver?.carClass) {
       metadata.carClass = driver.carClass;
       if (linkedPlayer && !linkedPlayer.carClass) linkedPlayer.carClass = driver.carClass;

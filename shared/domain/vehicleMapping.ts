@@ -1,3 +1,5 @@
+import { matchReplayDrivers } from './sessions/replayDrivers.js';
+
 /** Converts external XML/benchmark class labels once at ingestion. Internal data uses exact equality. */
 export function normalizeCarClass(carClass?: string | null): string {
   const value = carClass?.trim() ?? '';
@@ -675,23 +677,9 @@ export function resolveRosterVehicles<T extends { drivers?: RosterVehicle[]; car
   sessionDrivers?: ReadonlyArray<{ name: string; carType?: string; carClass?: string }>,
 ): T {
   const drivers = metadata.drivers ?? [];
-  const sessionRoster = sessionDrivers ?? [];
-  const sessionNameCounts = new Map<string, number>();
-  for (const driver of sessionRoster) {
-    const key = driver.name.trim().toLowerCase();
-    if (key) sessionNameCounts.set(key, (sessionNameCounts.get(key) ?? 0) + 1);
-  }
-  const byName = new Map(sessionRoster
-    .filter(driver => driver.name.trim() && sessionNameCounts.get(driver.name.trim().toLowerCase()) === 1)
-    .map(driver => [driver.name.trim().toLowerCase(), driver]));
-  const replayNameCounts = new Map<string, number>();
+  const logs = matchReplayDrivers(sessionDrivers ?? [], drivers);
   for (const driver of drivers) {
-    const key = driver.name.trim().toLowerCase();
-    if (key) replayNameCounts.set(key, (replayNameCounts.get(key) ?? 0) + 1);
-  }
-  for (const driver of drivers) {
-    const key = driver.name.trim().toLowerCase();
-    const logged = key && replayNameCounts.get(key) === 1 ? byName.get(key) : undefined;
+    const logged = logs.get(driver);
     if (logged?.carType && logged.carType !== 'Unknown Car' && logged.carClass && logged.carClass !== 'General') {
       driver.carType = logged.carType;
       driver.carClass = logged.carClass;

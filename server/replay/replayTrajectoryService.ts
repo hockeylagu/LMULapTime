@@ -5,6 +5,7 @@ import { ReplayRecordingService } from './replayRecordingService.js';
 import { ReplayTelemetryService } from './replayTelemetryService.js';
 import { ReplayDriverNotFoundError, ReplayLapNotRecordedError, ReplayTrajectoryRequest, ReplayUnavailableError } from './replayServiceTypes.js';
 import { composeReplayMetadata } from './replayMetadataService.js';
+import { matchReplayDrivers } from '../../shared/domain/sessions/replayDrivers.js';
 import {
   applyPureOfficialLapValidation,
   downsampleTrajectoryResponse,
@@ -34,7 +35,9 @@ export class ReplayTrajectoryService {
     let rawMetadata: ReplayMetadata;
     try { rawMetadata = this.replayRecordings.getMetadata(filePath, replayName, configuredPlayer); }
     catch { throw new ReplayDriverNotFoundError(driverName, replayName); }
-    const driverSlot = this.replayRecordings.resolveDriverSlot(filePath, replayName, driverName, configuredPlayer, rawMetadata);
+    const replayDriver = [...matchReplayDrivers(matchedSession.drivers, rawMetadata.drivers)]
+      .find(([, sessionDriver]) => sessionDriver === matchedDriver)?.[0];
+    const driverSlot = typeof replayDriver?.slot === 'number' ? replayDriver.slot : undefined;
     if (driverSlot === undefined) {
       throw new ReplayDriverNotFoundError(driverName, replayName);
     }
@@ -63,7 +66,6 @@ export class ReplayTrajectoryService {
 
     const fullTrajectory = await this.replayRecordings.getFullTrajectory(filePath, replayName, {
       driverSlot,
-      driverName,
       lapNumber: recordingLap.lapNumber,
       playerName: configuredPlayer,
       metadata: rawMetadata,

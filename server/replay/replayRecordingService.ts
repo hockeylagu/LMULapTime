@@ -31,35 +31,13 @@ export class ReplayRecordingService {
     return metadata;
   }
 
-  public resolveDriverSlot(
-    filePath: string,
-    replayName: string,
-    driverName?: string,
-    playerName?: string,
-    snapshot?: ReplayMetadata,
-  ): number | undefined {
-    if (!driverName) return undefined;
-    try {
-      const metadata = snapshot ?? this.getMetadata(filePath, replayName, playerName);
-      const target = driverName.trim().toLowerCase();
-      if (!target) return undefined;
-      const matches = metadata.drivers.filter(driver => driver.name.trim().toLowerCase() === target);
-      const match = matches.length === 1 ? matches[0] : undefined;
-      return typeof match?.slot === 'number' ? match.slot : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
+  /** A driver's laps (`driverSlot`), else the replay's primary driver's; drivers are matched to slots by `matchReplayDrivers`. */
   public async getFullTrajectory(
     filePath: string,
     replayName: string,
-    options: { driverSlot?: number; driverName?: string; lapNumber?: number; playerName?: string; metadata?: ReplayMetadata }
+    options: { driverSlot?: number; lapNumber?: number; playerName?: string; metadata?: ReplayMetadata }
   ): Promise<ReplayTrajectoryData> {
-    if (options.driverName !== undefined && !options.driverName.trim()) {
-      throw new ReplayDriverNotRecordedError(-1, replayName);
-    }
-    const explicitDriver = typeof options.driverSlot === 'number' || Boolean(options.driverName?.trim());
+    const explicitDriver = typeof options.driverSlot === 'number';
     let metadata = options.metadata;
     let metadataError: Error | undefined;
     if (!metadata) {
@@ -71,9 +49,7 @@ export class ReplayRecordingService {
     }
     const resolvedSlot = typeof options.driverSlot === 'number'
       ? options.driverSlot
-      : options.driverName?.trim()
-        ? metadata && this.resolveDriverSlot(filePath, replayName, options.driverName, options.playerName, metadata)
-        : metadata && resolveReplayPrimarySlot(metadata, options.playerName);
+      : metadata && resolveReplayPrimarySlot(metadata, options.playerName);
     if (resolvedSlot === undefined) {
       throw new ReplayDriverNotRecordedError(-1, replayName);
     }
