@@ -28,6 +28,11 @@ import { replaceSteeringForceFits } from '../../../server/core/dbSteeringForceFi
 import type { NativeLapResult } from '../../../server/telemetry/nativeLap.js';
 import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 import { liveEvidenceFixture } from '../../helpers/liveEvidence.js';
+import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
+import type { DuckDbLapSummary } from '../../../server/telemetry/duckdbTypes.js';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { ReplayDriverNotFoundError, ReplayLapNotRecordedError } from '../../../server/replay/replayServiceTypes.js';
 import { getTrackDefinition } from '../../../server/tracks/serverTrackSync.js';
 import type {
@@ -358,5 +363,35 @@ describe('ReplayTrajectoryService', () => {
 
     expect(served.liveCaptureOverlay).toMatchObject({ state: 'applied' });
     expect(served.points.map(point => point.wheelSlip?.wheelspin)).toEqual([['rl'], ['rl'], ['rl'], ['rl']]);
+  });
+
+  it("matches a lap the results did not time by the replay's duration, not DuckDB's shifted lap number", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-shifted-laps-'));
+    try {
+      const filePath = path.join(directory, 'Daytona_R.duckdb');
+      fs.writeFileSync(filePath, '');
+      db.upsertTelemetryMetadata({ filename: 'Daytona_R.duckdb', filePath, mtimeMs: Math.floor(fs.statSync(filePath).mtimeMs), fileSizeBytes: 0,
+        trackName: 'Daytona', sessionType: 'R', timestampStr: '2026-09-25T22:42:51Z', timestampEpochMs: 1 }, 'selected-session');
+      // LMU numbered this file's laps one below the replay: replay lap 2 (96 s) is DuckDB lap 1; DuckDB lap 2 is another (70 s).
+      const durations = new Map([[1, 96], [2, 70]]);
+      vi.spyOn(DuckDbReader.prototype, 'open').mockResolvedValue();
+      vi.spyOn(DuckDbReader.prototype, 'close').mockResolvedValue();
+      vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([...durations].map(([lapNumber, lapTimeSec], index) =>
+        ({ lapNumber, lapTimeSec, startTs: index * 100, endTs: index * 100 + lapTimeSec })));
+      const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockImplementation(async ({ lapNumber, lapTimeSec }: DuckDbLapSummary) =>
+        ({ lapNumber, lapTimeSec, pointsCount: 3, sampleRateHz: 100,
+          points: [0, 1, 2].map(index => ({ x: index * 10, y: 0, z: index * 20, timeSec: index, speedKmh: 150 })) }));
+      vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue({ ...mockFullTrajectory, currentLap: 2,
+        laps: [{ lapNumber: 2, lapTimeSec: 96, s1Sec: 30, s2Sec: 36, s3Sec: 30 }] });
+      const session = sessionFor();
+      session.drivers[0].laps = [{ lapNumber: 2, isValid: false } as DriverData['laps'][number]];
+
+      const served = await trajectoryService.buildSessionLap(lapContext(session), { allowDuckDb: true });
+
+      expect(served.source).toBe('duckdb');
+      expect(read).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ lapNumber: 1, lapTimeSec: 96 }));
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

@@ -52,7 +52,7 @@ export interface LapContext {
   slot: number;
   /** The results log's player (`session_drivers.is_player`): only the player's lap has DuckDB and live telemetry. */
   isPlayer: boolean;
-  /** The official lap time, else the replay's; DuckDB laps are matched against it. */
+  /** The official lap time; DuckDB laps are matched against it, or against the replay's when the results have none. */
   lapTimeSec?: number;
   duckdb: SessionDuckDbFiles;
 }
@@ -65,9 +65,7 @@ export function lapContextOf(replay: LoadedSessionReplay, locator: SessionLapLoc
   if (!driver || !lap) throw new ReplayUnavailableError('Invalid session driver or lap locator');
   const replayDriver = [...replay.drivers].find(([, sessionDriver]) => sessionDriver === driver)?.[0];
   if (typeof replayDriver?.slot !== 'number') throw new ReplayDriverNotFoundError(driver.name, replayName);
-  const lapTimeSec = typeof lap.lapTime === 'number' && lap.lapTime > 0
-    ? lap.lapTime
-    : composed.laps?.find(entry => entry.lapNumber === lap.lapNumber)?.lapTimeSec;
+  const lapTimeSec = typeof lap.lapTime === 'number' && lap.lapTime > 0 ? lap.lapTime : undefined;
   return {
     locator, session, replayName, metadata, composed, driver, lap, slot: replayDriver.slot, isPlayer: driver.isPlayer, lapTimeSec,
     duckdb: { files: replay.links.filesForSession(session.id), filename: replay.links.forSession(session) },
@@ -103,18 +101,21 @@ export class ReplayTrajectoryService {
     const db = this.sources.sessionDb.getDb();
     // Checked before any read starts, so a failing check leaves no read without a handler.
     const readsLive = Boolean(live && context.isPlayer && hasVerifiedLiveCapture(db, session.id, locator.driverOrdinal));
-    const nativeRead = context.isPlayer && options.allowDuckDb && context.duckdb.files.length
-      ? this.telemetryService.readLap(session.id, context.duckdb.files, context.lap.lapNumber, context.lapTimeSec).catch((error: unknown) => {
-        console.warn(`[DuckDB] Error reading DuckDB telemetry for session ${session.id}:`, error);
-        return null;
-      })
-      : null;
     const replayRead = this.sources.replayRecordings.getFullTrajectory(path.join(this.sources.replaysDir, context.replayName), context.replayName, {
       driverSlot: context.slot,
       lapNumber: context.lap.lapNumber,
       playerName: this.sources.currentParser.configuredPlayerName,
       metadata: context.metadata,
     });
+    // Without a time DuckDB's shifted lap numbers are ambiguous: a lap the results did not time waits for the replay's.
+    const readNative = (lapTimeSec: number | undefined) => this.telemetryService.readLap(session.id, context.duckdb.files, context.lap.lapNumber, lapTimeSec)
+      .catch((error: unknown) => {
+        console.warn(`[DuckDB] Error reading DuckDB telemetry for session ${session.id}:`, error);
+        return null;
+      });
+    const nativeRead = !(context.isPlayer && options.allowDuckDb && context.duckdb.files.length) ? null
+      : context.lapTimeSec !== undefined ? readNative(context.lapTimeSec)
+        : replayRead.then(full => readNative(full.laps?.find(entry => entry.lapNumber === context.lap.lapNumber)?.lapTimeSec), () => null);
     const built = this.build(context, replayRead, nativeRead, options);
     const evidenceRead = live && readsLive
       ? getLiveLapEvidence(db, live.directory, locator, () => Boolean(this.sources.getScanStatus().heldForLiveSession), async request => {
