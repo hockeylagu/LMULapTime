@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import type { Response } from 'express';
 import type { LiveRadioPageOutcome } from '../../shared/types/live.js';
-import { APP_EVENTS, LIVE_HEARTBEAT_MS, LIVE_RADIO_PAGE_OUTCOMES, PEDAL_TRACE_SECONDS_CHOICES, RESERVE_SECONDS_CHOICES, VOICE_VOLUME_CHOICES } from '../../shared/types/live.js';
+import { APP_EVENTS, LIVE_HEARTBEAT_MS, LIVE_RADIO_PAGE_OUTCOMES } from '../../shared/types/live.js';
 import type { ServerContext } from '../core/serverContext.js';
 import type { LiveService } from '../live/liveService.js';
-import { isPedalTraceSeconds, isReserveSeconds, isVoiceOutput, isVoiceVolume, loadLiveSettings, saveLiveSettings } from '../live/liveSettings.js';
+import { loadLiveSettings, readLiveSettingsPatch, saveLiveSettings } from '../live/liveSettings.js';
 import { SSE_HEADERS, writeSseEvent } from '../live/sse.js';
 import type { LiveCaptureController } from '../live/capture/controller.js';
 
@@ -28,36 +28,9 @@ export function createLiveRouter(context: ServerContext, live: LiveService,
 
   // Any setting may be sent alone; the others keep their stored values.
   router.post('/live/settings', (req, res) => {
-    const body = (req.body ?? {}) as { autoOpen?: unknown; reserveSeconds?: unknown; pedalTraceSeconds?: unknown; diagnostics?: unknown; voice?: unknown; voiceVolume?: unknown; voiceOutput?: unknown };
-    const current = loadLiveSettings(context.sessionDb);
-    if (body.autoOpen === undefined && body.reserveSeconds === undefined && body.pedalTraceSeconds === undefined && body.diagnostics === undefined
-      && body.voice === undefined && body.voiceVolume === undefined && body.voiceOutput === undefined) {
-      return res.status(400).json({ error: 'Send autoOpen (true or false), reserveSeconds, pedalTraceSeconds, diagnostics (true or false), voice (true or false), voiceVolume or voiceOutput.' });
-    }
-    if (body.voiceOutput !== undefined && !isVoiceOutput(body.voiceOutput)) {
-      return res.status(400).json({ error: 'voiceOutput must be an audio output id or null for the Windows default.' });
-    }
-    if (body.voice !== undefined && typeof body.voice !== 'boolean') return res.status(400).json({ error: 'voice must be true or false.' });
-    if (body.voiceVolume !== undefined && !isVoiceVolume(body.voiceVolume)) {
-      return res.status(400).json({ error: `voiceVolume must be one of ${VOICE_VOLUME_CHOICES.join(', ')}.` });
-    }
-    if (body.autoOpen !== undefined && typeof body.autoOpen !== 'boolean') return res.status(400).json({ error: 'autoOpen must be true or false.' });
-    if (body.diagnostics !== undefined && typeof body.diagnostics !== 'boolean') return res.status(400).json({ error: 'diagnostics must be true or false.' });
-    if (body.reserveSeconds !== undefined && !isReserveSeconds(body.reserveSeconds)) {
-      return res.status(400).json({ error: `reserveSeconds must be one of ${RESERVE_SECONDS_CHOICES.join(', ')}.` });
-    }
-    if (body.pedalTraceSeconds !== undefined && !isPedalTraceSeconds(body.pedalTraceSeconds)) {
-      return res.status(400).json({ error: `pedalTraceSeconds must be one of ${PEDAL_TRACE_SECONDS_CHOICES.join(', ')}.` });
-    }
-    saveLiveSettings(context.sessionDb, {
-      autoOpen: typeof body.autoOpen === 'boolean' ? body.autoOpen : current.autoOpen,
-      reserveSeconds: isReserveSeconds(body.reserveSeconds) ? body.reserveSeconds : current.reserveSeconds,
-      pedalTraceSeconds: isPedalTraceSeconds(body.pedalTraceSeconds) ? body.pedalTraceSeconds : current.pedalTraceSeconds,
-      diagnostics: typeof body.diagnostics === 'boolean' ? body.diagnostics : current.diagnostics,
-      voice: typeof body.voice === 'boolean' ? body.voice : current.voice,
-      voiceVolume: isVoiceVolume(body.voiceVolume) ? body.voiceVolume : current.voiceVolume,
-      voiceOutput: isVoiceOutput(body.voiceOutput) ? body.voiceOutput : current.voiceOutput,
-    });
+    const patch = readLiveSettingsPatch(req.body, loadLiveSettings(context.sessionDb));
+    if ('error' in patch) return res.status(400).json({ error: patch.error });
+    saveLiveSettings(context.sessionDb, patch.settings);
     const saved = loadLiveSettings(context.sessionDb);
     live.setReserveSeconds(saved.reserveSeconds);
     live.setVoice(saved.voice);
