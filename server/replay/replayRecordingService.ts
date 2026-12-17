@@ -79,6 +79,7 @@ export class ReplayRecordingService {
 
     // A file version the decoder rejected would be rejected again, as would one whose decode was
     // interrupted too many times (see dbReplayIngestStore): retried once the file or parser version changes.
+    // Both answer 404, including a worker that crashed three times: rare, and a 500 there would change nothing (decided 2026-12-17).
     const settledError = settledReplayFailure(this.sessionDb.getReplayDriverIngest(replayName, driverSlotKey), mtimeMs, stat.size);
     if (settledError !== null) {
       throw new ReplayUnavailableError(`Replay ${replayName} could not be decoded for driver ${driverSlotKey}: ${settledError}`);
