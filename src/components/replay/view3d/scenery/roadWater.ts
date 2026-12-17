@@ -1,25 +1,6 @@
 import { isAbortError } from '../../../../api/apiClient.js';
 import { fetchRoadWater } from '../../../../api/replayApi.js';
-
-/**
- * The replay's road surface water between two of its stored snapshots (the server's `/session/:id/road-water`): one water level per
- * RealRoad element, 4 bits (×17 back to a byte: the replay's own precision), two elements a byte with the even one in the low half.
- */
-export interface RoadWaterPair {
-  elements: number;
-  /** The session times of the two snapshots, t0 <= t1 (equal past the last one). */
-  t0: number;
-  t1: number;
-  a: Uint8Array;
-  b: Uint8Array;
-}
-
-/** Reads the endpoint's answer: u32 elements, f32 t0, f32 t1, then the two packed snapshots. */
-export function decodeRoadWater(buffer: ArrayBuffer): RoadWaterPair {
-  const view = new DataView(buffer), elements = view.getUint32(0, true), packed = Math.ceil(elements / 2);
-  if (buffer.byteLength !== 12 + 2 * packed) throw Error(`Road water of ${buffer.byteLength} bytes for ${elements} elements`);
-  return {elements, t0: view.getFloat32(4, true), t1: view.getFloat32(8, true), a: new Uint8Array(buffer, 12, packed), b: new Uint8Array(buffer, 12 + packed, packed)};
-}
+import { decodeRoadWaterWire, type RoadWaterPair } from '../../../../../shared/domain/scenery/roadWaterWire.js';
 
 /** Whether `timeSec` lies between the pair's snapshots (or past the last one, which both are). */
 export const coversRoadWater = (pair: RoadWaterPair, timeSec: number) => pair.t0 <= timeSec && (timeSec < pair.t1 || pair.t0 === pair.t1);
@@ -61,7 +42,7 @@ export function followRoadWater(follow: RoadWaterFollow, target: RoadWaterTarget
   fetchRoadWater(follow.sessionId, timeSec, loading.signal).then(buffer => {
     follow.loading = null;
     if (!buffer) { follow.none = true; return; }
-    follow.pair = decodeRoadWater(buffer); follow.at = -Infinity;
+    follow.pair = decodeRoadWaterWire(buffer); follow.at = -Infinity;
     const current = now();
     if (current) followRoadWater(follow, current.target, current.timeSec, now);
   }).catch((error: unknown) => {

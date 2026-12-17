@@ -97,7 +97,7 @@ export function raceOverview(replay: SessionReplay): RaceReplayOverview {
 }
 /**
  * The replay's stored road surface water around session time `timeSec`: the two snapshots either side, packed as the server stores
- * them (decode with `decodeRoadWater`). Null when the replay has none stored (404).
+ * them (decode with `decodeRoadWaterWire`). Null when the replay has none stored (404).
  */
 export async function fetchRoadWater(sessionId: string, timeSec: number, signal: AbortSignal): Promise<ArrayBuffer | null> {
   try {

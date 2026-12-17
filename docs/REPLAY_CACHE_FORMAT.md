@@ -101,6 +101,10 @@ replay's laps are stored (`server/replay/roadWaterBuild.ts`, built on the file i
 package element count, or whose file is gone, has none. Le Mans R1 53 (604,484 elements, 143 snapshots) stores 1.65 MB and
 reads in under 30 ms.
 
+`GET /api/sessions/:id/replay/road-water?t=` sends the two snapshots around session time t (t0 <= t < t1; both the last
+one at or past it) as `u32 LE elements`, `f32 LE t0`, `f32 LE t1`, then the snapshot at t0 and the one at t1, packed as
+stored (`encodeRoadWaterWire` / `decodeRoadWaterWire`, `shared/domain/scenery/roadWaterWire.ts`).
+
 `test/server/core/replay/lapColumnsCodec.test.ts` covers codec behavior; trajectory and traffic
 tests cover consumers. [Native laps](TELEMETRY_FORMAT.md#native-lap-cache) use the same encoding
 with their own clocks and metadata. Keep a single full-rate source per lap. Plain Float64

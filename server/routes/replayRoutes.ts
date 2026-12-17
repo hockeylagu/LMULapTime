@@ -13,6 +13,7 @@ import { raceDistancesFromPasses } from '../traffic/raceDistances.js';
 import { getReplayStoredSignature } from '../core/replay/dbReplayIngestStore.js';
 import { getDriverEvents, getReplayLaps, getReplayRunningOrder } from '../core/replay/dbReplayLapStore.js';
 import { readRoadWaterAround } from '../core/replay/dbRoadWaterStore.js';
+import { encodeRoadWaterWire } from '../../shared/domain/scenery/roadWaterWire.js';
 import { parseBoundedInteger, queryString } from './queryParams.js';
 import { readReplaySessionContext } from '../core/sessionRows/replayContext.js';
 import type { SessionReplay } from '../../shared/types/index.js';
@@ -109,21 +110,15 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
-  // The replay's road water around session time t: u32 LE elements, f32 LE t0, f32 LE t1, then the 4-bit packed water at t0 and at t1
-  // (ceil(elements / 2) bytes each, low nibble = even element, byte = level x 17); t0 <= t < t1, both the last at or past it.
+  // The replay's road water around session time t (encodeRoadWaterWire): t0 <= t < t1, both the last at or past it.
   router.get('/sessions/:sessionId/replay/road-water', (req, res) => {
     const t = Number(queryString(req.query.t));
     if (!Number.isFinite(t) || t < 0) return res.status(400).json({ error: 't is the session time in seconds' });
     const replayName = readReplaySessionContext(db(), req.params.sessionId, 'none')?.matchingReplayFile?.name;
     const water = replayName ? readRoadWaterAround(db(), replayName, t) : null;
     if (!water) return res.status(404).json({ error: 'The session replay has no road water' });
-    const half = Math.ceil(water.elements / 2), body = Buffer.alloc(12 + 2 * half);
-    body.writeUInt32LE(water.elements, 0);
-    body.writeFloatLE(water.t0, 4);
-    body.writeFloatLE(water.t1, 8);
-    body.set(water.at0, 12);
-    body.set(water.at1, 12 + half);
-    res.type('application/octet-stream').send(body);
+    const body = encodeRoadWaterWire({ elements: water.elements, t0: water.t0, t1: water.t1, a: water.at0, b: water.at1 });
+    res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
   router.get('/sessions/:sessionId/replay/corner-passes', (req, res) => {
