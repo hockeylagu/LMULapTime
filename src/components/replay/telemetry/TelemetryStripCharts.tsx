@@ -30,6 +30,7 @@ export interface TelemetryStripChartsProps {
   onSelectIndex: (index: number) => void;
   sectors?: { s1Frame: number; s2Frame: number };
   cornerSegments?: CornerSegmentComparison[];
+  isCornersLoading?: boolean;
   initialStraight?: StraightSegmentComparison | null;
   selectedCornerNumber?: number | null;
   onSelectCorner?: (cornerNumber: number | null) => void;
@@ -58,7 +59,7 @@ export interface TelemetryStripChartsProps {
 }
 
 export const TelemetryStripCharts: React.FC<TelemetryStripChartsProps> = ({
-  points, currentIndex, onSelectIndex, sectors, cornerSegments, initialStraight,
+  points, currentIndex, onSelectIndex, sectors, cornerSegments, isCornersLoading, initialStraight,
   selectedCornerNumber, onSelectCorner, className = '', isLoading = false, headerContent,
   baselinePoints, zoomRange, onZoomRangeChange, telemetryResolution, onChangeResolution,
   vcrRawPointsCount, vcrRawSampleRateHz, duckdbRawPointsCount, duckdbRawSampleRateHz, isFullResolution, selectedCornerMarkers, source, duckdbFilename,
@@ -216,6 +217,7 @@ export const TelemetryStripCharts: React.FC<TelemetryStripChartsProps> = ({
         paths={paths}
         sectors={sectors}
         cornerSegments={cornerSegments}
+        isCornersLoading={isCornersLoading}
         initialStraight={initialStraight}
         selectedCornerNumber={selectedCornerNumber}
         onSelectCorner={onSelectCorner}

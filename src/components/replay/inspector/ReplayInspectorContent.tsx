@@ -267,6 +267,7 @@ export const ReplayInspectorContent: React.FC<ReplayInspectorContentProps> = ({
       formatLapTime={formatTime}
       bestSectors={bestSectors}
       lapSegments={lapSegments} totalDeltaSec={totalDeltaSec}
+      isCornersLoading={isLayoutLoading}
       cornerSegments={cornerSegments}
       cornerCount={cornerCount}
       isSelfAnalysis={isSelfAnalysis}

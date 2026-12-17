@@ -8,6 +8,7 @@ import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface TelemetryCornerStripProps {
   corners: CornerSegmentComparison[];
+  isLoading?: boolean;
   initialStraight?: StraightSegmentComparison | null;
   selectedCornerNumber?: number | null;
   onSelectCorner?: (cornerNumber: number | null) => void;
@@ -22,6 +23,7 @@ export interface TelemetryCornerStripProps {
 
 export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
   corners,
+  isLoading = false,
   initialStraight,
   selectedCornerNumber,
   onSelectCorner,
@@ -32,7 +34,8 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
   cumDists,
   className = '',
 }) => {
-  if ((!corners || corners.length === 0) && !initialStraight) {
+  const hasSegments = (corners && corners.length > 0) || Boolean(initialStraight);
+  if (!hasSegments && !isLoading) {
     return null;
   }
 
@@ -50,8 +53,15 @@ export const TelemetryCornerStrip: React.FC<TelemetryCornerStripProps> = ({
     <div
       data-testid="telemetry-corner-strip"
       onPointerDown={(e) => e.stopPropagation()}
-      className={`telemetry-corner-strip relative z-20 shrink-0 bg-lmu-surface border-t border-lmu-border/50 select-none px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth ${className}`}
+      className={`telemetry-corner-strip relative z-20 shrink-0 h-12 bg-lmu-surface border-t border-lmu-border/50 select-none px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth ${className}`}
     >
+      {!hasSegments && isLoading && Array.from({ length: 10 }, (_, index) => (
+        <div
+          key={`corner-skeleton-${index}`}
+          aria-hidden="true"
+          className="flex-1 min-w-[62px] h-9 rounded-lg border border-lmu-border/40 bg-lmu-card/30 animate-pulse"
+        />
+      ))}
       {initialStraight && (() => {
         const isCurrent =
           currentDistM !== undefined &&

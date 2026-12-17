@@ -24,6 +24,7 @@ export interface ReplayInspectorTelemetryColumnProps {
   selectedCornerMarkers: { cornerNumber: number; label?: string; entryFrame: number; minFrame: number; exitFrame: number } | null;
   cornerSegments: CornerSegmentComparison[];
   lapSegments: LapSegmentComparison[];
+  isCornersLoading?: boolean;
   selectedCornerNumber: number | null;
   handleSelectCorner: (cornerNumber: number | null) => void;
   hasDuckDbTelemetry?: boolean;
@@ -35,7 +36,7 @@ export interface ReplayInspectorTelemetryColumnProps {
 export const ReplayInspectorTelemetryColumn: React.FC<ReplayInspectorTelemetryColumnProps> = ({
   trajectory, metadata, baselineTrajectory, isCompareMode, currentIndex, setCurrentIndex, isLoading, currentLapSummary,
   bestSectors, lapDeltas, formatLapTime, chartZoomRange, setChartZoomRange, telemetryResolution, handleChangeResolution,
-  selectedCornerMarkers, cornerSegments, lapSegments, selectedCornerNumber, handleSelectCorner,
+  selectedCornerMarkers, cornerSegments, lapSegments, isCornersLoading, selectedCornerNumber, handleSelectCorner,
   hasDuckDbTelemetry, duckdbUnavailableReason, onSelectSource,
 }) => {
   const lapRangeDeg = trajectory?.handlingCalibration?.steeringWheelRangeDeg;
@@ -83,6 +84,7 @@ export const ReplayInspectorTelemetryColumn: React.FC<ReplayInspectorTelemetryCo
           isFullResolution={trajectory?.isFullResolution}
           selectedCornerMarkers={selectedCornerMarkers}
           cornerSegments={cornerSegments}
+          isCornersLoading={isCornersLoading}
           initialStraight={initialStraight}
           selectedCornerNumber={selectedCornerNumber}
           onSelectCorner={handleSelectCorner}

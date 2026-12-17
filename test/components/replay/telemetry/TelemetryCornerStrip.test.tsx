@@ -91,6 +91,13 @@ describe('TelemetryCornerStrip', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('reserves the strip height with placeholders while corners are loading', () => {
+    render(<TelemetryCornerStrip corners={[]} isLoading />);
+    const strip = screen.getByTestId('telemetry-corner-strip');
+    expect(strip).toHaveClass('h-12');
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
   it('renders corner labels and lap times when not comparing', () => {
     render(<TelemetryCornerStrip corners={mockCorners} isCompareMode={false} />);
 

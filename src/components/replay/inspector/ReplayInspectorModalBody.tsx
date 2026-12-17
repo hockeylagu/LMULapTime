@@ -68,8 +68,7 @@ export interface ReplayInspectorModalBodyProps {
   handleSelectBaselineLap: (lapNumber: number) => void;
   formatLapTime: (sec?: number | null) => string;
   bestSectors: { s1: number | null; s2: number | null; s3: number | null };
-  lapSegments: LapSegmentComparison[];
-  totalDeltaSec?: number;
+  lapSegments: LapSegmentComparison[]; isCornersLoading?: boolean; totalDeltaSec?: number;
   cornerSegments: CornerSegmentComparison[];
   cornerCount: number;
   isSelfAnalysis: boolean;
@@ -153,7 +152,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
   handleSelectBaselineLap,
   formatLapTime,
   bestSectors,
-  lapSegments, totalDeltaSec,
+  lapSegments, isCornersLoading, totalDeltaSec,
   cornerSegments,
   cornerCount,
   isSelfAnalysis,
@@ -247,7 +246,7 @@ export const ReplayInspectorModalBody: React.FC<ReplayInspectorModalBodyProps> =
           handleChangeResolution={handleChangeResolution}
           selectedCornerMarkers={selectedCornerMarkers}
           cornerSegments={cornerSegments}
-          lapSegments={lapSegments}
+          lapSegments={lapSegments} isCornersLoading={isCornersLoading}
           selectedCornerNumber={selectedCornerNumber}
           handleSelectCorner={handleSelectCorner}
           hasDuckDbTelemetry={hasDuckDbTelemetry}

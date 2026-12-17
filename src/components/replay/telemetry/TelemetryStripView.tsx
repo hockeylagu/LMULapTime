@@ -29,6 +29,7 @@ export interface TelemetryStripViewProps {
   paths: TelemetryChartPathsResult;
   sectors?: { s1Frame: number; s2Frame: number };
   cornerSegments?: CornerSegmentComparison[];
+  isCornersLoading?: boolean;
   initialStraight?: StraightSegmentComparison | null;
   selectedCornerNumber?: number | null;
   onSelectCorner?: (cornerNumber: number | null) => void;
@@ -81,7 +82,7 @@ const DEFAULT_CHANNELS: TelemetryChannelId[] = ['speed', 'delta', 'throttle', 'b
 
 export const TelemetryStripView: React.FC<TelemetryStripViewProps> = ({
   points, currentPoint, safeIndex, viewStart, viewEnd, isCursorInView, cursorPct,
-  currentComparison, pointComparisons, paths, sectors, cornerSegments, initialStraight,
+  currentComparison, pointComparisons, paths, sectors, cornerSegments, isCornersLoading, initialStraight,
   selectedCornerNumber, onSelectCorner, onJumpToDistance, cumDists, currentDistM,
   selectedCornerMarkers, interactionMode, setInteractionMode, isZoomed, onResetZoom,
   onStepIndex, hasBaseline, telemetryResolution, onChangeResolution, isFullResolution, currentTimeSec, totalFrames, headerContent, markerOverlay, markerButton, dragSelection, markerPcts,
@@ -209,9 +210,10 @@ export const TelemetryStripView: React.FC<TelemetryStripViewProps> = ({
         )}
       </div>
 
-      {((cornerSegments && cornerSegments.length > 0) || Boolean(initialStraight)) && (
+      {(isCornersLoading || (cornerSegments && cornerSegments.length > 0) || Boolean(initialStraight)) && (
         <TelemetryCornerStrip
           corners={cornerSegments || []}
+          isLoading={isCornersLoading}
           initialStraight={initialStraight}
           selectedCornerNumber={selectedCornerNumber}
           onSelectCorner={onSelectCorner}
