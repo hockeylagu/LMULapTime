@@ -14,6 +14,7 @@ import type { RestAnswer } from '../../../server/live/lmuPitRest.js';
 import { LiveDiagnostics } from '../../../server/live/capture/diagnostics.js';
 import { LiveStrategyTracker } from '../../../shared/domain/live/liveStrategyTracker.js';
 import type { LiveRaceStrategies } from '../../../shared/types/liveStrategy.js';
+import type { SessionStrategy } from '../../../shared/types/index.js';
 
 class FakeWorker extends EventEmitter {
   /** Like the reader worker, a stop is answered once its pending capture rows are posted. */
@@ -728,6 +729,33 @@ describe('LiveService', () => {
       expect(raceHistory).toHaveBeenCalledTimes(1);
       expect(raceHistory).toHaveBeenCalledWith('sarthe_full', 'LMP3', 'lmp3-ginetta-g61-lt-p325-evo');
       expect(history).toHaveBeenLastCalledWith([]);
+      history.mockRestore();
+      void service.stop();
+    });
+
+    it('keeps the race history through the menu between two sessions of the event', async () => {
+      const readNavigation = vi.fn(() => Promise.resolve({ ok: true as const, navigation: { sceneDesc: 'LEMANSWEC', classes: [], vehFile: null } }));
+      const races = [{ laps: [] }] as unknown as SessionStrategy[];
+      const raceHistory = vi.fn(() => Promise.resolve(races));
+      const history = vi.spyOn(LiveStrategyTracker.prototype, 'setRaceHistory').mockImplementation(() => undefined);
+      const { service, worker, frame } = setup({ identity: { readNavigation }, raceHistory });
+      const send = (sessionCode: number, currentEt: number) => frame(lap(3, { vehicleName: 'Ginetta G61-LT-P325 Evo', vehicleClass: 'LMP3' },
+        { trackName: 'Circuit de la Sarthe', sessionCode, currentEt }));
+      send(5, 20);
+      await vi.advanceTimersByTimeAsync(0);
+      send(5, 21);
+      await vi.advanceTimersByTimeAsync(0);
+      // Qualifying becomes the race through the menu: no identity until the race's layout is known again.
+      worker.emit('message', { type: 'navigation', screen: 'menu', loadingProgress: null });
+      send(5, 22);
+      expect(service.getSnapshot().identity).toBeNull();
+      worker.emit('message', { type: 'navigation', screen: 'session', loadingProgress: null });
+      send(10, 1);
+      await vi.advanceTimersByTimeAsync(0);
+      send(10, 2);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(raceHistory).toHaveBeenCalledTimes(2);
+      expect(history.mock.calls).toEqual([[[]], [races], [races]]);
       history.mockRestore();
       void service.stop();
     });

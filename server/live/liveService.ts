@@ -124,6 +124,8 @@ export class LiveService {
   private pitLaneSession = 0;
   /** The race's plan from before the start, and the recording it was last saved with. */
   private raceHistoryKey: string | null = null;
+  /** The layout, class and car whose history the tracker holds; kept while the identity is unknown. */
+  private raceHistoryShown: string | null = null;
   private tyreWearKey: string | null = null;
   private deploymentKey: string | null = null;
   private readonly tyreWearCache = new Map<string, TyreWearProfile | null>();
@@ -437,8 +439,12 @@ export class LiveService {
 
   /**
    * The race plan learns from the player's earlier races on the exact layout in the exact class, preferring the car,
-   * read once when they resolve (never a guess: none while layout or class is unknown). An answer for a key no longer
-   * current is dropped; a failed read leaves the plan on the event's laps and the game's estimate.
+   * read when they resolve. The identity is unknown while the game loads the next session of the same event: the
+   * history then stays, and is read again (a race just run joins it) without first falling back to the game's
+   * estimate (Le Mans 2026-12-17: the race garage showed 55 L from the estimate, then 41 L from history 10 s later).
+   * Another layout, class or car clears it once known (the navigation answer resolves a new track before its garage).
+   * An answer for a key no longer current is dropped; a failed read leaves the plan on the event's laps and the game's
+   * estimate.
    */
   private followRaceHistory(layoutKey: string | null, carClass: string | null, carModel: string | null): void {
     const read = this.options.raceHistory;
@@ -446,8 +452,11 @@ export class LiveService {
     const key = layoutKey && carClass ? `${layoutKey}|${carClass}|${carId ?? ''}` : null;
     if (!read || key === this.raceHistoryKey) return;
     this.raceHistoryKey = key;
-    this.strategy.setRaceHistory([]);
-    if (!layoutKey || !carClass) return;
+    if (!key || !layoutKey || !carClass) return;
+    if (key !== this.raceHistoryShown) {
+      this.raceHistoryShown = key;
+      this.strategy.setRaceHistory([]);
+    }
     read(layoutKey, carClass, carId).then(races => {
       if (this.raceHistoryKey === key) this.strategy.setRaceHistory(races);
     }, (error: unknown) => console.warn('[Live] Race history read failed:', error));
