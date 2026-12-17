@@ -93,7 +93,8 @@ export class ReplayTrajectoryService {
 
   /**
    * The lap built from its replay lap and, for the player, its DuckDB lap and live capture. The three reads start
-   * together; the live read waits for the built lap before its final ownership check.
+   * together (a lap the results did not time reads DuckDB once the replay lap gives its time); the live read waits for
+   * the built lap before its final ownership check.
    */
   public async buildSessionLap(context: LapContext, options: SessionLapOptions): Promise<ReplayTrajectoryData> {
     const { session, locator } = context;

@@ -212,7 +212,8 @@ In `replayRoutes.ts`: `/api/sessions/:id/replay/corner-passes[?segments=sequence
 - `GET /api/sessions/:id/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` (`replayRoutes.ts` → `ReplayTrajectoryService.getSessionLap`): one lap.
   `loadLapContext` (driver, lap, slot, the player by `session_drivers.is_player`, official time, DuckDB files), then
   `buildSessionLap` starts the DuckDB read (`ReplayTelemetryService.readLap`, failures fall back to replay data), the
-  replay lap and the player's verified live capture (`getLiveLapEvidence`) together; it builds the lap (`fuseNativeLap`,
+  replay lap and the player's verified live capture (`getLiveLapEvidence`) together (a lap the results did not time
+  reads DuckDB with the replay's lap time once it has loaded); it builds the lap (`fuseNativeLap`,
   official timing, projection and line cut, downsampling, car and steering-force fit) and annotates it (daylight clock,
   personal best, `fuseLiveTelemetry`, replay wheel slip). Sent as binary
   `LMTL` columns (`shared/domain/telemetry/telemetryWireCodec.ts`, [wire format](TELEMETRY_FORMAT.md#http-wire-format-lmtl)),
