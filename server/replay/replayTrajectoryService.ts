@@ -99,6 +99,10 @@ export class ReplayTrajectoryService {
    */
   public async buildSessionLap(context: LapContext, options: SessionLapOptions): Promise<ReplayTrajectoryData> {
     const { session, locator } = context;
+    const live = this.liveEvidence;
+    const db = this.sources.sessionDb.getDb();
+    // Checked before any read starts, so a failing check leaves no read without a handler.
+    const readsLive = Boolean(live && context.isPlayer && hasVerifiedLiveCapture(db, session.id, locator.driverOrdinal));
     const nativeRead = context.isPlayer && options.allowDuckDb && context.duckdb.files.length
       ? this.telemetryService.readLap(session.id, context.duckdb.files, context.lap.lapNumber, context.lapTimeSec).catch((error: unknown) => {
         console.warn(`[DuckDB] Error reading DuckDB telemetry for session ${session.id}:`, error);
@@ -112,9 +116,7 @@ export class ReplayTrajectoryService {
       metadata: context.metadata,
     });
     const built = this.build(context, replayRead, nativeRead, options);
-    const live = this.liveEvidence;
-    const db = this.sources.sessionDb.getDb();
-    const evidenceRead = live && hasVerifiedLiveCapture(db, session.id, locator.driverOrdinal)
+    const evidenceRead = live && readsLive
       ? getLiveLapEvidence(db, live.directory, locator, () => Boolean(this.sources.getScanStatus().heldForLiveSession), async request => {
         const [samples] = await Promise.all([live.read({ ...request, samplesOnly: true }), built]);
         return samples;
@@ -134,9 +136,16 @@ export class ReplayTrajectoryService {
       throw new ReplayLapNotRecordedError(lap.lapNumber, replayName);
     }
     // Kept at full resolution until the lap has been projected on the track and cut at the line.
-    const telemetry = nativeRead
-      ? fuseNativeLap(fullTrajectory, await nativeRead, context.duckdb)
-      : { trajectory: { ...fullTrajectory, source: 'vcr' as const }, fused: false };
+    const replayOnly = () => ({ trajectory: { ...fullTrajectory, source: 'vcr' as const }, fused: false });
+    const found = nativeRead ? await nativeRead : null;
+    let telemetry: { trajectory: ReplayTrajectoryData; fused: boolean };
+    try {
+      telemetry = nativeRead ? fuseNativeLap(fullTrajectory, found, context.duckdb) : replayOnly();
+    } catch (error) {
+      // A lap whose DuckDB samples cannot be fused is served from the replay alone.
+      console.warn(`[DuckDB] Error fusing DuckDB telemetry for session ${session.id}:`, error);
+      telemetry = replayOnly();
+    }
     let trajectory = applyPureOfficialLapValidation(telemetry.trajectory, session, driver);
     // Inspector navigation, consistency and comparison all consume this list: the session laps that
     // have a replay segment, invalid ones included. Replay-only segments have no session locator, and a
@@ -185,7 +194,7 @@ export class ReplayTrajectoryService {
     const sessionTimeSec = lap.elapsedSeconds ?? (trajectory.timeReference === 'session' ? trajectory.lapStartTimeSec : undefined) ?? 0;
     const daylightClock = replayDaylightClock(session.sessionType, metadata.sessionStartMinute, sessionTimeSec,
       metadata.cloudCover, metadata.cloudField, metadata.cloudVariants, metadata.sceneDesc);
-    const isPersonalBest = isPlayerLapPersonalBest(this.sources.sessionDb.getDb(), session.id, locator.driverOrdinal, locator.lapOrdinal);
+    const isPersonalBest = context.isPlayer && isPlayerLapPersonalBest(this.sources.sessionDb.getDb(), session.id, locator.driverOrdinal, locator.lapOrdinal);
     let annotated: ReplayTrajectoryData = {
       ...trajectory,
       ...(daylightClock ? { daylightClock } : {}),

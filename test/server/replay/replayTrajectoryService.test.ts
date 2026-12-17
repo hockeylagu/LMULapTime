@@ -24,6 +24,10 @@ import { hasVerifiedLiveCapture } from '../../../server/core/live/dbLiveCaptureS
 import { getLiveLapEvidence } from '../../../server/live/capture/evidenceService.js';
 import type { LiveLapEvidence } from '../../../shared/types/liveEvidence.js';
 import { lapContextFor } from './lapContextFixture.js';
+import { replaceSteeringForceFits } from '../../../server/core/dbSteeringForceFitStore.js';
+import type { NativeLapResult } from '../../../server/telemetry/nativeLap.js';
+import type { DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
+import { liveEvidenceFixture } from '../../helpers/liveEvidence.js';
 import { ReplayDriverNotFoundError, ReplayLapNotRecordedError } from '../../../server/replay/replayServiceTypes.js';
 import { getTrackDefinition } from '../../../server/tracks/serverTrackSync.js';
 import type {
@@ -43,6 +47,9 @@ const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Jordan Tayl
 /** The lap with one DuckDB file of its session, for a player lap's DuckDB read. */
 const withDuckDb = (context: LapContext): LapContext =>
   ({ ...context, duckdb: { files: [{ filename: 'lap.duckdb' } as TelemetryMetadataRecord], filename: 'lap.duckdb' } });
+
+/** A DuckDB lap of the session's file, as read from its cache. */
+const nativeLap = (lap: DuckDbLapTelemetry): NativeLapResult => ({ lap, file: { filename: 'lap.duckdb' }, cached: true }) as unknown as NativeLapResult;
 
 describe('ReplayTrajectoryService', () => {
   let db: SessionDatabase;
@@ -296,5 +303,60 @@ describe('ReplayTrajectoryService', () => {
     expect(served.source).toBe('vcr');
     expect(served.points).toHaveLength(4);
     expect(warn).toHaveBeenCalledWith('[DuckDB] Error reading DuckDB telemetry for session selected-session:', expect.any(Error));
+  });
+
+  it('serves the replay lap when the DuckDB samples cannot be fused', async () => {
+    vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
+    // No samples to fuse: the fusion throws.
+    vi.spyOn(telemetryService, 'readLap').mockResolvedValue(nativeLap({ lapNumber: 1 } as DuckDbLapTelemetry));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const served = await trajectoryService.buildSessionLap(withDuckDb(lapContext(sessionFor())), { allowDuckDb: true });
+
+    expect([served.source, served.points.length]).toEqual(['vcr', 4]);
+    expect(warn).toHaveBeenCalledWith('[DuckDB] Error fusing DuckDB telemetry for session selected-session:', expect.any(Error));
+  });
+
+  it("gives a replay lap its car's steering-force fit and a lap with measured force feedback none", async () => {
+    replaceSteeringForceFits(db.getDb(), [{ carModel: 'Test Car', c1: 1.5, c2: -0.25, heldOutR2: 0.9, lapsCount: 4, newestSession: 's', fittedAt: 1 }]);
+    const metadata = { ...mockMetadata, drivers: [{ slot: 0, name: 'Jordan Taylor', isPlayer: true, carType: 'Test Car' }] } as ReplayMetadata;
+    vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
+    const replayLap = await trajectoryService.buildSessionLap(lapContext(sessionFor(), {}, metadata), { allowDuckDb: false });
+    expect(replayLap.steeringForceFit).toEqual({ c1: 1.5, c2: -0.25 });
+
+    vi.spyOn(telemetryService, 'readLap').mockResolvedValue(nativeLap({ lapNumber: 1, lapTimeSec: 96, pointsCount: 3, sampleRateHz: 100,
+      points: [0, 1, 2].map(index => ({ x: index * 10, y: 0, z: index * 20, timeSec: index, speedKmh: 150 })) }));
+    const duckdbLap = await trajectoryService.buildSessionLap(withDuckDb(lapContext(sessionFor(), {}, metadata)), { allowDuckDb: true });
+    expect(duckdbLap.source).toBe('duckdb');
+    expect(duckdbLap.steeringForceFit).toBeUndefined();
+  });
+
+  it("stamps the lap start's in-game clock from the replay's start time", async () => {
+    vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
+    const metadata = { ...mockMetadata, sessionStartMinute: 600 } as ReplayMetadata;
+    const served = await trajectoryService.buildSessionLap(lapContext(sessionFor(), {}, metadata), { allowDuckDb: false });
+    expect(served.daylightClock).toMatchObject({ startMinute: 600, sessionTimeSec: 0 });
+  });
+
+  it("keeps the live capture's measured wheel slip on the served lap instead of estimating it", async () => {
+    vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue({ ...mockFullTrajectory, signConvention: 'iso8855', timeReference: 'lap' });
+    const response = liveEvidenceFixture();
+    Object.assign(response, { sessionId: 'selected-session', driverOrdinal: 0, lapOrdinal: 0 });
+    Object.assign(response.evidence, { lapNumber: 1, startSeconds: 0, durationSeconds: 96 });
+    const wheels = ['fl', 'fr', 'rl', 'rr'];
+    response.evidence.channels.push(...['patch', 'ground'].flatMap(kind => wheels.map(wheel => ({
+      name: `${wheel}_${kind}_longitudinal_mps`, unit: 'm/s', frame: 'iso8855-wheel' as const, sourceField: kind }))));
+    // The rear left spins at +25 % through the first 3 s.
+    response.evidence.points = Array.from({ length: 301 }, (_, index) => ({ sampleIndex: index, elapsedSeconds: index / 100, lapSeconds: index / 100,
+      values: [20, 0, 0, 0, 0, -10, 0, 40, 40, 40, 40] }));
+    response.evidence.coverage = { firstLapSeconds: 0, lastLapSeconds: 3, gaps: [], recordingDroppedSamples: 0 };
+    vi.mocked(hasVerifiedLiveCapture).mockReturnValueOnce(true);
+    vi.mocked(getLiveLapEvidence).mockResolvedValueOnce(response);
+    const service = new ReplayTrajectoryService(sources, telemetryService, { directory: 'captures', read: vi.fn() });
+
+    const served = await service.buildSessionLap(lapContext(sessionFor()), { allowDuckDb: false });
+
+    expect(served.liveCaptureOverlay).toMatchObject({ state: 'applied' });
+    expect(served.points.map(point => point.wheelSlip?.wheelspin)).toEqual([['rl'], ['rl'], ['rl'], ['rl']]);
   });
 });
