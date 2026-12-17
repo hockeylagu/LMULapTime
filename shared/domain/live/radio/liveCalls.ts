@@ -60,7 +60,7 @@ export function deploymentText(deployment: LiveDeployment | null | undefined): s
  * values stay silent. The scheduler says the first one not yet said, so a call heard once lets the next one through.
  * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused,
  * the start calls also before the green and in the garage;
- * on the race's first lap only P1 calls. Keys carry the run and session, so a new run never inherits an old call;
+ * on the race's first lap only P1 calls and damage. Keys carry the run and session, so a new run never inherits an old call;
  * calls that hold for a whole stop carry the stop, so a moving value does not repeat them.
  */
 export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
@@ -349,8 +349,13 @@ function weatherCalls(snapshot: LiveSnapshot, call: CallSink): void {
   }
 }
 
-/** On the race's first lap only P1 calls speak; then the most urgent first, keeping the order within a priority. */
+/**
+ * On the race's first lap only P1 calls and damage speak (damage since 2026-12-17: at Sarthe the 30 s repair was known
+ * from 265 s and nothing was said before the stop at the end of lap 1); then the most urgent first, keeping the order
+ * within a priority.
+ */
 function firstLap(session: { kind: string | null; playerLapsCompleted: number | null }, calls: LiveCall[]): LiveCall[] {
-  const kept = session.kind === 'race' && session.playerLapsCompleted === 0 ? calls.filter(call => call.priority === 1) : calls;
+  const kept = session.kind === 'race' && session.playerLapsCompleted === 0
+    ? calls.filter(call => call.priority === 1 || call.family === 'damage') : calls;
   return kept.map((call, index) => ({ call, index })).sort((a, b) => a.call.priority - b.call.priority || a.index - b.index).map(({ call }) => call);
 }
