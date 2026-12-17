@@ -1,5 +1,5 @@
 import { Router, type Request } from 'express';
-import { queueCornerWork, refreshLayoutSequencePasses, refreshSequenceMaps } from '../corners/sequenceMapService.js';
+import { SequenceMapRegeneration } from '../corners/sequenceMapRegeneration.js';
 import type { ServerContext } from '../core/serverContext.js';
 import { layoutCorners } from '../corners/sessionCornerPasses.js';
 import { readCornerTrends } from '../corners/cornerTrends.js';
@@ -24,12 +24,10 @@ function pinOf(body: unknown): HabitFocusPin | null {
  */
 export function createCornerRouter(context: ServerContext): Router {
   const router = Router();
-  // One map regenerates at a time: it re-reads the class's fastest laps, then rebuilds the layout's sequence passes.
-  let regenerating: string | null = null;
-  let failed: SequenceMapsResponse['failed'] = null;
+  const regeneration = new SequenceMapRegeneration(context.sessionDb);
 
   router.get('/corner-sequences/maps', (_req, res) => {
-    const body: SequenceMapsResponse = { maps: context.sessionDb.listSequenceMaps(), regenerating, failed };
+    const body: SequenceMapsResponse = { maps: context.sessionDb.listSequenceMaps(), ...regeneration.state() };
     res.json(body);
   });
 
@@ -83,7 +81,7 @@ export function createCornerRouter(context: ServerContext): Router {
     res.json({ pinned: false });
   });
 
-  // One map or several (Settings' "Rebuild all"), rebuilt one after another; a failure stops the rest.
+  // One map or several (Settings' "Rebuild all"), rebuilt one after another in the background (sequenceMapRegeneration.ts).
   router.post('/corner-sequences/maps/regenerate', (req, res) => {
     const { maps } = (req.body ?? {}) as { maps?: unknown };
     const requested = Array.isArray(maps) ? maps as Array<{ layoutKey?: unknown; carClass?: unknown }> : [];
@@ -93,31 +91,10 @@ export function createCornerRouter(context: ServerContext): Router {
     const queue = requested as Array<{ layoutKey: string; carClass: string }>;
     const missing = queue.find(({ layoutKey, carClass }) => !context.sessionDb.getSequenceMap(layoutKey, carClass));
     if (missing) return res.status(404).json({ error: `No sequence map for ${missing.layoutKey} ${missing.carClass}` });
-    if (regenerating) return res.status(409).json({ error: 'Another map is regenerating' });
+    if (regeneration.state().regenerating) return res.status(409).json({ error: 'Another map is regenerating' });
     // Ingestion builds the same rows: a map changing under it would leave them on the old map.
     if (context.getReplayScanStatus().running) return res.status(409).json({ error: 'Wait for the replay scan to finish' });
-    regenerating = `${queue[0].layoutKey}|${queue[0].carClass}`;
-    failed = null;
-    res.status(202).json({ regenerating });
-    void (async () => {
-      for (const { layoutKey, carClass } of queue) {
-        const map = `${layoutKey}|${carClass}`;
-        regenerating = map;
-        try {
-          // Queued with ingestion's corner work, so a scan started meanwhile never builds on a map being replaced.
-          // oxlint-disable-next-line eslint/no-await-in-loop -- One map at a time, as a single rebuild runs.
-          await queueCornerWork(async () => {
-            await refreshSequenceMaps(context.sessionDb, layoutKey, [carClass], { remap: true });
-            await refreshLayoutSequencePasses(context.sessionDb, layoutKey);
-          });
-        } catch (error) {
-          console.error(`Sequence map ${layoutKey} ${carClass} failed to regenerate:`, error);
-          failed = { map, error: error instanceof Error ? error.message : String(error) };
-          break;
-        }
-      }
-      regenerating = null;
-    })();
+    res.status(202).json({ regenerating: regeneration.start(queue) });
   });
 
   return router;
