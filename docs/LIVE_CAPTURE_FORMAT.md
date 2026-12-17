@@ -144,7 +144,7 @@ current version and do not resume an older-version file.
 Version 5 (2026-11-10) drops the three vehicle channels: replay laps carry the same measured velocity and yaw rate for
 every car (cache v10; on the 2026-11-10 Le Mans race r >= 0.9995 against the capture, the yaw gap within the replay's
 1/64 rad/s step). Version 4 and older recordings keep them, and fusion still applies them there; a version 5 lap
-fuses wheel slip only. New attempts use version 5.
+fuses wheel slip only and takes velocity and yaw rate from its replay (DuckDB fusion, `telemetryFusion.ts`). New attempts use version 5.
 
 Version 4 (2026-10-27) appends six raw hybrid channels, kept for validating the live deployment advice
 (`strategy.deployment`, [checklist](plans/README.md#live-dashboard)). They are stored as the

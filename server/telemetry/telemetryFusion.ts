@@ -44,6 +44,18 @@ export function interpolateAngle(a0: number, a1: number, alpha: number): number 
   return unwrapAngle(a0 + alpha * diff);
 }
 
+/** A replay channel between two samples; the earlier's alone where the later lacks it, none where the earlier does. */
+function lerp(a: number | undefined, b: number | undefined, alpha: number): number | undefined {
+  if (a === undefined || !Number.isFinite(a)) return undefined;
+  return b === undefined || !Number.isFinite(b) ? a : parseFloat((a + alpha * (b - a)).toFixed(4));
+}
+
+type Wheels = [number, number, number, number];
+function lerpWheels(a: Wheels | undefined, b: Wheels | undefined, alpha: number): Wheels | undefined {
+  if (!a) return undefined;
+  return a.map((value, corner) => lerp(value, b?.[corner], alpha) ?? value) as Wheels;
+}
+
 /**
  * VCR time at which the DuckDB lap clock starts: VCR samples carry session time, DuckDB samples
  * lap time. Explicit lap-relative recordings keep their clock. Retained native replay rows
@@ -143,9 +155,17 @@ export function fuseDuckDbWithVcrTrajectory(
     dp.pitLimiter ??= statePoint.pitLimiter;
     dp.tcActive ??= statePoint.tcActive;
     dp.absActive ??= statePoint.absActive;
+    dp.headlights ??= statePoint.headlights;
+    dp.rainLight ??= statePoint.rainLight;
     dp.rainIntensity ??= statePoint.rainIntensity;
     dp.ambientTemp ??= statePoint.ambientTemp;
     dp.trackTemp ??= statePoint.trackTemp;
+    // Measured motion the native recording lacks: the replay's, between its samples (`computeVehicleDynamics` takes a
+    // measured yaw rate and sideslip over its estimates; the 3D wheels turn at the recorded spin).
+    dp.yawRateDeg ??= lerp(p0.yawRateDeg, p1.yawRateDeg, alpha);
+    dp.velocityLon ??= lerp(p0.velocityLon, p1.velocityLon, alpha);
+    dp.velocityLat ??= lerp(p0.velocityLat, p1.velocityLat, alpha);
+    dp.wheelAngularSpeeds ??= lerpWheels(p0.wheelAngularSpeeds, p1.wheelAngularSpeeds, alpha);
     dp.brakeTemps ??= p0.brakeTemps;
     dp.fuel ??= p0.fuel;
     dp.virtualEnergy ??= p0.virtualEnergy;

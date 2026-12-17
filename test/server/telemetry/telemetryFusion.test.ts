@@ -23,9 +23,9 @@ describe('telemetryFusion', () => {
       replayName: 'Status.Vcr', timeReference: 'session', lapStartTimeSec: 10, pointsCount: 3,
       bounds: { minX: 0, maxX: 20, minZ: 0, maxZ: 0, spanX: 20, spanZ: 0 },
       points: [
-        { x: 0, y: 0, z: 0, timeSec: 10, inPit: false, pitLimiter: false,
+        { x: 0, y: 0, z: 0, timeSec: 10, inPit: false, pitLimiter: false, headlights: false, rainLight: false,
           tcActive: false, absActive: false, rainIntensity: 0, ambientTemp: 0, trackTemp: 25 },
-        { x: 10, y: 0, z: 0, timeSec: 11, inPit: false, pitLimiter: false,
+        { x: 10, y: 0, z: 0, timeSec: 11, inPit: false, pitLimiter: false, headlights: true, rainLight: true,
           tcActive: true, absActive: true, rainIntensity: 0.5, ambientTemp: 10, trackTemp: 20 },
         { x: 20, y: 0, z: 0, timeSec: 12, inPit: true, pitLimiter: true,
           inGarage: true, isTeleport: true },
@@ -37,16 +37,29 @@ describe('telemetryFusion', () => {
     const snapshot = structuredClone({ vcr, duck });
     const fused = fuseDuckDbWithVcrTrajectory(duck, vcr);
     for (const index of [0, 1, 2]) {
-      expect(fused.points[index]).toMatchObject({ inPit: false, pitLimiter: false,
+      expect(fused.points[index]).toMatchObject({ inPit: false, pitLimiter: false, headlights: false, rainLight: false,
         tcActive: false, absActive: false, rainIntensity: 0, ambientTemp: 0, trackTemp: 25 });
     }
     for (const index of [3, 4]) {
-      expect(fused.points[index]).toMatchObject({ inPit: false, pitLimiter: false,
+      expect(fused.points[index]).toMatchObject({ inPit: false, pitLimiter: false, headlights: true, rainLight: true,
         tcActive: true, absActive: true, rainIntensity: 0.5, ambientTemp: 10, trackTemp: 20 });
     }
     expect(fused.points[5]).toMatchObject({ inPit: true, pitLimiter: true,
       inGarage: true, isTeleport: true });
     expect({ vcr, duck }).toEqual(snapshot);
+  });
+
+  it('interpolates the replay\'s measured motion the native lap lacks', () => {
+    const vcr: ReplayTrajectoryData = { replayName: 'Motion.Vcr', pointsCount: 2,
+      bounds: { minX: 0, maxX: 0, minZ: 0, maxZ: 0, spanX: 0, spanZ: 0 },
+      points: [
+        { x: 0, y: 0, z: 0, timeSec: 0, yawRateDeg: 10, velocityLon: 40, velocityLat: -1, wheelAngularSpeeds: [-100, -100, -110, -110] },
+        { x: 1, y: 0, z: 0, timeSec: 1, yawRateDeg: 20, velocityLon: 50, velocityLat: 1, wheelAngularSpeeds: [-120, -120, -130, -130] },
+      ] };
+    const duck: DuckDbLapTelemetry = { lapNumber: 1, lapTimeSec: 1, pointsCount: 1, sampleRateHz: 100,
+      points: [{ x: 0, y: 0, z: 0, timeSec: 0.25 }] };
+    expect(fuseDuckDbWithVcrTrajectory(duck, vcr).points[0]).toMatchObject({ yawRateDeg: 12.5, velocityLon: 42.5,
+      velocityLat: -0.5, wheelAngularSpeeds: [-105, -105, -115, -115] });
   });
 
   it('carries the run steering lock and the column channels onto the fused lap', () => {
@@ -84,8 +97,8 @@ describe('telemetryFusion', () => {
     const duck: DuckDbLapTelemetry = { lapNumber: 1, lapTimeSec: 1, pointsCount: 1,
       sampleRateHz: 100, points: [point] };
     const fused = fuseDuckDbWithVcrTrajectory(duck, vcr).points[0];
-    for (const key of ['inPit', 'pitLimiter', 'tcActive', 'absActive',
-      'rainIntensity', 'ambientTemp', 'trackTemp'] as const) expect(fused[key]).toBeUndefined();
+    for (const key of ['inPit', 'pitLimiter', 'headlights', 'rainLight', 'tcActive', 'absActive',
+      'yawRateDeg', 'velocityLon', 'velocityLat', 'wheelAngularSpeeds', 'rainIntensity', 'ambientTemp', 'trackTemp'] as const) expect(fused[key]).toBeUndefined();
   });
 
   it.each([40, 100])('aligns an early race lap starting at session time %s, including retained rows', start => {

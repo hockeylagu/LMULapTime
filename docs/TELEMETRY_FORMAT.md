@@ -142,7 +142,8 @@ The native lap number inside the payload can differ by one. Version `v14` writes
 duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
 Columns retain native times, precision and missing samples. The cache returns v14 columns intact.
 Fusion materializes the selected lap once and writes VCR geometry and fallback channels onto
-request-owned points. On a cache miss the DuckDB reader supplies point objects. Fusion
+request-owned points: the replay's states (pit, limiter, TC/ABS, headlights, rain light, weather) held to its next
+sample, and the measured motion DuckDB lacks (yaw rate, car-frame velocity, wheel angular speeds) interpolated. On a cache miss the DuckDB reader supplies point objects. Fusion
 copies them before writing because concurrent requests may share a read. Track projection isolates
 four-wheel tuples, edge samples, metadata and child laps. A line cut reuses owned interior
 samples and constructs the boundary samples. Shared VCR inputs retain the defensive copy. The HTTP response remains JSON.
