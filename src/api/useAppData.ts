@@ -54,6 +54,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
   const demoMode = isDemoMode();
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [serverStarting, setServerStarting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [replayScanStatus, setReplayScanStatus] = useState<ScanStatus | null>(null);
   const [referenceUpdateCount, setReferenceUpdateCount] = useState<number | null>(null);
@@ -87,12 +88,15 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       if (bumpRevision) setRevision(value => value + 1);
       setDataError(null);
       loaded.current = true;
+      setServerStarting(false);
       startTransition(() => setLoading(false));
       return true;
     } catch (err: unknown) {
-      if (mounted.current && !isAbortError(err) && !controller.signal.aborted
-        && !(suppressUnreachableError && serverUnreachable(err))) {
-        setDataError(apiErrorMessage(err, 'Unable to refresh session data.'));
+      if (mounted.current && !isAbortError(err) && !controller.signal.aborted) {
+        if (!loaded.current && serverUnreachable(err)) setServerStarting(true);
+        else if (!(suppressUnreachableError && serverUnreachable(err))) {
+          setDataError(apiErrorMessage(err, 'Unable to refresh session data.'));
+        }
       }
       return false;
     }
@@ -122,7 +126,8 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       }
     }
     const key = snapshotKey(scan);
-    const dataChanged = !loaded.current || referenceRefreshed || scan.dataRevision !== loadedDataRevision.current;
+    // Initial healthy status load does not bump revision so optimistically mounted routes do not double-fetch.
+    const dataChanged = referenceRefreshed || (loaded.current && scan.dataRevision !== loadedDataRevision.current);
     let retry = false;
     if (!loaded.current || key !== loadedKey.current) {
       const success = speculativeStatus ? await speculativeStatus : await fetchData(dataChanged);
@@ -150,7 +155,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
       scanAbort.current = controller;
       // On initial load, fire /api/status alongside /api/scan/status to eliminate a sequential round-trip.
       const statusController = !loaded.current && unreachableSince.current === null ? new AbortController() : null;
-      const speculativeStatus = statusController ? fetchData(true, true, statusController) : null;
+      const speculativeStatus = statusController ? fetchData(false, true, statusController) : null;
       try {
         const scan = await fetchJson<ScanStatus>('/api/scan/status', { signal: controller.signal });
         if (!mounted.current || generation !== pollGeneration.current) return;
@@ -166,9 +171,11 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
         const now = Date.now();
         unreachableSince.current = serverUnreachable(err) ? unreachableSince.current ?? now : null;
         if (unreachableSince.current !== null && now - unreachableSince.current < SERVER_START_GRACE_MS) {
+          if (!loaded.current) setServerStarting(true);
           pollTimer.current = setTimeout(() => { void poll(); }, SERVER_START_RETRY_MS);
           return;
         }
+        setServerStarting(false);
         pollFailures.current += 1;
         setStatusError(apiErrorMessage(err, 'Unable to check processing progress.'));
         pollTimer.current = setTimeout(() => { void poll(); }, serverRetryDelay(pollFailures.current));
@@ -250,7 +257,7 @@ export function useAppData({ onGameStarted }: { onGameStarted?: () => void } = {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- demoMode re-runs the load when a route enters or leaves demo mode
   }, [startScanPolling, demoMode]);
 
-  return { status, loading, isRefreshing, replayScanStatus, gameRunning,
+  return { status, loading, serverStarting, isRefreshing, replayScanStatus, gameRunning,
     referenceUpdateCount, setReferenceUpdateCount, revision, error: statusError ?? dataError,
     fetchData: refresh, refreshReplayScanStatus: startScanPolling };
 }

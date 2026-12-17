@@ -160,6 +160,7 @@ describe('App component', () => {
     vi.useFakeTimers();
     try {
       render(<App />);
+      await act(async () => { await Promise.resolve(); });
       expect(screen.getByTestId('app-loading-state')).toBeInTheDocument();
       await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
       expect(sessionAttempts).toBe(2);
