@@ -29,7 +29,9 @@ export const REPLAY_CACHE_VERSION = 'v11';
 // run's steering lock from the car setup (setupSteering).
 // v13: the driver's steering force and its holding-still and passive counter-steer markers, on the full-rate lap.
 // v14: same native channels and clock, stored as LMTB columns.
-export const DUCKDB_TELEMETRY_CACHE_VERSION = 'v14';
+// v15: G forces on ISO 8855 axes from LMU 1.5 recordings too: 1.5 un-swapped the G Force Lat/Long labels and v14
+//     swapped them again (`duckDbGLayout` reads each lap's layout from its own samples).
+export const DUCKDB_TELEMETRY_CACHE_VERSION = 'v15';
 
 // Replay JSON blobs (esp. full-resolution trajectories with thousands of points) are
 // large and highly repetitive, so brotli gives a much better ratio than gzip for a

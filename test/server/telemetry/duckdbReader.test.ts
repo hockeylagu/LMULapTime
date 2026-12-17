@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { selectNativeLap } from '../../../server/telemetry/nativeLap.js';
-import { DuckDbReader, normalizeDuckDbGForces } from '../../../server/telemetry/duckdbReader.js';
+import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
 
 const removeQuietly = (dir: string) => {
   try {
@@ -17,15 +17,6 @@ const removeQuietly = (dir: string) => {
 const round = (value: number | null) => (value === null ? null : Math.round(value * 1000) / 1000);
 
 describe('DuckDbReader', () => {
-  it('normalizes exported G-force labels to ISO 8855 lateral and longitudinal axes', () => {
-    // LMU's "G Force Long" holds lateral G (+ left turn); "G Force Lat" holds longitudinal G (+ braking).
-    expect(normalizeDuckDbGForces(1.25, -0.75)).toEqual({
-      accelLatG: -0.75,
-      accelLonG: -1.25,
-      accelTotalG: 1.46,
-    });
-  });
-
   // Isolate native database fixtures in a fresh temporary folder for each run.
   const TEMP_PREFIX = 'lmu-duckdb-reader-';
   const testDbDir = fs.mkdtempSync(path.join(os.tmpdir(), TEMP_PREFIX));
@@ -121,8 +112,10 @@ describe('DuckDbReader', () => {
         INSERT INTO "Brake Pos" SELECT (CASE WHEN i >= 600 AND i < 800 THEN 0.8 ELSE 0.0 END)::FLOAT FROM range(1200) t(i);
         INSERT INTO "Steering Input" SELECT (15.0 * cos(i / 40.0))::FLOAT FROM range(1200) t(i);
         INSERT INTO "Engine RPM" SELECT (6000.0 + 1500.0 * sin(i / 30.0))::FLOAT FROM range(1200) t(i);
-        INSERT INTO "G Force Lat" SELECT 1.25::FLOAT FROM range(120) t(i);
-        INSERT INTO "G Force Long" SELECT -0.75::FLOAT FROM range(120) t(i);
+        -- The 1.42 layout: "G Force Lat" holds longitudinal G, positive under braking (the speed's slope, negated);
+        -- "G Force Long" holds lateral G, positive in a left turn.
+        INSERT INTO "G Force Lat" SELECT (-cos(i / 5.0))::FLOAT FROM range(120) t(i);
+        INSERT INTO "G Force Long" SELECT 0.75::FLOAT FROM range(120) t(i);
         INSERT INTO "RideHeights" SELECT 0.025::FLOAT, 0.026::FLOAT, 0.030::FLOAT, 0.031::FLOAT FROM range(1200) t(i);
         INSERT INTO "TyresPressure" SELECT 180.0::FLOAT, 181.0::FLOAT, 185.0::FLOAT, 186.0::FLOAT FROM range(1200) t(i);
         INSERT INTO "TyresWear" SELECT 98.5::FLOAT, 98.2::FLOAT, 97.5::FLOAT, 97.3::FLOAT FROM range(1200) t(i);
@@ -228,9 +221,12 @@ describe('DuckDbReader', () => {
     const p0 = lapTelemetry!.points[0];
     expect(p0.speedKmh).toBeGreaterThan(0);
     expect(p0.engineRpm).toBeGreaterThan(0);
-    expect(p0.accelLatG).toBeCloseTo(-0.75, 2);
-    expect(p0.accelLonG).toBeCloseTo(-1.25, 2);
-    expect(p0.accelTotalG).toBeCloseTo(1.46, 2);
+    // Read by the lap's own layout onto ISO axes: longitudinal G rises with the speed, lateral G stays left-positive.
+    const points = lapTelemetry!.points;
+    expect(points.every(point => point.accelLatG === 0.75)).toBe(true);
+    const rising = points.slice(25, -25).map((point, i) => Math.sign(points[i + 50].speedKmh! - points[i].speedKmh!) === Math.sign(point.accelLonG!));
+    expect(rising.filter(Boolean).length / rising.length).toBeGreaterThan(0.9);
+    expect(p0.accelTotalG).toBeCloseTo(Math.hypot(0.75, p0.accelLonG!), 2);
     expect(p0.tirePressures).toBeDefined();
     expect(p0.rideHeight).toEqual([25, 26, 30, 31]);
     expect(p0.wheelSpeeds?.[0]).toBeCloseTo(245.47, 1);

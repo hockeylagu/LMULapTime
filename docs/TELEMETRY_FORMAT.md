@@ -137,10 +137,10 @@ unknown. Setup rows outlive their files, the lap cache and the "clear telemetry 
 ### Native lap cache
 
 The key of `telemetry_lap_cache` is the recording filename and requested replay lap number.
-The native lap number inside the payload can differ by one. Version `v14` writes
+The native lap number inside the payload can differ by one. Version `v15` writes
 `telemetry_br` as [LMTB v2](REPLAY_CACHE_FORMAT.md). The header retains the native lap number,
 duration, count, sample rate, ISO 8855 sign convention and optional setup and sector indices.
-Columns retain native times, precision and missing samples. The cache returns v14 columns intact.
+Columns retain native times, precision and missing samples. The cache returns v15 columns intact.
 Fusion materializes the selected lap once and writes VCR geometry and fallback channels onto
 request-owned points: the replay's states (pit, limiter, TC/ABS, headlights, rain light, weather) held to its next
 sample, and the measured motion DuckDB lacks (yaw rate, car-frame velocity, wheel angular speeds) interpolated. On a cache miss the DuckDB reader supplies point objects. Fusion
@@ -173,7 +173,7 @@ re-opening the file.
 
 The replay service shares identical in-flight loads and admits at most two distinct loads per
 service. Brotli runs in the libuv worker pool. Column conversion and point reconstruction run on
-the caller thread. Archived files are excluded from age and byte eviction. Only v14 rows are readable.
+the caller thread. Archived files are excluded from age and byte eviction. Only v15 rows are readable (v15 re-reads the G forces of LMU 1.5 recordings; v14 rows miss and are re-read from their files).
 Other versions miss. Opening the database does not rewrite any row. To read a v13 backup, use
 the pre-migration reader at commit `296cba72d`. Preserve the backup
 before upgrading an older database, especially if the original recordings are missing.
@@ -275,10 +275,10 @@ acceleration signs. Screen coordinates are display coordinates, not vehicle axes
 
 | Field | Positive | Source and conversion |
 | --- | --- | --- |
-| `accelLonG` | Accelerating (braking is negative) | DuckDB `G Force Lat` negated; replays (cache v10): the recorded acceleration on the car's x axis; computed from speed only for older rows |
-| `accelLatG` | Left turn (a_y toward the car's left) | DuckDB `G Force Long` as is; replays (cache v10): the recorded acceleration on the car's y axis (`replayPose.ts`); `v · r / g` only for older rows |
-| `yawRateDeg` | Turning left (counter-clockwise seen from above) | Replays (cache v10): the recorded angular velocity, negated; computed from the heading's rate only for older rows and DuckDB laps |
-| `slipAngleDeg` | Velocity left of the nose (nose right of travel, a right-hander at speed) | Replays (cache v10): `atan2(velocityLat, velocityLon)` from the recorded velocity; nose heading minus velocity heading only for older rows |
+| `accelLonG` | Accelerating (braking is negative) | DuckDB `G Force Lat` negated up to 1.42, `G Force Long` as is from 1.5; replays (cache v10): the recorded acceleration on the car's x axis; computed from speed only for older rows |
+| `accelLatG` | Left turn (a_y toward the car's left) | DuckDB `G Force Long` up to 1.42, `G Force Lat` from 1.5, as is; replays (cache v10): the recorded acceleration on the car's y axis (`replayPose.ts`); `v · r / g` only for older rows |
+| `yawRateDeg` | Turning left (counter-clockwise seen from above) | Replays (cache v10): the recorded angular velocity, negated; DuckDB laps take the replay's, between its samples (`telemetryFusion.ts`); computed from the heading's rate only for older rows |
+| `slipAngleDeg` | Velocity left of the nose (nose right of travel, a right-hander at speed) | Replays (cache v10), and DuckDB laps through the replay's velocity: `atan2(velocityLat, velocityLon)` from the recorded velocity; nose heading minus velocity heading only for older rows |
 | `steerYaw` | Steering left | VCR wheel position and DuckDB `Steering Pos` negated at decode |
 | `steerTorqueNm` | Column torque turning the wheel left | DuckDB `Steering Shaft Torque` (Nm) negated at decode |
 | `ffbPct` | Force feedback turning the wheel left | DuckDB `FFB Output` (% of the wheel base's peak, ±100) negated at decode |
@@ -292,13 +292,17 @@ not a measured ISO beta; beta's sign cannot generally be inferred from turn dire
 These conventions establish coordinate and sign consistency, not full ISO certification of
 every estimated vehicle-dynamics quantity.
 
-LMU's own data is right-positive for steering and heading, and its DuckDB G-force channel names do
-not match their content:
+LMU's own data is right-positive for steering and heading. Its DuckDB G-force channels changed with LMU 1.5:
+up to 1.42 their names do not match their content; from 1.5 each holds what it names, ISO signed. A recording
+carries no game version, so each lap takes its layout from its own samples (`duckDbGLayout`,
+`server/telemetry/duckdbGForces.ts`): the longitudinal channel is the one that follows the lap's speed change.
 
 | LMU source | Holds | Mapping |
 | --- | --- | --- |
-| DuckDB `G Force Long` | Lateral G, positive in a left turn | `accelLatG = value` (`normalizeDuckDbGForces`) |
-| DuckDB `G Force Lat` | Longitudinal G, positive under braking | `accelLonG = -value` |
+| DuckDB `G Force Long`, up to 1.42 | Lateral G, positive in a left turn | `accelLatG = value` (`normalizeDuckDbGForces`) |
+| DuckDB `G Force Lat`, up to 1.42 | Longitudinal G, positive under braking | `accelLonG = -value` |
+| DuckDB `G Force Long`, 1.5 | Longitudinal G, positive accelerating | `accelLonG = value` |
+| DuckDB `G Force Lat`, 1.5 | Lateral G, positive in a left turn | `accelLatG = value` |
 | DuckDB `Steering Pos` (%) | Steering, positive to the right | `steerYaw = -value / 100` |
 | DuckDB `Steering Shaft Torque` (Nm) | Car-side column torque, positive to the right | `steerTorqueNm = -value` |
 | DuckDB `FFB Output` (%) | Force sent to the wheel base, positive to the right | `ffbPct = -value` |
@@ -312,6 +316,11 @@ Evidence (2026-10-05):
   `G Force Long` at r = −0.76 (Bahrain Q), −0.76 (Monza Q) and −0.80 (Algarve Q), and with
   `Steering Pos` at r = +0.59 (Bahrain) and +0.65 (Monza). `G Force Lat` does not correlate with it
   (|r| < 0.07).
+- **G layout by game version (2026-12-17).** On 39 laps against each lap's own speed change (±0.25 s) and ISO
+  steering × speed²: 1.42 (11 laps) `G Force Lat` r = −0.95 to −0.99 with the speed change, `G Force Long`
+  r = +0.86 to +0.94 with steering; 1.5 (28 laps) `G Force Long` r = +0.97 to +0.99 with the speed change,
+  `G Force Lat` r = +0.82 to +0.95 with steering. The other channel stays within |r| ≤ 0.15 in every lap. Against
+  the replay's recorded acceleration (24 race/qualifying laps) the mapped axes agree at r = 0.94 to 1.00.
 - **LMU heading.** In LMU local x/z, `atan2(dx, dz)` grows through right turns: the plugin centerlines
   wind +360° on clockwise circuits (Bahrain, Monza, Spa) and −360° on counter-clockwise ones (COTA,
   Interlagos, Imola). `rotY` turns the same way (r = +0.93 against the path's right-turn rate,

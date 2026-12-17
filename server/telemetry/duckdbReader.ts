@@ -7,6 +7,7 @@ import {
 } from './duckdbTypes.js';
 import { ReplayTrajectoryPoint, type StrategyLapState } from '../../shared/types/index.js';
 import { FFB_OUTPUT_TABLE, STEERING_TORQUE_TABLE, addSteeringForce, ffbPctOf, parseSetupSteering, steerTorqueNmOf } from './steeringChannels.js';
+import { duckDbGLayout, normalizeDuckDbGForces } from './duckdbGForces.js';
 
 export interface DuckDbSessionMetadata {
   trackName?: string;
@@ -15,26 +16,6 @@ export interface DuckDbSessionMetadata {
   carType?: string;
   startTime?: string;
   [key: string]: string | undefined;
-}
-
-/**
- * Maps LMU's exported G-force channels to canonical ISO 8855 vehicle coordinate axes:
- * - Longitudinal (a_x): positive power / acceleration, negative braking.
- * - Lateral (a_y): positive left turn (+Y), negative right turn (-Y).
- * LMU's labels are swapped: its "G Force Long" table holds lateral G (already positive in a
- * left turn) and "G Force Lat" holds longitudinal G (positive under braking). Verified against
- * the GPS track's turn direction; see docs/TELEMETRY_FORMAT.md "Sign conventions (ISO 8855)".
- */
-export function normalizeDuckDbGForces(
-  exportedLatG: number | undefined,
-  exportedLongG: number | undefined
-): { accelLatG: number | undefined; accelLonG: number | undefined; accelTotalG: number | undefined } {
-  const accelLatG = exportedLongG;
-  const accelLonG = exportedLatG !== undefined ? -exportedLatG : undefined;
-  const accelTotalG = accelLatG !== undefined && accelLonG !== undefined
-    ? parseFloat(Math.hypot(accelLatG, accelLonG).toFixed(2))
-    : undefined;
-  return { accelLatG, accelLonG, accelTotalG };
 }
 
 export class DuckDbReader {
@@ -658,6 +639,7 @@ export class DuckDbReader {
     };
 
     const points: ReplayTrajectoryPoint[] = [];
+    const exportedLatG: (number | undefined)[] = [], exportedLongG: (number | undefined)[] = [], speedsMs: number[] = [];
     let cumulativeDistM = 0;
     const dt = 1.0 / declaredHz;
 
@@ -737,6 +719,7 @@ export class DuckDbReader {
       const rawSpeed = speedRow?.value ?? 0;
       const speedKmh = speedUnit.includes('km') ? rawSpeed : rawSpeed * 3.6;
       const speedMs = speedUnit.includes('km') ? rawSpeed / 3.6 : rawSpeed;
+      speedsMs.push(speedMs);
 
       if (i > 0) {
         cumulativeDistM += speedMs * dt;
@@ -766,10 +749,8 @@ export class DuckDbReader {
 
       const rpmRow = getChannelRow(rpmData, i);
       const engineRpm = rpmRow?.value ?? 0;
-      const nativeG = normalizeDuckDbGForces(
-        getChannelRow(gForceLatData, i)?.value,
-        getChannelRow(gForceLongData, i)?.value
-      );
+      exportedLatG.push(getChannelRow(gForceLatData, i)?.value);
+      exportedLongG.push(getChannelRow(gForceLongData, i)?.value);
 
       const rideHeightRow = getChannelRow(rideHeightData, i);
       const frontRideHeight = getChannelRow(frontRideHeightData, i)?.value;
@@ -855,7 +836,6 @@ export class DuckDbReader {
         absActive: currentAbs,
         tcActive: currentTc,
         engineRpm: Math.round(engineRpm),
-        ...nativeG,
         rideHeight,
         tirePressures,
         wheelSpeeds,
@@ -874,6 +854,8 @@ export class DuckDbReader {
       });
     }
 
+    const gLayout = duckDbGLayout(points.map(point => point.timeSec ?? 0), speedsMs, exportedLatG, exportedLongG, declaredHz);
+    points.forEach((point, i) => Object.assign(point, normalizeDuckDbGForces(exportedLatG[i], exportedLongG[i], gLayout)));
     const setupSteering = parseSetupSteering(metadata.CarSetup);
     addSteeringForce(points, setupSteering);
     return {
