@@ -76,7 +76,7 @@ export class RaceReplayService {
   /** Window `index` (seconds index × windowSec onwards) of every car, encoded for the client. */
   public getPoseWindow(replayName: string, index: number): Promise<Uint8Array> {
     const signature = this.store.getReplaySignature(replayName);
-    if (!signature) return Promise.reject(new Error('This replay has no stored laps'));
+    if (!signature) return Promise.reject(Object.assign(new Error('This replay has no stored laps'), { status: 404 }));
     const key = `${replayName}|${signature}|${index}`;
     const existing = this.pending.get(key);
     if (existing) return existing;

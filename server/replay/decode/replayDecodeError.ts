@@ -5,6 +5,8 @@
  * tried again until MAX_DECODE_ATTEMPTS outcomes in a row on the same file version.
  */
 export class ReplayDecodeError extends Error {
+  /** HTTP status the API answers with (server/errorHandler.ts): a replay the decoder rejects is unavailable on every attempt. */
+  public readonly status = 404;
   public constructor(message: string) {
     super(message);
     this.name = 'ReplayDecodeError';

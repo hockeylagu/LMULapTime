@@ -3,7 +3,7 @@ import { dataPlugin } from '../plugins/dataPlugin.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
 import { ReplayRecordingService } from './replayRecordingService.js';
 import { ReplayTelemetryService } from './replayTelemetryService.js';
-import { ReplayDriverNotFoundError, ReplayLapNotRecordedError, ReplayTrajectoryRequest } from './replayServiceTypes.js';
+import { ReplayDriverNotFoundError, ReplayLapNotRecordedError, ReplayTrajectoryRequest, ReplayUnavailableError } from './replayServiceTypes.js';
 import { composeReplayMetadata } from './replayMetadataService.js';
 import {
   applyPureOfficialLapValidation,
@@ -24,10 +24,10 @@ export class ReplayTrajectoryService {
   public async getTrajectory(request: ReplayTrajectoryRequest): Promise<ReplayTrajectoryData> {
     const matchedSession = request.session;
     const replayName = matchedSession.matchingReplayFile?.name;
-    if (!replayName) throw new Error(`Session "${matchedSession.id}" has no linked replay`);
+    if (!replayName) throw new ReplayUnavailableError(`Session "${matchedSession.id}" has no linked replay`);
     const matchedDriver = matchedSession.drivers[request.driverOrdinal];
     const recordingLap = matchedDriver?.laps[request.lapOrdinal];
-    if (!matchedDriver || !recordingLap) throw new Error('Invalid session driver or lap locator');
+    if (!matchedDriver || !recordingLap) throw new ReplayUnavailableError('Invalid session driver or lap locator');
     const filePath = path.join(this.replaysDir, replayName);
     const configuredPlayer = this.currentParser.configuredPlayerName;
     const driverName = matchedDriver.name;

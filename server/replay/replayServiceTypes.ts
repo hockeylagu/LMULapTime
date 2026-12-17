@@ -21,8 +21,20 @@ export interface ReplayTrajectoryRequest {
   allowDuckDb: boolean;
 }
 
+/** Thrown when a session lap cannot be served from its replay: no linked replay, no file or cache, a replay that cannot be decoded. */
+export class ReplayUnavailableError extends Error {
+  /** HTTP status the API answers with (server/errorHandler.ts). */
+  public readonly status = 404;
+  public constructor(message: string) {
+    super(message);
+    this.name = 'ReplayUnavailableError';
+  }
+}
+
 /** Thrown when a trajectory is requested for a named driver who is not in the replay. */
 export class ReplayDriverNotFoundError extends Error {
+  /** HTTP status the API answers with (server/errorHandler.ts). */
+  public readonly status = 404;
   public constructor(driverName: string, replayName: string) {
     super(`Driver "${driverName}" is not in replay "${replayName}"`);
     this.name = 'ReplayDriverNotFoundError';
@@ -31,6 +43,8 @@ export class ReplayDriverNotFoundError extends Error {
 
 /** Thrown when a session lap has no segment in the replay (for example an inferred lap the recording missed). */
 export class ReplayLapNotRecordedError extends Error {
+  /** HTTP status the API answers with (server/errorHandler.ts). */
+  public readonly status = 404;
   public constructor(lapNumber: number, replayName: string) {
     super(`Lap ${lapNumber} is not in replay "${replayName}"`);
     this.name = 'ReplayLapNotRecordedError';

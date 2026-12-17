@@ -6,7 +6,7 @@ import { storeReplayTrajectoryInWorker } from './worker/replayTrajectoryWorkerCl
 import { settledReplayFailure } from '../core/replay/dbReplayIngestStore.js';
 import { recordDriverFailure } from '../core/replay/dbReplaySync.js';
 import { decodeOrThrow } from './decode/replayDecodeError.js';
-import { ReplayDriverNotRecordedError } from './replayServiceTypes.js';
+import { ReplayDriverNotRecordedError, ReplayUnavailableError } from './replayServiceTypes.js';
 import { ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
 
 /** Serves retained replay recordings from SQLite, decoding missing drivers in a worker. */
@@ -20,7 +20,7 @@ export class ReplayRecordingService {
     if (!fs.existsSync(filePath)) {
       const stored = this.sessionDb.getStoredReplayMetadata(replayName, playerName);
       if (stored) return stored;
-      throw new Error(`Replay file and cached metadata not found: ${replayName}`);
+      throw new ReplayUnavailableError(`Replay file and cached metadata not found: ${replayName}`);
     }
     const stat = fs.statSync(filePath);
     const mtimeMs = Math.floor(stat.mtimeMs);
@@ -67,7 +67,7 @@ export class ReplayRecordingService {
       catch (error) { metadataError = error instanceof Error ? error : new Error(String(error)); }
     }
     if (!explicitDriver && !fs.existsSync(filePath) && !metadata) {
-      throw new Error(`Replay file and cached trajectory not found: ${replayName}`);
+      throw new ReplayUnavailableError(`Replay file and cached trajectory not found: ${replayName}`);
     }
     const resolvedSlot = typeof options.driverSlot === 'number'
       ? options.driverSlot
@@ -89,7 +89,7 @@ export class ReplayRecordingService {
       if (driverSlotKey !== -1 && metadata) {
         throw new ReplayDriverNotRecordedError(driverSlotKey, replayName);
       }
-      throw new Error(`Replay file and cached trajectory not found: ${replayName}`);
+      throw new ReplayUnavailableError(`Replay file and cached trajectory not found: ${replayName}`);
     }
 
     const stat = fs.statSync(filePath);
@@ -105,7 +105,7 @@ export class ReplayRecordingService {
     // interrupted too many times (see dbReplayIngestStore): retried once the file or parser version changes.
     const settledError = settledReplayFailure(this.sessionDb.getReplayDriverIngest(replayName, driverSlotKey), mtimeMs, stat.size);
     if (settledError !== null) {
-      throw new Error(`Replay ${replayName} could not be decoded for driver ${driverSlotKey}: ${settledError}`);
+      throw new ReplayUnavailableError(`Replay ${replayName} could not be decoded for driver ${driverSlotKey}: ${settledError}`);
     }
 
     if (metadataError !== undefined) {
