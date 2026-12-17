@@ -205,7 +205,9 @@ Routes (`server/routes/cornerRoutes.ts`, summary readiness gated): `/api/session
   laps, steering and result, weather, and the race timeline). Client: `fetchSessionReplay` (one shared request per session;
   the lap view asks fresh), `raceOverview` (the race mode's view of it).
 - `GET /api/sessions/:id/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry` (`replayRoutes.ts`, `ReplayTrajectoryService` / `ReplayTelemetryService`): one lap, with the
-  player's verified live capture fused in on the server (`getLiveLapEvidence` → `fuseLiveTelemetry`) and replay wheel slip.
+  player's verified live capture fused in on the server (`getLiveLapEvidence` → `fuseLiveTelemetry`) and replay wheel slip. Sent as binary
+  `LMTL` columns (`shared/domain/telemetry/telemetryWireCodec.ts`, [wire format](TELEMETRY_FORMAT.md#http-wire-format-lmtl)),
+  decoded by `fetchSessionTelemetry`.
 - Race replay (`server/traffic/`): `raceReplayService.ts` (`getTimeline` for `/replay`, `/replay/poses?window=N`), `racePoses.ts` +
   `racePosesWorkerClient.ts`, `raceDistances.ts` (`/replay/distances`); `shared/domain/raceReplay/`
   (`raceEvents.ts`, `poseWindow.ts`, `raceCars.ts`). Built on demand, in-memory LRU only.
