@@ -43,11 +43,15 @@ export class LiveIdentityResolver {
   /** Follows the loaded session; `session` is null when none is loaded (menu, offline). */
   public update(session: LiveSessionInfo | null): void {
     const key = session ? `${session.sessionCode}|${session.trackName}|${session.vehicleName}|${session.vehicleClass}` : null;
+    const sameTrack = session !== null && this.session !== null && session.trackName === this.session.trackName;
     this.session = session;
     if (key === this.key) return;
     this.key = key;
     this.generation++;
-    this.navigation = null;
+    // A session that follows another on the same track, with no menu between, is the same event: its layout cannot
+    // change, so the game's last answer holds until the next one (Le Mans race 2026-12-17: the car's name filled in
+    // 1 s after the load and the layout was unknown for 4 s of the 60 s garage). The menu forgets it.
+    if (!sameTrack) this.navigation = null;
     this.current = session ? this.resolve(session) : null;
     this.clearTimer();
     this.lastAnswerAt = -Infinity;

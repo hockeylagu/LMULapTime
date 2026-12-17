@@ -135,6 +135,22 @@ describe('LiveIdentityResolver', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the layout from one session to the next on the same track, and forgets it through the menu', () => {
+    const t = setup([]);
+    t.resolver.setShared(true);
+    // Le Mans race 2026-12-17: the race loads with no car name, which fills in a second after the layout answer.
+    t.resolver.update(session({ sessionCode: 10, vehicleName: '', vehicleClass: '' }));
+    t.resolver.offerNavigation({ sceneDesc: 'LEMANSWEC', classes: ['LMP3'], vehFile: null });
+    expect(t.resolver.identity).toMatchObject({ layoutKey: 'sarthe_full', carClass: 'LMP3' });
+    t.resolver.update(session({ sessionCode: 10 }));
+    expect(t.resolver.identity).toMatchObject({ layoutKey: 'sarthe_full', carClass: 'LMP3', personalBestSeconds: 228.4 });
+    t.resolver.update(session({ sessionCode: 11 }));
+    expect(t.resolver.identity?.layoutKey).toBe('sarthe_full');
+    t.resolver.update(null);
+    t.resolver.update(session({ sessionCode: 11 }));
+    expect(t.resolver.identity?.layoutKey).toBeNull();
+  });
+
   it('asks nothing after stop', async () => {
     const t = setup([]);
     t.resolver.update(session());
