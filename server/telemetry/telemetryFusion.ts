@@ -44,16 +44,24 @@ export function interpolateAngle(a0: number, a1: number, alpha: number): number 
   return unwrapAngle(a0 + alpha * diff);
 }
 
+const round3 = (v: number): number => Math.round(v * 1000) / 1000;
+const round4 = (v: number): number => Math.round(v * 10000) / 10000;
+
 /** A replay channel between two samples; the earlier's alone where the later lacks it, none where the earlier does. */
 function lerp(a: number | undefined, b: number | undefined, alpha: number): number | undefined {
   if (a === undefined || !Number.isFinite(a)) return undefined;
-  return b === undefined || !Number.isFinite(b) ? a : parseFloat((a + alpha * (b - a)).toFixed(4));
+  return b === undefined || !Number.isFinite(b) ? a : round4(a + alpha * (b - a));
 }
 
 type Wheels = [number, number, number, number];
 function lerpWheels(a: Wheels | undefined, b: Wheels | undefined, alpha: number): Wheels | undefined {
   if (!a) return undefined;
-  return a.map((value, corner) => lerp(value, b?.[corner], alpha) ?? value) as Wheels;
+  return [
+    lerp(a[0], b?.[0], alpha) ?? a[0],
+    lerp(a[1], b?.[1], alpha) ?? a[1],
+    lerp(a[2], b?.[2], alpha) ?? a[2],
+    lerp(a[3], b?.[3], alpha) ?? a[3],
+  ];
 }
 
 /**
@@ -171,12 +179,12 @@ export function fuseDuckDbWithVcrTrajectory(
     dp.virtualEnergy ??= p0.virtualEnergy;
     dp.soc ??= p0.soc;
     dp.regenRate ??= p0.regenRate;
-    dp.x = parseFloat(x.toFixed(3));
-    dp.y = parseFloat(y.toFixed(3));
-    dp.z = parseFloat(z.toFixed(3));
-    dp.rotX = rotX !== undefined ? parseFloat(rotX.toFixed(3)) : undefined;
-    dp.rotY = rotY !== undefined ? parseFloat(rotY.toFixed(3)) : undefined;
-    dp.rotZ = rotZ !== undefined ? parseFloat(rotZ.toFixed(3)) : undefined;
+    dp.x = round3(x);
+    dp.y = round3(y);
+    dp.z = round3(z);
+    dp.rotX = rotX !== undefined ? round3(rotX) : undefined;
+    dp.rotY = rotY !== undefined ? round3(rotY) : undefined;
+    dp.rotZ = rotZ !== undefined ? round3(rotZ) : undefined;
   }
 
   const hasWheelData = fusedPoints.some(

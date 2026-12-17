@@ -128,7 +128,10 @@ export const TelemetryStripCharts: React.FC<TelemetryStripChartsProps> = ({
   const sfCrossing = useMemo(() => computeStartFinishOffset(points, trackLengthM), [points, trackLengthM]);
   const startTimeSec = sfCrossing?.timeSecOffset ?? (points[0]?.timeSec ?? 0);
   const currentTimeSec = currentPoint ? Math.max(0, (playbackPosition?.timeSec ?? currentPoint.timeSec ?? 0) - startTimeSec) : 0;
-  const paths = useMemo(() => computeTelemetryChartPaths(points, pointComparisons, viewStart, viewEnd, cumDists, baselineSamples), [points, pointComparisons, viewStart, viewEnd, cumDists, baselineSamples]);
+  const paths = useMemo(
+    () => computeTelemetryChartPaths(points, pointComparisons, viewStart, viewEnd, cumDists, baselineSamples, activePreset.channels),
+    [points, pointComparisons, viewStart, viewEnd, cumDists, baselineSamples, activePreset.channels],
+  );
   const activeIndex = playbackPosition ? playbackPosition.index : safeIndex;
   const isCursorInView = activeIndex >= viewStart && activeIndex <= viewEnd;
   const cursorPct = pctForIndex(activeIndex) + (playbackPosition?.fraction ?? 0)

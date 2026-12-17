@@ -1,8 +1,7 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runWorkerOnce } from '../../../../server/core/workerThreads.js';
 import { LiveEvidenceReader } from '../../../../server/live/capture/evidenceReader.js';
 import { readLiveRecording } from '../../../../server/live/capture/readRecording.js';
 import { LiveCaptureRecordingStore } from '../../../../server/live/capture/recordingStore.js';
@@ -10,16 +9,10 @@ import type { LiveCaptureBatch, LiveCaptureManifest } from '../../../../shared/t
 import { liveCaptureChannels } from '../../../../server/live/capture/channels.js';
 import type { LiveEvidenceReadRequest, LiveEvidenceWorkerResult, LiveLapEvidence } from '../../../../shared/types/liveEvidence.js';
 
-// Real worker starts cost ~260 ms each: only the end-to-end read uses one. The read rules run in
-// process, and the queue test replaces the one-shot worker with answers it releases itself.
-vi.mock('../../../../server/core/workerThreads.js', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../../server/core/workerThreads.js')>();
-  return { ...actual, runWorkerOnce: vi.fn(actual.runWorkerOnce) };
-});
-
 const folders: string[] = [];
+const readers: LiveEvidenceReader[] = [];
 afterEach(async () => {
-  vi.mocked(runWorkerOnce).mockRestore();
+  for (const reader of readers.splice(0)) await reader.close();
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
@@ -71,14 +64,24 @@ describe('live evidence reader', () => {
     expect(evidence.points[0].values).toHaveLength(11);
   });
 
-  it('reads the exact anchored lap through the worker, retains ISO values and gaps, and keeps untimed REST evidence at session scope', async () => {
+  it('reads the exact anchored lap through a persistent worker, releases file handles, retains ISO values and gaps, and keeps untimed REST evidence at session scope', async () => {
     const request = await recording();
-    const evidence = await new LiveEvidenceReader().read(request);
+    const reader = new LiveEvidenceReader();
+    readers.push(reader);
+    const evidence = await reader.read(request);
     expect(evidence.channels).toHaveLength(11);
     expect(evidence.points.map(point => point.elapsedSeconds)).toEqual([100.02, 100.04, 100.5, 101]);
     expect(evidence.points[0].lapSeconds).toBeCloseTo(0.02, 10);
     expect(evidence.points[0].values.slice(0, 3)).toEqual([0, -1, 0.25]); // Stored ISO values, no flip on read.
     expect(evidence.normalizationVersion).toBe(3);
+    // Second read reuses the warm worker without re-initializing DuckDB.
+    const second = await reader.read({ ...request, samplesOnly: true });
+    expect(second).toEqual({ ...evidence, observations: [], sessionObservations: [], observationsTruncated: true });
+    // File handle is released immediately after each read even while the worker stays alive.
+    const filePath = path.join(request.directory, request.manifest.filename);
+    const movedPath = `${filePath}.moved`;
+    await rename(filePath, movedPath);
+    await rename(movedPath, filePath);
     const repeated = await readLiveRecording(request);
     expect(repeated.points).toEqual(evidence.points);
     expect(evidence.coverage.gaps).toHaveLength(2);
@@ -108,10 +111,10 @@ describe('live evidence reader', () => {
 
   it('queues a few reads behind two running ones, asks the rest to retry and reports worker failures', async () => {
     const answers: Array<(answer: LiveEvidenceWorkerResult) => void> = [];
-    vi.mocked(runWorkerOnce).mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
     const request: LiveEvidenceReadRequest = { directory: 'unused', manifest: {} as LiveCaptureManifest, lapNumber: 2, startSeconds: 100, durationSeconds: 1 };
     const evidence = { recordingId: 'queued' } as LiveLapEvidence;
-    const reader = new LiveEvidenceReader();
+    const reader = new LiveEvidenceReader(() => new Promise(resolve => { answers.push(resolve); }));
+    readers.push(reader);
     const settled = Promise.allSettled(Array.from({ length: 4 }, () => reader.read(request)));
     await expect(reader.read(request)).rejects.toMatchObject({ reason: 'busy' });
     expect(answers).toHaveLength(2);

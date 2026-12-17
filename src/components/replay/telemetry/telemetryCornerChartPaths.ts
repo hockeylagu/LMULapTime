@@ -112,10 +112,32 @@ export function createCornerChannelBuilders(): CornerChannelBuilders {
   };
 }
 
+export function emptyCornerExtrema(): CornerExtrema {
+  return {
+    maxBrakeTemp: 800,
+    hasBrakeTemps: false,
+    minSuspPos: 0,
+    maxSuspPos: 50,
+    hasSuspPos: false,
+    maxWheelSpeed: 300,
+    hasWheelSpeeds: false,
+    minTirePressure: 150,
+    maxTirePressure: 220,
+    hasTirePressures: false,
+    minTireWear: 80,
+    maxTireWear: 100,
+    hasTireWear: false,
+    minTireTemp: 40,
+    maxTireTemp: 120,
+    hasTireTemps: false,
+  };
+}
+
 /** The per-wheel traces by the channel table (`telemetryChannels.ts`); wheel slip breaks where a ratio is missing. */
 type WheelTraceKey = Exclude<keyof CornerChannelBuilders, 'wslOpen' | 'wsl'>;
-const wheelTrace = (key: WheelTraceKey, id: TelemetryChannelId, movesWhenEmpty: boolean) => ({ key, channel: wheelChannel(id), movesWhenEmpty });
-const WHEEL_TRACES = [
+const wheelTrace = (key: WheelTraceKey, id: TelemetryChannelId, movesWhenEmpty: boolean) => ({ id, key, channel: wheelChannel(id), movesWhenEmpty });
+export type WheelTrace = ReturnType<typeof wheelTrace>;
+const WHEEL_TRACES: readonly WheelTrace[] = [
   // Brake temperatures and ride height start a trace at the first sample that has them.
   wheelTrace('bt', 'brake-temps', true),
   wheelTrace('sp', 'ride-height', true),
@@ -126,14 +148,20 @@ const WHEEL_TRACES = [
 ];
 const WHEEL_SLIP = wheelChannel('wheel-slip');
 
+export function selectWheelTraces(activeChannels?: ReadonlySet<TelemetryChannelId>): readonly WheelTrace[] {
+  return activeChannels ? WHEEL_TRACES.filter(trace => activeChannels.has(trace.id)) : WHEEL_TRACES;
+}
+
 export function appendCornerPoint(
   builders: CornerChannelBuilders,
   p: WheelPoint,
   x: number,
   isFirst: boolean,
-  extrema: CornerExtrema
+  extrema: CornerExtrema,
+  traces: readonly WheelTrace[] = WHEEL_TRACES,
+  includeWheelSlip = true
 ): void {
-  for (const { key, channel, movesWhenEmpty } of WHEEL_TRACES) {
+  for (const { key, channel, movesWhenEmpty } of traces) {
     const values = channel.read(p);
     if (!values) continue;
     const scale = channel.scale(extrema), paths = builders[key];
@@ -143,6 +171,7 @@ export function appendCornerPoint(
     });
   }
 
+  if (!includeWheelSlip) return;
   // Measured wheel slip: -30 % (lockup) to +30 % (wheelspin) -> 95 to 10 in SVG Y, 0 % centred at 52.5
   const ratios = WHEEL_SLIP.read(p), slipScale = WHEEL_SLIP.scale(extrema), { wsl, wslOpen } = builders;
   WHEEL_POSITIONS.forEach((corner, index) => {

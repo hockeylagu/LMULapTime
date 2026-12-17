@@ -1,8 +1,9 @@
 import type { TelemetryChartPathsResult } from './telemetryChartTypes.js';
+import type { TelemetryChannelId } from './presets/telemetryPresets.js';
 import { ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
 import { BaselineChartSample, InterpolatedPoint, PointComparison } from '../../../utils/replayComparison.js';
 import {
-  appendScalarPoint, buildDeltaGradientStops, computeChartBounds, computeDeltaScale, DeltaTrace, emptyChartPaths, emptyScalarTraces, FlagBands,
+  appendScalarPoint, buildDeltaGradientStops, computeChartBounds, computeDeltaScale, DeltaTrace, emptyChartPaths, emptyScalarTraces, FlagBands, selectScalarTraces,
 } from './telemetryChartPathBuilders.js';
 
 // Neutral (0) and reverse (-1) are clamped to 1 since this chart's Y-scale only spans
@@ -15,6 +16,8 @@ import {
   computeCornerExtrema,
   createCornerChannelBuilders,
   appendCornerPoint,
+  emptyCornerExtrema,
+  selectWheelTraces,
 } from './telemetryCornerChartPaths.js';
 
 const closed = (path: string): string => (path ? `${path} L 1000 95 L 0 95 Z` : '');
@@ -29,12 +32,23 @@ export function computeTelemetryChartPaths(
   distances: number[],
   // The baseline lap's own samples on that axis (computeBaselineChartSamples). Without them the
   // baseline traces are read at the primary's samples.
-  baselineSamples?: BaselineChartSample[]
+  baselineSamples?: BaselineChartSample[],
+  // When provided, only SVG paths for visible channels are constructed; omitted builds all channels.
+  activeChannels?: readonly TelemetryChannelId[]
 ): TelemetryChartPathsResult {
   if (points.length === 0) return emptyChartPaths();
 
+  const activeSet = activeChannels ? new Set(activeChannels) : undefined;
+  const scalarTraces = selectScalarTraces(activeSet);
+  const wheelTraces = selectWheelTraces(activeSet);
+  const includeGear = !activeSet || activeSet.has('gear');
+  const includeDelta = !activeSet || activeSet.has('delta');
+  const includeSteerForce = !activeSet || activeSet.has('steer-force');
+  const includeWheelSlip = !activeSet || activeSet.has('wheel-slip');
+  const includeAnyWheel = wheelTraces.length > 0 || includeWheelSlip;
+
   const bounds = computeChartBounds(points, pointComparisons, baselineSamples);
-  const cornerExtrema = computeCornerExtrema(points, pointComparisons, bounds.maxSpd);
+  const cornerExtrema = wheelTraces.length > 0 ? computeCornerExtrema(points, pointComparisons, bounds.maxSpd) : emptyCornerExtrema();
 
   const distStart = distances[viewStart] ?? 0;
   const distEnd = distances[viewEnd] ?? distStart;
@@ -45,14 +59,16 @@ export function computeTelemetryChartPaths(
   const baseline = emptyScalarTraces();
   const cornerBuilders = createCornerChannelBuilders();
   const bCornerBuilders = createCornerChannelBuilders();
-  const { maxDelta, rates } = computeDeltaScale(points, pointComparisons, viewStart, viewEnd);
+  const { maxDelta, rates } = includeDelta
+    ? computeDeltaScale(points, pointComparisons, viewStart, viewEnd)
+    : { maxDelta: 1.0, rates: new Map<number, number>() };
   const delta = new DeltaTrace(maxDelta);
   const holdStill = new FlagBands(), counterSteer = new FlagBands();
 
   // Baseline traces, one sample at a time (x in 0-1000 view units).
   const appendBaseline = (bp: InterpolatedPoint, prevBp: InterpolatedPoint, x: number, isFirst: boolean): void => {
-    appendScalarPoint(baseline, bp, resolveGear(bp, bounds.maxGear), resolveGear(prevBp, bounds.maxGear), x, isFirst, bounds);
-    appendCornerPoint(bCornerBuilders, bp, x, isFirst, cornerExtrema);
+    appendScalarPoint(baseline, bp, resolveGear(bp, bounds.maxGear), resolveGear(prevBp, bounds.maxGear), x, isFirst, bounds, scalarTraces, includeGear);
+    if (includeAnyWheel) appendCornerPoint(bCornerBuilders, bp, x, isFirst, cornerExtrema, wheelTraces, includeWheelSlip);
   };
 
   for (let i = viewStart; i <= viewEnd; i++) {
@@ -61,15 +77,17 @@ export function computeTelemetryChartPaths(
     const isFirst = i === viewStart;
 
     // Neutral and reverse are clamped to 1: the chart's gear scale spans forward gears only.
-    appendScalarPoint(primary, p, resolveGear(p, bounds.maxGear), i > 0 ? resolveGear(points[i - 1], bounds.maxGear) : 0, x, isFirst, bounds);
-    appendCornerPoint(cornerBuilders, p, x, isFirst, cornerExtrema);
-    holdStill.push(p.steerHoldStill === true, x);
-    counterSteer.push(p.passiveCounterSteer === true, x);
+    appendScalarPoint(primary, p, resolveGear(p, bounds.maxGear), i > 0 ? resolveGear(points[i - 1], bounds.maxGear) : 0, x, isFirst, bounds, scalarTraces, includeGear);
+    if (includeAnyWheel) appendCornerPoint(cornerBuilders, p, x, isFirst, cornerExtrema, wheelTraces, includeWheelSlip);
+    if (includeSteerForce) {
+      holdStill.push(p.steerHoldStill === true, x);
+      counterSteer.push(p.passiveCounterSteer === true, x);
+    }
 
     const comp = pointComparisons[i];
     if (comp) {
       if (!baselineSamples) appendBaseline(comp.baseline, pointComparisons[i - 1]?.baseline || comp.baseline, x, isFirst);
-      delta.push(comp.deltaTimeSec, x, isFirst, rates.get(i) ?? 0);
+      if (includeDelta) delta.push(comp.deltaTimeSec, x, isFirst, rates.get(i) ?? 0);
     }
   }
 
@@ -109,7 +127,7 @@ export function computeTelemetryChartPaths(
     deltaTimeArea: delta.area,
     deltaGainArea: delta.gainArea,
     deltaLossArea: delta.lossArea,
-    deltaGradientStops: buildDeltaGradientStops(pointComparisons, rates, viewStart, viewEnd, xForIndex),
+    deltaGradientStops: includeDelta ? buildDeltaGradientStops(pointComparisons, rates, viewStart, viewEnd, xForIndex) : [],
     maxDeltaSec: maxDelta,
     rpmPath: primary.rpm,
     rpmArea: closed(primary.rpm),

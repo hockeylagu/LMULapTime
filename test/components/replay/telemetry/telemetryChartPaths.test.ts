@@ -281,4 +281,20 @@ describe('telemetryChartPaths - Dynamic Delta Gradient & Fading', () => {
     expect(y2).toBeCloseTo(50.0, 1); // Center steer is at center (Y = 50)
     expect(y3).toBeCloseTo(90.0, 1); // Right steer is at the bottom (Y = 90)
   });
+
+  it('builds only visible channel paths when activeChannels is supplied', () => {
+    const points: ReplayTrajectoryPoint[] = [
+      { ...createMockPoint(0, 120), gear: 3, brakeTemps: [400, 410, 350, 360], tirePressures: [180, 181, 178, 179] },
+      { ...createMockPoint(1, 200), gear: 5, brakeTemps: [500, 510, 420, 430], tirePressures: [185, 186, 182, 183] },
+    ];
+    const dists = getTrajectoryDistances(points);
+    const full = computeTelemetryChartPaths(points, [], 0, 1, dists);
+    const filtered = computeTelemetryChartPaths(points, [], 0, 1, dists, undefined, ['speed', 'throttle']);
+
+    expect(filtered.speedPath).toBe(full.speedPath);
+    expect(filtered.throttlePath).toBe(full.throttlePath);
+    expect(filtered.gearPath).toBe('');
+    expect(filtered.brakeTempsPaths.fl).toBe('');
+    expect(filtered.tirePressuresPaths.fl).toBe('');
+  });
 });

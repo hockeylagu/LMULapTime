@@ -57,6 +57,8 @@ export type LiveEvidenceResponse =
 
 /** Main thread selects verified ownership; the worker revalidates the file and bounds before reading. */
 export interface LiveEvidenceReadRequest {
+  /** Telemetry fusion uses only motion samples and coverage. Omitted observations are flagged as truncated. */
+  samplesOnly?: boolean;
   directory: string;
   manifest: LiveCaptureManifest;
   lapNumber: number;
@@ -64,8 +66,15 @@ export interface LiveEvidenceReadRequest {
   durationSeconds: number;
 }
 
-export type LiveEvidenceWorkerResult = { type: 'evidence'; evidence: LiveLapEvidence }
-  | { type: 'failed'; reason: LiveEvidenceUnavailableReason; error: string };
+export interface LiveEvidenceWorkerRequest {
+  type: 'read';
+  id: number;
+  request: LiveEvidenceReadRequest;
+}
+
+export type LiveEvidenceWorkerResult =
+  | { type: 'evidence'; id?: number; evidence: LiveLapEvidence }
+  | { type: 'failed'; id?: number; reason: LiveEvidenceUnavailableReason; error: string };
 
 export interface LiveDynamicsProvenance {
   recordingId: string;

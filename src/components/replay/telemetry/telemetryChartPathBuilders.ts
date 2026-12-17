@@ -29,7 +29,8 @@ export const emptyScalarTraces = (): ScalarTraces => ({
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const step = (cmd: string, x: number, y: number): string => `${cmd} ${x.toFixed(1)} ${y.toFixed(1)} `;
 
-interface ScalarTrace {
+export interface ScalarTrace {
+  id: TelemetryChannelId;
   key: keyof ScalarTraces;
   /** The sample's value, undefined when it does not carry the channel (nothing is added). */
   read: (p: TracePoint) => number | undefined;
@@ -41,7 +42,7 @@ interface ScalarTrace {
 /** A channel's trace by the channel table (`telemetryChannels.ts`); a centred one spans `span` either side of the centre line. */
 const tableTrace = (key: keyof ScalarTraces, id: TelemetryChannelId, span = 42, startsWhenDrawn = false): ScalarTrace => {
   const channel = scalarChannel(id);
-  return { key, read: channel.read, y: (v, b) => chartY(channel.scale(b), v, span), startsWhenDrawn };
+  return { id, key, read: channel.read, y: (v, b) => chartY(channel.scale(b), v, span), startsWhenDrawn };
 };
 const BALANCE = scalarChannel('under-over-steer');
 
@@ -59,11 +60,11 @@ const SCALAR_CHANNELS: ScalarTrace[] = [
   tableTrace('slipAng', 'slip-angle'),
   tableTrace('uSteer', 'under-over-steer'),
   // The balance line clipped to each side of the centre, for the fill by sign.
-  { key: 'uSteerPos', read: (p) => (p.understeerDeg === undefined ? undefined : Math.max(0, p.understeerDeg)), y: (v, b) => chartY(BALANCE.scale(b), v, 42) },
-  { key: 'uSteerNeg', read: (p) => (p.understeerDeg === undefined ? undefined : Math.min(0, p.understeerDeg)), y: (v, b) => chartY(BALANCE.scale(b), v, 42) },
+  { id: 'under-over-steer', key: 'uSteerPos', read: (p) => (p.understeerDeg === undefined ? undefined : Math.max(0, p.understeerDeg)), y: (v, b) => chartY(BALANCE.scale(b), v, 42) },
+  { id: 'under-over-steer', key: 'uSteerNeg', read: (p) => (p.understeerDeg === undefined ? undefined : Math.min(0, p.understeerDeg)), y: (v, b) => chartY(BALANCE.scale(b), v, 42) },
   tableTrace('force', 'steer-force'),
   // Tire slip saturation (the combined-g chart's overlay): 0% to 100% -> 95 to 10
-  { key: 'tireSlp', read: (p) => p.tireSlipPct, y: (v) => 95 - clamp01(v / 100) * 85 },
+  { id: 'accel-total', key: 'tireSlp', read: (p) => p.tireSlipPct, y: (v) => 95 - clamp01(v / 100) * 85 },
   tableTrace('yawRt', 'yaw-rate'),
   tableTrace('fuel', 'fuel', 42, true),
   tableTrace('ve', 'virtual-energy', 42, true),
@@ -71,19 +72,25 @@ const SCALAR_CHANNELS: ScalarTrace[] = [
   tableTrace('regen', 'regen-rate', 42, true),
 ];
 
+export function selectScalarTraces(activeChannels?: ReadonlySet<TelemetryChannelId>): readonly ScalarTrace[] {
+  return activeChannels ? SCALAR_CHANNELS.filter(channel => activeChannels.has(channel.id)) : SCALAR_CHANNELS;
+}
+
 /**
- * Adds one sample to every single-value trace at view x. `gear` and `prevGear` are the values to
+ * Adds one sample to every selected single-value trace at view x. `gear` and `prevGear` are the values to
  * draw (the primary lap clamps them to 1-7): the trace steps from the previous gear to the new one.
  */
 export function appendScalarPoint(
-  t: ScalarTraces, p: TracePoint, gear: number, prevGear: number, x: number, isFirst: boolean, bounds: ChartBounds
+  t: ScalarTraces, p: TracePoint, gear: number, prevGear: number, x: number, isFirst: boolean, bounds: ChartBounds,
+  traces: readonly ScalarTrace[] = SCALAR_CHANNELS, includeGear = true
 ): void {
-  for (const channel of SCALAR_CHANNELS) {
+  for (const channel of traces) {
     const v = channel.read(p);
     if (v === undefined) continue;
     const starts = channel.startsWhenDrawn ? t[channel.key] === '' : isFirst;
     t[channel.key] += step(starts ? 'M' : 'L', x, channel.y(v, bounds));
   }
+  if (!includeGear) return;
   // Forward gears occupy the inset range, keeping step strokes off the edges.
   const gy = gearTraceY(gear, bounds.maxGear);
   if (isFirst) t.gr += step('M', x, gy);

@@ -234,13 +234,13 @@ export function useReplayInspectorData({
         metadataError = `Could not load metadata for session ${activeSessionId}: ${apiErrorMessage(err, 'request failed')}`;
         return null;
       }),
-      // Without a trajectory the inspector still opens on the metadata (its driver list).
-      fetchSessionTelemetry(activeSessionId, {
+      // Let an immediate unmount (including Strict Mode's remount) cancel before the server processes a lap.
+      Promise.resolve().then(() => isMounted ? fetchSessionTelemetry(activeSessionId, {
         resolutionQuery: trajectoryResolutionQuery(telemetryResolution),
         lapOrdinal: requestedLap,
         driverOrdinal: requestedDriver,
         source: selectedSource,
-      }, { signal: controller.signal }).catch((err: unknown) => {
+      }, { signal: controller.signal }) : null).catch((err: unknown) => {
         if (isAbortError(err)) throw err;
         trajectoryError = apiErrorMessage(err, 'Failed to load replay lap');
         return null;

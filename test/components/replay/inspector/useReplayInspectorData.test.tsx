@@ -44,6 +44,19 @@ function wrapper({ children }: { children: React.ReactNode }) {
 }
 
 describe('useReplayInspectorData session locators', () => {
+  it('requests the initial lap just once across a Strict Mode remount', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const url = requestUrl(input);
+      if (url.endsWith('/replay')) return response(metadata);
+      if (url.includes('/api/laps')) return response({ laps: [] });
+      return response(trajectory);
+    });
+    const { result } = renderHook(() => useReplayInspectorData({ isOpen: true, sessionId: 'session-1' }),
+      { wrapper, reactStrictMode: true });
+    await waitFor(() => expect(result.current.trajectory?.points).toHaveLength(2));
+    expect(fetch.mock.calls.filter(([input]) => requestUrl(input).includes('/telemetry?'))).toHaveLength(1);
+  });
+
   it.each(['source', 'resolution'] as const)('preserves the scrub location and chart range when changing %s', async change => {
     const dense: ReplayTrajectoryData = {
       ...trajectory, source: 'duckdb', trackLengthM: 1000, pointsCount: 11,

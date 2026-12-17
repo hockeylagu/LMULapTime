@@ -207,6 +207,7 @@ if (process.env.NODE_ENV !== 'test') {
     if (shuttingDown) return;
     shuttingDown = true;
     peripheralHost.stop();
+    void evidenceReader.close();
     stopSystemTray?.();
     server.close();
     const finish = (code: number): void => {

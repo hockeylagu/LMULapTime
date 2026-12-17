@@ -78,8 +78,9 @@ export async function readLiveRecording(request: LiveEvidenceReadRequest): Promi
       if (after.elapsedSeconds <= before.elapsedSeconds) fail('changed', 'Stored sample clock is not strictly increasing');
       if (after.lapSeconds - before.lapSeconds > 0.100000001) gaps.push({ afterLapSeconds: before.lapSeconds, beforeLapSeconds: after.lapSeconds });
     }
-    const timed = await readObservations(reader, startSeconds, end, false);
-    const untimed = await readObservations(reader, startSeconds, end, true);
+    const omitted = { observations: [], truncated: true };
+    const timed = request.samplesOnly ? omitted : await readObservations(reader, startSeconds, end, false);
+    const untimed = request.samplesOnly ? omitted : await readObservations(reader, startSeconds, end, true);
     return { source: 'live-capture', recordingId: manifest.recordingId, schemaVersion: manifest.schemaVersion,
       normalizationVersion: EVIDENCE_NORMALIZATION_VERSION, signConvention: 'iso8855', gameVersion: manifest.gameVersion,
       lapNumber, startSeconds, durationSeconds, channels: channels.map(channel => ({ name: channel.name, unit: channel.unit,
