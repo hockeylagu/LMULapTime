@@ -25,6 +25,7 @@ export function encodeRoadWaterWire(pair: RoadWaterPair): Uint8Array<ArrayBuffer
 
 /** Reads the road-water endpoint's body; throws when its length does not fit its element count. */
 export function decodeRoadWaterWire(buffer: ArrayBuffer): RoadWaterPair {
+  if (buffer.byteLength < 12) throw Error(`Road water of ${buffer.byteLength} bytes has no header`);
   const view = new DataView(buffer), elements = view.getUint32(0, true), packed = Math.ceil(elements / 2);
   if (buffer.byteLength !== 12 + 2 * packed) throw Error(`Road water of ${buffer.byteLength} bytes for ${elements} elements`);
   return {elements, t0: view.getFloat32(4, true), t1: view.getFloat32(8, true), a: new Uint8Array(buffer, 12, packed), b: new Uint8Array(buffer, 12 + packed, packed)};

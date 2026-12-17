@@ -12,5 +12,6 @@ describe('road water wire', () => {
   it('refuses a body whose length does not fit its element count', () => {
     const body = encodeRoadWaterWire({ elements: 3, t0: 0, t1: 1, a: Uint8Array.of(0, 0), b: Uint8Array.of(0, 0) });
     expect(() => decodeRoadWaterWire(body.buffer.slice(0, 15))).toThrow(/15 bytes for 3 elements/);
+    expect(() => decodeRoadWaterWire(body.buffer.slice(0, 8))).toThrow(/8 bytes has no header/);
   });
 });
