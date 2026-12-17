@@ -12,6 +12,7 @@ import { ServerContext } from './core/serverContext.js';
 import { createCornerRouter } from './routes/cornerRoutes.js';
 import { createLeaderboardRouter } from './routes/leaderboardRoutes.js';
 import { createLiveRouter } from './routes/liveRoutes.js';
+import { errorHandler } from './errorHandler.js';
 import { createReferenceRouter } from './routes/referenceRoutes.js';
 import { createReplayRouter } from './routes/replayRoutes.js';
 import { createSessionRouter } from './routes/sessionRoutes.js';
@@ -193,6 +194,8 @@ const evidenceReader = new LiveEvidenceReader();
 app.use('/api', createReplayRouter(serverContext, { directory: captureDirectory,
   read: readUnlessRecording(request => evidenceReader.read(request), () => liveCapture.hasOpenRecordingHandle) }));
 app.use('/api', createLiveRouter(serverContext, liveService, liveCapture));
+// Last, after every router: one JSON error answer for the whole API.
+app.use(errorHandler);
 
 if (process.env.NODE_ENV !== 'test') {
   let stopSystemTray: (() => void) | undefined;
