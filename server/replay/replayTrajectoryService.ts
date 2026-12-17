@@ -39,6 +39,25 @@ export class ReplayTrajectoryService {
       throw new ReplayDriverNotFoundError(driverName, replayName);
     }
 
+    const metadata = composeReplayMetadata({
+      metadata: rawMetadata,
+      replayName,
+      matchedSession,
+    });
+
+    const isPlayer = typeof driverSlot === 'number'
+      ? Boolean(metadata?.drivers?.find(driver => driver.slot === driverSlot)?.isPlayer)
+      : false;
+
+    // Kick off DuckDB lap decompression before VCR decompression so libuv decodes DuckDB while main thread reads VCR.
+    const prefetchedLap = isPlayer && request.allowDuckDb
+      ? this.telemetryService.prefetchLap(
+        matchedSession.id,
+        recordingLap.lapNumber,
+        typeof recordingLap.lapTime === 'number' && recordingLap.lapTime > 0 ? recordingLap.lapTime : undefined,
+      )
+      : null;
+
     const fullTrajectory = await this.replayRecordings.getFullTrajectory(filePath, replayName, {
       driverSlot,
       driverName,
@@ -57,25 +76,16 @@ export class ReplayTrajectoryService {
       source: 'vcr',
     };
 
-    const metadata = composeReplayMetadata({
-      metadata: rawMetadata,
-      replayName,
-      matchedSession,
-    });
-
-    const isPlayer = typeof driverSlot === 'number'
-      ? metadata?.drivers?.find(driver => driver.slot === driverSlot)?.isPlayer
-      : false;
-
     const telemetryResult = await this.telemetryService.enrichWithTelemetry({
       sessionId: matchedSession.id,
-      isPlayer: Boolean(isPlayer),
+      isPlayer,
       allowDuckDb: request.allowDuckDb,
       metadata,
       matchedSession,
       fullTrajectory,
       currentTrajectory: trajectory,
       lapNumber: recordingLap.lapNumber,
+      prefetchedLap,
     });
     trajectory = telemetryResult.trajectory;
 

@@ -2,15 +2,40 @@ import { Worker } from 'node:worker_threads';
 import { ReadQueue } from '../../core/readQueue.js';
 import { findWorkerBootstrap, isWorkerMessage } from '../../core/workerThreads.js';
 import type {
+  LiveEvidencePoint,
   LiveEvidenceReadRequest,
   LiveEvidenceWorkerRequest,
   LiveEvidenceWorkerResult,
   LiveLapEvidence,
+  PackedLiveEvidencePayload,
 } from '../../../shared/types/liveEvidence.js';
 import { LiveEvidenceReadError } from './readError.js';
 
 const READ_TIMEOUT_MS = 10_000;
 const IDLE_WORKER_TTL_MS = 60_000;
+
+function unpackEvidence(payload: PackedLiveEvidencePayload): LiveLapEvidence {
+  const { evidence, packedPoints } = payload;
+  const channelCount = evidence.channels.length;
+  const stride = 3 + channelCount;
+  const count = stride > 0 ? packedPoints.length / stride : 0;
+  const points = new Array<LiveEvidencePoint>(count);
+  for (let i = 0; i < count; i++) {
+    const base = i * stride;
+    const values = new Array<number | null>(channelCount);
+    for (let c = 0; c < channelCount; c++) {
+      const v = packedPoints[base + 3 + c];
+      values[c] = Number.isNaN(v) ? null : v;
+    }
+    points[i] = {
+      sampleIndex: packedPoints[base],
+      elapsedSeconds: packedPoints[base + 1],
+      lapSeconds: packedPoints[base + 2],
+      values,
+    };
+  }
+  return { ...evidence, points };
+}
 
 interface PooledWorker {
   worker: Worker;
@@ -41,7 +66,7 @@ export class LiveEvidenceReader {
     return this.reads.run(async () => {
       const answer = this.execute ? await this.execute(request) : await this.runInPooledWorker(request);
       if (answer.type === 'failed') throw new LiveEvidenceReadError(answer.reason, answer.error);
-      return answer.evidence;
+      return answer.type === 'evidence-packed' ? unpackEvidence(answer.payload) : answer.evidence;
     });
   }
 
@@ -113,7 +138,7 @@ export class LiveEvidenceReader {
         outcome();
       };
       const onMessage = (message: unknown) => {
-        if (!isWorkerMessage<LiveEvidenceWorkerResult>(message, ['evidence', 'failed'])) return;
+        if (!isWorkerMessage<LiveEvidenceWorkerResult>(message, ['evidence', 'evidence-packed', 'failed'])) return;
         if (message.id !== undefined && message.id !== id) return;
         finish(true, () => resolve(message));
       };

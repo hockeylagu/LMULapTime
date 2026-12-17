@@ -72,8 +72,16 @@ export interface LiveEvidenceWorkerRequest {
   request: LiveEvidenceReadRequest;
 }
 
+export interface PackedLiveEvidencePayload {
+  /** Metadata and coverage without the per-point object array. */
+  evidence: Omit<LiveLapEvidence, 'points'>;
+  /** Flat Float64Array of [sampleIndex, elapsedSeconds, lapSeconds, ...channelValues] per sample; NaN encodes null. */
+  packedPoints: Float64Array;
+}
+
 export type LiveEvidenceWorkerResult =
   | { type: 'evidence'; id?: number; evidence: LiveLapEvidence }
+  | { type: 'evidence-packed'; id?: number; payload: PackedLiveEvidencePayload }
   | { type: 'failed'; id?: number; reason: LiveEvidenceUnavailableReason; error: string };
 
 export interface LiveDynamicsProvenance {

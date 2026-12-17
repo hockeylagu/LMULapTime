@@ -17,6 +17,13 @@ export interface TelemetryEnrichmentInput {
   fullTrajectory: ReplayTrajectoryData;
   currentTrajectory: ReplayTrajectoryData;
   lapNumber?: number;
+  prefetchedLap?: PrefetchedNativeLap | null;
+}
+
+export interface PrefetchedNativeLap {
+  lapNumber: number;
+  lapTimeSec?: number;
+  read: Promise<NativeLapResult>;
 }
 
 export interface TelemetryEnrichmentResult {
@@ -58,6 +65,17 @@ export class ReplayTelemetryService {
     return read;
   }
 
+  /** Starts reading the DuckDB lap before VCR decompression finishes so both overlap on the libuv threadpool. */
+  public prefetchLap(sessionId: string, lapNumber: number, lapTimeSec?: number): PrefetchedNativeLap | null {
+    const links = TelemetryLinks.load(this.sessionDb, sessionId);
+    const files = links.filesForSession(sessionId);
+    if (!files.length) return null;
+    const read = this.readLap(sessionId, files, lapNumber, lapTimeSec);
+    // Prevent unhandled rejection if the caller aborts before awaiting enrichWithTelemetry.
+    read.catch(() => {});
+    return { lapNumber, lapTimeSec, read };
+  }
+
   public async enrichWithTelemetry(input: TelemetryEnrichmentInput): Promise<TelemetryEnrichmentResult> {
     let trajectory = input.currentTrajectory;
     let duckdbUnavailableReason: string | undefined;
@@ -81,7 +99,15 @@ export class ReplayTelemetryService {
         const targetLapTimeSec = trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec
           ?? input.fullTrajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec;
 
-        const found = await this.readLap(session.id, files, chosenLapNumber, targetLapTimeSec);
+        const prefetched = input.prefetchedLap;
+        const canUsePrefetch = prefetched !== null && prefetched !== undefined
+          && prefetched.lapNumber === chosenLapNumber
+          && (prefetched.lapTimeSec === targetLapTimeSec
+            || (prefetched.lapTimeSec !== undefined && targetLapTimeSec !== undefined
+              && Math.abs(prefetched.lapTimeSec - targetLapTimeSec) < 0.05));
+        const found = canUsePrefetch
+          ? await prefetched.read
+          : await this.readLap(session.id, files, chosenLapNumber, targetLapTimeSec);
         if (found === 'incomplete') {
           duckdbUnavailableReason = 'DuckDB telemetry is incomplete for this lap; using Native VCR data.';
         } else if (found) {
