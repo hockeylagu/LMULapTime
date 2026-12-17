@@ -1,5 +1,5 @@
 import { sessionKindOf } from '../../shared/domain/compareLapScope.js';
-import { resolveVehicle } from '../../shared/domain/vehicleMapping.js';
+import { carModel } from '../../shared/domain/vehicleMapping.js';
 import { analyzeCorners } from '../../shared/domain/cornerAnalysis/analyzeCorners.js';
 import { cornerFocusTrends, habitFocus, type AnalysedSession } from '../../shared/domain/cornerAnalysis/habitFocus.js';
 import { paceGoal } from '../../shared/domain/cornerAnalysis/paceGoal.js';
@@ -22,9 +22,6 @@ export interface CornerAnalysisReader {
   readOneOffLaps(scope: OneOffScope): { laps: OneOffLap[]; incidents: OneOffIncident[] };
   listHabitFocusPins(scope: HabitFocusScope): number[];
 }
-
-/** The car's model: gears and same-car checks compare only within one car. */
-export const carModel = (carType: string | null): string | null => (carType ? (resolveVehicle(carType)?.model ?? carType) : null);
 
 /** Each driver's counted laps, by session and driver, their passes grouped per lap. */
 function driversOf(rows: readonly AnalysisPassRow[]): AnalysisDriver[] {

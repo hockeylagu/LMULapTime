@@ -6,11 +6,24 @@ vi.mock('../../../server/plugins/dataPlugin.js', async (importOriginal) => {
     track:(key:string)=>['monza_gp','daytona_road_course'].includes(key)?{geometry:syntheticTrack(key),display:null}:null,
     vehicle:()=>null,vehicles:()=>[]}};
 });
+vi.mock('../../../server/core/live/dbLiveCaptureStore.js', async (importOriginal) => {
+  const actual=await importOriginal<typeof import('../../../server/core/live/dbLiveCaptureStore.js')>();
+  return {...actual,hasVerifiedLiveCapture:vi.fn(actual.hasVerifiedLiveCapture)};
+});
+vi.mock('../../../server/live/capture/evidenceService.js', async (importOriginal) => {
+  const actual=await importOriginal<typeof import('../../../server/live/capture/evidenceService.js')>();
+  return {...actual,getLiveLapEvidence:vi.fn(actual.getLiveLapEvidence)};
+});
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionDatabase } from '../../../server/core/db.js';
 import { ReplayRecordingService } from '../../../server/replay/replayRecordingService.js';
 import { ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
-import { ReplayTrajectoryService } from '../../../server/replay/replayTrajectoryService.js';
+import { ReplayTrajectoryService, type LapContext, type SessionLapSources } from '../../../server/replay/replayTrajectoryService.js';
+import type { TelemetryMetadataRecord } from '../../../server/core/db.js';
+import { hasVerifiedLiveCapture } from '../../../server/core/live/dbLiveCaptureStore.js';
+import { getLiveLapEvidence } from '../../../server/live/capture/evidenceService.js';
+import type { LiveLapEvidence } from '../../../shared/types/liveEvidence.js';
+import { lapContextFor } from './lapContextFixture.js';
 import { ReplayDriverNotFoundError, ReplayLapNotRecordedError } from '../../../server/replay/replayServiceTypes.js';
 import { getTrackDefinition } from '../../../server/tracks/serverTrackSync.js';
 import type {
@@ -21,18 +34,22 @@ import type {
 } from '../../../shared/types/index.js';
 
 const sessionFor = (recordingFilename = 'Daytona.Vcr', driverName = 'Jordan Taylor'): DetailedSession => {
-  const driver = { name: driverName, laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as DriverData;
+  const driver = { name: driverName, isPlayer: driverName === 'Jordan Taylor', laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as DriverData;
   return { id: 'selected-session', matchingReplayFile: { name: recordingFilename }, drivers: [driver],
     playerDriver: driverName === 'Jordan Taylor' ? driver : undefined } as DetailedSession;
 };
 
+
+/** The lap with one DuckDB file of its session, for a player lap's DuckDB read. */
+const withDuckDb = (context: LapContext): LapContext =>
+  ({ ...context, duckdb: { files: [{ filename: 'lap.duckdb' } as TelemetryMetadataRecord], filename: 'lap.duckdb' } });
 
 describe('ReplayTrajectoryService', () => {
   let db: SessionDatabase;
   let replayRecordings: ReplayRecordingService;
   let telemetryService: ReplayTelemetryService;
   let trajectoryService: ReplayTrajectoryService;
-  let sessions: DetailedSession[];
+  let sources: SessionLapSources;
 
   const mockFullTrajectory = {
     replayName: 'Daytona.Vcr',
@@ -68,47 +85,35 @@ describe('ReplayTrajectoryService', () => {
     db = new SessionDatabase(':memory:');
     replayRecordings = new ReplayRecordingService(db);
     telemetryService = new ReplayTelemetryService(db);
-    sessions = [];
-
-    trajectoryService = new ReplayTrajectoryService(
-      '/mock/replays',
-      replayRecordings,
-      { configuredPlayerName: 'Jordan Taylor' },
-      telemetryService
-    );
+    sources = { sessionDb: db, replaysDir: '/mock/replays', replayRecordings, currentParser: { configuredPlayerName: 'Jordan Taylor' },
+      getScanStatus: () => ({}) };
+    trajectoryService = new ReplayTrajectoryService(sources, telemetryService);
   });
+
+  const lapContext = (session: DetailedSession, locator: { driverOrdinal?: number; lapOrdinal?: number } = {}, metadata = mockMetadata) =>
+    lapContextFor(db, session, metadata, locator);
 
   it('rejects a session without a recording before reading a trajectory', async () => {
-    const session = sessionFor();
-    delete session.matchingReplayFile;
     const decode = vi.spyOn(replayRecordings, 'getFullTrajectory');
-    await expect(trajectoryService.getTrajectory({ session, driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 100, allowDuckDb: false })).rejects.toThrow('Session "selected-session" has no linked replay');
+    await expect(trajectoryService.getSessionLap({ sessionId: 'missing', driverOrdinal: 0, lapOrdinal: 0 }, { allowDuckDb: false }))
+      .rejects.toThrow('Session replay is unavailable');
     expect(decode).not.toHaveBeenCalled();
   });
 
-  it('rejects a lap outside the selected session driver before reading a trajectory', async () => {
-    const decode = vi.spyOn(replayRecordings, 'getFullTrajectory');
-    await expect(trajectoryService.getTrajectory({ session: sessionFor(), driverOrdinal: 0, lapOrdinal: 3,
-      maxPoints: 100, allowDuckDb: false })).rejects.toThrow('Invalid session driver or lap locator');
-    expect(decode).not.toHaveBeenCalled();
+  it('rejects a lap outside the selected session driver before reading a trajectory', () => {
+    expect(() => lapContext(sessionFor(), { lapOrdinal: 3 })).toThrow('Invalid session driver or lap locator');
   });
 
-  it('retrieves full trajectory and downsamples to requested maxPoints', async () => {
+  it('retrieves the full trajectory with the context\'s metadata and serves it in full without a point spacing', async () => {
     const readTrajectory = vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    const readMetadata = vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 2,
-      allowDuckDb: false,
-    });
+    const traj = await trajectoryService.buildSessionLap(lapContext(sessionFor()), { allowDuckDb: false });
 
     expect(traj.source).toBe('vcr');
-    expect(traj.points).toHaveLength(2);
+    expect(traj.points).toHaveLength(4);
     expect(traj.vcrRawPointsCount).toBe(4);
     expect(traj.driverSlot).toBe(0);
     expect(traj.driverName).toBe('Jordan Taylor');
-    expect(readMetadata).toHaveBeenCalledTimes(1);
     expect(readTrajectory).toHaveBeenCalledWith(expect.any(String), 'Daytona.Vcr', expect.objectContaining({ metadata: mockMetadata }));
   });
 
@@ -117,14 +122,12 @@ describe('ReplayTrajectoryService', () => {
     const invalidLap = { lapNumber: 3, lapTimeSec: 101, s1Sec: 30, s2Sec: 40, s3Sec: 31, isValid: false };
     const raw = { ...mockFullTrajectory, laps: [...mockFullTrajectory.laps!, replayOnlyLap, invalidLap] };
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(raw);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
     const session = sessionFor();
     // Lap 4 is a session lap the recording missed: nothing to show, so it is not listed.
     session.drivers[0].laps.push({ lapNumber: 3, lapTime: 101, isValid: false } as DriverData['laps'][number],
       { lapNumber: 4, lapTime: 99, isValid: false } as DriverData['laps'][number]);
 
-    const result = await trajectoryService.getTrajectory({ session, driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 4, allowDuckDb: false });
+    const result = await trajectoryService.buildSessionLap(lapContext(session), { allowDuckDb: false });
 
     expect(result.laps?.map(lap => lap.lapNumber)).toEqual([1, 3]);
     expect(result.laps?.[1]).toMatchObject({ lapNumber: 3, isValid: false });
@@ -133,21 +136,18 @@ describe('ReplayTrajectoryService', () => {
 
   it('refuses a session lap the replay did not record instead of serving another lap', async () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
     const session = sessionFor();
     session.drivers[0].laps.push({ lapNumber: 5, lapTime: 72.3, isValid: false, isInferred: true } as DriverData['laps'][number]);
 
-    await expect(trajectoryService.getTrajectory({ session, driverOrdinal: 0, lapOrdinal: 1, maxPoints: 4, allowDuckDb: false }))
+    await expect(trajectoryService.buildSessionLap(lapContext(session, { lapOrdinal: 1 }), { allowDuckDb: false }))
       .rejects.toBeInstanceOf(ReplayLapNotRecordedError);
   });
 
-  it('serves one point per pointSpacingM metres of the lap instead of maxPoints when asked', async () => {
+  it('serves one point per pointSpacingM metres of the lap when asked', async () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    // Spaced over the Daytona road course's length (5748 m): 2000 m spacing is 3 points, whatever
-    // maxPoints says (0 = full resolution).
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 0, pointSpacingM: 2000, allowDuckDb: false });
+    // Spaced over the Daytona road course's length (5748 m): 2000 m spacing is 3 points.
+    const traj = await trajectoryService.buildSessionLap(lapContext(sessionFor()), { pointSpacingM: 2000, allowDuckDb: false });
 
     const canonical = getTrackDefinition('daytona_road_course');
     expect(canonical).not.toBeNull();
@@ -172,14 +172,11 @@ describe('ReplayTrajectoryService', () => {
       leadInPoints: range(-6, 2),
       leadOutPoints: range(61, 64),
     });
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue({
-      ...mockMetadata,
-      filename: 'Monza.Vcr',
-      trackVenue: 'Autodromo Nazionale Monza',
-      trackCourse: 'Monza GP',
-    });
+    const monza = { ...mockMetadata, filename: 'Monza.Vcr', trackVenue: 'Autodromo Nazionale Monza', trackCourse: 'Monza GP' } as ReplayMetadata;
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Monza.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0, maxPoints: 10, allowDuckDb: false });
+    // A spacing of a 9.5th of the lap is 10 points.
+    const pointSpacingM = (getTrackDefinition('monza_gp')?.spatialIndex.totalLengthM ?? 0) / 9.5;
+    const traj = await trajectoryService.buildSessionLap(lapContext(sessionFor('Monza.Vcr'), {}, monza), { pointSpacingM, allowDuckDb: false });
 
     expect(traj.layoutKey).toBe('monza_gp');
     expect(traj.points).toHaveLength(10);
@@ -195,12 +192,8 @@ describe('ReplayTrajectoryService', () => {
       driverSlot: 1,
       driverName: 'Other Driver',
     });
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Other Driver'), driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 4,
-      allowDuckDb: false,
-    });
+    const traj = await trajectoryService.buildSessionLap(lapContext(sessionFor('Daytona.Vcr', 'Other Driver')), { allowDuckDb: false });
 
     expect(getFullTrajSpy).toHaveBeenCalledWith(
       expect.any(String),
@@ -212,7 +205,6 @@ describe('ReplayTrajectoryService', () => {
 
   it('applies official lap validation when matched session exists', async () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
     const player = { name: 'Jordan Taylor', driverName: 'Jordan Taylor', bestLapTime: 95.8,
       laps: [{ lapNumber: 1, lapTime: 95.8, s1: 29.9, s2: 35.9, s3: 30.0, isValid: true }] } as unknown as DriverData;
@@ -226,68 +218,83 @@ describe('ReplayTrajectoryService', () => {
       drivers: [player],
     } as unknown as DetailedSession;
 
-    sessions.push(session);
-
-    const traj = await trajectoryService.getTrajectory({
-      session,
-      driverOrdinal: 0,
-      lapOrdinal: 0,
-      maxPoints: 4,
-      allowDuckDb: false,
-    });
+    const traj = await trajectoryService.buildSessionLap(lapContext(session), { allowDuckDb: false });
 
     expect(traj.laps?.[0].validatedTimeSec).toBe(95.8);
   });
 
-  it('standardizes layoutKey from circuitSpec when geometry lookup completes', async () => {
+  it('gives the lap the layout key of its session', async () => {
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    const traj = await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Jordan Taylor'), driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 4,
-      allowDuckDb: false,
-    });
+    const traj = await trajectoryService.buildSessionLap(lapContext(sessionFor()), { allowDuckDb: false });
 
     expect(traj.layoutKey).toBe('daytona_road_course');
   });
 
-  it('rejects a named driver who is not in the replay instead of falling back to the player', async () => {
-    const fullTrajectorySpy = vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
-
-    await expect(trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Andrzej Nycz'), driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 100,
-      allowDuckDb: false,
-    })).rejects.toBeInstanceOf(ReplayDriverNotFoundError);
-    expect(fullTrajectorySpy).not.toHaveBeenCalled();
+  it('rejects a named driver who is not in the replay instead of falling back to the player', () => {
+    expect(() => lapContext(sessionFor('Daytona.Vcr', 'Andrzej Nycz'))).toThrow(ReplayDriverNotFoundError);
   });
 
   it('resolves a named non-player driver present in the replay to their slot', async () => {
     const fullTrajectorySpy = vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(mockMetadata);
 
-    await trajectoryService.getTrajectory({ session: sessionFor('Daytona.Vcr', 'Other Driver'), driverOrdinal: 0, lapOrdinal: 0,
-      maxPoints: 100,
-      allowDuckDb: false,
-    });
+    await trajectoryService.buildSessionLap(lapContext(sessionFor('Daytona.Vcr', 'Other Driver')), { allowDuckDb: false });
     expect(fullTrajectorySpy).toHaveBeenCalledWith(expect.any(String), 'Daytona.Vcr', expect.objectContaining({ driverSlot: 1 }));
   });
 
-  it('keeps official timing and player telemetry tied to the exact selected driver', async () => {
-    const player = { name: 'Ann Smith', laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as unknown as DriverData;
+  it("reads DuckDB for the results log's player only, whatever the replay marks, and the exact selected driver's timing", async () => {
+    const player = { name: 'Ann Smith', isPlayer: true, laps: [{ lapNumber: 1, lapTime: 96, isValid: true }] } as unknown as DriverData;
     const other = { name: 'Ann Smithson', laps: [{ lapNumber: 1, lapTime: 100, isValid: true }] } as unknown as DriverData;
-    const metadata = { ...mockMetadata, drivers: [{ slot: 0, name: other.name, isPlayer: false }, { slot: 1, name: player.name, isPlayer: true }] };
-    vi.spyOn(replayRecordings, 'getMetadata').mockReturnValue(metadata);
+    // The replay marks the other car as its player: the results log decides.
+    const metadata = { ...mockMetadata, drivers: [{ slot: 0, name: other.name, isPlayer: true }, { slot: 1, name: player.name, isPlayer: false }] } as ReplayMetadata;
     vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue({ ...mockFullTrajectory, driverSlot: 1, driverName: player.name });
-    const telemetry = vi.spyOn(telemetryService, 'enrichWithTelemetry').mockImplementation(async input => ({ trajectory: input.currentTrajectory, fused: false }));
+    const readLap = vi.spyOn(telemetryService, 'readLap').mockResolvedValue(null);
     const session = { id: 'exact', matchingReplayFile: { name: 'Daytona.Vcr' }, trackVenue: 'Daytona', trackCourse: 'Road Course',
       drivers: [other, player], playerDriver: player } as unknown as DetailedSession;
-    sessions.push(session);
-    const service = new ReplayTrajectoryService('/mock/replays', replayRecordings, { configuredPlayerName: player.name }, telemetryService);
-    const result = await service.getTrajectory({ session, driverOrdinal: 1, lapOrdinal: 0, allowDuckDb: true, maxPoints: 0 });
+    const playerLap = lapContext(session, { driverOrdinal: 1 }, metadata);
+    expect(playerLap).toMatchObject({ slot: 1, isPlayer: true, lapTimeSec: 96 });
+    const result = await trajectoryService.buildSessionLap(withDuckDb(playerLap), { allowDuckDb: true });
     expect(result.laps?.[0].validatedTimeSec).toBe(96);
-    expect(telemetry.mock.calls[0][0].isPlayer).toBe(true);
-    await service.getTrajectory({ session, driverOrdinal: 0, lapOrdinal: 0, allowDuckDb: true, maxPoints: 0 });
-    expect(telemetry.mock.calls[1][0].isPlayer).toBe(false);
+    expect(readLap).toHaveBeenCalledExactlyOnceWith('exact', expect.any(Array), 1, 96);
+    await trajectoryService.buildSessionLap(withDuckDb(lapContext(session, { driverOrdinal: 0 }, metadata)), { allowDuckDb: true });
+    await trajectoryService.buildSessionLap(withDuckDb(playerLap), { allowDuckDb: false });
+    expect(readLap).toHaveBeenCalledOnce();
+  });
+
+  it('starts the DuckDB, replay and live reads before any is awaited; the live read waits for the lap', async () => {
+    let finishReplay!: (lap: ReplayTrajectoryData) => void;
+    const getFullTrajectory = vi.spyOn(replayRecordings, 'getFullTrajectory')
+      .mockReturnValue(new Promise(resolve => { finishReplay = resolve; }));
+    const readLap = vi.spyOn(telemetryService, 'readLap').mockResolvedValue(null);
+    vi.mocked(hasVerifiedLiveCapture).mockReturnValueOnce(true);
+    let liveSettled = false;
+    vi.mocked(getLiveLapEvidence).mockImplementationOnce(async (_db, _directory, locator, _held, read) => {
+      await read({} as never);
+      liveSettled = true;
+      return { state: 'unavailable', ...locator, reason: 'changed', message: 'Checked after the read' };
+    });
+    const liveRead = vi.fn(async () => ({ recordingId: 'capture' }) as LiveLapEvidence);
+    const service = new ReplayTrajectoryService(sources, telemetryService, { directory: 'captures', read: liveRead });
+
+    const lap = service.buildSessionLap(withDuckDb(lapContext(sessionFor())), { allowDuckDb: true });
+    expect([readLap.mock.calls.length, getFullTrajectory.mock.calls.length, liveRead.mock.calls.length]).toEqual([1, 1, 1]);
+    await Promise.resolve();
+    expect(liveSettled).toBe(false);
+    finishReplay(mockFullTrajectory);
+    const served = await lap;
+    expect(liveSettled).toBe(true);
+    expect(served.liveCaptureOverlay).toEqual({ state: 'unavailable', message: 'Checked after the read' });
+  });
+
+  it('serves the replay lap when the DuckDB read fails', async () => {
+    vi.spyOn(replayRecordings, 'getFullTrajectory').mockResolvedValue(mockFullTrajectory);
+    vi.spyOn(telemetryService, 'readLap').mockRejectedValue(new Error('cache unreadable'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const served = await trajectoryService.buildSessionLap(withDuckDb(lapContext(sessionFor())), { allowDuckDb: true });
+
+    expect(served.source).toBe('vcr');
+    expect(served.points).toHaveLength(4);
+    expect(warn).toHaveBeenCalledWith('[DuckDB] Error reading DuckDB telemetry for session selected-session:', expect.any(Error));
   });
 });

@@ -1,11 +1,10 @@
 import { SAFETY_CAR_CLASS } from '../../shared/domain/vehicleMapping.js';
 import { dataPlugin } from '../plugins/dataPlugin.js';
 import { resolveVehicleHandling } from '../../shared/domain/vehicles/handling.js';
-import path from 'path';
 import { Router } from 'express';
 import { ServerContext } from '../core/serverContext.js';
 import { ReplayTelemetryService } from '../replay/replayTelemetryService.js';
-import { ReplayTrajectoryService } from '../replay/replayTrajectoryService.js';
+import { ReplayTrajectoryService, type LiveEvidenceSource } from '../replay/replayTrajectoryService.js';
 import { encodeTelemetryWire } from '../../shared/domain/telemetry/telemetryWireCodec.js';
 import { RaceReplayService } from '../traffic/raceReplayService.js';
 import { getReplayLapBlobs, getReplayLapSignature } from '../core/replay/dbReplayLapRows.js';
@@ -18,24 +17,11 @@ import { getDriverEvents, getReplayLaps, getReplayRunningOrder } from '../core/r
 import { readRoadWaterAround } from '../core/replay/dbRoadWaterStore.js';
 import { parseBoundedInteger, queryString } from './queryParams.js';
 import { readReplaySessionContext } from '../core/sessionRows/replayContext.js';
-import { hasVerifiedLiveCapture } from '../core/live/dbLiveCaptureStore.js';
-import { isPlayerLapPersonalBest } from '../core/sessionSummaries/contextQueries.js';
-import { readSteeringForceFit } from '../core/dbSteeringForceFitStore.js';
-import { carModel } from '../corners/cornerAnalysisService.js';
-import { replayDaylightClock } from '../../shared/domain/scenery/replayDaylightClock.js';
-import type { ReplayDaylightClock, ReplayMetadata, ReplayTrajectoryData, SessionReplay } from '../../shared/types/index.js';
+import type { SessionReplay } from '../../shared/types/index.js';
 import { raceCars } from '../../shared/domain/raceReplay/raceCars.js';
-import type { ReplaySessionContext } from '../replay/replayServiceTypes.js';
 import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
 import { loadSessionReplay, type LoadedSessionReplay } from '../replay/sessionReplay.js';
 import { nonFinishStatus } from '../../shared/domain/raceReplay/nonFinishStatus.js';
-import { getLiveLapEvidence } from '../live/capture/evidenceService.js';
-import { fuseLiveTelemetry } from '../../shared/domain/live/liveTelemetryFusion.js';
-import { withReplayWheelSlip } from '../../shared/domain/live/replayWheelSlip.js';
-import type { LiveEvidenceReadRequest, LiveLapEvidence } from '../../shared/types/liveEvidence.js';
-
-/** Where a lap's live capture is read: the capture folder and its reader (a worker, queued). */
-export interface LiveEvidenceSource { directory: string; read: (request: LiveEvidenceReadRequest) => Promise<LiveLapEvidence> }
 
 /** The replay's cars as the corner passes name them. */
 const replayPassCars = (replay: LoadedSessionReplay) => replay.composed.drivers.flatMap(driver =>
@@ -47,12 +33,7 @@ const replayPassCars = (replay: LoadedSessionReplay) => replay.composed.drivers.
 export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEvidenceSource): Router {
   const router = Router();
   const telemetryService = new ReplayTelemetryService(context.sessionDb);
-  const trajectoryService = new ReplayTrajectoryService(
-    context.replaysDir,
-    context.replayRecordings,
-    context.currentParser,
-    telemetryService
-  );
+  const lapService = new ReplayTrajectoryService(context, telemetryService, liveEvidence);
   const db = () => context.sessionDb.getDb();
   const raceService = new RaceReplayService({
     getReplaySignature: filename => getReplayStoredSignature(db(), filename),
@@ -85,24 +66,7 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.json(body);
   });
 
-  /** The lap start's in-game clock, from the session replay's race start and the lap's session start; none without a session replay. */
-  const lapDaylightClock = (session: ReplaySessionContext, driverOrdinal: number, lapOrdinal: number, trajectory: ReplayTrajectoryData): ReplayDaylightClock | undefined => {
-    const replayName = session.matchingReplayFile?.name;
-    if (!replayName) return undefined;
-    let metadata: ReplayMetadata;
-    try {
-      metadata = context.replayRecordings.getMetadata(path.join(context.replaysDir, replayName), replayName, context.currentParser.configuredPlayerName);
-    } catch { return undefined; }
-    const lap = session.drivers.find(driver => driver.driverOrdinal === driverOrdinal)?.laps.find(entry => entry.lapOrdinal === lapOrdinal);
-    const sessionTimeSec = lap?.elapsedSeconds ?? (trajectory.timeReference === 'session' ? trajectory.lapStartTimeSec : undefined) ?? 0;
-    return replayDaylightClock(session.sessionType, metadata.sessionStartMinute, sessionTimeSec, metadata.cloudCover, metadata.cloudField, metadata.cloudVariants, metadata.sceneDesc);
-  };
-
   router.get('/sessions/:sessionId/drivers/:driverOrdinal/laps/:lapOrdinal/telemetry', async (req, res) => {
-    const sessionId = req.params.sessionId;
-    if (!context.sessionDb.getDb().prepare('SELECT 1 FROM sessions WHERE id = ?').get(sessionId)) {
-      return res.status(404).json({ error: 'Session not found' });
-    }
     let driverOrdinal: number;
     let lapOrdinal: number;
     try {
@@ -123,40 +87,9 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
       pointSpacingM = /^\d+(\.\d+)?$/.test(spacing) ? Number(spacing) : NaN;
       if (!(pointSpacingM >= 0.25 && pointSpacingM <= 100)) return res.status(400).json({ error: 'Invalid pointSpacingM' });
     }
-    const trajectorySession = readReplaySessionContext(context.sessionDb.getDb(), sessionId, driverOrdinal);
-    if (!trajectorySession) return res.status(404).json({ error: 'Session not found' });
-    const trajectoryRequest = trajectoryService.getTrajectory({
-      session: trajectorySession,
-      driverOrdinal,
-      lapOrdinal,
-      maxPoints: 0,
-      pointSpacingM,
-      allowDuckDb: queryString(req.query.source)?.toLowerCase() !== 'vcr',
-    });
-    // Start the capture worker alongside replay processing. Keep the final ownership check
-    // inside getLiveLapEvidence after both reads, even when the capture finishes first.
-    const evidenceRequest = liveEvidence && hasVerifiedLiveCapture(db(), sessionId, driverOrdinal)
-      ? getLiveLapEvidence(db(), liveEvidence.directory, { sessionId, driverOrdinal, lapOrdinal },
-        () => Boolean(context.getScanStatus().heldForLiveSession), async request => {
-          const [samples] = await Promise.all([liveEvidence.read({ ...request, samplesOnly: true }), trajectoryRequest]);
-          return samples;
-        })
-      : null;
-    const [trajectory, evidence] = await Promise.all([trajectoryRequest, evidenceRequest]);
-    // A lap without measured FFB gets its car's fit, from which the client estimates the steering force.
-    const steeringForceFit = trajectory.source === 'duckdb' ? undefined
-      : readSteeringForceFit(context.sessionDb.getDb(), carModel(trajectory.vehicleIdentity?.carType ?? null));
-    if (steeringForceFit) trajectory.steeringForceFit = steeringForceFit;
-    const daylightClock = lapDaylightClock(trajectorySession, driverOrdinal, lapOrdinal, trajectory);
-    const isPersonalBest = isPlayerLapPersonalBest(db(), sessionId, driverOrdinal, lapOrdinal);
-    let lap: ReplayTrajectoryData = {
-      ...trajectory,
-      ...(daylightClock ? { daylightClock } : {}),
-      ...(isPersonalBest ? { isPersonalBest: true } : {}),
-    };
-    // The player's lap with a verified live capture takes its measured yaw, slip and wheel slip; others estimate wheel slip.
-    if (evidence) lap = fuseLiveTelemetry(lap, evidence);
-    const body = encodeTelemetryWire({ ...lap, points: withReplayWheelSlip(lap.points) });
+    const lap = await lapService.getSessionLap({ sessionId: req.params.sessionId, driverOrdinal, lapOrdinal },
+      { pointSpacingM, allowDuckDb: queryString(req.query.source)?.toLowerCase() !== 'vcr' });
+    const body = encodeTelemetryWire(lap);
     res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 

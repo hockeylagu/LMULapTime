@@ -3,14 +3,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { SessionDatabase } from '../../../server/core/db.js';
-import { ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
+import { fuseNativeLap, ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
+import { TelemetryLinks } from '../../../server/telemetry/telemetryLinks.js';
 import { DuckDbReader } from '../../../server/telemetry/duckdbReader.js';
 import type { DuckDbFileInfo } from '../../../server/telemetry/telemetryMatcher.js';
-import type {
-  DetailedSession,
-  ReplayMetadata,
-  ReplayTrajectoryData,
-} from '../../../shared/types/index.js';
+import type { DetailedSession, ReplayTrajectoryData } from '../../../shared/types/index.js';
 import type { DuckDbLapSummary, DuckDbLapTelemetry } from '../../../server/telemetry/duckdbTypes.js';
 
 const pathOf = (reader: DuckDbReader) => (reader as unknown as { filePath: string }).filePath;
@@ -59,13 +56,6 @@ describe('ReplayTelemetryService', () => {
     laps: [{ lapNumber: 1, lapTimeSec: 96.0, s1Sec: 30, s2Sec: 36, s3Sec: 30 }],
   } as unknown as ReplayTrajectoryData;
 
-  const mockMetadata = {
-    filename: 'Daytona.Vcr',
-    filePath: '/replays/Daytona.Vcr',
-    trackName: 'Daytona International Speedway',
-    drivers: [{ slot: 0, name: 'Jordan Taylor', isPlayer: true }],
-  } as unknown as ReplayMetadata;
-
   beforeEach(() => {
     db = new SessionDatabase(':memory:');
     service = new ReplayTelemetryService(db);
@@ -86,46 +76,21 @@ describe('ReplayTelemetryService', () => {
 
   const session = { id: 'session-456', trackVenue: 'Daytona International Speedway', trackCourse: 'Road Course' } as DetailedSession;
 
-  const request = (overrides: Partial<Parameters<ReplayTelemetryService['enrichWithTelemetry']>[0]> = {}) => service.enrichWithTelemetry({
-    sessionId: session.id,
-    isPlayer: true,
-    allowDuckDb: true,
-    metadata: mockMetadata,
-    fullTrajectory: mockVcrTraj,
-    // The service writes into the trajectory it is given.
-    currentTrajectory: { ...mockVcrTraj },
-    matchedSession: session,
-    lapNumber: 1,
-    ...overrides,
-  });
-
-  it('skips DuckDB telemetry fusion when not player or allowDuckDb is false', async () => {
-    const notPlayer = await service.enrichWithTelemetry({
-      isPlayer: false,
-      allowDuckDb: true,
-      metadata: mockMetadata,
-      fullTrajectory: mockVcrTraj,
-      currentTrajectory: mockVcrTraj,
-    });
-    expect(notPlayer.fused).toBe(false);
-    expect(notPlayer.trajectory.source).toBe('vcr');
-
-    const disallowed = await service.enrichWithTelemetry({
-      isPlayer: true,
-      allowDuckDb: false,
-      metadata: mockMetadata,
-      fullTrajectory: mockVcrTraj,
-      currentTrajectory: mockVcrTraj,
-    });
-    expect(disallowed.fused).toBe(false);
-    expect(disallowed.trajectory.source).toBe('vcr');
-  });
+  // As the lap service reads and fuses a player lap: the session's own files, the requested lap and its official time.
+  const request = async (overrides: { lapNumber?: number; lapTimeSec?: number; fullTrajectory?: ReplayTrajectoryData } = {}) => {
+    const links = TelemetryLinks.load(db, session.id);
+    const duckdb = { files: links.filesForSession(session.id), filename: links.forSession(session) };
+    const found = duckdb.files.length
+      ? await service.readLap(session.id, duckdb.files, overrides.lapNumber ?? 1, overrides.lapTimeSec ?? 96)
+      : null;
+    return fuseNativeLap(overrides.fullTrajectory ?? mockVcrTraj, found, duckdb);
+  };
 
   it('fuses the lap of the file stored for the session of the replay', async () => {
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456', undefined);
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
 
-    const result = await request({ matchedSession: session });
+    const result = await request();
 
     expect(result.fused).toBe(true);
     expect(result.trajectory.source).toBe('duckdb');
@@ -149,7 +114,7 @@ describe('ReplayTelemetryService', () => {
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
     await db.upsertTelemetryLapCache(replayFile.filename, 1, mockDuckLap);
 
-    const result = await request({ matchedSession: session });
+    const result = await request();
 
     expect(result.trajectory.duckdbFilename).toBe(mockDuckFile.filename);
   });
@@ -160,7 +125,7 @@ describe('ReplayTelemetryService', () => {
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
     const revision = db.getTelemetryMetadataRevision();
 
-    const result = await request({ matchedSession: session, metadata: { ...mockMetadata, duckdbFilename: mockDuckFile.filename } });
+    const result = await request();
 
     expect(result.fused).toBe(false);
     expect(result.trajectory.source).toBe('vcr');
@@ -191,7 +156,7 @@ describe('ReplayTelemetryService', () => {
     });
     const lap6 = { ...mockVcrTraj, currentLap: 6, laps: [{ lapNumber: 6, lapTimeSec: 96.0, s1Sec: 30, s2Sec: 36, s3Sec: 30 }] } as ReplayTrajectoryData;
 
-    const result = await request({ matchedSession: session, lapNumber: 6, currentTrajectory: lap6, fullTrajectory: lap6 });
+    const result = await request({ lapNumber: 6, fullTrajectory: lap6 });
 
     expect(result.fused).toBe(true);
     expect(result.trajectory.duckdbFilename).toBe(second.filename);
@@ -227,7 +192,7 @@ describe('ReplayTelemetryService', () => {
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, mockDuckLap);
     const open = vi.spyOn(DuckDbReader.prototype, 'open');
 
-    const result = await request({ matchedSession: session });
+    const result = await request();
 
     expect(result.fused).toBe(true);
     expect(open).not.toHaveBeenCalled();
@@ -279,7 +244,7 @@ describe('ReplayTelemetryService', () => {
     let finish!: () => void;
     const pending = new Promise<null>(resolve => { finish = () => resolve(null); });
     const read = vi.spyOn(db, 'getTelemetryLapCache').mockReturnValueOnce(pending).mockReturnValueOnce(pending);
-    const requests = [1, 1, 2, 3].map(currentLap => request({ currentTrajectory: { ...mockVcrTraj, currentLap } }));
+    const requests = [1, 1, 2, 3].map(lapNumber => request({ lapNumber }));
     expect(read.mock.calls.map(call => call[1])).toEqual([1, 2]);
     finish();
     expect((await Promise.all(requests)).map(result => result.fused)).toEqual([false, false, false, true]);
@@ -323,7 +288,7 @@ describe('ReplayTelemetryService', () => {
       vi.spyOn(DuckDbReader.prototype, 'getLapList').mockResolvedValue([{ lapNumber: 1, lapTimeSec: 96, startTs: 0, endTs: 96 }]);
       const read = vi.spyOn(DuckDbReader.prototype, 'readLapInterval').mockResolvedValue(mockDuckLap);
 
-      const result = await request({ matchedSession: session });
+      const result = await request();
 
       expect(read).toHaveBeenCalled();
       expect(result.fused).toBe(true);
@@ -336,7 +301,7 @@ describe('ReplayTelemetryService', () => {
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 2, { ...mockDuckLap, lapNumber: 2 });
     const open = vi.spyOn(DuckDbReader.prototype, 'open');
 
-    const result = await request({ matchedSession: session });
+    const result = await request();
 
     expect(result.fused).toBe(false);
     expect(result.trajectory.source).toBe('vcr');
@@ -352,16 +317,7 @@ describe('ReplayTelemetryService', () => {
     db.upsertTelemetryMetadata(mockDuckFile, 'session-456');
     await db.upsertTelemetryLapCache(mockDuckFile.filename, 1, incompleteLap);
 
-    const result = await service.enrichWithTelemetry({
-      sessionId: session.id,
-      matchedSession: session,
-      isPlayer: true,
-      allowDuckDb: true,
-      metadata: mockMetadata,
-      fullTrajectory: mockVcrTraj,
-      currentTrajectory: mockVcrTraj,
-      lapNumber: 1,
-    });
+    const result = await request();
 
     expect(result.fused).toBe(false);
     expect(result.trajectory.source).toBe('vcr');

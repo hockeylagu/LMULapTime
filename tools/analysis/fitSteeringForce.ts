@@ -20,7 +20,7 @@ import type { ReplayTrajectoryData, ReplayTrajectoryPoint, SteeringForceFit } fr
 import { applyTelemetryPostProcessingToTrajectory } from '../../src/utils/telemetryPostProcessing.js';
 import { vcrLapBaseTime } from '../../server/telemetry/telemetryFusion.js';
 import { computeSteeringForce, estimateFfbPct } from '../../shared/domain/vehicles/steeringForce.js';
-import { carModel } from '../../server/corners/cornerAnalysisService.js';
+import { carModel } from '../../shared/domain/vehicleMapping.js';
 import { replaceSteeringForceFits, type SteeringForceFitRow } from '../../server/core/dbSteeringForceFitStore.js';
 
 const MIN_R2 = 0.85, MIN_SPEED_KMH = 54, LAPS_PER_SESSION = 4, API = 'http://localhost:3001/api';

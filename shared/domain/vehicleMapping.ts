@@ -646,6 +646,9 @@ export function resolveVehicle(value?: string | null): ResolvedVehicle | null {
   return { model: rows[0].model, carClass: classes.size === 1 ? rows[0].carClass : null };
 }
 
+/** The car's model: gears and same-car checks compare only within one car. */
+export const carModel = (carType: string | null): string | null => (carType ? (resolveVehicle(carType)?.model ?? carType) : null);
+
 /**
  * Identity for comparing two entries across sessions. The same model can race in two classes.
  * Resolve known aliases but keep unlisted models distinct, including their punctuation.

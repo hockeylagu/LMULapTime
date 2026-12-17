@@ -14,6 +14,7 @@ import type { DetailedSession } from '../../../shared/types/index.js';
 import { createSliceVcrBuffer } from '../../utils/mockVcr.js';
 import { session as sessionFixture, driver, lap } from '../core/sessionRows/builders.js';
 import { ReplayTrajectoryService } from '../../../server/replay/replayTrajectoryService.js';
+import { ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
 import { RaceReplayService } from '../../../server/traffic/raceReplayService.js';
 import type { ReplayTrajectoryData, SessionReplay } from '../../../shared/types/index.js';
 import { raceCars } from '../../../shared/domain/raceReplay/raceCars.js';
@@ -137,16 +138,19 @@ describe('session telemetry routes', () => {
     expect(noSession.status).toBe(404);
   });
 
-  it('serves a trajectory through compact timing context without lap histories', async () => {
-    const getTrajectory = vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory')
+  it('loads a lap through compact timing context without lap histories', async () => {
+    const getSessionLap = vi.spyOn(ReplayTrajectoryService.prototype, 'getSessionLap')
       .mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
-    const alias = await request(app).get('/api/sessions/session-1.xml/drivers/0/laps/0/telemetry?source=vcr');
-    expect(alias.status).toBe(404);
     const trajectory = await request(app).get('/api/sessions/session-1/drivers/0/laps/0/telemetry?source=vcr');
     expect(trajectory.status).toBe(200);
-    expect(getTrajectory.mock.calls[0][0]).toMatchObject({ driverOrdinal: 0, lapOrdinal: 0, allowDuckDb: false,
+    expect(getSessionLap).toHaveBeenCalledWith({ sessionId: 'session-1', driverOrdinal: 0, lapOrdinal: 0 }, { allowDuckDb: false, pointSpacingM: undefined });
+    getSessionLap.mockRestore();
+    expect((await request(app).get('/api/sessions/session-1.xml/drivers/0/laps/0/telemetry?source=vcr')).status).toBe(404);
+
+    const lapContext = new ReplayTrajectoryService(context, new ReplayTelemetryService(db)).loadLapContext({ sessionId: 'session-1', driverOrdinal: 0, lapOrdinal: 0 });
+    expect(lapContext).toMatchObject({ slot: 1, lapTimeSec: 99.123,
       session: { id: 'session-1', drivers: [{ name: 'Route Driver', laps: [{ lapNumber: 1, lapOrdinal: 0 }] }] } });
-    expect(getTrajectory.mock.calls[0][0].session.drivers[0].laps[0]).not.toHaveProperty('topSpeed');
+    expect(lapContext.lap).not.toHaveProperty('topSpeed');
     expect(getSessionById).not.toHaveBeenCalled();
   });
 
@@ -215,7 +219,7 @@ describe('session telemetry routes', () => {
 
   it("fuses the player's lap with its live capture, checked only for a current verified available attachment", async () => {
     db.getDb().prepare('UPDATE session_drivers SET is_player=1 WHERE session_id=? AND driver_ordinal=0').run('session-1');
-    vi.spyOn(ReplayTrajectoryService.prototype, 'getTrajectory').mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
+    vi.spyOn(ReplayRecordingService.prototype, 'getFullTrajectory').mockResolvedValue({ points: [], pointsCount: 0 } as unknown as ReplayTrajectoryData);
     const read = vi.fn(async () => ({ recordingId: 'capture' }) as LiveLapEvidence);
     const live = express().use('/api', createReplayRouter(context, { directory: 'unused', read })).use(errorHandler);
     const capture: LiveCaptureManifest = { recordingId: 'capture', filename: 'capture.live.duckdb', source: 'live-capture',

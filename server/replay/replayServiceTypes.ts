@@ -11,16 +11,6 @@ export type ReplaySessionContext = Pick<DetailedSession, 'id' | 'trackVenue' | '
   playerDriver?: ReplayContextDriver;
 };
 
-export interface ReplayTrajectoryRequest {
-  session: ReplaySessionContext;
-  driverOrdinal: number;
-  lapOrdinal: number;
-  maxPoints: number;
-  /** When set, the lap is served at one point per this many metres instead of `maxPoints`. */
-  pointSpacingM?: number;
-  allowDuckDb: boolean;
-}
-
 /** Thrown when a session lap cannot be served from its replay: no linked replay, no file or cache, a replay that cannot be decoded. */
 export class ReplayUnavailableError extends Error {
   /** HTTP status the API answers with (server/errorHandler.ts). */

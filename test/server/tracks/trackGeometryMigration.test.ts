@@ -19,6 +19,7 @@ import { SessionDatabase } from '../../../server/core/db.js';
 import { ReplayRecordingService } from '../../../server/replay/replayRecordingService.js';
 import { ReplayTelemetryService } from '../../../server/replay/replayTelemetryService.js';
 import { ReplayTrajectoryService } from '../../../server/replay/replayTrajectoryService.js';
+import { lapContextFor } from '../replay/lapContextFixture.js';
 
 const directories: string[] = [];
 afterEach(() => {
@@ -82,12 +83,15 @@ describe('geometry revision migration', () => {
       });
       db.replaceReplayDriverLaps(lap.replayName, sourcePath, 1, 100, 0, lap, false);
       const retained = db.getStoredReplayTrajectory(lap.replayName, 0, 1);
-      const service = new ReplayTrajectoryService(directory, new ReplayRecordingService(db),
-        { configuredPlayerName: 'Archived Driver' }, new ReplayTelemetryService(db));
-      const served = await service.getTrajectory({ session: {
+      const replayRecordings = new ReplayRecordingService(db);
+      const service = new ReplayTrajectoryService({ sessionDb: db, replaysDir: directory, replayRecordings,
+        currentParser: { configuredPlayerName: 'Archived Driver' }, getScanStatus: () => ({}) }, new ReplayTelemetryService(db));
+      const session = {
         id: 'archived-session', trackVenue: 'Autodromo Nazionale Monza', trackCourse: 'Monza GP', matchingReplayFile: { name: lap.replayName },
         drivers: [{ name: 'Archived Driver', laps: [{ lapNumber: 1 }] } as DriverData],
-      } as DetailedSession, driverOrdinal: 0, lapOrdinal: 0, maxPoints: 0, allowDuckDb: false });
+      } as DetailedSession;
+      const served = await service.buildSessionLap(
+        lapContextFor(db, session, replayRecordings.getMetadata(sourcePath, lap.replayName, 'Archived Driver')), { allowDuckDb: false });
       expect(fs.existsSync(sourcePath)).toBe(false);
       expect(served.points.map(point => [point.x, point.y, point.z, point.timeSec, point.tireTemps, point.brakeTemps]))
         .toEqual(lap.points.map(point => [point.x, point.y, point.z, point.timeSec, point.tireTemps, point.brakeTemps]));

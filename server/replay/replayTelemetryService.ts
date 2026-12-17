@@ -1,36 +1,47 @@
 import { ReadQueue } from '../core/readQueue.js';
-import { ReplayMetadata, ReplayTrajectoryData } from '../../shared/types/index.js';
-import type { ReplaySessionContext } from './replayServiceTypes.js';
+import type { ReplayTrajectoryData } from '../../shared/types/index.js';
 import { SessionDatabase, TelemetryMetadataRecord } from '../core/db.js';
 import { readNativeLap, type NativeLapResult } from '../telemetry/nativeLap.js';
-import { TelemetryLinks } from '../telemetry/telemetryLinks.js';
 import { fuseDuckDbWithVcrTrajectory } from '../telemetry/telemetryFusion.js';
 import { recordingState, sameRecordingFile } from '../telemetry/telemetrySource.js';
 import { DUCKDB_TELEMETRY_CACHE_VERSION } from '../core/dbCache.js';
-
-export interface TelemetryEnrichmentInput {
-  sessionId?: string;
-  isPlayer: boolean;
-  allowDuckDb: boolean;
-  metadata?: ReplayMetadata;
-  matchedSession?: Pick<ReplaySessionContext, 'id'>;
-  fullTrajectory: ReplayTrajectoryData;
-  currentTrajectory: ReplayTrajectoryData;
-  lapNumber?: number;
-  lapTimeSec?: number;
-  prefetchedLap?: PrefetchedNativeLap | null;
-}
-
-export interface PrefetchedNativeLap {
-  lapNumber: number;
-  lapTimeSec?: number;
-  read: Promise<NativeLapResult>;
-}
 
 export interface TelemetryEnrichmentResult {
   trajectory: ReplayTrajectoryData;
   duckdbUnavailableReason?: string;
   fused: boolean;
+}
+
+/** The session's DuckDB files and which of them the session is shown with (TelemetryLinks). */
+export interface SessionDuckDbFiles {
+  files: TelemetryMetadataRecord[];
+  filename?: string;
+}
+
+/**
+ * The replay lap with its DuckDB lap fused in when one was read, else the replay lap with the reason it has none. The
+ * lap is projected and cut at full resolution afterwards, so it is fused before any downsampling.
+ */
+export function fuseNativeLap(fullTrajectory: ReplayTrajectoryData, found: NativeLapResult, duckdb: SessionDuckDbFiles): TelemetryEnrichmentResult {
+  let trajectory: ReplayTrajectoryData = { ...fullTrajectory, source: 'vcr' };
+  if (!duckdb.files.length) return { trajectory, fused: false };
+  trajectory.duckdbFilename = duckdb.filename;
+  let duckdbUnavailableReason: string | undefined;
+  if (found === 'incomplete') {
+    duckdbUnavailableReason = 'DuckDB telemetry is incomplete for this lap; using Native VCR data.';
+  } else if (found) {
+    trajectory = fuseDuckDbWithVcrTrajectory(found.lap, fullTrajectory, found.file.filename);
+    trajectory.duckdbRawPointsCount = found.lap.pointsCount;
+    trajectory.duckdbRawSampleRateHz = found.lap.sampleRateHz;
+    return { trajectory, fused: true };
+  } else if (!duckdb.files.some(file => recordingState(file) === 'current')) {
+    duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
+  }
+  if (duckdbUnavailableReason) {
+    trajectory.duckdbAvailable = false;
+    trajectory.duckdbUnavailableReason = duckdbUnavailableReason;
+  }
+  return { trajectory, duckdbUnavailableReason, fused: false };
 }
 
 export class ReplayTelemetryService {
@@ -49,7 +60,11 @@ export class ReplayTelemetryService {
     });
   }
 
-  private readLap(sessionId: string, files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
+  /**
+   * A session lap from its DuckDB files (only the session's own: replay-owned and unmatched files never serve a session
+   * lap), shared with an identical read in flight. Null when the files no longer hold it.
+   */
+  public readLap(sessionId: string, files: TelemetryMetadataRecord[], lapNumber: number, lapTimeSec?: number): Promise<NativeLapResult> {
     const revision = this.sessionDb.getTelemetryMetadataRevision();
     const key = JSON.stringify([sessionId, lapNumber, lapTimeSec, DUCKDB_TELEMETRY_CACHE_VERSION, revision,
       files.map(file => file.filename)]);
@@ -64,72 +79,5 @@ export class ReplayTelemetryService {
       .finally(() => this.pendingLaps.delete(key));
     this.pendingLaps.set(key, read);
     return read;
-  }
-
-  /** Starts reading the DuckDB lap before VCR decompression finishes so both overlap on the libuv threadpool. */
-  public prefetchLap(sessionId: string, lapNumber: number, lapTimeSec?: number): PrefetchedNativeLap | null {
-    const links = TelemetryLinks.load(this.sessionDb, sessionId);
-    const files = links.filesForSession(sessionId);
-    if (!files.length) return null;
-    const read = this.readLap(sessionId, files, lapNumber, lapTimeSec);
-    // Prevent unhandled rejection if the caller aborts before awaiting enrichWithTelemetry.
-    read.catch(() => {});
-    return { lapNumber, lapTimeSec, read };
-  }
-
-  public async enrichWithTelemetry(input: TelemetryEnrichmentInput): Promise<TelemetryEnrichmentResult> {
-    let trajectory = input.currentTrajectory;
-    let duckdbUnavailableReason: string | undefined;
-    let fused = false;
-
-    if (!input.isPlayer || !input.allowDuckDb || !input.metadata || !input.matchedSession ||
-      (input.sessionId !== undefined && input.matchedSession?.id !== input.sessionId)) {
-      return { trajectory, fused };
-    }
-
-    try {
-      // DuckDB ownership is session scoped; replay-owned/unmatched files never serve a session request.
-      const session = input.matchedSession;
-      const links = TelemetryLinks.load(this.sessionDb, session.id);
-      const files = links.filesForSession(session.id);
-
-      if (files.length > 0) {
-        trajectory.duckdbFilename = links.forSession(session);
-
-        const chosenLapNumber = trajectory.currentLap || input.lapNumber || 1;
-        // The caller's lap time belongs to the requested lap only; another chosen lap looks up its own.
-        const targetLapTimeSec = (chosenLapNumber === input.lapNumber ? input.lapTimeSec : undefined)
-          ?? trajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec
-          ?? input.fullTrajectory.laps?.find(lap => lap.lapNumber === chosenLapNumber)?.lapTimeSec;
-
-        const prefetched = input.prefetchedLap;
-        const canUsePrefetch = prefetched !== null && prefetched !== undefined
-          && prefetched.lapNumber === chosenLapNumber
-          && prefetched.lapTimeSec === targetLapTimeSec;
-        const found = canUsePrefetch
-          ? await prefetched.read
-          : await this.readLap(session.id, files, chosenLapNumber, targetLapTimeSec);
-        if (found === 'incomplete') {
-          duckdbUnavailableReason = 'DuckDB telemetry is incomplete for this lap; using Native VCR data.';
-        } else if (found) {
-          // Project and cut the full-resolution lap before downsampling.
-          trajectory = fuseDuckDbWithVcrTrajectory(found.lap, input.fullTrajectory, found.file.filename);
-          trajectory.duckdbRawPointsCount = found.lap.pointsCount;
-          trajectory.duckdbRawSampleRateHz = found.lap.sampleRateHz;
-          fused = true;
-        } else if (!files.some(file => recordingState(file) === 'current')) {
-          duckdbUnavailableReason = 'The DuckDB file of this session was deleted before this lap was read; using Native VCR data.';
-        }
-      }
-    } catch (error) {
-      console.warn(`[DuckDB] Error fusing DuckDB telemetry for session ${input.matchedSession?.id}:`, error);
-    }
-
-    if (duckdbUnavailableReason) {
-      trajectory.duckdbAvailable = false;
-      trajectory.duckdbUnavailableReason = duckdbUnavailableReason;
-    }
-
-    return { trajectory, duckdbUnavailableReason, fused };
   }
 }
