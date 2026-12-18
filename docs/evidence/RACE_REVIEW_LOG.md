@@ -3,47 +3,42 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
-## 2026-12-16 — GTE, Le Mans (Corvette C8.R GTE)
+## 2026-12-17 — GTE, Le Mans (Corvette C8.R GTE), third race of the evening
 
-**Session**: qualifying `95Q1`, race `2026_12_16_14_29_53-92R1` (20 min, dry, GTE only, 20 cars, grid 7 → 11, 6 laps).
-No stop. Capture `1f2357c8` (verified), replay `Circuit de la Sarthe R1 55.Vcr` and native DuckDB linked. Model version 31.
-The Indianapolis GT3 race the same day (`2026_12_16_13_40_28-72R1`) is not reviewed here.
+**Session**: qualifying `05Q1`, race `2026_12_17_23_19_26-20R1` (20 min, dry, GTE only, 20 cars, class grid 3 → 2,
+6 laps). No stop. Capture `f82fa668` (verified). Model version 32. The other 12-16/12-17 races (Indianapolis GT3, and
+Le Mans in the Ferrari and the Corvette: `94R1`, `36R1`, `74R1`, `57R1`) are not reviewed.
 
 | # | Box | Result |
 |---|---|---|
-| 1 | Fuel/VE per lap | OK: laps 3–4 measured +1.1 / −0.7 %; lap 2 on the game's 8.42 (+29.5 %, excluded) |
-| 2 | Laps | OK: 6 planned, 6 run; the total held from the green to the flag (no change) |
-| 3 | Start load | Miss (Mechanism): 2.39 laps at the flag against a 0.19 reserve; the garage needed 55 on the game's 8.46 L/lap against 6.50 raced, the driver set 54 |
-| 4 | Formation lap | OK: 0.73 L = 0.11 lap |
+| 1 | Fuel/VE per lap | OK: fuel median −0.2 % (3 of 3 eligible), none under −2 % |
+| 2 | Laps | Miss (lap edge): 6 planned, 6 run; the total went 6 → 7 → 5 → 6 within 0.2 s at 661.8 s, at the class leader's line crossing 6 s ahead of the player (one reading showed a pit on lap 6, need 34/8); no call came of it |
+| 3 | Start load | OK: 0.61 lap at the flag against a 0.19 reserve; need 42 on the measured 6.49 L/lap, set 43 (0.15 lap the driver's) |
+| 4 | Formation lap | OK: 0.98 L = 0.15 lap |
 | 5 | Stops | n/a: no stop |
 | 6 | Tyre wear | n/a: no wear model for the Corvette here |
-| 7 | Incidents | Lap 5 invalid (250.6, +11 s on the best); lap 2 sector 3 +8 s (flagged traffic); slip events on laps 1–2 (FL 0.72 s lockup, rears 0.62 s) |
+| 7 | Incidents | None: three short FR lockups (0.36 s in all); laps 1 and 5 invalid (lap 5 238.22, +0.4 s on the best) |
 | 8 | Weather | n/a: dry |
-| 9 | Data | Miss (Mechanism): the garage had no use per lap: qualifying's only flying lap (lap 2, 239.848) crossed the line after the clock ran out (game phase 8 from 450 s), and `followLaps` leaves out every lap not run under phase 5 or 9; the earlier Le Mans GTE races (August) predate the live captures |
-| 10 | Forecast bias | n/a: first Corvette race here with forecasts |
-| 11 | Result | 7 → 8 on lap 1, 10 on lap 2 (sector 3), 9 on lap 4, 12 on lap 5 (invalid lap), 11 at the flag |
-| 12 | Traffic | OK: lap 2 flagged (gaps 1.8 s ahead, 2.1 s behind); the field in 1–2 s gaps to lap 4 |
-| 13 | Driving | Best 239.351 (PB here, was 239.77 in practice) against the class best 235.121 (+4.2 s), theoretical 239.245, consistency 99.7; qualifying 239.848 against the pole 236.188 (+3.7 s). Takeaways: lap 5 (+11 s, invalid) and lap 2 sector 3 (+8 s) |
-| 14 | App output | Not opened |
+| 9 | Data | OK: verified; the garage had race length, lap time (234.09) and the qualifying lap's use (6.49 measured) |
+| 10 | Forecast bias | n/a: second Corvette race here with forecasts (+1.1 / −0.2 % medians) |
+| 11 | Result | Class 3 to lap 3, 2 from lap 4 to the flag (gap ahead 1.7 → 13.1 s by lap 5) |
+| 12 | Traffic | OK: none flagged; gaps 1.2–4.2 s |
+| 13 | Driving | Best 237.798 against the class best 234.407 (+3.4 s), theoretical 237.735, consistency 99.9; qualifying 237.471 (PB here) against the pole 233.590 (+3.9 s). Takeaway: the gap to the front is pace, not mistakes (laps 2–5 within 0.5 s) |
+| 14 | App output | Not opened; the XML has lap 6 without a time (5 timed laps of 6 run) |
 | 15 | Deployment | n/a: no battery |
-| 16 | Last change | n/a: the Fuji review changed nothing; the 12-10 clear hold acted (3 clears, none doubled) |
-| 17 | Radio | OK: 31 calls, 25 spoken, 6 car-off calls expired (P2, off the road); each clear (Michelin twice, Dunlop) came 2–6 s after its slow-car call as the car went off, and that car's own "car off" then expired unheard |
+| 16 | Last change | OK: qualifying again ran out mid-lap (phase 8 from 450 s); v32 measured that lap (6.49 L at 510.2 s) and the race garage planned 42 L where 12-16 asked for 55 |
+| 17 | Radio | OK: 12 calls, all spoken, no burst; the two sector 2 yellows got no green as the player had left the sector (by rule) |
 
-**Findings**: one mechanism, two boxes (3, 9): a qualifying or practice lap that ends after the clock runs out is a
-full flying lap, but the meter drops it. With a 7-minute qualifying at Le Mans that was the only lap, so the race
-started on the game's +30 % estimate (about 13 L more than needed).
+**Findings**: no new miss. The lap-edge flicker is the known watch-list item (tenth race).
 
-**Changed**: `followLaps` (`shared/domain/live/liveStrategyTracker.ts`) counts laps under the checkered phase (8) like
-green ones; `LIVE_MODEL_VERSION` 31 → 32. Test: the lap ending after the clock is measured
-(`test/domain/live/liveStrategyTracker.test.ts`). Expected next time: the race garage on the qualifying lap's use (about
-6.5 L/lap here), need ≈ 42 L instead of 55.
+**Changed**: nothing.
 
 **Watch list** — recheck at each review. The observations below span October–December 2026.
 Keep the latest scorecard and carry unresolved items forward. Earlier scorecards are in Git.
 
 ### Plan and fuel
 
-- Check v32 after a timed-out qualifying lap. Compare garage source, actual load, planned laps and flag reserve.
+- v32 measured the timed-out qualifying lap (Le Mans Dec 17: need 42 on 6.49 L/lap, 0.61 lap at the flag).
   Separate driver overrides (Fuji +4% on Dec 4) from forecast errors and session-start placeholders.
 - Watch v30 history versus game estimates, especially after a crash, a car change within a class or a
   session transition. Verify the layout and car. A wet garage without wet event laps used a dry estimate.
@@ -57,10 +52,16 @@ Keep the latest scorecard and carry unresolved items forward. Earlier scorecards
 
 ### Lap count and stops
 
-- Near a lap boundary the estimate flipped in nine races. At Daytona on Dec 10 the first leader
+- Near a lap boundary the estimate flipped in ten races (Le Mans Dec 17: 6 → 7 → 5 → 6 in 0.2 s at the
+  class leader's crossing, one reading with a lap-6 stop). At Daytona on Dec 10 the first leader
   crossing reading moved 0.7–1.1 s. Replay settled crossings and isolate start, traffic and incident
   laps in the pace median before changing rules. Check v28 within 1% of another lap. Fuji Dec 5 and
   Watkins Glen Short Dec 9 carried an extra lap and finished with 1.72 and 1.98 laps left.
+  Cause traced Dec 17 (all 57 race captures): at the edge, the extra lap asks for a stop, the leader is then taken
+  to stop too and loses that lap, so no stop, so the lap comes back. Seen at Le Mans Dec 17 twice (0.2 s; 5 s of
+  6 ↔ 7 with a lap-6 pit shown), no call. A hold within 0.01 lap of the edge only narrows it; ending it needs the
+  leader's stop assumed only when the leader needs one too. Not changed: rare, short, no call yet. Watkins Glen GP
+  Dec 8 "Set 54." came on a 10 s 33 → 34 wobble (pace, not this loop).
 - For faster-class leaders compare pole, slow start, actual pace and flag margin against the garage
   estimate. Barcelona Nov 12 ran one more lap than planned. Daytona Dec 10 held at 24.
 - Verify v29 holds stop cost and box energy through a stop (Fuji Dec 4 had 624 flips in one leader lap).
