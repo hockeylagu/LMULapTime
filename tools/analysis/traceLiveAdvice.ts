@@ -97,7 +97,10 @@ for (const filename of fs.readdirSync(directory).filter(name => name.endsWith('.
       total = done + left;
     }
     if (garage) console.log(`  ${garageLine(garage)}`);
-    const battery = (await connection.runAndReadAll(`SELECT lap_number, min(battery_charge_fraction) lo, avg(battery_charge_fraction) mean,
+    // Recordings from before the battery channels have no such columns.
+    const batteryColumns = (await connection.runAndReadAll(`SELECT count(*) FROM information_schema.columns
+      WHERE table_name = 'capture_samples' AND column_name IN ('battery_charge_fraction', 'motor_map')`)).getRows()[0][0];
+    const battery = Number(batteryColumns) < 2 ? [] : (await connection.runAndReadAll(`SELECT lap_number, min(battery_charge_fraction) lo, avg(battery_charge_fraction) mean,
       max(battery_charge_fraction) hi, string_agg(DISTINCT CAST(motor_map AS VARCHAR), '/') maps FROM capture_samples
       WHERE battery_charge_fraction > 0 GROUP BY 1 ORDER BY 1`)).getRowObjectsJson() as Array<{ lap_number: number; lo: number; mean: number; hi: number; maps: string }>;
     if (battery.length) {
