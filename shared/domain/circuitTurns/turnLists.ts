@@ -21,6 +21,8 @@ export interface TurnListEntry {
   /** Overrides the list's numberSource for this turn. */
   numberSource?: TurnLabelSource;
   name?: string;
+  /** What the radio says when the name takes too long to say before the car gets there ("Michelin"). */
+  shortName?: string;
   direction?: TurnDirection;
   /**
    * Rough distance from the start line (metres) where the source map puts the turn's label, read off
@@ -60,10 +62,17 @@ const LE_MANS_TURNS: Array<[string, TurnDirection | undefined, number]> = [
   ['Karting Esses', 'right', 12690], ['Karting Esses', 'left', 12790],
   ['Ford Chicanes', 'left', 13260], ['Ford Chicanes', 'right', 13310], ['Ford Chicanes', 'left', 13410], ['Motul Turn', 'right', 13450],
 ];
+/** The Le Mans names the radio shortens when time is short: the corners' names said a second or more (2026-12-17). */
+const LE_MANS_SHORT_NAMES: Partial<Record<string, string>> = {
+  'Dunlop Chicane': 'Dunlop', 'Forest Esses': 'Forest', 'Daytona Chicane': 'Daytona', 'Michelin Chicane': 'Michelin',
+  'Mulsanne Corner': 'Mulsanne', Indianapolis: 'Indy', 'Karting Esses': 'Karting', 'Ford Chicanes': 'Ford',
+};
+const leMansTurn = ([name, direction, mapM]: [string, TurnDirection | undefined, number]): TurnListEntry =>
+  ({ name, shortName: LE_MANS_SHORT_NAMES[name], direction, mapM });
 /** The Mulsanne layout runs the straight without its two chicanes, 70 m shorter after them. */
 const LE_MANS_MULSANNE_TURNS: TurnListEntry[] = LE_MANS_TURNS
   .filter(([name]) => name !== 'Daytona Chicane' && name !== 'Michelin Chicane')
-  .map(([name, direction, mapM]) => ({ name, direction, mapM: mapM < 4000 ? mapM : mapM - 70 }));
+  .map(([name, direction, mapM]) => leMansTurn([name, direction, mapM < 4000 ? mapM : mapM - 70]));
 /** Turns 1, 2, 3... at these map positions, numbers only. */
 const numberedAt = (positions: number[]): TurnListEntry[] => positions.map((mapM, index) => turn(index + 1, mapM));
 const f1Map = (page: string, note = '') =>
@@ -209,7 +218,7 @@ const FULL_LAYOUT_TURN_LISTS: Readonly<Record<string, LayoutTurnList>> = {
   sarthe_full: {
     sources: [LE_MANS_NAMES, 'Map positions: the order of "Circuit de la Sarthe track map", Wikimedia Commons (read 2026-11-18), on the centre line\'s bends; the second Ford chicane\'s right is taken as the Motul Turn, no bend following it'],
     gameCountNote: 'The official source names 20 corners and numbers none; the game counts 38, every bend including the kinks the names group or leave out.',
-    turns: LE_MANS_TURNS.map(([name, direction, mapM]) => ({ name, direction, mapM })),
+    turns: LE_MANS_TURNS.map(leMansTurn),
   },
   // Numbers and names only: map positions wait for the 1.5 package's centre lines.
   watkins_glen_gp: {

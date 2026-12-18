@@ -59,6 +59,7 @@ export interface PlacedTurn {
   suffix?: string;
   numberSource?: TurnLabelSource;
   name?: string;
+  shortName?: string;
   direction: TurnDirection;
   apexM: number;
   /** The segment the turn times: [startM, endM) from the start line. */
@@ -247,7 +248,7 @@ export function placeTurns(centerline: ReadonlyArray<readonly [number, number]>,
     const apexes = matched.map(bendIndex => bendIndex === null ? null : bends[bendIndex].apexM);
     matched.forEach((bendIndex, entryIndex) => {
       const entry = list.turns[entryIndex];
-      const label = { id: entryIndex, number: entry.number, suffix: entry.suffix, name: entry.name,
+      const label = { id: entryIndex, number: entry.number, suffix: entry.suffix, name: entry.name, shortName: entry.shortName,
         numberSource: entry.number === undefined ? undefined : entry.numberSource ?? list.numberSource };
       if (bendIndex !== null) {
         const { apexM, direction, angleDeg, minRadiusM } = bends[bendIndex];
