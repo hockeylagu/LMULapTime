@@ -2,7 +2,6 @@ import React from 'react';
 
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
 import { PaceBadge } from '../../common/PaceBadge.js';
-import { formatSectorTime } from '../../live/liveFormat.js';
 import { PaceCategory } from '../../../../shared/types/index.js';
 import { READOUT_LABEL } from '../../common/labelStyles.js';
 
@@ -50,6 +49,19 @@ const SECTORS = [
 function formatAveragePosition(position: number | null | undefined): string {
   if (position === null || position === undefined) return EMPTY;
   return `P${Number.isInteger(position) ? position : position.toFixed(1)}`;
+}
+
+/**
+ * A sector time for the narrow 3-column tile: `37.320` under a minute, or hundredths (`1:33.15`)
+ * at a minute or longer (e.g. Le Mans S2/S3) so adjacent columns do not collide.
+ */
+function formatBannerSector(seconds: number | null | undefined): string {
+  if (seconds == null || !(seconds > 0)) return EMPTY;
+  if (Math.round(seconds * 1000) < 60000) return seconds.toFixed(3);
+  const cs = Math.round(seconds * 100);
+  const mins = Math.floor(cs / 6000);
+  const secs = ((cs % 6000) / 100).toFixed(2).padStart(5, '0');
+  return `${mins}:${secs}`;
 }
 
 export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
@@ -129,12 +141,16 @@ export const ImprovementStatsBanner: React.FC<ImprovementStatsBannerProps> = ({
         <div className="min-w-0 flex-1" title="Your best time in each sector, from any clean lap: not always from your best lap">
           <p className="text-[10px] text-lmu-muted uppercase tracking-wider font-semibold">Best Sectors</p>
           <div className="grid grid-cols-3 gap-2 mt-1">
-            {SECTORS.map(({ key, label }) => (
-              <div key={key}>
-                <p className={READOUT_LABEL}>{label}</p>
-                <p className="text-base font-semibold text-lmu-text font-mono">{formatSectorTime(bestSectors?.[key])}</p>
-              </div>
-            ))}
+            {SECTORS.map(({ key, label }) => {
+              const seconds = bestSectors?.[key];
+              const isMinutePlus = seconds != null && seconds > 0 && Math.round(seconds * 1000) >= 60000;
+              return (
+                <div key={key} title={isMinutePlus ? formatTime(seconds) : undefined}>
+                  <p className={READOUT_LABEL}>{label}</p>
+                  <p className="text-base font-semibold text-lmu-text font-mono">{formatBannerSector(seconds)}</p>
+                </div>
+              );
+            })}
           </div>
           {bestSectors?.theoretical ? (
             <p className="text-[11px] text-lmu-muted mt-0.5">

@@ -269,4 +269,25 @@ describe('ImprovementChart component', () => {
     fireEvent.click(consistencyBtn);
     expect(consistencyBtn).toHaveClass('bg-lmu-raised');
   });
+
+  it('drops the thousandths digit on minute-plus best sectors in the banner tile', () => {
+    render(
+      <ImprovementChart
+        progression={[]}
+        tracks={['Circuit de la Sarthe']}
+        selectedTrack="Circuit de la Sarthe"
+        setSelectedTrack={vi.fn()}
+        selectedCarClass="Hyper"
+        setSelectedCarClass={vi.fn()}
+        bestSectors={{ s1: 37.32, s2: 93.145, s3: 106.932, theoretical: 237.397 }}
+      />
+    );
+
+    expect(screen.getByText('37.320')).toBeInTheDocument();
+    const s2 = screen.getByText('1:33.15');
+    expect(s2.parentElement).toHaveAttribute('title', '1:33.145');
+    const s3 = screen.getByText('1:46.93');
+    expect(s3.parentElement).toHaveAttribute('title', '1:46.932');
+    expect(screen.getByText('3:57.397')).toBeInTheDocument();
+  });
 });
