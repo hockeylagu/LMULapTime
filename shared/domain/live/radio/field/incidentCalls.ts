@@ -27,6 +27,11 @@ const SPOT_S = 60;
 const CLEAR_HOLD_S = 1;
 /** A car coming back slow (as a stopped car is) is rejoining; one running wide at speed is not (Daytona: 28 calls at 0.7). */
 const REJOIN_SHARE = 0.5;
+/**
+ * A car-off call that must start within this long to end in time is said at once, not held for a straight: a car
+ * just gone off close ahead (Le Mans race 2026-12-17, P2 off at the Michelin Chicane under braking).
+ */
+const OFF_NOW_S = 3;
 /** A car rejoining is called within this long of coming back, and only this close: further on it has moved away. */
 const REJOIN_S = 3;
 const REJOIN_NEAR_S = 6;
@@ -49,13 +54,32 @@ const inTime = (text: string, seconds: number): number | null => {
   return wait > 0 ? wait : null;
 };
 
+/** A place as the incident calls say it, with the shorter name said when the full one would end too late ("Michelin"). */
+export interface SpokenPlace { name: string; shortName?: string }
+
 /** Names a lap distance: "Turn 6" from the layout's placed turns; null where none is placed. */
-export type TurnNamer = (lapDist: number) => string | null;
+export type TurnNamer = (lapDist: number) => SpokenPlace | null;
+
+/** The place's names, longest first: "Michelin Chicane", then "Michelin". */
+const namesOf = (place: SpokenPlace): string[] => [place.name, ...(place.shortName ? [place.shortName] : [])];
+
+/**
+ * The first wording, longest first, that ends before the car is reached. Le Mans race 2026-12-17: "Michelin Chicane.
+ * Car off right." could not end before P2's crash 2.7 s ahead; the driver: say the short name, but make the call.
+ */
+const firstInTime = (texts: readonly string[], seconds: number): { text: string; waitSeconds: number } | null => {
+  for (const text of texts) {
+    const waitSeconds = inTime(text, seconds);
+    if (waitSeconds !== null) return { text, waitSeconds };
+  }
+  return null;
+};
 
 interface Incident { cars: CarMotion[]; anchor: CarMotion; lapDist: number; ahead: number }
 /** A spot said once: a car off, then back on track or rejoining there, is the same call (Le Mans 2026-11-24 said it 3 times). */
-interface Announced { key: string; lapDist: number; where: string; at: number; cleared: boolean; onTrack: boolean; freeSince: number | null }
-interface SectorYellow { since: number; greenSince: number | null; called: boolean }
+interface Announced { key: string; lapDist: number; where: SpokenPlace; at: number; cleared: boolean; onTrack: boolean; freeSince: number | null }
+/** `explained`: a slow car there was its cause, so the yellow is never said alone, even once that car is gone. */
+interface SectorYellow { since: number; greenSince: number | null; called: boolean; explained: boolean }
 
 /** Metres between two lap distances, either way round. */
 const apart = (a: number, b: number, length: number) => Math.min(aheadOf(a, b, length), aheadOf(b, a, length));
@@ -95,7 +119,10 @@ export class IncidentWatch {
       this.yellows.fill(null);
       return [];
     }
-    const where = (lapDist: number) => turnAt(lapDist) ?? (track.sectorOf(lapDist) ? `sector ${track.sectorOf(lapDist)}` : null);
+    const where = (lapDist: number): SpokenPlace | null => {
+      const sector = track.sectorOf(lapDist);
+      return turnAt(lapDist) ?? (sector ? { name: `sector ${sector}` } : null);
+    };
     /** The game's yellow over the spot, its sector's index; an incident said with it counts as that yellow's call. */
     const yellowAt = (lapDist: number): number | null => {
       const sector = track.sectorOf(lapDist);
@@ -116,32 +143,40 @@ export class IncidentWatch {
       const spot = this.announced.find(entry => !entry.cleared && near(entry));
       if (spot) spot.at = now;
       const event = spot?.key ?? `${onTrack.length > 0 ? 'incident' : 'off'}-${spotKey}`;
-      let text: string;
-      let yellow: number | null = null;
+      // The game's yellow over the spot leads the call, a car off included (Le Mans race 2026-12-17, driver: "it's
+      // still a yellow").
+      const yellow = yellowAt(incident.lapDist);
+      const head = (name: string) => sentence(`${yellow !== null ? 'Yellow, ' : ''}${name}.`);
+      let what: string;
       if (onTrack.length > 0) {
         const stopped = onTrack.every(motion => motion.speed < STOPPED_MS);
-        const what = onTrack.length === 1 ? (stopped ? 'Car stopped' : 'Slow car')
+        const cars = onTrack.length === 1 ? (stopped ? 'Car stopped' : 'Slow car')
           : `${countWord(onTrack.length)} cars ${stopped ? 'stopped' : 'slow'}`;
         // Short, so it ends well before the car (Sebring race 2026-11-25, driver: "Car stopped on track, left, in your
         // path." and "Slow car on track, right, clear of your line." ran 3.6-3.8 s): "on track" is what the call is (a
         // car off says "off"), and only a car in the path adds a sentence.
-        yellow = yellowAt(incident.lapDist);
-        text = sentence(`${yellow !== null ? 'Yellow, ' : ''}${place}.`) + ` ${sentence(what)}, ${sideOf(onTrack)}.`
-          + (this.inPath(track, onTrack) ? ' In your path.' : '');
+        what = `${sentence(cars)}, ${sideOf(onTrack)}.` + (this.inPath(track, onTrack) ? ' In your path.' : '');
         if (spot) spot.onTrack = true;
       } else {
         const count = incident.cars.length;
-        text = `${sentence(place)}. ${count === 1 ? 'Car' : `${sentence(countWord(count))} cars`} off ${sideOf(incident.cars)}.`;
+        what = `${count === 1 ? 'Car' : `${sentence(countWord(count))} cars`} off ${sideOf(incident.cars)}.`;
       }
-      // Said so that it ends before the car is reached, or not at all; a spot already said keeps its key, so the
-      // scheduler says it once however the car moves.
-      const waitSeconds = inTime(text, seconds);
-      if (waitSeconds === null) continue;
+      // Said so that it ends before the car is reached, shorter when the full call would not, or not at all; a spot
+      // already said keeps its key, so the scheduler says it once however the car moves. Short of time, a car on the
+      // track keeps its side (it is in the way) and a car off under a yellow keeps the yellow and the place.
+      const placed = namesOf(place).map(name => `${head(name)} ${what}`);
+      const flagOnly = onTrack.length === 0 && yellow !== null ? namesOf(place).map(head) : [];
+      const fit = firstInTime([...placed, ...flagOnly, what], seconds);
+      if (!fit) continue;
+      const { text, waitSeconds } = fit;
       // Only a yellow said gets its green (Spa race 2026-11-26: an incident call too late to make had marked it, and
       // "Green, sector 3." came for a yellow never heard).
-      const covered = yellow === null ? null : this.yellows[yellow];
+      // Only the spot's first proposal counts: its key's first text is the one said (Le Mans race 2026-12-17, a spot
+      // said before its yellow, proposed again under it, gave "Green, sector 1." for a yellow never said).
+      const covered = spot || yellow === null || !text.startsWith('Yellow') ? null : this.yellows[yellow];
       if (covered) covered.called = true;
-      calls.push({ key: key(event), text, priority: onTrack.length > 0 ? 1 : 2, family: 'incident', waitSeconds });
+      calls.push({ key: key(event), text, priority: onTrack.length > 0 ? 1 : 2, family: 'incident', waitSeconds,
+        ...(onTrack.length === 0 && waitSeconds < OFF_NOW_S ? { immediate: true } : {}) });
       if (!spot) this.announced.push({ key: event, lapDist: incident.lapDist, where: place, at: now, cleared: false, onTrack: onTrack.length > 0, freeSince: null });
     }
     calls.push(...this.rejoining(track, where, key), ...this.cleared(track, key), ...this.sectors(track, sectorFlags, key));
@@ -175,7 +210,7 @@ export class IncidentWatch {
     });
   }
 
-  private rejoining(track: FieldTrack, where: (lapDist: number) => string | null, key: (event: string) => string): LiveCall[] {
+  private rejoining(track: FieldTrack, where: (lapDist: number) => SpokenPlace | null, key: (event: string) => string): LiveCall[] {
     const calls: LiveCall[] = [];
     for (const motion of track.cars.values()) {
       if (motion.car.isPlayer || motion.rejoinedAt === null || track.now - motion.rejoinedAt > REJOIN_S || motion.offSince !== null) continue;
@@ -192,10 +227,10 @@ export class IncidentWatch {
         group = { event: `rejoin-${motion.car.id}-${Math.round(motion.rejoinedAt)}`, lapDist: motion.car.lapDist, at: track.now };
         this.rejoins.push(group);
       }
-      const text = `${sentence(place)}. Car rejoining, careful.`;
-      const waitSeconds = inTime(text, track.secondsAhead(ahead));
-      if (waitSeconds !== null && !calls.some(call => call.key === key(group.event))) {
-        calls.push({ key: key(group.event), text, priority: 1, family: 'incident', waitSeconds });
+      const fit = firstInTime([...namesOf(place).map(name => `${sentence(name)}. Car rejoining, careful.`), 'Car rejoining, careful.'],
+        track.secondsAhead(ahead));
+      if (fit && !calls.some(call => call.key === key(group.event))) {
+        calls.push({ key: key(group.event), text: fit.text, priority: 1, family: 'incident', waitSeconds: fit.waitSeconds });
       }
     }
     return calls;
@@ -220,11 +255,10 @@ export class IncidentWatch {
       if (track.now - entry.freeSince < CLEAR_HOLD_S) continue;
       // Driver 2026-12-01: "the clear is important if forward to me, in the back we can drop it": said only if it ends
       // before the player reaches the spot; otherwise unset, and the spot is dropped once the player passes it.
-      const text = `${sentence(entry.where)} clear.`;
-      const waitSeconds = inTime(text, track.secondsAhead(ahead));
-      if (waitSeconds === null) continue;
+      const fit = firstInTime(namesOf(entry.where).map(name => `${sentence(name)} clear.`), track.secondsAhead(ahead));
+      if (!fit) continue;
       entry.cleared = true;
-      calls.push({ key: key(`clear-${entry.key}`), text, priority: 2, family: 'incident', immediate: true, waitSeconds });
+      calls.push({ key: key(`clear-${entry.key}`), text: fit.text, priority: 2, family: 'incident', immediate: true, waitSeconds: fit.waitSeconds });
     }
     return calls;
   }
@@ -233,7 +267,7 @@ export class IncidentWatch {
     for (let index = 0; index < 3; index += 1) {
       const yellow = this.yellows[index];
       if (flags[index] === YELLOW) {
-        if (!yellow) this.yellows[index] = { since: now, greenSince: null, called: false };
+        if (!yellow) this.yellows[index] = { since: now, greenSince: null, called: false, explained: false };
         else yellow.greenSince = null;
       } else if (yellow && flags[index] === GREEN) {
         yellow.greenSince ??= now;
@@ -262,8 +296,13 @@ export class IncidentWatch {
         continue;
       }
       if (flags[index] !== YELLOW || track.now - yellow.since < SECTOR_ALONE_S) continue;
-      const explained = [...track.cars.values()].some(motion => !motion.car.isPlayer && motion.slowSince !== null && track.sectorOf(motion.car.lapDist) === sector);
-      if (explained) continue;
+      // Le Mans race 2026-12-17: P2 crashed in sector 2 as the yellow came; when the game took the car away 30 s later,
+      // the yellow, no longer explained, was said as "Yellow, sector 2." long after the player had passed the crash.
+      // A car off explains it too, slow or not: Le Mans races 2026-12-17, "Yellow, sector 2." and "Yellow, sector 3." for
+      // cars gone off at speed behind the player, nothing in sight ahead (driver: no call I would need).
+      yellow.explained ||= [...track.cars.values()].some(motion => !motion.car.isPlayer && !motion.pitRoad
+        && (motion.slowSince !== null || motion.offSince !== null) && track.sectorOf(motion.car.lapDist) === sector);
+      if (yellow.explained) continue;
       if (!near) continue;
       yellow.called = true;
       calls.push({ key: key(`sector-${sector}-${Math.round(yellow.since)}`), text: `Yellow, sector ${sector}.`, priority: 1, family: 'incident' });

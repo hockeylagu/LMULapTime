@@ -1,6 +1,7 @@
 import { LAYOUT_TURN_LISTS } from '../../circuitTurns/turnLists.js';
 import { SAFETY_CAR_CLASS, VEHICLE_MODELS } from '../../vehicleMapping.js';
 import { GREEN_FLAG_TEXTS } from './field/greenFlagCall.js';
+import type { SpokenPlace } from './field/incidentCalls.js';
 import { classPlural, classWord, countWord, oneMakeClass, spokenBrand } from './field/spokenCar.js';
 import { passSeconds } from './field/trafficCalls.js';
 import { CLOCK_MARKS, START_MARKS, START_OPENING_MAX_MINUTES, WETNESS_STEPS, startMarkText } from './liveCalls.js';
@@ -9,6 +10,13 @@ import { SAVE_TO_FINISH_MAX_PERCENT } from './racePlanMode.js';
 /** A turn as said on the radio: "Turn 6", "Turn 10A", or its name where the source gives no number. */
 export const spokenTurn = (turn: { number?: number; suffix?: string; name?: string }): string | null =>
   (turn.number !== undefined ? `Turn ${turn.number}${turn.suffix ?? ''}` : turn.name ?? null);
+
+/** A turn as a spoken place: its spoken name, and its short name where the list gives one; null for a turn with neither number nor name. */
+export const spokenPlace = (turn: { number?: number; suffix?: string; name?: string; shortName?: string }): SpokenPlace | null => {
+  const name = spokenTurn(turn);
+  if (name === null) return null;
+  return turn.number === undefined && turn.shortName ? { name, shortName: turn.shortName } : { name };
+};
 
 const range = (from: number, to: number, step = 1): number[] =>
   Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
@@ -71,7 +79,10 @@ function incidents(): string[] {
 
 /** Every turn the layouts' lists name, as the incident calls place it. */
 function turns(): string[] {
-  const names = [...new Set(Object.values(LAYOUT_TURN_LISTS).flatMap(list => list.turns.map(spokenTurn)).filter(name => name !== null))];
+  const names = [...new Set(Object.values(LAYOUT_TURN_LISTS).flatMap(list => list.turns.flatMap(turn => {
+    const place = spokenPlace(turn);
+    return place ? [place.name, ...(place.shortName ? [place.shortName] : [])] : [];
+  })))];
   return names.flatMap(name => [`${name}.`, `Yellow, ${name}.`, `${name} clear.`]);
 }
 

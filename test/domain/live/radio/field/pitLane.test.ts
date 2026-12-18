@@ -43,7 +43,7 @@ function daytona(player: Driven, others: Driven[] = []) {
         driven.car = { ...driven.car, lapDist, totalLaps, sector, speed: driven.speed, ...driven.at?.(lapDist) };
       }
       const calls = watch.observe(t, LAP, 5, { sectorFlags: flags, maxLaps: 2147483647, cars: cars.map(driven => driven.car) }, {
-        snapshot, pitLaneSeconds: null, pitLane: PIT, playerFlag, turnAt: lapDist => (lapDist >= 4340 ? 'Turn 12' : lapDist < 590 ? 'Turn 1' : lapDist < 830 ? 'Turn 2' : null),
+        snapshot, pitLaneSeconds: null, pitLane: PIT, playerFlag, turnAt: lapDist => (lapDist >= 4340 ? { name: 'Turn 12' } : lapDist < 590 ? { name: 'Turn 1' } : lapDist < 830 ? { name: 'Turn 2' } : null),
       });
       for (const call of calls) if (!heard.some(entry => entry.key === call.key)) heard.push(call);
     }

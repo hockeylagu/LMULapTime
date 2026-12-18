@@ -44,7 +44,7 @@ function race(cars: Driven[], snapshot: LiveSnapshot = liveSnapshot({ audit: { r
         driven.car = { ...driven.car, lapDist, totalLaps, speed, sector };
       }
       const calls = watch.observe(t, LENGTH, 5, { sectorFlags: flags, maxLaps: 2147483647, cars: cars.map(driven => driven.car) }, {
-        snapshot, pitLaneSeconds: 30, privateSessions, pitLane, playerFlag, turnAt: lapDist => (lapDist > 1400 && lapDist < 1600 ? 'Turn 6' : null),
+        snapshot, pitLaneSeconds: 30, privateSessions, pitLane, playerFlag, turnAt: lapDist => (lapDist > 1400 && lapDist < 1600 ? { name: 'Turn 6' } : null),
       });
       for (const call of calls) if (!heard.some(entry => entry.key === call.key)) heard.push(call);
     }

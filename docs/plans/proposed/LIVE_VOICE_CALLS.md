@@ -21,6 +21,14 @@ When changing wording in `liveCalls` or `radio/field/`, update `radioSentences` 
   turn, side and “In your path.” Say clear only before reaching the spot. Forget pre-stop
   yellows in the pits. Exclude pit traffic near the fork and merge even when its reference
   path changes. A retired car moved by the game is not rejoining.
+- Short of time, shorten rather than drop (Le Mans 2026-12-17, P2 off at the Michelin
+  Chicane 2.7 s ahead): the full name, the short name ("Michelin", `shortName` in the turn
+  lists, its own clips), then for a car off under a yellow the yellow and place alone, then
+  the car alone. A car slow off the track is called without the 1.5 s wait (lag freezes a
+  car on its line), and a car-off call that must start within 3 s goes at once, not on a
+  straight. A car off carries the game's yellow too. A sector yellow is said alone only when
+  no car was seen slow or off in that sector during it: those said for cars behind the
+  player or a minute ahead were noise to the driver.
 - Group faster cars behind. Prioritize passes in braking zones and corners, stay quiet on
   ordinary straight passes and while crawling. Use “Another” for a second similar call.
   Profiles by lap distance reduced median warning lead from 7.1 to 3.4 s at Watkins Glen

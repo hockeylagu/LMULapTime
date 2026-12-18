@@ -256,9 +256,15 @@ export class FieldTrack {
     return seconds;
   }
 
-  /** The car has been slow long enough to call, longer for a car known to lag. */
+  /**
+   * The car has been slow long enough to call, longer for a car known to lag. A car slow off the track is called at
+   * once: a frozen connection holds a car where it was on its line, it does not put it beyond the edge (Le Mans race
+   * 2026-12-17: P2 off and stopped at the Michelin Chicane 2.7 s ahead, the wait left no time to say it).
+   */
   public confirmedSlow(motion: CarMotion): boolean {
-    return motion.slowSince !== null && this.now - motion.slowSince >= (motion.lagging ? LAGGING_CONFIRM_S : CONFIRM_S);
+    if (motion.slowSince === null) return false;
+    if (motion.lagging) return this.now - motion.slowSince >= LAGGING_CONFIRM_S;
+    return motion.offSince !== null || this.now - motion.slowSince >= CONFIRM_S;
   }
 
   /** The sector a lap distance is in, 1-3; null until the field showed where sectors start. */

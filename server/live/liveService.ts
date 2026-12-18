@@ -155,7 +155,7 @@ export class LiveService {
   /** The loaded layout's turn names for the incident calls, placed once per layout. */
   /** The event's private qualifying and practice, from the last settings read; null until one answers. */
   private privateSessions: LivePrivateSessions | null = null;
-  private turns: { layoutKey: string | null; name: ((lapDist: number, trackLength: number) => string | null) | null; pitLane: PitLaneEnds | null } =
+  private turns: { layoutKey: string | null; name: ReturnType<typeof layoutTurnNamer>; pitLane: PitLaneEnds | null } =
     { layoutKey: null, name: null, pitLane: null };
   private pedals: LivePedalSample[] = [];
   private worker: LiveWorker | null = null;
