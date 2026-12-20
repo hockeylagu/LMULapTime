@@ -81,7 +81,7 @@ describe('SessionRaceStandings', () => {
       expect(row).toHaveAccessibleName(new RegExp(`P${driver.classPosition} in ${driver.carClass}`));
     }
   });
-  it('sorts class rank and gain across the entire field, keeping missing class results last', () => {
+  it('sorts by overall finish and by class gain, keeping missing results last', () => {
     render(<SessionRaceStandings session={makeSession([
       makeDriver({ name: 'GT second', carClass: 'GT3', position: 11, classPosition: 2, classPositionGain: 5 }),
       makeDriver({ name: 'Second', position: 2, classPosition: 2, positionGain: 8, classPositionGain: -1 }),
@@ -91,12 +91,12 @@ describe('SessionRaceStandings', () => {
       makeDriver({ name: 'Unknown', position: 0, classPosition: 0 }),
     ])} selectedDriverOrdinal={null} setSelectedDriverOrdinal={vi.fn()} isMultiClass />);
     expect(screen.queryByRole('rowheader')).toBeNull();
-    expect(raceDriverOrder()).toEqual(['Leader', 'Other', 'Second', 'GT second', 'Overall', 'Unknown']);
+    expect(raceDriverOrder()).toEqual(['Leader', 'Second', 'Overall', 'Other', 'GT second', 'Unknown']);
     const unranked = within(screen.getByText('Overall').closest('tr')!).getAllByRole('cell');
     expect(unranked[0]).toHaveTextContent('-(P4)');
     expect(unranked[1]).toHaveTextContent('-');
     fireEvent.click(screen.getByRole('button', { name: 'Pos' }));
-    expect(raceDriverOrder()).toEqual(['Second', 'GT second', 'Leader', 'Other', 'Overall', 'Unknown']);
+    expect(raceDriverOrder()).toEqual(['GT second', 'Other', 'Overall', 'Second', 'Leader', 'Unknown']);
     const gain = screen.getByRole('button', { name: '+/-' });
     fireEvent.click(gain);
     expect(raceDriverOrder()).toEqual(['GT second', 'Other', 'Second', 'Leader', 'Overall', 'Unknown']);

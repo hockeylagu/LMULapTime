@@ -27,11 +27,11 @@ function getBestLap(driver: DriverData) {
 }
 
 function getSortValue(driver: DriverData, column: SortableColumn, isMultiClass: boolean): number | null {
-  if (column === 'position' || column === 'gain') {
+  // Overall order, even in multiclass: sorting by class rank would interleave the classes.
+  if (column === 'position') return driver.position > 0 ? driver.position : null;
+  if (column === 'gain') {
     if (isMultiClass && !(driver.classPosition > 0)) return null;
-    const result = isMultiClass ? classResult(driver) : driver;
-    if (column === 'gain') return result.positionGain ?? null;
-    return result.position > 0 ? result.position : null;
+    return (isMultiClass ? classResult(driver) : driver).positionGain ?? null;
   }
   if (column === 'number') {
     const carNumber = Number.parseInt(driver.carNumber, 10);
