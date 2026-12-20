@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Settings } from '../../../src/components/settings/Settings.js';
 import type { ScanStatus } from '../../../shared/types/index.js';
+import { benchmarkChangesMineOnly } from '../../../src/components/settings/benchmarks/benchmarkChangeFilter.js';
 
 /** The replay list has loaded once the status strip shows its replay figure. */
 const settled = () =>
@@ -235,13 +236,16 @@ describe('Settings component', () => {
     expect(screen.queryByText('Circuit of the Americas')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /update history/i }));
 
-    expect(screen.getByText('What changed')).toBeInTheDocument();
-    expect(screen.getByText('Circuit of the Americas')).toBeInTheDocument();
-    expect(screen.getByText('Alien target 2:05.400')).toBeInTheDocument();
+    expect(screen.getByTestId('benchmark-diff-section')).toBeInTheDocument();
+    // No session of yours on these layouts: "Tracks I race" hides them until asked
+    expect(screen.queryByText('COTA')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.getByText('COTA')).toBeInTheDocument();
+    expect(screen.getByText('2:05.400')).toBeInTheDocument();
     expect(screen.getByText('Bahrain')).toBeInTheDocument();
-    expect(screen.getByText('2:00.000')).toBeInTheDocument();
     expect(screen.getByText('1:59.500')).toBeInTheDocument();
-    expect(screen.getByText('(−0.500s)')).toBeInTheDocument();
+    expect(screen.getByText('−0.500')).toBeInTheDocument();
+    benchmarkChangesMineOnly.set(true);
   });
 
   it('updates diff and renders changelog upon clicking update reference laptimes', async () => {

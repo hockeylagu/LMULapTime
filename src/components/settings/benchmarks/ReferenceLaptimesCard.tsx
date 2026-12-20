@@ -1,20 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useRequest } from '../../api/useRequest.js';
+import { useRequest } from '../../../api/useRequest.js';
 import { ChevronDown, ChevronUp, ExternalLink, History, RefreshCw } from 'lucide-react';
 import {
   ReferenceBenchmarkDiff,
   BenchmarkDiffSummary,
   AppStatus,
-} from '../../../shared/types/index.js';
+} from '../../../../shared/types/index.js';
 import { ChangeCounts, ReferenceChangesList, diffHasChanges } from './ReferenceChangesList.js';
-import { fetchBenchmarkDiffHistory, fetchBenchmarkDiffById } from '../../api/referenceApi.js';
-import { apiErrorMessage } from '../../api/apiClient.js';
-import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
-import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
-import { Select } from '../common/dropdown/Select.js';
-import { LoadError } from '../common/LoadError.js';
-import { formatNumber, plural, pluralize } from '../../utils/format/countFormat.js';
-import { formatDateTime } from '../../utils/format/dateFormat.js';
+import { fetchBenchmarkDiffHistory, fetchBenchmarkDiffById } from '../../../api/referenceApi.js';
+import { apiErrorMessage } from '../../../api/apiClient.js';
+import { FOCUS_RING, SECONDARY_BUTTON, TEXT_LINK } from '../../common/buttonStyles.js';
+import { FeedbackMessage, SettingsFeedback, SettingsPanel } from '../SettingsPanel.js';
+import { Select } from '../../common/dropdown/Select.js';
+import { LoadError } from '../../common/LoadError.js';
+import { formatNumber, plural, pluralize } from '../../../utils/format/countFormat.js';
+import { formatDateTime } from '../../../utils/format/dateFormat.js';
 
 const NO_HISTORY: BenchmarkDiffSummary[] = [];
 
@@ -39,7 +39,8 @@ export function describeBenchmarkUpdate(h: BenchmarkDiffSummary): string {
   if (h.updatedCount > 0) parts.push(`${h.updatedCount} changed`);
   if (h.removedCount > 0) parts.push(`${h.removedCount} removed`);
   if (h.totalCategoryShifts > 0) parts.push(pluralize(h.totalCategoryShifts, 'pace shift'));
-  return `${date} — ${parts.join(', ')}`;
+  const yours = h.totalAffectedSessions > 0 ? ` · ${formatNumber(h.totalAffectedSessions)} of your ${plural(h.totalAffectedSessions, 'session')}` : '';
+  return `${date} — ${parts.join(', ')}${yours}`;
 }
 
 export interface ReferenceLaptimesCardProps {

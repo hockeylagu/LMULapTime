@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { Settings } from '../../../src/components/settings/Settings.js';
-import { ReferenceLaptimesCard } from '../../../src/components/settings/ReferenceLaptimesCard.js';
+import { ReferenceLaptimesCard } from '../../../src/components/settings/benchmarks/ReferenceLaptimesCard.js';
 import { SETTINGS_SECTIONS } from '../../../src/components/settings/settingsSections.js';
 import type { AppStatus, BenchmarkDiffSummary } from '../../../shared/types/index.js';
 import { chooseValue, openSelect } from '../../helpers/selectControl.js';
@@ -118,7 +118,7 @@ describe('Error surfacing', () => {
     const select = await screen.findByRole('combobox', { name: 'Show update' });
     expect(select).not.toHaveAttribute('aria-label');
     openSelect(select);
-    expect(screen.getByRole('option', { name: / — 3 changed, 5 pace shifts$/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: / — 3 changed, 5 pace shifts · 1 of your session$/ })).toBeInTheDocument();
   });
 
   it('shows a failed diff load inline and does not leave the old diff under the new selection', async () => {
@@ -128,7 +128,7 @@ describe('Error surfacing', () => {
     const latest = {
       id: 10, timestamp: '2026-10-01T10:00:00Z', hasChanges: true, addedCount: 1, updatedCount: 0, removedCount: 0,
       totalEntries: 187, totalAffectedSessions: 0, totalCategoryShifts: 0,
-      added: [{ trackName: 'Latest Ring', className: 'Hypercar', timeStr: '1:40.000', timeSec: 100 }],
+      added: [{ key: 'latest', type: 'added', trackName: 'Latest Ring', carClass: 'Hyper', newAlienSec: 100, impact: { affectedSessionsCount: 1, categoryShiftsCount: 0, categoryShifts: [] } }],
       updated: [], removed: [],
     } as unknown as Parameters<typeof ReferenceLaptimesCard>[0]['updateDiff'];
     render(<ReferenceLaptimesCard {...props} updateDiff={latest} />);

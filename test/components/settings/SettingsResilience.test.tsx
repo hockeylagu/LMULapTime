@@ -1,34 +1,34 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, renderHook, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { ReferenceChangesList } from '../../../src/components/settings/ReferenceChangesList.js';
-import { describeBenchmarkUpdate } from '../../../src/components/settings/ReferenceLaptimesCard.js';
+import { ReferenceChangesList } from '../../../src/components/settings/benchmarks/ReferenceChangesList.js';
+import { describeBenchmarkUpdate } from '../../../src/components/settings/benchmarks/ReferenceLaptimesCard.js';
 import { ReplayCacheCard } from '../../../src/components/settings/ReplayCacheCard.js';
 import { useReplayCache } from '../../../src/components/settings/replays/useReplayCache.js';
 import type { BenchmarkDiffSummary, ReferenceBenchmarkDiff } from '../../../shared/types/index.js';
 
 const json = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
-const diff = (extra: Partial<ReferenceBenchmarkDiff>): ReferenceBenchmarkDiff => ({
-  id: 1, timestamp: 'garbage', totalEntries: 1,
-  totalAffectedSessions: 1, totalCategoryShifts: 1, added: [], removed: [], ...extra,
-  updated: [{ key: 'k', trackName: 'Spa', carClass: 'Hyper', patch: '1.4', type: 'updated', oldAlienSec: 120, newAlienSec: 119 }],
-} as unknown as ReferenceBenchmarkDiff);
+const diff = (sessions = 1, shifts = 1): ReferenceBenchmarkDiff => ({
+  id: 1, timestamp: 'garbage', totalEntries: 1, added: [], removed: [],
+  updated: [{ key: 'k', trackName: 'Spa', carClass: 'Hyper', patch: '1.4', type: 'updated', oldAlienSec: 120, newAlienSec: 119,
+    impact: { affectedSessionsCount: sessions, categoryShiftsCount: shifts, categoryShifts: [] } }],
+});
 
 describe('Plurals and dates in the benchmark card', () => {
 
-  it('says "1 lap changed pace category" and "1 of your session", then the plural forms', () => {
-    const { unmount } = render(<ReferenceChangesList updateDiff={diff({})} />);
-    expect(screen.getByText((_, el) => el?.tagName === 'P' && /1 of your session on these layouts/.test(el.textContent ?? '')
-      && /1 lap changed pace category/.test(el.textContent ?? ''))).toBeInTheDocument();
+  it('says "1 lap re-rated" and "1 of your session", then the plural forms', () => {
+    const { unmount } = render(<ReferenceChangesList updateDiff={diff()} />);
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && /1 of your session(?!s)/.test(el.textContent ?? '')
+      && /1 lap re-rated/.test(el.textContent ?? ''))).toBeInTheDocument();
     unmount();
-    render(<ReferenceChangesList updateDiff={diff({ totalAffectedSessions: 2, totalCategoryShifts: 1200 })} />);
-    expect(screen.getByText((_, el) => el?.tagName === 'P' && /2 of your sessions on these layouts/.test(el.textContent ?? '')
-      && /1,200 laps changed pace category/.test(el.textContent ?? ''))).toBeInTheDocument();
+    render(<ReferenceChangesList updateDiff={diff(2, 1200)} />);
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && /2 of your sessions/.test(el.textContent ?? '')
+      && /1,200 laps re-rated/.test(el.textContent ?? ''))).toBeInTheDocument();
   });
 
   it('shows a dash for a broken timestamp and "Unknown date" in the history picker', () => {
-    render(<ReferenceChangesList updateDiff={diff({})} />);
+    render(<ReferenceChangesList updateDiff={diff()} />);
     expect(document.body.textContent).not.toMatch(/Invalid Date/);
     const summary: BenchmarkDiffSummary = { id: 4, timestamp: '', hasChanges: true, addedCount: 1, updatedCount: 0, removedCount: 0, totalEntries: 5, totalAffectedSessions: 0, totalCategoryShifts: 1 };
     expect(describeBenchmarkUpdate(summary)).toBe('Unknown date — 1 added, 1 pace shift');

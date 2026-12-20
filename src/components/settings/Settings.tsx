@@ -6,7 +6,7 @@ import { SECONDARY_BUTTON, TEXT_LINK } from '../common/buttonStyles.js';
 import { PageHeader } from '../common/layout/PageHeader.js';
 import { updateSearchParams } from '../../utils/urlParams.js';
 import { OverviewCard } from './OverviewCard.js';
-import { ReferenceLaptimesCard } from './ReferenceLaptimesCard.js';
+import { ReferenceLaptimesCard } from './benchmarks/ReferenceLaptimesCard.js';
 import { FolderPathsCard } from './FolderPathsCard.js';
 import { LiveDashboardCard } from './LiveDashboardCard.js';
 import { PeripheralsCard } from './peripherals/PeripheralsCard.js';
