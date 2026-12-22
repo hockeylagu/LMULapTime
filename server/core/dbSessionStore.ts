@@ -141,6 +141,6 @@ export function clearSessions(db: DatabaseType): void {
   db.transaction(() => {
     db.exec('DELETE FROM session_driver_condition_summaries; DELETE FROM session_summary_facts;');
     for (const table of [...SESSION_ROW_TABLES, ...SESSION_DICTIONARY_TABLES]) db.exec(`DELETE FROM ${table}`);
-    db.exec("DELETE FROM sessions; DELETE FROM cache_metadata WHERE key NOT LIKE 'reference_%' AND key != 'session_data_revision';");
+    db.exec("DELETE FROM sessions; DELETE FROM cache_metadata WHERE key NOT LIKE 'reference_%' AND key NOT LIKE 'folder_choice_%' AND key != 'session_data_revision';");
   })();
 }

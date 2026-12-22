@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { folderPathProblem, normalizeFolderPath } from '../../shared/domain/folderPath.js';
 import { loadReferenceLaptimesFromCache } from '../benchmarks/referenceLaptimes.js';
 import { ServerContext } from '../core/serverContext.js';
+import { foldersOf, userDataFrom } from '../gameFolders/gameInstall.js';
 import { dataPlugin } from '../plugins/dataPlugin.js';
 import { readBrowserSettings, saveBrowserMonitor } from '../desktop/browserSettings.js';
 
@@ -52,6 +53,7 @@ export function createSystemRouter(context: ServerContext): Router {
     res.json({
       serverInstanceId: context.serverInstanceId,
       dataPlugin: { revision: dataPlugin.status.revision, state: dataPlugin.status.state },
+      gameFolder: userDataFrom(context.resultsDir),
       resultsDir: context.resultsDir,
       resultsExist,
       replaysDir: context.replaysDir,
@@ -114,6 +116,25 @@ export function createSystemRouter(context: ServerContext): Router {
     }
     context.telemetryCatalog.clear();
     res.json({ success: true, playerName: context.currentParser.configuredPlayerName });
+  });
+
+  // The first-run page: the game's folder (or a folder in or around it) sets all four at once.
+  router.post('/settings/game-folder', (req, res) => {
+    const { folder: raw } = (req.body ?? {}) as { folder?: unknown };
+    if (typeof raw !== 'string' || !raw.trim()) return res.status(400).json({ error: 'Enter the folder Le Mans Ultimate is installed in.' });
+    const folder = normalizeFolderPath(raw);
+    const problem = folderPathProblem(folder);
+    if (problem) return res.status(400).json({ error: problem });
+    const userData = userDataFrom(folder);
+    if (!userData) {
+      return res.status(400).json({ error: 'No Le Mans Ultimate data in this folder. Choose the game\'s own folder, and start the game once if it is new.' });
+    }
+    if (!context.configureDirectories(foldersOf(userData), { allowMissing: true })) {
+      return res.status(409).json({ error: 'A file scan is running. Try again when it has finished.' });
+    }
+    context.telemetryCatalog.clear();
+    context.requestSessionRefresh();
+    res.json({ success: true, gameFolder: userData });
   });
 
   // A manual refresh: replays that failed every attempt are decoded once more. A scan already running takes the request when it ends.

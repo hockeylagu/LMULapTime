@@ -5,6 +5,8 @@ export interface AppStatus {
   /** Unique for one server process; changes when the local server restarts. */
   serverInstanceId?: string;
   dataPlugin?: { revision: string; state?: DataPluginStatus['state'] };
+  /** The game's `UserData` the results are read from; null when it was not found or results come from another folder. */
+  gameFolder?: string | null;
   resultsDir: string;
   resultsExist: boolean;
   replaysDir: string;

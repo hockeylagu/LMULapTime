@@ -8,6 +8,8 @@ import path from 'path';
 import { LmuParser } from '../sessions/parser.js';
 import { DetailedSession, ReferenceBenchmarkDiff, ReferenceLaptimeRefreshStatus, ReplayScanStatus, ScanStatus, SessionScanStatus } from '../../shared/types/index.js';
 
+import type { GameFolders } from '../gameFolders/gameInstall.js';
+import { saveFolders, savedPlayerName, savePlayerName } from '../gameFolders/savedFolders.js';
 import { SessionDatabase } from './db.js';
 import { TelemetryCatalog } from '../telemetry/telemetryCatalog.js';
 import { ReplayRecordingService } from '../replay/replayRecordingService.js';
@@ -22,6 +24,8 @@ export interface ServerContextOptions {
   telemetryDir: string;
   /** The game's setup files folder (`UserData/player/Settings`): optional, changed in Settings, read when asked; a missing folder lists nothing. */
   settingsDir: string;
+  /** Where the game was found: folders chosen elsewhere are remembered. The start folders when not given. */
+  detectedFolders?: GameFolders;
   parser: LmuParser;
   sessionDb: SessionDatabase;
   telemetryCatalog: TelemetryCatalog;
@@ -161,28 +165,36 @@ export class ServerContext {
     }
   }
 
-  public configureDirectories(values: { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; settingsDir?: unknown; playerName?: unknown }): boolean {
+  /**
+   * Changes the given folders and driver name and remembers them for the next start. A folder that does not exist is left
+   * out, unless `allowMissing`: the game makes some of its folders only when it first writes to them.
+   */
+  public configureDirectories(values: { resultsDir?: unknown; replaysDir?: unknown; telemetryDir?: unknown; settingsDir?: unknown; playerName?: unknown },
+    { allowMissing = false } = {}): boolean {
     if (this.hasActiveFileScan()) return false;
 
-    if (typeof values.resultsDir === 'string' && fs.existsSync(values.resultsDir)) this.currentResultsDir = values.resultsDir;
-    if (typeof values.replaysDir === 'string' && fs.existsSync(values.replaysDir)) this.currentReplaysDir = values.replaysDir;
-    if (typeof values.telemetryDir === 'string' && fs.existsSync(values.telemetryDir)) {
+    const usable = (folder: unknown): folder is string => typeof folder === 'string' && (allowMissing || fs.existsSync(folder));
+    if (usable(values.resultsDir)) this.currentResultsDir = values.resultsDir;
+    if (usable(values.replaysDir)) this.currentReplaysDir = values.replaysDir;
+    if (usable(values.telemetryDir)) {
       const telemetryDirectoryChanged = path.normalize(values.telemetryDir).toLowerCase() !== path.normalize(this.currentTelemetryDir).toLowerCase();
       if (telemetryDirectoryChanged) {
         this.sessionDb.clearTelemetryCache();
         this.telemetryCatalog.clear();
       }
       this.currentTelemetryDir = values.telemetryDir;
-      this.sessionDb.setMetadata('telemetry_dir', this.currentTelemetryDir);
     }
 
     // Setup files are read when a page asks, so this folder needs no scan.
-    if (typeof values.settingsDir === 'string' && fs.existsSync(values.settingsDir)) this.currentSettingsDir = values.settingsDir;
+    if (usable(values.settingsDir)) this.currentSettingsDir = values.settingsDir;
+    saveFolders(this.sessionDb, { resultsDir: this.currentResultsDir, replaysDir: this.currentReplaysDir,
+      telemetryDir: this.currentTelemetryDir, settingsDir: this.currentSettingsDir }, this.options.detectedFolders ?? this.options);
 
     this.parser = new LmuParser(this.currentReplaysDir, this.currentResultsDir, { indexReplays: false, readReplayMetadata: false });
-    if (typeof values.playerName === 'string' && values.playerName.trim()) {
-      this.parser.configuredPlayerName = values.playerName.trim();
-    }
+    const detectedName = this.parser.configuredPlayerName;
+    const typedName = typeof values.playerName === 'string' ? values.playerName.trim() : null;
+    if (typedName !== null) savePlayerName(this.sessionDb, typedName, detectedName);
+    this.parser.configuredPlayerName = (typedName ?? savedPlayerName(this.sessionDb)) || detectedName;
     this.sessionDb.reconcileReplayPlayerOwnership(this.parser.configuredPlayerName);
     this.reconciler.configureReplayLookup(this.parser);
     return true;

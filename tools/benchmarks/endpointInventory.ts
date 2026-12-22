@@ -13,6 +13,7 @@ const exclusions: Record<string, string> = {
   '/api/sessions/clear': 'Destroys the benchmark dataset.',
   '/api/scan': 'Starts ingestion and changes the dataset.',
   '/api/settings/folders': 'Changes the configured folders and driver name.',
+  '/api/settings/game-folder': 'Changes the configured folders and starts a scan.',
   '/api/reference-laptimes/refresh': 'Calls Google Sheets and changes benchmark targets.',
   '/api/corner-sequences/maps/regenerate': 'Rebuilds a sequence map and the sequence passes of its layout.',
   '/api/rivals/pin': 'Changes the selected rival.',

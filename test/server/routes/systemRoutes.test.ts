@@ -70,7 +70,7 @@ describe('system routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({
-        serverInstanceId: 'instance-test', dataPlugin: { revision: 'none', state: 'absent' },
+        serverInstanceId: 'instance-test', dataPlugin: { revision: 'none', state: 'absent' }, gameFolder: null,
         resultsExist: true, replaysExist: false, telemetryExist: true,
         playerName: 'Test Player', sessionsCount: 3, replaysCount: 1,
         referenceLaptimes: { lastUpdated: null, entriesCount: 0, lastUpdateDiff: null },

@@ -38,6 +38,8 @@ import { refreshLiveLearning } from './live/learning/service.js';
 import { startSystemTray } from './desktop/systemTray.js';
 import { PeripheralHost } from './peripherals/peripheralHost.js';
 import { createPeripheralRouter } from './routes/peripherals/peripheralRoutes.js';
+import { detectGameFolders, type GameFolders } from './gameFolders/gameInstall.js';
+import { savedPlayerName, startupFolders } from './gameFolders/savedFolders.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
@@ -51,28 +53,21 @@ const outlineDir = fs.existsSync(path.resolve('dist/track-outlines')) ? path.res
 app.use('/track-outlines', express.static(outlineDir));
 app.use('/api/data-plugin', createDataPluginRouter());
 
-const defaultResultsDir = process.env.NODE_ENV === 'test'
-  ? path.join(process.cwd(), 'test', 'fixtures', 'results')
-  : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\LOG\\Results';
-const defaultReplaysDir = process.env.NODE_ENV === 'test'
-  ? path.join(process.cwd(), 'test', 'fixtures', 'replays')
-  : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Replays';
-const defaultTelemetryDir = process.env.NODE_ENV === 'test'
-  ? path.join(process.cwd(), 'test', 'fixtures', 'telemetry')
-  : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Telemetry';
-const defaultSettingsDir = process.env.NODE_ENV === 'test'
-  ? path.join(process.cwd(), 'test', 'fixtures', 'settings')
-  : 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\player\\Settings';
+const testFixtures = (folder: string) => path.join(process.cwd(), 'test', 'fixtures', folder);
+const detectedFolders: GameFolders = process.env.NODE_ENV === 'test'
+  ? { resultsDir: testFixtures('results'), replaysDir: testFixtures('replays'), telemetryDir: testFixtures('telemetry'), settingsDir: testFixtures('settings') }
+  : detectGameFolders();
 
 const sessionDb = getSessionDatabase();
 const telemetryCatalog = new TelemetryCatalog(sessionDb);
 const replayRecordings = new ReplayRecordingService(sessionDb);
+const folders = startupFolders(sessionDb, detectedFolders);
+const parser = new LmuParser(folders.replaysDir, folders.resultsDir, { indexReplays: false, readReplayMetadata: false });
+parser.configuredPlayerName = savedPlayerName(sessionDb) ?? parser.configuredPlayerName;
 const serverContext = new ServerContext({
-  resultsDir: defaultResultsDir,
-  replaysDir: defaultReplaysDir,
-  telemetryDir: defaultTelemetryDir,
-  settingsDir: defaultSettingsDir,
-  parser: new LmuParser(defaultReplaysDir, defaultResultsDir, { indexReplays: false, readReplayMetadata: false }),
+  ...folders,
+  detectedFolders,
+  parser,
   sessionDb,
   telemetryCatalog,
   replayRecordings,

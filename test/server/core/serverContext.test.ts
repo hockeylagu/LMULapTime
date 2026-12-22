@@ -415,7 +415,7 @@ describe('ServerContext configuration and telemetry enrichment', () => {
     expect(context.currentParser.getReplaysList()).toEqual([]);
   });
 
-  it('uses valid configured directories and persists the telemetry directory', () => {
+  it('uses valid configured directories and remembers them', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lmu-context-'));
     const resultsDir = path.join(root, 'results');
     const replaysDir = path.join(root, 'replays');
@@ -448,7 +448,7 @@ describe('ServerContext configuration and telemetry enrichment', () => {
       expect(context.replaysDir).toBe(replaysDir);
       expect(context.telemetryDir).toBe(telemetryDir);
       expect(context.currentParser.configuredPlayerName).toBe('Test Driver');
-      expect(sessionDbMock.setMetadata).toHaveBeenCalledWith('telemetry_dir', telemetryDir);
+      expect(sessionDbMock.setMetadata).toHaveBeenCalledWith('folder_choice_telemetry', telemetryDir);
       expect(sessionDbMock.clearTelemetryCache).toHaveBeenCalledTimes(1);
       expect(telemetryCatalogMock.clear).toHaveBeenCalledTimes(1);
     } finally {

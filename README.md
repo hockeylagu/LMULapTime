@@ -70,7 +70,7 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Deterministic coaching**: driving deficits ranked by time lost, repeatability and confidence (`priority = timeLoss * repeatability * confidence`).
 
 ### 🔌 Plug & Play
-- Finds the LMU Steam install, results, replays, telemetry, and setups on its own; handles long multi-stint sessions and multi-file telemetry.
+- Finds LMU in any Steam library, with its results, replays, telemetry, and setups on its own; handles long multi-stint sessions and multi-file telemetry.
 - **Simagic wheel presets** (optional): with SimPro Manager running, switches the wheel to the preset mapped to your car once, in the garage, never on track. Map cars to presets in **Settings → Peripherals**.
 
 ---
@@ -121,11 +121,16 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
 
 ## ⚙️ Configuration & Directory Settings
 
-By default, the application automatically detects standard Steam installation paths:
-- **Session Results XML**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\LOG\Results`
-- **Replays Directory**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Replays`
-- **Native telemetry directory**: `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Telemetry`
-- **Setups directory** (optional): `C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\player\Settings`
+The app looks for the game in every library Steam lists and reads these folders of its `UserData`:
+- **Session results XML**: `LOG\Results`
+- **Replays**: `Replays`
+- **Native telemetry**: `Telemetry`
+- **Setups** (optional): `player\Settings`
+
+The game writes replays while "Record Replays" is on in its settings, and telemetry while "Automatically Record Telemetry" is on.
+Both are optional: results alone give sessions and lap times.
+
+Folders and a driver name set in **Settings → Folder Paths & Driver** are kept across restarts.
 
 App recordings default to `server/live-captures/` (`LMU_LIVE_CAPTURE_DIR` override). There is no
 automatic disk quota; manually remove closed recordings or disposable diagnostic sidecars when needed.
