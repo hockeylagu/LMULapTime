@@ -117,6 +117,9 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
    - Frontend UI: [http://localhost:5173](http://localhost:5173)
    - Backend API: [http://localhost:3001](http://localhost:3001)
 
+   Until the first session is stored, the dashboard shows the found game folder, the driver name and the scan's progress, and asks for the
+   folder if the game was not found.
+
 ---
 
 ## ⚙️ Configuration & Directory Settings

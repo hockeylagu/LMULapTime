@@ -7,6 +7,7 @@ import { LoadingState } from './components/common/LoadingState.js';
 import { ReplayViewportLoading } from './components/replay/ReplayViewportLoading.js';
 import {
   Dashboard,
+  FirstRunPage,
   TrackSummaries,
   CarsPage,
   CarDetailPage,
@@ -190,14 +191,16 @@ function AnalysisApp() {
                 subtitle="Scanning UserData\LOG\Results and UserData\Replays..." dataTestId="app-loading-state" />
         ) : (
           <Routes>
-            <Route path="/dashboard" element={
+            <Route path="/dashboard" element={status?.sessionsCount === 0 ? (
+              <FirstRunPage status={status} scan={replayScanStatus} onRefresh={(scanFolders) => { void fetchData(scanFolders); }} />
+            ) : (
               <Dashboard
 
                 onSelectSession={handleSelectSession}
                 selectedCarClass={selectedCarClass}
                 setSelectedCarClass={setSelectedCarClass}
               />
-            } />
+            )} />
             <Route path="/tracks" element={
               <TrackSummaries
 

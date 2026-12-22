@@ -9,7 +9,7 @@ import { currentUrl } from './helpers/location.js';
 function mockApi() {
   global.fetch = vi.fn().mockImplementation((url: string) => {
     if (url.includes('/api/status')) {
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({ resultsExist: true, replaysExist: true, sessionsCount: 0 }) });
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ resultsExist: true, replaysExist: true, sessionsCount: 1 }) });
     }
     if (/^\/api\/tracks(\?|$)/.test(url)) return Promise.resolve({ok:true,json:()=>Promise.resolve({tracks:[]})});
       if (url.startsWith('/api/dashboard')) return Promise.resolve({ok:true,json:()=>Promise.resolve({

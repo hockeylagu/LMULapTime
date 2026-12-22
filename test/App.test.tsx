@@ -369,4 +369,15 @@ describe('App component', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await screen.findByText('Totals');
   });
+
+  it('opens on the first-run page until a session is stored', async () => {
+    const answer = global.fetch as ReturnType<typeof vi.fn>;
+    const defaultAnswer = answer.getMockImplementation() as (url: string) => unknown;
+    answer.mockImplementation((url: string) => url.includes('/api/status')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve({ ...mockStatus, sessionsCount: 0 }) }) : defaultAnswer(url));
+    window.history.replaceState(null, '', '/dashboard');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /Connect to Le Mans Ultimate/ })).toBeInTheDocument();
+    expect(screen.queryByText('Totals')).not.toBeInTheDocument();
+  });
 });

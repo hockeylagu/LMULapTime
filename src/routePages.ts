@@ -36,6 +36,7 @@ function routePage<M, P extends object>(importPage: () => Promise<M>, pick: (mod
 }
 
 const dashboard = routePage(() => import('./components/dashboard/Dashboard.js'), (m) => m.Dashboard);
+const firstRun = routePage(() => import('./components/first-run/FirstRunPage.js'), (m) => m.FirstRunPage);
 const tracks = routePage(() => import('./components/track-summaries/TrackSummaries.js'), (m) => m.TrackSummaries);
 const cars = routePage(() => import('./components/cars/CarsPage.js'), (m) => m.CarsPage);
 const car = routePage(() => import('./components/car-detail/CarDetailPage.js'), (m) => m.CarDetailPage);
@@ -55,6 +56,8 @@ const telemetry = routePage(() => import('./components/replay/ReplayInspectorPag
 const pagesByRoute = { dashboard, tracks, cars, car, 'car/setups': carSetups, 'car/setups/edit': setupBuilder, 'car/setups/new': setupBuilder, session, track, leaderboard, settings, telemetry, live };
 
 export const Dashboard = dashboard.Page;
+/** Takes the dashboard's place until a session is stored, so it is no route of its own. */
+export const FirstRunPage = firstRun.Page;
 export const TrackSummaries = tracks.Page;
 export const CarsPage = cars.Page;
 export const CarDetailPage = car.Page;
