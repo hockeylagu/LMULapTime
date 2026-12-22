@@ -70,6 +70,11 @@ function Held(props: Partial<React.ComponentProps<typeof RaceReplayView>>) {
 }
 
 const view = (props: Partial<React.ComponentProps<typeof RaceReplayView>> = {}) => render(<Held {...props} />);
+/** The loading cover is off the view (until then nothing on the page answers) and both cars are on the map. */
+const opened = async () => {
+  await screen.findByRole('button', { name: /Lap view/ });
+  await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+};
 
 describe('RaceReplayView', () => {
   // The 3D view's code loaded first, as the lap view loads it ahead: imported lazily, its stand-in took over a second when other
@@ -149,7 +154,7 @@ describe('RaceReplayView', () => {
 
   it('shows every car on the map and in the standings, following the player', async () => {
     view();
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     const rows = screen.getAllByRole('button', { pressed: true });
     expect(rows.some(row => row.textContent?.includes('Ann'))).toBe(true);
     expect(screen.getByTestId('race-standings').textContent).toContain('Leader');
@@ -170,7 +175,7 @@ describe('RaceReplayView', () => {
 
   it('fades a car in the pits on the map and in the standings', async () => {
     view({ initialTimeSec: 40 });
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     expect(document.querySelector('[data-race-car="1"]')!.getAttribute('opacity')).toBeNull();
     fireEvent.click(within(screen.getByTestId('race-standings')).getByRole('button', { name: /Bea/ }));
     expect(document.querySelector('[data-race-car="1"]')!.getAttribute('opacity')).toBe('0.4');
@@ -180,7 +185,7 @@ describe('RaceReplayView', () => {
 
   it('follows a car on the map after a double click in the standings', async () => {
     view();
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     const toolbar = screen.getByTestId('map-controls-overlay');
     const followButton = () => within(toolbar).getAllByRole('button').find(button => /follow/i.test(button.getAttribute('aria-label') ?? button.title))!;
     expect(followButton().getAttribute('aria-pressed')).not.toBe('true');
@@ -192,7 +197,7 @@ describe('RaceReplayView', () => {
   it('goes back through the page, not the browser history', async () => {
     const onClose = vi.fn();
     view({ onClose });
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     fireEvent.click(screen.getByRole('button', { name: /back/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -201,7 +206,7 @@ describe('RaceReplayView', () => {
     const onOpenLap = vi.fn();
     const onStateChange = vi.fn();
     view({ onOpenLap, onStateChange, initialTimeSec: 130 });
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     fireEvent.click(screen.getByRole('button', { name: /Lap view/ }));
     expect(onOpenLap).toHaveBeenCalledWith(3, 1, 30); // 30 s into the lap, which starts at 100 s.
     // L does the same from anywhere on the page.
@@ -218,7 +223,7 @@ describe('RaceReplayView', () => {
 
   it('seeks with the timeline and the arrow keys, and plays with Space', async () => {
     view();
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     const slider = screen.getAllByLabelText('Session time').find(element => element.tagName === 'INPUT')!;
     fireEvent.change(slider, { target: { value: '95' } });
     expect((slider as HTMLInputElement).value).toBe('95');
@@ -238,6 +243,7 @@ describe('RaceReplayView', () => {
 
   it('takes the lap map toolbar and its keys from anywhere on the page', async () => {
     view();
+    await opened();
     const toolbar = await screen.findByTestId('map-controls-overlay');
     expect(within(toolbar).queryByRole('button', { name: 'Full screen map' })).toBeNull();
     const zoom = () => toolbar.textContent;
@@ -260,6 +266,7 @@ describe('RaceReplayView', () => {
 
   it('switches to the 3D view with R', async () => {
     view();
+    await opened();
     await screen.findByTestId('map-controls-overlay');
     act(() => { fireEvent.keyDown(window, { key: 'r' }); });
     expect((await screen.findByTestId('race-3d')).closest('[hidden]')).toBeNull();
@@ -284,7 +291,7 @@ describe('RaceReplayView', () => {
 
   it('shows the tooltip of a car on the map while its car or standings row is under the pointer', async () => {
     view({ initialTimeSec: 150 });
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     expect(screen.queryByRole('tooltip')).toBeNull();
     fireEvent.pointerEnter(within(screen.getByTestId('race-standings')).getByRole('button', { name: /Bea/ }));
     expect(screen.getByRole('tooltip').textContent).toContain('Bea');
@@ -297,7 +304,7 @@ describe('RaceReplayView', () => {
 
   it('keeps the hovered driver as the map moves and the standings change under a stationary pointer', async () => {
     view({ initialTimeSec: 150 });
-    await waitFor(() => expect(document.querySelectorAll('[data-race-car]')).toHaveLength(2));
+    await opened();
     const list = screen.getByTestId('race-standings');
     const standings = within(list);
     const bea = standings.getByRole('button', { name: /Bea/ });
@@ -320,6 +327,7 @@ describe('RaceReplayView', () => {
 
   it('switches the race between the 2D map and the 3D view, keeping the followed car', async () => {
     view();
+    await opened();
     fireEvent.click(await screen.findByRole('button', { name: 'Switch to 3D view' }));
     const scene = await screen.findByTestId('race-3d');
     expect(scene.textContent).toBe('3D following 1');

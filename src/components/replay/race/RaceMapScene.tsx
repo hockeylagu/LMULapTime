@@ -125,7 +125,8 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
     if (settled) onInitialSettled?.();
   }, [settled, onInitialSettled]);
   const lineBounds = useMemo(() => (trackBounds || !drivenLine ? null : pointBounds(drivenLine)), [trackBounds, drivenLine]);
-  const carBounds = useMemo(() => (trackBounds || lineBounds || lineLoading ? null : windowBounds(window)), [trackBounds, lineBounds, lineLoading, window]);
+  const carBounds = useMemo(() => (trackBounds || lineBounds || geometryLoading || lineLoading ? null : windowBounds(window)),
+    [trackBounds, lineBounds, geometryLoading, lineLoading, window]);
   const bounds = trackBounds ?? lineBounds ?? carBounds;
   const line = useMemo(() => lineBounds && drivenLine ? projectBoundaryPoints(drivenLine, lineBounds, VIEWBOX_SIZE, PADDING) : NO_POINTS, [lineBounds, drivenLine]);
   const linePath = useMemo(() => buildClosedSvgPath(line), [line]);
