@@ -29,6 +29,14 @@ When changing wording in `liveCalls` or `radio/field/`, update `radioSentences` 
   straight. A car off carries the game's yellow too. A sector yellow is said alone only when
   no car was seen slow or off in that sector during it: those said for cars behind the
   player or a minute ahead were noise to the driver.
+- A sector's green is said only while the trouble is ahead (Indianapolis 2026-12-20, five of
+  eight greens came 175-850 m past the car the yellow was for): the yellow keeps where each
+  car first went slow or off in the sector during it, and the green must end before the
+  nearest such spot ahead, within 15 s. A yellow no car was seen for keeps the sector rule
+  (the player in the sector or reaching it within 15 s).
+- A car still slow at a spot holds it once it slides off: no "clear" while it crawls at the
+  edge, and its car-off call keeps the slow car's key, so it is not said again (Indianapolis
+  2026-12-20 at 3455.8 s: slow car, clear and car off for one car in 1.4 s).
 - Group faster cars behind. Prioritize passes in braking zones and corners, stay quiet on
   ordinary straight passes and while crawling. Use “Another” for a second similar call.
   Profiles by lap distance reduced median warning lead from 7.1 to 3.4 s at Watkins Glen

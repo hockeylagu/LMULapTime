@@ -78,8 +78,11 @@ const firstInTime = (texts: readonly string[], seconds: number): { text: string;
 interface Incident { cars: CarMotion[]; anchor: CarMotion; lapDist: number; ahead: number }
 /** A spot said once: a car off, then back on track or rejoining there, is the same call (Le Mans 2026-11-24 said it 3 times). */
 interface Announced { key: string; lapDist: number; where: SpokenPlace; at: number; cleared: boolean; onTrack: boolean; freeSince: number | null }
-/** `explained`: a slow car there was its cause, so the yellow is never said alone, even once that car is gone. */
-interface SectorYellow { since: number; greenSince: number | null; called: boolean; explained: boolean }
+/**
+ * `explained`: a slow car there was its cause, so the yellow is never said alone, even once that car is gone.
+ * `spots`: where each car went slow or off in the sector under it; its green is said only while one is ahead.
+ */
+interface SectorYellow { since: number; greenSince: number | null; called: boolean; explained: boolean; spots: Map<number, number> }
 
 /** Metres between two lap distances, either way round. */
 const apart = (a: number, b: number, length: number) => Math.min(aheadOf(a, b, length), aheadOf(b, a, length));
@@ -248,7 +251,9 @@ export class IncidentWatch {
       if (!entry.onTrack) continue;
       const ahead = aheadOf(player.car.lapDist, entry.lapDist, track.length);
       if (track.secondsAhead(ahead) > NEAR_S) continue;
-      const blocked = [...track.cars.values()].some(motion => !motion.car.isPlayer && motion.slowSince !== null && motion.offSince === null
+      // A car slow there still holds the spot once it slides off: Indianapolis race 2026-12-20, "Turn 4. Slow car,
+      // right. In your path.", "Turn 4 clear." and "Turn 4. Car off right." in 1.4 s for one car going off slowly.
+      const blocked = [...track.cars.values()].some(motion => !motion.car.isPlayer && motion.slowSince !== null
         && apart(entry.lapDist, motion.car.lapDist, track.length) <= CLUSTER_M);
       if (blocked) { entry.freeSince = null; continue; }
       entry.freeSince ??= track.now;
@@ -267,7 +272,7 @@ export class IncidentWatch {
     for (let index = 0; index < 3; index += 1) {
       const yellow = this.yellows[index];
       if (flags[index] === YELLOW) {
-        if (!yellow) this.yellows[index] = { since: now, greenSince: null, called: false, explained: false };
+        if (!yellow) this.yellows[index] = { since: now, greenSince: null, called: false, explained: false, spots: new Map() };
         else yellow.greenSince = null;
       } else if (yellow && flags[index] === GREEN) {
         yellow.greenSince ??= now;
@@ -277,8 +282,8 @@ export class IncidentWatch {
 
   /**
    * The game's sector yellow when no slow car explains it, by the sector's distance; "Green, sector 2." once a
-   * yellow that was called holds green, while the player is in the sector or reaches it within 15 s: a green for a
-   * sector already driven through says nothing (Spa race 2026-11-26, driver: greens behind me).
+   * yellow that was called holds green, while the trouble is still ahead: a green for a sector already driven through
+   * says nothing (Spa race 2026-11-26, driver: greens behind me).
    */
   private sectors(track: FieldTrack, flags: readonly number[], key: (event: string) => string): LiveCall[] {
     const calls: LiveCall[] = [];
@@ -288,25 +293,51 @@ export class IncidentWatch {
       const yellow = this.yellows[index];
       if (!yellow || !Number.isFinite(starts[index])) continue;
       const sector = index + 1;
-      const inSector = track.sectorOf(player.car.lapDist) === sector;
-      const near = inSector || track.secondsAhead(aheadOf(player.car.lapDist, starts[index], track.length)) <= NEAR_S;
       if (yellow.greenSince !== null && track.now - yellow.greenSince >= GREEN_HOLD_S) {
-        if (yellow.called && near) calls.push({ key: key(`green-${sector}-${Math.round(yellow.since)}`), text: `Green, sector ${sector}.`, priority: 2, family: 'incident', waitSeconds: 20 });
+        const green = yellow.called ? this.greenInTime(track, yellow, starts[index], sector) : null;
+        if (green) calls.push({ key: key(`green-${sector}-${Math.round(yellow.since)}`), text: green.text, priority: 2, family: 'incident', waitSeconds: green.waitSeconds });
         if (track.now - yellow.greenSince > 30) this.yellows[index] = null;
         continue;
       }
-      if (flags[index] !== YELLOW || track.now - yellow.since < SECTOR_ALONE_S) continue;
+      if (flags[index] !== YELLOW) continue;
       // Le Mans race 2026-12-17: P2 crashed in sector 2 as the yellow came; when the game took the car away 30 s later,
       // the yellow, no longer explained, was said as "Yellow, sector 2." long after the player had passed the crash.
       // A car off explains it too, slow or not: Le Mans races 2026-12-17, "Yellow, sector 2." and "Yellow, sector 3." for
       // cars gone off at speed behind the player, nothing in sight ahead (driver: no call I would need).
-      yellow.explained ||= [...track.cars.values()].some(motion => !motion.car.isPlayer && !motion.pitRoad
-        && (motion.slowSince !== null || motion.offSince !== null) && track.sectorOf(motion.car.lapDist) === sector);
+      for (const motion of track.cars.values()) {
+        if (motion.car.isPlayer || motion.pitRoad || (motion.slowSince === null && motion.offSince === null)) continue;
+        // Where the car first went slow or off: a car coming back on slow would carry the spot up the road (Indianapolis
+        // race 2026-12-20, "Green, sector 3." 175 m past the car off, as it drove on ahead of the player).
+        if (!yellow.spots.has(motion.car.id) && track.sectorOf(motion.car.lapDist) === sector) yellow.spots.set(motion.car.id, motion.car.lapDist);
+      }
+      if (track.now - yellow.since < SECTOR_ALONE_S) continue;
+      yellow.explained ||= yellow.spots.size > 0;
       if (yellow.explained) continue;
+      const inSector = track.sectorOf(player.car.lapDist) === sector;
+      const near = inSector || track.secondsAhead(aheadOf(player.car.lapDist, starts[index], track.length)) <= NEAR_S;
       if (!near) continue;
       yellow.called = true;
       calls.push({ key: key(`sector-${sector}-${Math.round(yellow.since)}`), text: `Yellow, sector ${sector}.`, priority: 1, family: 'incident' });
     }
     return calls;
+  }
+
+  /**
+   * "Green, sector 2." only while the trouble is ahead, ending before it: the nearest spot of the yellow within 15 s,
+   * else, with no spot known, the sector while the player is in it or reaches it within 15 s. Indianapolis race
+   * 2026-12-20: five of eight greens came 175-850 m past the car off that the yellow had been said for (driver: green
+   * flags behind me).
+   */
+  private greenInTime(track: FieldTrack, yellow: SectorYellow, start: number, sector: number): { text: string; waitSeconds: number } | null {
+    const player = track.player!;
+    const text = `Green, sector ${sector}.`;
+    if (yellow.spots.size === 0) {
+      const inSector = track.sectorOf(player.car.lapDist) === sector;
+      return inSector || track.secondsAhead(aheadOf(player.car.lapDist, start, track.length)) <= NEAR_S ? { text, waitSeconds: 20 } : null;
+    }
+    const ahead = Math.min(...[...yellow.spots.values()].map(lapDist => aheadOf(player.car.lapDist, lapDist, track.length)));
+    if (ahead > track.length / 2) return null;
+    const seconds = track.secondsAhead(ahead);
+    return seconds > NEAR_S ? null : firstInTime([text], seconds);
   }
 }
