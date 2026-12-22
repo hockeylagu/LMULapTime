@@ -5,6 +5,7 @@ import { ApiError, apiErrorMessage } from '../../../api/apiClient.js';
 import { useRequest } from '../../../api/useRequest.js';
 import { fetchSessionCornerAnalysis, loadLayoutCorners, onSequenceMapsChanged, unpinHabitFocus } from '../../../api/cornerApi.js';
 import { useSessionDataContext } from '../../../api/sessionDataContext.js';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import { cornerNumbering, drivingHabits, type DrivingHabits } from './drivingHabits.js';
 
 export type DrivingHabitsState =
@@ -26,15 +27,17 @@ export function useDrivingHabits(session: DetailedSession, driverName: string, h
   unpin: ((turnId: number) => void) | null;
 } {
   const { revision } = useSessionDataContext();
+  const gap = useTrackDataGap('Corner times and driving habits');
   const [mapsChanged, setMapsChanged] = useState(0);
   useEffect(() => onSequenceMapsChanged(() => setMapsChanged(count => count + 1)), []);
-  const { data, error, reload: retry } = useRequest(hasReplay ? { sessionId: session.id, driverName } : null, async ({ sessionId, driverName: name }, signal) => {
+  const { data, error, reload: retry } = useRequest(hasReplay && !gap ? { sessionId: session.id, driverName } : null, async ({ sessionId, driverName: name }, signal) => {
     const analysis = await fetchSessionCornerAnalysis(sessionId, signal);
     const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
     return { status: 'ready', habits: drivingHabits(analysis, name, cornerNumbering(layout)), layoutKey: analysis.layoutKey, layout } as const;
   }, { refresh: `${revision}|${mapsChanged}` });
 
   const state: DrivingHabitsState = !hasReplay ? { status: 'unavailable', message: 'No replay linked to this session.' }
+    : gap ? { status: 'unavailable', message: gap }
     : data ?? (!error ? LOADING : error instanceof ApiError && error.status === 404
       ? { status: 'unavailable', message: 'No corner analysis for this session. It needs a replay with enough dry flying laps.' }
       : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') });

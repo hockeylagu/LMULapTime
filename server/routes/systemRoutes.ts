@@ -51,7 +51,7 @@ export function createSystemRouter(context: ServerContext): Router {
 
     res.json({
       serverInstanceId: context.serverInstanceId,
-      dataPlugin: { revision: dataPlugin.status.revision },
+      dataPlugin: { revision: dataPlugin.status.revision, state: dataPlugin.status.state },
       resultsDir: context.resultsDir,
       resultsExist,
       replaysDir: context.replaysDir,

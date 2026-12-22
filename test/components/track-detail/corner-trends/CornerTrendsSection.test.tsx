@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../../../../src/api/cornerApi.js', () => api);
 
+import { SessionDataContext } from '../../../../src/api/sessionDataContext.js';
 import { CornerTrendsSection } from '../../../../src/components/track-detail/corner-trends/CornerTrendsSection.js';
 import { cornerHabitText } from '../../../../src/components/track-detail/corner-trends/cornerHabitText.js';
 import { cornerTrendRow, cornerTrendTone, graphTopSec, missingSessionsText, sessionMark, sharedGraphSpanSec, sortCornerRows, type CornerSort } from '../../../../src/components/track-detail/corner-trends/cornerTrendRows.js';
@@ -290,6 +291,18 @@ describe('CornerTrendsSection', () => {
   it('keeps the card without a layout (no session of the class here), saying so', () => {
     renderInRouter(<CornerTrendsSection layoutKey={null} carClass="GT3" carModel="All" />);
     expect(screen.getByTestId('corner-trends')).toHaveTextContent('No GT3 session at this track yet');
+    expect(api.fetchCornerTrends).not.toHaveBeenCalled();
+  });
+
+  it('gives the missing track data package as the reason and asks the server for nothing', () => {
+    api.fetchCornerTrends.mockClear();
+    renderInRouter(
+      <SessionDataContext.Provider value={{ revision: 0, scan: null, packageState: 'absent' }}>
+        <CornerTrendsSection layoutKey="spa_gp" carClass="GT3" carModel="All" />
+      </SessionDataContext.Provider>
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Corner trends need the optional track data package, which is not installed.');
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
     expect(api.fetchCornerTrends).not.toHaveBeenCalled();
   });
 });

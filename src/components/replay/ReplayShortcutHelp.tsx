@@ -1,10 +1,12 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
+import { useTrackDataGap } from '../../api/trackDataPackage.js';
 import { isPageTarget, useReplayKeys } from '../../utils/replayShortcuts.js';
 import { Modal, MODAL_PANEL } from '../common/modal/Modal.js';
 import { FOCUS_RING } from '../common/buttonStyles.js';
 import { IconButton } from '../common/controls/IconButton.js';
 
+const TO_3D = 'Switch to the 3D view';
 const shortcuts = [
   ['Shift + wheel', 'Zoom around the mouse'], ['Shift + drag', 'Zoom into a range'],
   ['Alt + drag', 'Pan the zoomed chart'], ['X', 'Marker A at the cursor: delta to it, ghost runs from A (again: clear)'],
@@ -14,7 +16,7 @@ const shortcuts = [
   ['Home / End', 'Lap start / end'], ['+ / −', 'Zoom around the cursor'],
   ['0 / dbl-click', 'Show full lap / reset map view'], ['C', 'Center map on car, keep zoom'],
   ['F', 'Toggle follow car'], ['G', 'Toggle G-force arrow'], ['V', 'Ghost sync: distance / time (/ from A with a marker)'], ['Minimap drag', 'Pan camera to circuit sector'],
-  ['M', 'Toggle fullscreen map'], ['R', 'Switch to the 3D view'], ['T', 'Hide / show fullscreen trace'], ['K', 'Hide / show the corner card (fullscreen map)'], ['L', 'Session replay at the cursor\'s moment'],
+  ['M', 'Toggle fullscreen map'], ['R', TO_3D], ['T', 'Hide / show fullscreen trace'], ['K', 'Hide / show the corner card (fullscreen map)'], ['L', 'Session replay at the cursor\'s moment'],
   ['W / A / S / D', 'Pan map up / left / down / right'],
   ['Esc', 'Exit fullscreen / cancel gesture / close help'], ['?', 'Show shortcuts'],
 ];
@@ -35,7 +37,7 @@ const shortcutsRace = [
   [', / .', 'Slower / faster playback (1× to 16×)'], ['Home / End', 'Session start / end'],
   ['+ / −', 'Zoom map'], ['0 / dbl-click', 'Show the whole circuit'], ['C', 'Center map on the followed car, keep zoom'],
   ['F', 'Toggle follow car'], ['W / A / S / D', 'Pan map up / left / down / right'],
-  ['R', 'Switch to the 3D view'], ['K', 'Hide / show the corner card'], ['L', 'The followed car\'s lap in the lap view, at this moment'], ['Click a car or row', 'Follow that car'], ['?', 'Show shortcuts'],
+  ['R', TO_3D], ['K', 'Hide / show the corner card'], ['L', 'The followed car\'s lap in the lap view, at this moment'], ['Click a car or row', 'Follow that car'], ['?', 'Show shortcuts'],
 ];
 const shortcutsRace3d = [
   ['1 – 9', 'Camera modes and the whole circuit: see the camera menu'],
@@ -60,6 +62,7 @@ const NOTES = {
 /** The help button and dialog of a view; `enabled` false (a view kept loaded, hidden) leaves ? to the view shown. */
 export function ReplayShortcutHelp({view = 'telemetry', enabled = true, className = 'h-7 w-7 text-xs'}: {view?: ShortcutView; enabled?: boolean; /** Size: the telemetry toolbar's is compact. */ className?: string} = {}) {
   const [open, setOpen] = useState(false);
+  const no3d = useTrackDataGap('The 3D views') !== null;
   // The race replay shows one view at a time: its ? works anywhere on the page. The lap view's 2D and 3D helps each take
   // the ? of their own view (with nothing focused, the view shown: a 3D view kept loaded behind the 2D map is hidden).
   const race = view === 'race' || view === 'race3d';
@@ -76,7 +79,7 @@ export function ReplayShortcutHelp({view = 'telemetry', enabled = true, classNam
     <Modal open={open} onClose={() => setOpen(false)} labelledBy="replay-shortcut-title" className={`max-w-[440px] p-5 ${MODAL_PANEL}`}>
       <div className="flex justify-between items-center mb-4"><h2 id="replay-shortcut-title" className="text-sm font-bold">{TITLES[view]}</h2>
         <IconButton icon={X} label="Close shortcuts" title="Close" onClick={() => setOpen(false)} size="lg" /></div>
-      <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-xs">{SHORTCUTS[view].map(([key, action]) =>
+      <dl className="grid grid-cols-[150px_1fr] gap-x-3 gap-y-2 text-xs">{SHORTCUTS[view].filter(([, action]) => !no3d || action !== TO_3D).map(([key, action]) =>
         <div key={key} className="contents"><dt className="font-mono text-lmu-text-soft">{key}</dt><dd className="text-lmu-muted">{action}</dd></div>)}</dl>
       <p className="mt-4 text-xs text-lmu-muted">{NOTES[view]}</p>
     </Modal>

@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ChevronRight, Route } from 'lucide-react';
 import { apiErrorMessage } from '../../../api/apiClient.js';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import { pinHabitFocus, unpinHabitFocus } from '../../../api/cornerApi.js';
 import { buildTelemetryComparePath } from '../../../utils/telemetryCompareLink.js';
 import { FOCUS_RING } from '../../common/buttonStyles.js';
@@ -116,7 +117,8 @@ const Row: React.FC<RowProps> = ({ row, link, spanSec, pin }) => {
  * focus corners carry a mark (the same walk as the debrief), and an opened row makes its corner a focus or unpins it.
  */
 export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layoutKey, carClass, carModel }) => {
-  const { trends, loading, error, retry } = useCornerTrends(layoutKey, carClass, carModel === 'All' ? '' : carModel);
+  const gap = useTrackDataGap('Corner trends');
+  const { trends, loading, error, retry } = useCornerTrends(gap ? null : layoutKey, carClass, carModel === 'All' ? '' : carModel);
 
   const [sort, setSort] = useState<CornerSort>(LAP_ORDER);
   const rows = trends?.corners.map(cornerTrendRow) ?? [];
@@ -157,7 +159,8 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
       data-testid="corner-trends"
     >
 
-      {!carClass && (
+      {gap && <p role="status" className="text-xs text-lmu-muted py-4">{gap}</p>}
+      {!gap && !carClass && (
         <p role="status" className="text-xs text-lmu-muted py-4">Pick a class at the top of the page to see your corner trends: each class is compared on its own.</p>
       )}
       {error && !trends && (
@@ -165,7 +168,7 @@ export const CornerTrendsSection: React.FC<CornerTrendsSectionProps> = ({ layout
       )}
       {loading && !trends && <p role="status" className="text-xs text-lmu-muted py-4">Loading corner trends…</p>}
       {/* A class with no session here gives the page no layout to load: the same empty state as an empty answer. */}
-      {carClass && (!layoutKey || trends?.sessions.total === 0) && (
+      {!gap && carClass && (!layoutKey || trends?.sessions.total === 0) && (
         <p role="status" className="text-xs text-lmu-muted py-4">
           No {carModel !== 'All' ? carModel : carClass} session at this track yet: your corner trends start with your first one.
         </p>

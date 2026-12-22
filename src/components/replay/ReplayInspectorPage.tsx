@@ -9,6 +9,7 @@ import { RaceReplayView } from './race/RaceReplayView.js';
 import { loadRace3DView, RaceModeContext } from './race/raceModeContext.js';
 import { SceneShellsContext, useSharedSceneShells } from './view3d/scene/sceneShells.js';
 import { TelemetryVisit } from './telemetryVisit.js';
+import { useTrackDataGap } from '../../api/trackDataPackage.js';
 
 /** How long after the lap view opens the session replay's overview is asked for (about 0.2 s of server work, 80 KB). */
 const RACE_CODE_AHEAD_MS = 1000;
@@ -29,7 +30,9 @@ export const ReplayInspectorPage: React.FC = () => {
   // A switch shows at once, ahead of its URL: the router applies URL changes as a transition, which playback (a clock update
   // every frame) holds back for up to 5 s. The URL wins again once it changes (its own commit, Back, Forward).
   const [viewSwitch, setViewSwitch] = useState<{ fromParam: string | null; view: '2d' | '3d' } | null>(null);
-  const view: '2d' | '3d' = viewSwitch?.fromParam === viewParam ? viewSwitch.view : viewParam === '3d' ? '3d' : '2d';
+  // Without the track data package there is no 3D scene: a link to it opens the 2D map.
+  const no3d = useTrackDataGap('The 3D views') !== null;
+  const view: '2d' | '3d' = no3d ? '2d' : viewSwitch?.fromParam === viewParam ? viewSwitch.view : viewParam === '3d' ? '3d' : '2d';
   const changeView = (newView: '2d' | '3d') => {
     setViewSwitch({ fromParam: viewParam, view: newView });
     updateSearchParams(searchParams, setSearchParams, { view: newView });

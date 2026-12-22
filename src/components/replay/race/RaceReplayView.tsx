@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import type { RaceReplayOverview, ReplayMetadata, SessionReplay } from '../../../../shared/types/index.js';
 import { fetchRacePoseWindow, fetchRaceDistances, fetchSessionReplay, lastSessionReplay, raceOverview } from '../../../api/replayApi.js';
 import { loadedRace3DView, loadRace3DView } from './raceModeContext.js';
@@ -150,6 +151,7 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
   const [trackRequest, setTrackRequest] = useState(0);
   useRaceUrlSync(clock, followSlot, onStateChange);
   // Pick the component on first use, when a background import may already be ready. Keep its mounted scene on later switches.
+  const no3d = useTrackDataGap('The 3D views') !== null;
   const is3d = view === '3d';
   const [Race3D, setRace3D] = useState<React.ComponentType<React.ComponentProps<typeof Race3DView>> | null>(null);
   if (is3d && !Race3D) setRace3D(() => loadedRace3DView?.default ?? Race3DView);
@@ -174,7 +176,7 @@ const RaceReplayBody: React.FC<RaceReplayBodyProps> = ({
           {view === '2d' && (
             <RaceMapScene className="min-w-0 flex-1" sessionId={sessionId} overview={overview} index={index} clock={clock} poses={poses}
               followSlot={followSlot} hoverSlot={hoverSlot} trackRequest={trackRequest} onFollow={setFollowSlot} onHover={setHoverSlot}
-              onToggleView={() => onViewChange('3d')} onInitialSettled={onInitialViewSettled}
+              onToggleView={no3d ? undefined : () => onViewChange('3d')} onInitialSettled={onInitialViewSettled}
               expandedReviewOpen={expandedReviewOpen} onExpandCornerReview={() => setExpandedReviewOpen(true)} />
           )}
           <RaceRadioCaption sessionId={sessionId} clock={clock} />

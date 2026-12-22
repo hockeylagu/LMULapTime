@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useMemo, useState } from 'react';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import { ReplayTrajectoryPoint, ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { GpsTrackMapScene } from './scene/GpsTrackMapScene.js';
 import { ReplayTelemetryHud } from '../inspector/ReplayTelemetryHud.js';
@@ -137,6 +138,8 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
     ? { startDistM: selectedCorner.entryDistM, endDistM: selectedCorner.exitDistM }
     : null, [selectedCorner]);
 
+  const gap = useTrackDataGap('The 3D view, road edges, kerbs and corner times');
+
   if (!trajectory) return null;
 
   // Once opened, the 3D view stays loaded while the page shows: back in 2D it is hidden (its keys and drawing stop).
@@ -168,7 +171,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
           {...ghostSyncControls(ghostSync)} />
       </div>}
 
-      {trajectory.stationSource === 'odometer' && <div className="flex items-center gap-2 px-2 text-xs text-lmu-muted"><TrackCircuitLayout trackName={trackVenue || ''} trackCourse={trackCourse} layoutKey={layoutKey} size="session" /><p>Basic layout and recorded trajectory. Detailed road, kerb, banking and corner analysis need local track data.</p></div>}
+      {trajectory.stationSource === 'odometer' && <div className="flex items-center gap-2 px-2 text-xs text-lmu-muted"><TrackCircuitLayout trackName={trackVenue || ''} trackCourse={trackCourse} layoutKey={layoutKey} size="session" /><p>{gap ?? 'The track data package has no data for this layout: no road edges, kerbs or corner times.'}</p></div>}
       {/* SINGLE UNIFIED MAP PANE */}
       <div className="flex flex-col gap-0 flex-1 min-h-0 h-full">
         <div className="flex-1 min-h-0 bg-lmu-deep p-0 flex items-center justify-center relative overflow-hidden">
@@ -214,7 +217,7 @@ export const ReplayMapContainer: React.FC<ReplayMapContainerProps> = ({
             trackLengthM={trajectory.trackLengthM}
             isExpanded={isExpanded}
             onToggleExpanded={handleToggleExpanded}
-            onToggleView={() => handleToggleView('3d')}
+            onToggleView={gap ? undefined : () => handleToggleView('3d')}
             cornerCardTrajectory={trajectory}
             cornerCardBaseline={isCompareMode ? baselineTrajectory : null}
             cornerCardCorners={corners}

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { SessionDataContext } from '../../../../src/api/sessionDataContext.js';
 import { ReplayMapContainer } from '../../../../src/components/replay/map/ReplayMapContainer.js';
 import { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { CornerSegmentComparison } from '../../../../src/utils/cornerAnalysis/types.js';
@@ -285,5 +286,15 @@ describe('ReplayMapContainer', () => {
     const to2DBtn = screen.getByRole('button', { name: 'Switch to 2D view' });
     fireEvent.click(to2DBtn);
     expect(onChangeView).toHaveBeenCalledWith('2d');
+  });
+
+  it('offers no 3D view without the track data package and says what is missing', () => {
+    render(
+      <SessionDataContext.Provider value={{ revision: 0, scan: null, packageState: 'absent' }}>
+        <ReplayMapContainer trajectory={{ ...trajectory, stationSource: 'odometer' }} colorBy="speed" isCompareMode={false} currentIndex={0} onSelectIndex={vi.fn()} />
+      </SessionDataContext.Provider>
+    );
+    expect(screen.queryByRole('button', { name: /3D view/ })).toBeNull();
+    expect(screen.getByText(/need the optional track data package, which is not installed/)).toBeInTheDocument();
   });
 });

@@ -159,7 +159,8 @@ function AnalysisApp() {
     void navigate(`/track/${encodeURIComponent(track.trackVenue)}?${params}`);
   };
 
-  const sessionData = useMemo(() => ({ revision, scan: replayScanStatus }), [revision, replayScanStatus]);
+  const packageState = status?.dataPlugin?.state;
+  const sessionData = useMemo(() => ({ revision, scan: replayScanStatus, packageState }), [revision, replayScanStatus, packageState]);
 
   return (
     <SessionDataContext.Provider value={sessionData}>

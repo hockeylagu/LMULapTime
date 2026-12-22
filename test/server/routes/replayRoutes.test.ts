@@ -24,6 +24,9 @@ import type { LiveLapEvidence } from '../../../shared/types/liveEvidence.js';
 import { encodeRoadWater, replaceRoadWater } from '../../../server/core/replay/dbRoadWaterStore.js';
 import { decodeTelemetryWire } from '../../../shared/domain/telemetry/telemetryWireCodec.js';
 
+/** Tests run without the optional package. */
+const NO_PACKAGE = 'Corner times need the optional track data package, which is not installed.';
+
 describe('session telemetry routes', () => {
   let db: SessionDatabase;
   let tempDir: string;
@@ -157,7 +160,7 @@ describe('session telemetry routes', () => {
   it('serves the session corner passes for a driver of the replay, or says why there are none', async () => {
     const unbuilt = await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=0');
     expect(unbuilt.status).toBe(200);
-    expect(unbuilt.body).toEqual({ available: false, reason: 'Corner times are not built for this replay yet.' });
+    expect(unbuilt.body).toEqual({ available: false, reason: NO_PACKAGE });
     expect((await request(app).get('/api/sessions/session-1/replay/corner-passes')).body).toMatchObject({ available: false });
     expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=5')).status).toBe(404);
     expect((await request(app).get('/api/sessions/session-1/replay/corner-passes?driverOrdinal=x')).status).toBe(400);
@@ -203,7 +206,7 @@ describe('session telemetry routes', () => {
   it('serves the race progress from the corner passes, or says why there is none', async () => {
     const none = await request(app).get('/api/sessions/session-1/replay/distances');
     expect(none.status).toBe(404);
-    expect(none.body).toEqual({ error: 'Corner times are not built for this replay yet.' });
+    expect(none.body).toEqual({ error: NO_PACKAGE });
     expect((await request(app).get('/api/sessions/missing/replay/distances')).status).toBe(404);
   });
 

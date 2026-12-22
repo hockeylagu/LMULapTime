@@ -6,6 +6,7 @@ import { InlineConfirm } from './controls/InlineConfirm.js';
 import { useInlineConfirm } from './controls/useInlineConfirm.js';
 import { ReplayCacheState } from './replays/useReplayCache.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
+import type { DataPluginStatus } from '../../../shared/types/dataPlugin.js';
 import { getMissingPaths } from './settingsSections.js';
 import { formatBytes, formatNumber, pluralize } from '../../utils/format/countFormat.js';
 import { formatDateTime } from '../../utils/format/dateFormat.js';
@@ -29,6 +30,8 @@ const Readout: React.FC<ReadoutProps> = ({ label, value, hint, tone, text }) => 
   </div>
 );
 
+const PACKAGE_TEXT: Record<DataPluginStatus['state'], string> = { ready: 'Installed', absent: 'Not installed', invalid: 'Could not be loaded' };
+
 export interface OverviewCardProps {
   status: AppStatus | null;
   replay: ReplayCacheState;
@@ -51,6 +54,7 @@ export const OverviewCard: React.FC<OverviewCardProps> = ({ status, replay, isCl
   const sessionsCount = sessionsKnown ?? 0;
   const sessionsLabel = pluralize(sessionsCount, 'parsed session');
   const counts = replay.counts;
+  const packageState = status?.dataPlugin?.state;
   const telemetryFiles = cache?.telemetryFilesCount;
   const liveTelemetryFiles = cache?.liveTelemetryFilesCount;
 
@@ -89,6 +93,13 @@ export const OverviewCard: React.FC<OverviewCardProps> = ({ status, replay, isCl
           hint={liveTelemetryFiles === 0 ? 'No live recordings yet' : 'Supplemental DuckDB recordings'}
         />
       </div>
+        <Readout
+          text
+          label="Track data package"
+          value={packageState ? PACKAGE_TEXT[packageState] : '—'}
+          tone={packageState === 'invalid' ? 'warn' : undefined}
+          hint={packageState === 'ready' ? undefined : 'Optional and not offered for download. It adds the 3D view, road edges and corner times'}
+        />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-lmu-border pt-4">
         <p className="text-xs text-lmu-muted leading-relaxed max-w-xl">

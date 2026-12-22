@@ -3,6 +3,8 @@ import { numberedTurnNames, sequenceTurnsText, turnName } from '../../shared/dom
 import type { Database } from 'better-sqlite3';
 import type { LapConditions, NonRepresentativeReason, ReplayMetadata } from '../../shared/types/index.js';
 import { resolveDriverCarClass } from '../../shared/domain/vehicleMapping.js';
+import { trackDataGap } from '../../shared/domain/trackDataPackage.js';
+import { dataPlugin } from '../plugins/dataPlugin.js';
 import type {
   CornerPass, CornerPassCar, CornerPassContact, CornerPassLap, CornerTurn, LayoutCorners, SessionCornerPasses,
 } from '../../shared/types/corners/cornerPasses.js';
@@ -211,6 +213,8 @@ export function replayPassCars(replay: Pick<CornerPassSessionReplay, 'composed'>
 
 /** The session replay's corner passes (every car's, or one car's; turns or sequences), with its session's lap flags. */
 export function sessionReplayCornerPasses(db: Database, replay: CornerPassSessionReplay, options: Omit<ReadCornerPassOptions, 'loadTrack'> = {}): SessionCornerPasses {
+  const gap = trackDataGap(dataPlugin.status.state, 'Corner times');
+  if (gap) return { available: false, reason: gap };
   const cars = replayPassCars(replay);
   const sessionLaps = new Map(replay.session.drivers.map(driver => [driver.driverOrdinal, driver.laps]));
   return readSessionCornerPasses({

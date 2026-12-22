@@ -1,9 +1,10 @@
+import type { DataPluginStatus } from './dataPlugin.js';
 import type { ReferenceBenchmarkDiff } from './reference.js';
 
 export interface AppStatus {
   /** Unique for one server process; changes when the local server restarts. */
   serverInstanceId?: string;
-  dataPlugin?: { revision: string };
+  dataPlugin?: { revision: string; state?: DataPluginStatus['state'] };
   resultsDir: string;
   resultsExist: boolean;
   replaysDir: string;

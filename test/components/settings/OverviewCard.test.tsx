@@ -18,6 +18,14 @@ const replay = { counts: { total: 4, archived: 1 } } as unknown as ReplayCacheSt
 const renderCard = (sessions: number, onClearSessions = vi.fn()) =>
   render(<OverviewCard status={status(sessions)} replay={replay} isClearingSessions={false} onClearSessions={onClearSessions} sessionsMessage={null} />);
 
+  const packageLine = (state: 'absent' | 'invalid' | 'ready') => {
+    const { unmount } = render(<OverviewCard status={{ ...status(3), dataPlugin: { revision: 'none', state } }} replay={replay}
+      isClearingSessions={false} onClearSessions={vi.fn()} sessionsMessage={null} />);
+    const text = screen.getByText('Track data package').parentElement!.textContent;
+    unmount();
+    return text;
+  };
+
 describe('OverviewCard', () => {
   it('shows supplemental live recording files separately from native telemetry', () => {
     const appStatus = status(3);
@@ -34,6 +42,12 @@ describe('OverviewCard', () => {
     rerender(<OverviewCard status={appStatus} replay={replay}
       isClearingSessions={false} onClearSessions={vi.fn()} sessionsMessage={null} />);
     expect(screen.getByText('Live telemetry files').nextElementSibling).toHaveTextContent('—');
+  });
+
+  it('says whether the optional track data package is loaded', () => {
+    expect(packageLine('absent')).toContain('Not installed');
+    expect(packageLine('invalid')).toContain('Could not be loaded');
+    expect(packageLine('ready')).toBe('Track data packageInstalled');
   });
 
   it('scopes the clear action to parsed sessions and does nothing until confirmed', () => {

@@ -8,6 +8,8 @@ import { pinnedCornerTurns, readCornerHabitTrends, readSessionCornerAnalysis } f
 import { FOCUS_SLOTS } from '../../shared/domain/cornerAnalysis/habitFocus.js';
 import type { HabitFocusPin } from '../../shared/types/corners/habitFocus.js';
 import { queryString } from './queryParams.js';
+import { trackDataGap } from '../../shared/domain/trackDataPackage.js';
+import { dataPlugin } from '../plugins/dataPlugin.js';
 import { requireSessionSummaries } from './summaryReadiness.js';
 import type { SequenceMapsResponse } from '../../shared/types/corners/sequenceMaps.js';
 
@@ -17,6 +19,9 @@ function pinOf(body: unknown): HabitFocusPin | null {
   return typeof layoutKey === 'string' && typeof carClass === 'string' && Number.isInteger(turnId)
     ? { layoutKey, carClass, turnId: turnId as number } : null;
 }
+
+/** Why a layout has no corners: the package is not loaded, or does not cover the layout. */
+const noCornersReason = (): string => trackDataGap(dataPlugin.status.state, 'Corner times') ?? 'The track data package has no data for this layout.';
 
 /**
  * The turn sequence maps (server/corners/sequenceMapService.ts): the list Settings shows, regenerating one, the corner
@@ -35,7 +40,7 @@ export function createCornerRouter(context: ServerContext): Router {
   router.get('/layouts/:layoutKey/corners', (req: Request<{ layoutKey: string }>, res) => {
     const layoutKey = req.params.layoutKey, carClass = queryString(req.query.carClass) ?? '';
     const corners = layoutCorners(layoutKey, carClass, (layout, carClassOf) => context.sessionDb.getSequenceMap(layout, carClassOf));
-    if (!corners) return res.status(404).json({ error: `No centre line for ${layoutKey}` });
+    if (!corners) return res.status(404).json({ error: noCornersReason() });
     res.json(corners);
   });
 
@@ -47,7 +52,7 @@ export function createCornerRouter(context: ServerContext): Router {
     // The habits first: their target is the trends' reference, so a corner's gap and its cost are against one driver.
     const { habits, target } = readCornerHabitTrends(context.sessionDb, layoutKey, carClass, carType.trim().toLowerCase());
     const trends = readCornerTrends(context.sessionDb, layoutKey, carClass, carType, undefined, target);
-    if (!trends) return res.status(404).json({ error: `No centre line for ${layoutKey}` });
+    if (!trends) return res.status(404).json({ error: noCornersReason() });
     res.json({ ...trends, corners: trends.corners.map(corner => ({ ...corner, habit: habits.get(corner.id) ?? null })) });
   });
 

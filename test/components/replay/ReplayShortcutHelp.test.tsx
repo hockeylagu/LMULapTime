@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { SessionDataContext } from '../../../src/api/sessionDataContext.js';
 import { ReplayShortcutHelp } from '../../../src/components/replay/ReplayShortcutHelp.js';
+
+  const list = (packageState: 'absent' | 'ready') => {
+    const { unmount } = render(<SessionDataContext.Provider value={{ revision: 0, scan: null, packageState }}><ReplayShortcutHelp view="race" /></SessionDataContext.Provider>);
+    fireEvent.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    const text = screen.getByRole('dialog').textContent;
+    unmount();
+    return text;
+  };
 
 describe('replay shortcut help', () => {
   it('opens with ?, focuses close, closes with Escape and restores chart focus', () => {
@@ -13,6 +22,11 @@ describe('replay shortcut help', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chart).toHaveFocus();
+  });
+
+  it('lists the 3D key only where there is a 3D view', () => {
+    expect(list('ready')).toContain('Switch to the 3D view');
+    expect(list('absent')).not.toContain('Switch to the 3D view');
   });
 
   it('opens the race 3D list with ? from anywhere while shown, and leaves ? alone while hidden', () => {

@@ -99,6 +99,8 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
 
 3. **Configure Environment (Optional)**:
    Optional detailed track/vehicle data uses `LMU_PLUGIN_ROOT` in an ignored `.env.local` file in the project root, which `dev:server` loads; see [local package setup](docs/PLUGINS.md).
+   The package is made from the game's own files and is not offered for download. Without it the app has no 3D view, road edges or
+   corner times; sessions, lap times, telemetry traces, race replay, strategy and the live dashboard all work.
 
 4. **Launch the application**:
    ```bash
