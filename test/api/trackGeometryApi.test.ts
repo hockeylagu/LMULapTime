@@ -27,8 +27,9 @@ describe('trackGeometryApi', () => {
   it('loads a track without surfaces or markers', async () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ packageRevision: 'test', geometry }))));
     const loaded = await loadTrackBoundaryGeometry('a');
-    expect(loaded.surfaces).toBeUndefined();
-    expect(loaded.brakeMarkers).toBeUndefined();
+    expect(loaded?.layoutKey).toBe('a');
+    expect(loaded?.surfaces).toBeUndefined();
+    expect(loaded?.brakeMarkers).toBeUndefined();
   });
 
   it('rejects malformed geometry rather than letting it reach map rendering', async () => {
@@ -42,8 +43,13 @@ describe('trackGeometryApi', () => {
     await expect(loadTrackBoundaryGeometry('a')).rejects.toThrow('Invalid track geometry');
   });
 
-  it('rejects with ApiError when the file is missing', async () => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('nope', { status: 404 })));
+  it('is null when no package covers the layout', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('null')));
+    await expect(loadTrackBoundaryGeometry('a')).resolves.toBeNull();
+  });
+
+  it('rejects with ApiError when the request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('nope', { status: 500 })));
     await expect(loadTrackBoundaryGeometry('a')).rejects.toBeInstanceOf(ApiError);
   });
 });

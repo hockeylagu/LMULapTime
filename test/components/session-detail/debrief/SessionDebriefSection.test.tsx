@@ -116,7 +116,7 @@ describe('SessionDebriefSection', () => {
   });
 
   it('reports unavailable corner analysis and keeps strategy race-only', async () => {
-    mockWatchServer(404);
+    mockWatchServer(200, null);
     renderSection({ session: { ...session, sessionType: 'Qualifying' }, selectedDriver: me });
     expect(await screen.findByText(/No corner analysis for this session/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Race strategy' })).toBeNull();

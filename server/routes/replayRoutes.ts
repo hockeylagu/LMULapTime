@@ -85,13 +85,12 @@ export function createReplayRouter(context: ServerContext, liveEvidence?: LiveEv
     res.type('application/octet-stream').send(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
   });
 
-  // Every car's distance along the track once a second (the race view's live gaps), from the corner passes.
+  // Every car's distance along the track once a second (the race view's live gaps), from the corner passes; null while there are none.
   router.get('/sessions/:sessionId/replay/distances', (req, res) => {
     const replay = loadSessionReplay(context, req.params.sessionId, 'all');
     if (!replay) return res.status(404).json({ error: 'Session replay is unavailable' });
     const passes = sessionReplayCornerPasses(db(), replay);
-    if (!passes.available) return res.status(404).json({ error: passes.reason });
-    res.json(raceDistancesFromPasses(passes));
+    res.json(passes.available ? raceDistancesFromPasses(passes) : null);
   });
 
   router.get('/sessions/:sessionId/replay/poses', async (req, res) => {

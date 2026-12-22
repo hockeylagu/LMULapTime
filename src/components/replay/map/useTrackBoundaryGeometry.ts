@@ -61,9 +61,10 @@ export function useTrackBoundaryGeometry(options: UseTrackBoundaryGeometryOption
     if (!fetchPromise) {
       fetchPromise = loadTrackBoundaryGeometry(resolvedKey)
         .then((data) => {
+          inFlightRequests.delete(cacheKey);
+          if (!data) return null;
           setGeometryCache(cacheKey, data);
           geometryKeys.set(resolvedKey, cacheKey);
-          inFlightRequests.delete(cacheKey);
           return data;
         })
         .catch(err => {

@@ -7,8 +7,8 @@ export function getTrackOutlineUrl(layoutKey: string): string {
   return `/track-outlines/${encodeURIComponent(layoutKey)}.svg`;
 }
 
-/** Loads the active local package's track: metric geometry with its map `surfaces` and `brakeMarkers`; absence is an API availability error. */
-export async function loadTrackBoundaryGeometry(layoutKey: string): Promise<TrackBoundaryGeometry> {
-  const resource = await fetchJson<PluginTrackResource>(`/api/data-plugin/tracks/${encodeURIComponent(layoutKey)}`, { cache: 'no-cache' });
-  return parseTrackBoundaryGeometry(resource.geometry, layoutKey);
+/** Loads the active local package's track: metric geometry with its map `surfaces` and `brakeMarkers`; null when no package covers it. */
+export async function loadTrackBoundaryGeometry(layoutKey: string): Promise<TrackBoundaryGeometry | null> {
+  const resource = await fetchJson<PluginTrackResource | null>(`/api/data-plugin/tracks/${encodeURIComponent(layoutKey)}`, { cache: 'no-cache' });
+  return resource && parseTrackBoundaryGeometry(resource.geometry, layoutKey);
 }

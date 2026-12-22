@@ -150,7 +150,7 @@ describe('local data plugin snapshot',()=>{
     expect((await request(app).get('/api/data-plugin/tracks/monza_gp').set('Host','app.example')).status).toBe(200);
     expect((await request(app).get('/api/data-plugin/tracks/monza_gp').set('Origin','https://app.example')).status).toBe(200);
     expect((await request(app).get('/api/data-plugin/manifest.json')).status).toBe(404);
-    expect((await request(app).get('/api/data-plugin/tracks/unknown')).status).toBe(404);
+    expect(await request(app).get('/api/data-plugin/tracks/unknown')).toMatchObject({ status: 200, body: null });
   });
   it('loads and serves the vehicle logos', async () => {
     const { dir, logos } = fixture();

@@ -203,10 +203,10 @@ describe('session telemetry routes', () => {
     expect((await request(app).get('/api/sessions/missing/replay/poses?window=0')).status).toBe(404);
   });
 
-  it('serves the race progress from the corner passes, or says why there is none', async () => {
+  it('serves the race progress from the corner passes, or null when there is none', async () => {
     const none = await request(app).get('/api/sessions/session-1/replay/distances');
-    expect(none.status).toBe(404);
-    expect(none.body).toEqual({ error: NO_PACKAGE });
+    expect(none.status).toBe(200);
+    expect(none.body).toBeNull();
     expect((await request(app).get('/api/sessions/missing/replay/distances')).status).toBe(404);
   });
 

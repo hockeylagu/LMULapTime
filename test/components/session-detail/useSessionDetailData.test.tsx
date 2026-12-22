@@ -284,7 +284,7 @@ describe('useSessionDetailData', () => {
     let sessionRequests = 0;
     const fetchMock = vi.fn((url: string) => {
       if (url.endsWith('/corner-analysis')) {
-        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ error: 'No corner analysis for this session' }) });
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(null) });
       }
       if (url.endsWith('/strategy')) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ strategy: null }) });

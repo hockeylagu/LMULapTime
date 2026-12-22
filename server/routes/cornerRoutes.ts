@@ -36,12 +36,10 @@ export function createCornerRouter(context: ServerContext): Router {
     res.json(body);
   });
 
-  // A layout's corners for a class (its map, else the official turns): the lap view's corner windows, for any lap.
+  // A layout's corners for a class (its map, else the official turns): the lap view's corner windows, for any lap. Null when it has none.
   router.get('/layouts/:layoutKey/corners', (req: Request<{ layoutKey: string }>, res) => {
     const layoutKey = req.params.layoutKey, carClass = queryString(req.query.carClass) ?? '';
-    const corners = layoutCorners(layoutKey, carClass, (layout, carClassOf) => context.sessionDb.getSequenceMap(layout, carClassOf));
-    if (!corners) return res.status(404).json({ error: noCornersReason() });
-    res.json(corners);
+    res.json(layoutCorners(layoutKey, carClass, (layout, carClassOf) => context.sessionDb.getSequenceMap(layout, carClassOf)));
   });
 
   // The driver's time through each corner of a layout, session after session (server/corners/cornerTrends.ts).
@@ -57,11 +55,9 @@ export function createCornerRouter(context: ServerContext): Router {
   });
 
   // The session player's corner habits and mistakes (server/corners/cornerAnalysisService.ts); references come from
-  // the layout's other sessions too, so it waits for the summaries like the trends.
+  // the layout's other sessions too, so it waits for the summaries like the trends. Null when the session has none.
   router.get('/sessions/:sessionId/corner-analysis', requireSessionSummaries(context), (req: Request<{ sessionId: string }>, res) => {
-    const analysis = readSessionCornerAnalysis(context.sessionDb, req.params.sessionId, benchmarkTargetSec);
-    if (!analysis) return res.status(404).json({ error: 'No corner analysis for this session' });
-    res.json(analysis);
+    res.json(readSessionCornerAnalysis(context.sessionDb, req.params.sessionId, benchmarkTargetSec));
   });
 
   // The driver makes a corner a focus: it holds one of the 2 slots until unpinned.

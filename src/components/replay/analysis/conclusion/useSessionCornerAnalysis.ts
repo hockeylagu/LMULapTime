@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SessionCornerAnalysis } from '../../../../../shared/types/corners/cornerAnalysis.js';
-import { ApiError, apiErrorMessage } from '../../../../api/apiClient.js';
+import { apiErrorMessage } from '../../../../api/apiClient.js';
 import { useRequest } from '../../../../api/useRequest.js';
 import { fetchSessionCornerAnalysis, loadLayoutCorners, onSequenceMapsChanged } from '../../../../api/cornerApi.js';
 import { cornerNumbering } from '../../../session-detail/debrief/drivingHabits.js';
@@ -21,13 +21,12 @@ export function useSessionCornerAnalysis(sessionId: string | undefined): Session
   useEffect(() => onSequenceMapsChanged(() => setMapsChanged(count => count + 1)), []);
   const { data, error } = useRequest(sessionId ?? null, async (id, signal) => {
     const analysis = await fetchSessionCornerAnalysis(id, signal);
+    if (!analysis) return { status: 'unavailable' } as const;
     const layout = await loadLayoutCorners(analysis.layoutKey, analysis.carClass);
     return { status: 'ready', analysis, cornerNumberOf: cornerNumbering(layout) } as const;
   }, { refresh: mapsChanged });
   if (!sessionId) return null;
   if (data) return data;
   if (!error) return LOADING;
-  return error instanceof ApiError && error.status === 404
-    ? { status: 'unavailable' }
-    : { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') };
+  return { status: 'error', message: apiErrorMessage(error, 'Could not read the corner analysis') };
 }

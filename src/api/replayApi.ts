@@ -23,9 +23,9 @@ export function sessionTelemetryPath(sessionId: string, request: SessionTelemetr
   return `/api/sessions/${encodeURIComponent(sessionId)}/drivers/${request.driverOrdinal}/laps/${request.lapOrdinal}/telemetry${query ? `?${query}` : ''}`;
 }
 
-/** Every car's distance along the track once a second (race sessions with a track centreline), for live gaps. */
-export function fetchRaceDistances(sessionId: string, init?: RequestInit): Promise<RaceReplayProgress> {
-  return fetchJson<RaceReplayProgress>(`/api/sessions/${encodeURIComponent(sessionId)}/replay/distances`, init);
+/** Every car's distance along the track once a second (race sessions with a track centreline), for live gaps; null while there are none. */
+export function fetchRaceDistances(sessionId: string, init?: RequestInit): Promise<RaceReplayProgress | null> {
+  return fetchJson<RaceReplayProgress | null>(`/api/sessions/${encodeURIComponent(sessionId)}/replay/distances`, init);
 }
 
 /** A session replay's shared request. `users`: the callers still waiting on it; the request stops once none is. */

@@ -22,10 +22,9 @@ export function createDataPluginRouter(provider:DataPlugin=dataPlugin):Router {
   router.get('/vehicles/logos',(_req,res)=>{res.type('application/json').send(provider.logosJson());});
   // One side-view outline SVG per listed car, by car id (`carModelId`); a car with no body has no entry.
   router.get('/vehicles/outlines',(_req,res)=>{res.type('application/json').send(provider.outlinesJson());});
+  // Null without a package, or when it does not cover the layout: the package is optional, so that is an answer.
   router.get('/tracks/:layoutKey', (req,res)=>{
-    const body=provider.trackJson(req.params.layoutKey);
-    if(!body){res.status(404).json({error:'Track data unavailable'});return;}
-    res.type('application/json').send(body);
+    res.type('application/json').send(provider.trackJson(req.params.layoutKey)??'null');
   });
   router.get('/scenery/:layoutKey', (req, res) => {
     const body = provider.sceneryLayoutJson(req.params.layoutKey);

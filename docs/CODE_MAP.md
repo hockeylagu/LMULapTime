@@ -422,7 +422,8 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 - **API endpoint**: `server/routes/<domain>Routes.ts` (mount in `server/index.ts`) → supertest in
   `test/server/routes/` → fetcher in `src/api/`. A route parses, calls one service and responds; a service throws an
   error carrying its HTTP `status` (404 not found, 400 bad request), which `server/errorHandler.ts` answers as JSON
-  (anything else is a logged 500). Live settings requests are checked by `readLiveSettingsPatch` (`server/live/liveSettings.ts`).
+  (anything else is a logged 500). Optional data that does not exist (no track data package, no analysis) is an answer: 200 with
+  `null`, never a 404, which the browser would log as an error. Live settings requests are checked by `readLiveSettingsPatch` (`server/live/liveSettings.ts`).
 - **SQLite table**: DDL in `dbSchema.ts` → `server/core/db<Name>Store.ts` taking `Database`.
 - **Circuit layout**: `shared/domain/circuitDefinitions.ts` (incl. its `shortName`, the name every page shows; only the circuit's own page shows the full name: rule in `DESIGN.md`, Circuit names) + basic SVG in `public/track-outlines/`.
 - **Vehicle**: `VEHICLE_MODELS` row in `shared/domain/vehicleMapping.ts`, then

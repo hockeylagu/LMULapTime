@@ -15,13 +15,13 @@ export function fetchCornerTrends(layoutKey: string, carClass: string, carType: 
   return fetchJson(`/api/layouts/${encodeURIComponent(layoutKey)}/corner-trends?${query.toString()}`, { signal });
 }
 
-/** The session player's corner habits and mistakes (the corner analysis engine, from the stored passes). */
-export function fetchSessionCornerAnalysis(sessionId: string, signal?: AbortSignal): Promise<SessionCornerAnalysis> {
+/** The session player's corner habits and mistakes (the corner analysis engine, from the stored passes); null when it has none: no replay passes, or too few dry flying laps. */
+export function fetchSessionCornerAnalysis(sessionId: string, signal?: AbortSignal): Promise<SessionCornerAnalysis | null> {
   return fetchJson(`/api/sessions/${encodeURIComponent(sessionId)}/corner-analysis`, { signal });
 }
 
-/** A layout's corners for a class: its sequences, else the official turns (any lap's corner windows). */
-export function fetchLayoutCorners(layoutKey: string, carClass: string, signal?: AbortSignal): Promise<LayoutCorners> {
+/** A layout's corners for a class: its sequences, else the official turns (any lap's corner windows); null when it has none. */
+export function fetchLayoutCorners(layoutKey: string, carClass: string, signal?: AbortSignal): Promise<LayoutCorners | null> {
   return fetchJson(`/api/layouts/${encodeURIComponent(layoutKey)}/corners?${new URLSearchParams({ carClass }).toString()}`, { signal });
 }
 
@@ -37,10 +37,10 @@ export function loadLayoutCorners(layoutKey: string, carClass: string): Promise<
   const key = `${layoutKey}|${carClass}`;
   let pending = layoutCornersCache.get(key);
   if (!pending) {
-    // A failed fetch is not kept: the next lap asks again (the server may still be starting).
-    pending = fetchLayoutCorners(layoutKey, carClass).catch(() => {
-      layoutCornersCache.delete(key);
-      return null;
+    // No corners, or a failed fetch, is not kept: the next lap asks again (the server may still be starting).
+    pending = fetchLayoutCorners(layoutKey, carClass).catch(() => null).then(corners => {
+      if (!corners) layoutCornersCache.delete(key);
+      return corners;
     });
     layoutCornersCache.set(key, pending);
   }
