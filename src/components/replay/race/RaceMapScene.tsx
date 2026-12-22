@@ -9,13 +9,14 @@ import { activeTrackBounds, cornerLayerKind } from '../map/display/mapLayers.js'
 import { useMapLayers } from '../map/display/useMapLayers.js';
 import { GpsMapBackground } from '../map/display/GpsMapBackground.js';
 import { GpsMapControls } from '../map/display/GpsMapControls.js';
-import { projectBoundaryPoints, projectStartFinishGate } from '../map/replayMapUtils.js';
+import { buildClosedSvgPath, projectBoundaryPoints, projectStartFinishGate } from '../map/replayMapUtils.js';
 import { GpsBrakeMarkers } from '../map/display/GpsBrakeMarkers.js';
 import { projectSectorMarkers, useTrackMarkerPlacement } from '../map/display/useTrackMarkerPlacement.js';
 import { buildRibbonIndex } from '../map/scene/cornerRibbonClearance.js';
 import { GpsSectorMarkers } from '../map/scene/GpsSectorMarkers.js';
 import { GpsClassCorners, GpsOfficialTurns } from '../map/scene/GpsCornerLayer.js';
 import { GpsStartFinishLine } from '../map/scene/GpsStartFinishLine.js';
+import { MAP_COLORS } from '../../../utils/themeColors.js';
 import { SURFACE_FOCUS_RING, TEXT_LINK } from '../../common/buttonStyles.js';
 import { ReplayViewportLoading } from '../ReplayViewportLoading.js';
 import { RaceCarMarkers, type RaceCarPosition } from './RaceCarMarkers.js';
@@ -25,6 +26,7 @@ import { RaceCarTooltip } from './RaceCarTooltip.js';
 import { isOutAt, type RaceStandingsIndex } from './raceStandings.js';
 import type { RaceClock } from './raceClock.js';
 import type { RacePoseCache } from './racePoseCache.js';
+import { useDrivenLine } from './useDrivenLine.js';
 import { useRaceMapKeys } from './useRaceReplayControls.js';
 import { RaceCornerCard } from '../cornerCard/RaceCornerCard.js';
 
@@ -46,7 +48,14 @@ const EMPTY_BOUNDS: Bounds = { minX: 0, minZ: 0, maxX: 0, maxZ: 0, spanX: 0, spa
 
 type Bounds = { minX: number; minZ: number; maxX: number; maxZ: number; spanX: number; spanZ: number };
 
-/** The span the cars cover in a window: the map's frame when the layout has no track geometry. */
+const boundsOf = (minX: number, minZ: number, maxX: number, maxZ: number): Bounds => ({ minX, minZ, maxX, maxZ, spanX: maxX - minX, spanZ: maxZ - minZ });
+
+function pointBounds(points: Array<[number, number]>): Bounds {
+  const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+  return boundsOf(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
+}
+
+/** The span the cars cover in a window: the map's frame when the layout has no track geometry and no lap to draw. */
 export function windowBounds(window: RacePoseWindow | null): Bounds | null {
   if (!window) return null;
   let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
@@ -56,7 +65,7 @@ export function windowBounds(window: RacePoseWindow | null): Bounds | null {
     if (Number.isNaN(x) || Number.isNaN(z)) continue;
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
   }
-  return Number.isFinite(minX) ? { minX, minZ, maxX, maxZ, spanX: maxX - minX, spanZ: maxZ - minZ } : null;
+  return Number.isFinite(minX) ? boundsOf(minX, minZ, maxX, maxZ) : null;
 }
 
 /** Every car's place on the map at `timeSec` (the same projection as the lap map). */
@@ -109,13 +118,17 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
   const { layers, changeLayers } = useMapLayers();
   const window = poses.windowAt(timeSec);
   const poseError = window ? null : poses.errorAt(timeSec);
-  const settled = poseError !== null || (window !== null && !geometryLoading);
+  const trackBounds = useMemo(() => activeTrackBounds(trackGeometry), [trackGeometry]);
+  const { line: drivenLine, isLoading: lineLoading } = useDrivenLine(sessionId, overview, !geometryLoading && !trackBounds);
+  const settled = poseError !== null || (window !== null && !geometryLoading && !lineLoading);
   useEffect(() => {
     if (settled) onInitialSettled?.();
   }, [settled, onInitialSettled]);
-  const trackBounds = useMemo(() => activeTrackBounds(trackGeometry), [trackGeometry]);
-  const carBounds = useMemo(() => (trackBounds ? null : windowBounds(window)), [trackBounds, window]);
-  const bounds = trackBounds ?? carBounds;
+  const lineBounds = useMemo(() => (trackBounds || !drivenLine ? null : pointBounds(drivenLine)), [trackBounds, drivenLine]);
+  const carBounds = useMemo(() => (trackBounds || lineBounds || lineLoading ? null : windowBounds(window)), [trackBounds, lineBounds, lineLoading, window]);
+  const bounds = trackBounds ?? lineBounds ?? carBounds;
+  const line = useMemo(() => lineBounds && drivenLine ? projectBoundaryPoints(drivenLine, lineBounds, VIEWBOX_SIZE, PADDING) : NO_POINTS, [lineBounds, drivenLine]);
+  const linePath = useMemo(() => buildClosedSvgPath(line), [line]);
   const cars = useMemo(() => new Map<number, RaceReplayCar>(overview.cars.map(car => [car.slot, car])), [overview.cars]);
   const totalLaps = useMemo(() => raceLapCount(overview), [overview]);
   const pitted = racePitSlots(window, timeSec);
@@ -142,11 +155,11 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
     gateLeftSvg: gates?.gateLeftSvg, gateRightSvg: gates?.gateRightSvg, sectorMarkers });
   // The home view (first shown, reset, 0/R) frames the whole circuit, its road edges included, clear of the HUD.
   const trackBox = useMemo(() => {
-    const points = [...svg.left, ...svg.right, ...svg.center];
+    const points = [...svg.left, ...svg.right, ...svg.center, ...line];
     if (!points.length) return null;
     const xs = points.map(point => point.sx), ys = points.map(point => point.sy);
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
-  }, [svg]);
+  }, [svg, line]);
   const measureHome = useEffectEvent(() => {
     const area = viewportRef.current;
     if (!area || !trackBox) return;
@@ -191,7 +204,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
           <>
             <svg viewBox={currentViewBox} className="w-full h-full" data-testid="race-map-scene">
               <GpsMapBackground geometry={trackGeometry} bounds={bounds} layers={layers}
-                left={svg.left} right={svg.right} center={svg.center} pathD="" />
+                left={svg.left} right={svg.right} center={svg.center} pathD={linePath} pathColor={MAP_COLORS.trackBoundary} />
               {furniture.placedBrakes.length ? <GpsBrakeMarkers placement={furniture.placedBrakes} markerScale={markerScale}
                 startFinishGate={furniture.placedStart?.gate} timingGates={furniture.sectorGates} obstacles={furniture.markerObstacles} /> : null}
               {cornerKind === 'official' && <GpsOfficialTurns geometry={trackGeometry} centerSvg={svg.center} markerScale={markerScale} />}
@@ -205,7 +218,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
               tooltip={hoverSlot !== null ? <RaceCarTooltip index={index} clock={clock} slot={hoverSlot} /> : null} />
           </>
         ) : !onInitialSettled && !poseError && (
-          window && !geometryLoading
+          window && !geometryLoading && !lineLoading
             ? <div role="status" className="absolute inset-0 flex items-center justify-center text-sm text-lmu-muted">No car positions at this time.</div>
             : <ReplayViewportLoading title="Loading race map" subtitle="Preparing the circuit and car positions…" dataTestId="race-map-loading" />
         )}
@@ -225,7 +238,7 @@ export const RaceMapScene: React.FC<Props> = ({ sessionId, overview, index, cloc
         )}
         {bounds && (
           <GpsMapControls camera={camera} layers={layers} onChange={changeLayers} geometry={trackGeometry} bounds={bounds}
-            left={svg.left} right={svg.right} center={svg.center} trajectory={[]} orientation="horizontal"
+            left={svg.left} right={svg.right} center={svg.center} trajectory={line} orientation="horizontal"
             hasSectors={sectorMarkers.length > 0} hasTurns={cornerClass !== ''} shortcuts="race" fullscreen={false} onToggleView={onToggleView} cornerCard />
         )}
         <RaceCornerCard sessionId={sessionId} clock={clock} followSlot={followSlot} active

@@ -2,16 +2,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { useEffect, useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RaceReplayView } from '../../../../src/components/replay/race/RaceReplayView.js';
+import { drivenLineLap } from '../../../../src/components/replay/race/useDrivenLine.js';
 import { loadRace3DView } from '../../../../src/components/replay/race/raceModeContext.js';
 import { initialRaceTime, lapAt } from '../../../../src/components/replay/race/raceLaps.js';
 import { NO_LOAD_PROGRESS, type SceneLoadProgress } from '../../../../src/components/replay/view3d/scene/loadProgress.js';
-import { fetchRacePoseWindow, fetchSessionReplay, raceOverview } from '../../../../src/api/replayApi.js';
+import { fetchRacePoseWindow, fetchSessionReplay, fetchSessionTelemetry, raceOverview } from '../../../../src/api/replayApi.js';
 import { fetchSessionRadio } from '../../../../src/api/sessionStrategyApi.js';
 import { RACE_POSE_CHANNEL_COUNT, type RacePoseWindow } from '../../../../shared/domain/raceReplay/poseWindow.js';
 import type { RaceReplayOverview, SessionReplay } from '../../../../shared/types/index.js';
 
 vi.mock('../../../../src/api/replayApi.js', () => ({ fetchSessionReplay: vi.fn(), lastSessionReplay: vi.fn(() => null), raceOverview: vi.fn(),
-  fetchRacePoseWindow: vi.fn(), fetchRaceDistances: vi.fn(() => Promise.reject(Error('No centreline'))),
+  fetchRacePoseWindow: vi.fn(), fetchSessionTelemetry: vi.fn(() => Promise.reject(Error('No lap'))), fetchRaceDistances: vi.fn(() => Promise.reject(Error('No centreline'))),
   fetchSessionSequencePasses: vi.fn(() => Promise.resolve({ available: false, reason: 'Corner times are not built for this replay yet.' })) }));
 // The 3D view needs WebGL: a stand-in shows which car it follows and switches back.
 const waitFor3D = vi.hoisted(() => vi.fn<() => Promise<void>>());
@@ -420,5 +421,26 @@ describe('race replay locators', () => {
     expect(lapAt(overview, 1, 150)).toEqual({ driverOrdinal: 3, lapOrdinal: 1, lapNumber: 2, startSec: 100 });
     expect(lapAt(overview, 1, 500)).toEqual({ driverOrdinal: 3, lapOrdinal: 1, lapNumber: 2, startSec: 100 });
     expect(lapAt(overview, 2, 50)).toBeNull();
+  });
+
+  it('draws the fastest lap as the road where the layout has no track geometry', async () => {
+    const corners = [[0, 0], [400, 0], [400, 200], [0, 200]].map(([x, z]) => ({ x, z }));
+    vi.mocked(fetchSessionTelemetry).mockResolvedValueOnce({ points: corners } as never);
+    view();
+    const road = (await screen.findByTestId('gps-map-background')).querySelector('path');
+    expect(road?.getAttribute('d')).toMatch(/^M .* L .* L .* L .* Z$/);
+    expect(fetchSessionTelemetry).toHaveBeenCalledTimes(1);
+    expect(fetchSessionTelemetry).toHaveBeenCalledWith('s1', expect.objectContaining({ driverOrdinal: 3, lapOrdinal: 0, source: 'vcr' }), expect.anything());
+  });
+});
+
+const lap = (slot: number, lapNumber: number, lapTimeSec: number | null, isValid = true) => ({ slot, lapNumber, startSec: 0, endSec: 0, lapTimeSec, isValid });
+
+describe('drivenLineLap', () => {
+  it('takes the fastest valid lap of a session driver, an invalid one only when there is no other', () => {
+    expect(drivenLineLap({ cars: overview.cars, laps: [lap(1, 1, 100), lap(1, 2, 95), lap(2, 1, 80)] })).toEqual({ driverOrdinal: 3, lapOrdinal: 1 });
+    expect(drivenLineLap({ cars: overview.cars, laps: [lap(1, 1, 100), lap(1, 2, 90, false)] })).toEqual({ driverOrdinal: 3, lapOrdinal: 0 });
+    expect(drivenLineLap({ cars: overview.cars, laps: [lap(1, 1, null), lap(1, 2, 90, false)] })).toEqual({ driverOrdinal: 3, lapOrdinal: 1 });
+    expect(drivenLineLap({ cars: overview.cars, laps: [lap(2, 1, 80)] })).toBeNull();
   });
 });

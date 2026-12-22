@@ -13,10 +13,12 @@ interface Props {
   right: Array<{ sx: number; sy: number }>;
   center: Array<{ sx: number; sy: number }>;
   pathD: string;
+  /** The path's colour: the dark road, under a lap's own line, unless it is the only sign of the road. */
+  pathColor?: string;
 }
 
 /** The measured ribbon is the active-route fallback when the track carries no map surfaces. */
-export const GpsMapBackground: React.FC<Props> = React.memo(({ geometry, bounds, layers, left, right, center, pathD }) => {
+export const GpsMapBackground: React.FC<Props> = React.memo(({ geometry, bounds, layers, left, right, center, pathD, pathColor = MAP_COLORS.roadSurface }) => {
   const surfaces = geometry?.surfaces;
   return <g data-testid="gps-map-background">
     {surfaces && <GpsTrackSurfaceLayers surfaces={surfaces} bounds={bounds} viewBoxSize={800} padding={60} layers={layers} />}
@@ -34,7 +36,7 @@ export const GpsMapBackground: React.FC<Props> = React.memo(({ geometry, bounds,
         <path
           d={pathD}
           fill="none"
-          stroke={MAP_COLORS.roadSurface}
+          stroke={pathColor}
           strokeWidth="6"
           strokeLinecap="round"
           strokeLinejoin="round"

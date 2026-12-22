@@ -65,7 +65,8 @@ orientation and thumbnails; they are never used as calibrated geometry for analy
 Detailed tracks and vehicle records come from an optional local JSON package.
 Session-log, replay and DuckDB ingestion work without a package. `/api/status` carries its state (`absent`, `invalid`, `ready`);
 without a ready one the client offers no 3D view (a `view=3d` link opens the 2D map) and the parts that need it give one
-reason (`shared/domain/trackDataPackage.ts`).
+reason (`shared/domain/trackDataPackage.ts`). The race map then draws the session's fastest lap as its road
+(`src/components/replay/race/useDrivenLine.ts`): a picture only, never a reference for corners or timing.
 
 ## Setup
 
