@@ -130,8 +130,8 @@ export const LiveDashboardCard: React.FC = () => {
               disabled={settings === null || isSaving || !settings.voice} onChange={voiceOutput => void save({ voiceOutput })} />
             <p className="text-xs leading-relaxed text-lmu-muted">
               Radio calls on the live dashboard: urgent ones at once, the others on a straight. They play from George&apos;s prepared clips
-              on the radio output; a call with no clip yet is said in the browser&apos;s English voice, which always plays on the Windows
-              default. Play sample does the same.
+              (not included with the app) on the radio output; a call with no clip is said in the browser&apos;s English voice,
+              which always plays on the Windows default. Play sample does the same.
               {!radioVoiceSupported() && ' This browser has no voice.'}
             </p>
           </div>
