@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { SessionDataContext } from '../../../../src/api/sessionDataContext.js';
 import { ReplayInspectorSidebar } from '../../../../src/components/replay/inspector/ReplayInspectorSidebar.js';
 import { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 import { CornerSegmentComparison } from '../../../../src/utils/cornerAnalysis/types.js';
@@ -200,5 +201,19 @@ describe('ReplayInspectorSidebar', () => {
     );
 
     expect(screen.getByText(/Time spread/i)).toBeInTheDocument();
+  });
+
+  it('shows the sector consistency alone without the track data package', () => {
+    render(
+      <SessionDataContext.Provider value={{ revision: 0, scan: null, packageState: 'absent' }}>
+        <ReplayInspectorSidebar {...baseProps} cornerSubView="consistency" cornerCount={0} cornerSegments={[]}
+          consistencyStats={{ lapCount: 3, stats: [{ key: 's1', label: 'Sector 1', count: 3, avgSec: 30, stdDevSec: 0.123 }] } as never} />
+      </SessionDataContext.Provider>
+    );
+    expect(screen.getByRole('button', { name: 'Consistency' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText(/Corners \(/)).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Corners as' })).toBeNull();
+    expect(screen.getByText('±0.123 s')).toBeVisible();
   });
 });

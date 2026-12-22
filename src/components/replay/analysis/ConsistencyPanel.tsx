@@ -32,6 +32,8 @@ export interface ConsistencyPanelProps {
   onSelectTurn?: (id: number, parent: number) => void;
   sequencesOnly?: boolean;
   officialOnly?: boolean;
+  /** Without corner data (no track data package): the sectors alone. */
+  sectorsOnly?: boolean;
   selectedCornerNumber?: number | null;
   insightIndex?: CornerInsightIndex | null;
   selectedDriverSlot?: number | null;
@@ -78,7 +80,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
   selectedCornerNumber = null,
   selectedTurnId = null,
   onSelectTurn,
-  sequencesOnly = false, officialOnly = false,
+  sequencesOnly = false, officialOnly = false, sectorsOnly = false,
   insightIndex = null,
   selectedDriverSlot = null,
   selectableLaps,
@@ -107,7 +109,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
   }, [selectedStat, insightIndex, selectedDriverSlot, currentLapNumber]);
 
   const sectorDisclosure = stats.stats.length > 0 && (
-    <details className="text-xs border-t border-lmu-border/60">
+    <details open={sectorsOnly || undefined} className="text-xs border-t border-lmu-border/60">
       <summary className="px-4 py-3 cursor-pointer font-semibold text-lmu-text-soft hover:bg-lmu-card/60">
         Sector consistency
       </summary>
@@ -210,7 +212,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
   if (!insightIndex && !availableLaps.length && !sequencesOnly && stats.lapCount < 2 && cornerStats.length === 0 && !isLoadingCornerStats) {
     return (
       <div className={`flex items-center justify-center h-32 text-lmu-muted text-xs text-center px-4 ${className}`}>
-        {cornerStatsUnavailableReason ?? 'Need at least 2 valid laps in this replay to analyze consistency.'}
+        {(!sectorsOnly && cornerStatsUnavailableReason) || 'Need at least 2 valid laps in this replay to analyze consistency.'}
       </div>
     );
   }
@@ -219,7 +221,7 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
     <div className={`flex-1 min-h-0 flex flex-col overflow-hidden ${className}`}>
       <div className="px-4 py-3 border-b border-lmu-border/60 shrink-0 space-y-2">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[17px] font-semibold text-lmu-text">Time spread <small className="text-xs font-normal text-lmu-muted">{condLabel}</small></span>
+          <span className="text-[17px] font-semibold text-lmu-text">Time spread {!sectorsOnly && <small className="text-xs font-normal text-lmu-muted">{condLabel}</small>}</span>
           {availableLaps.length > 0 && onToggleLapExclusion ? (
             <LapSelectorDropdown
               availableLaps={availableLaps}
@@ -232,13 +234,13 @@ export const ConsistencyPanel: React.FC<ConsistencyPanelProps> = ({
           )}
         </div>
         <div className="flex items-center justify-between gap-2">
-          {!sequencesOnly && <SegmentSwitch />}
+          {!sequencesOnly && !sectorsOnly && <SegmentSwitch />}
           <span className="text-[11px] text-lmu-muted">Standard deviation · seconds</span>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-        {isLoadingCornerStats ? (
+        {sectorsOnly ? null : isLoadingCornerStats ? (
           <div className="px-4 py-6 flex items-center justify-center gap-2 text-xs text-lmu-muted">
             <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none" />
             <span>Loading corner passes…</span>

@@ -1,4 +1,5 @@
 import { useCornerReturn } from '../corners/useCornerReturn.js';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import React, { useCallback, useContext, useRef, useState } from 'react';
 import { resolveDriverCarClass } from '../../../../shared/domain/vehicleMapping.js';
 import { ReplayDriverEntry, ReplayTrajectoryData, ReplayTrajectoryPoint } from '../../../../shared/types/index.js';
@@ -121,6 +122,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
   );
 
   const isDoublePanel = activeTab !== 'map';
+  const noCorners = useTrackDataGap('Corners') !== null;
   const kind = useStoredSetting(consistencySegments);
   const [turn, setTurn] = React.useState<{ parent: number; id: number } | null>(null);
   if (turn && (selectedCornerNumber !== turn.parent || kind !== 'turns')) setTurn(null);
@@ -191,7 +193,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
       <ReplayInspectorSidebarTabs
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        cornerCount={cornerCount}
+        cornerCount={noCorners ? null : cornerCount}
         onClosePanel={() => {
           setActiveTab('map');
         }}
@@ -207,7 +209,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
         {/* RIGHT SUB-PANEL: Corners (fixed width on desktop so resizing only alters the map/3D view) */}
         {isDoublePanel && (
           <div ref={pane} data-corner-panel="" onClickCapture={rememberRow} className="flex-1 md:flex-none md:shrink-0 md:w-[350px] lg:w-[400px] xl:w-[440px] 2xl:w-[490px] min-w-0 flex flex-col min-h-0 overflow-hidden">
-            {activeTab === 'corners' && (
+            {activeTab === 'corners' && !noCorners && (
               <CornerPanelHeader
                 cornerSubView={cornerSubView}
                 setCornerSubView={setCornerSubView}
@@ -260,6 +262,7 @@ export const ReplayInspectorSidebar: React.FC<ReplayInspectorSidebarProps> = ({
               />
             ) : (
               <ConsistencyPanel
+                sectorsOnly={noCorners}
                 sequencesOnly={cornerSegments[0]?.segmentKind === 'turns'} officialOnly={cornerSegments[0]?.segmentKind === 'turns'}
                 selectedTurnId={turn?.id}
                 onSelectTurn={(id, parent) => {

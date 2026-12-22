@@ -8,7 +8,8 @@ export type InspectorSidebarTab = 'map' | 'corners';
 export interface ReplayInspectorSidebarTabsProps {
   activeTab: InspectorSidebarTab;
   setActiveTab: (tab: InspectorSidebarTab) => void;
-  cornerCount: number;
+  /** Null without corner data: the panel then holds the sector consistency only. */
+  cornerCount: number | null;
   onClosePanel: () => void;
 }
 
@@ -19,7 +20,7 @@ const tabClass = (isActive: boolean) =>
       : 'text-lmu-muted hover:text-lmu-text border-transparent'
   }`;
 
-/** The Corners toggle on top of the inspector sidebar, with a close button while a side panel is open. */
+/** The Corners (or Consistency) toggle on top of the inspector sidebar, with a close button while a side panel is open. */
 export const ReplayInspectorSidebarTabs: React.FC<ReplayInspectorSidebarTabsProps> = ({
   activeTab,
   setActiveTab,
@@ -33,9 +34,9 @@ export const ReplayInspectorSidebarTabs: React.FC<ReplayInspectorSidebarTabsProp
         onClick={() => setActiveTab(activeTab === 'corners' ? 'map' : 'corners')}
         aria-pressed={activeTab === 'corners'}
         className={`${tabClass(activeTab === 'corners')} ${FOCUS_RING}`}
-        title={activeTab === 'corners' ? 'Close Corners Panel' : 'Open Corners Panel'}
+        title={`${activeTab === 'corners' ? 'Close' : 'Open'} ${cornerCount === null ? 'Consistency' : 'Corners'} Panel`}
       >
-        <Timer className="w-3.5 h-3.5" /> Corners ({cornerCount})
+        <Timer className="w-3.5 h-3.5" /> {cornerCount === null ? 'Consistency' : `Corners (${cornerCount})`}
       </button>
     </div>
 

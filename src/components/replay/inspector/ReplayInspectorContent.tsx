@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
+import { useTrackDataGap } from '../../../api/trackDataPackage.js';
 import { useReplayInspectorData } from './useReplayInspectorData.js';
 import { ReplayPlaybackCursorContext } from './replayPlaybackCursor.js';
 import { useCornerConsistency } from '../analysis/useCornerConsistency.js';
@@ -133,7 +134,10 @@ export const ReplayInspectorContent: React.FC<ReplayInspectorContentProps> = ({
   };
   useReadoutLapExtras(activeView === '3d', activeSessionId, trajectory, metadata, selectedSource);
   const [activeTab, setActiveTab] = useState<'map' | 'corners'>('map');
-  const [cornerSubView, setCornerSubView] = useState<'insight' | 'consistency' | 'technique'>('insight');
+  const [pickedSubView, setCornerSubView] = useState<'insight' | 'consistency' | 'technique'>('insight');
+  // Without the track data package only the consistency view has something to show: the sectors.
+  const noCorners = useTrackDataGap('Corners') !== null;
+  const cornerSubView = noCorners ? 'consistency' : pickedSubView;
   const [colorBy, setColorBy] = useState<MapColorMode>('pedal');
   // Delta colours need a baseline: without one the map falls back to speed.
   if ((colorBy === 'delta' || colorBy === 'gainLoss') && (!isCompareMode || !baselineTrajectory)) {
@@ -145,7 +149,7 @@ export const ReplayInspectorContent: React.FC<ReplayInspectorContentProps> = ({
     useLapSegmentState(trajectory, isCompareMode ? baselineTrajectory : null, metadata?.layoutKey, resolveDriverCarClass(selectedMetaDriver));
 
   const { availableConsistencyLaps, excludedConsistencyLaps, toggleConsistencyLap, eligible, panelSegments, ready } =
-    usePanelLaps(activeTab === 'corners' && cornerSubView === 'consistency', trajectory, metadata, activeSessionId, selectedDriverSlot, layoutCorners?.kind);
+    usePanelLaps(activeTab === 'corners' && cornerSubView === 'consistency', trajectory, metadata, activeSessionId, selectedDriverSlot, layoutCorners?.kind, noCorners);
 
   const cornerSegments = useMemo(() => lapSegments.filter(s => s.type === 'corner'), [lapSegments]);
   const cornerCount = cornerSegments.length;

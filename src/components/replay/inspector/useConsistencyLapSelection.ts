@@ -82,16 +82,17 @@ export function useConsistencyLapSelection(
   };
 }
 
+/** The consistency panel's laps: those whose corners count, or with `noCorners` (no track data package) all of the replay's own, clean ones kept by the selection. */
 export function usePanelLaps(consistencyActive: boolean, trajectory: ReplayTrajectoryData | null,
   metadata: ReplayMetadata | null, activeSessionId: string | null, selectedDriverSlot: number | null,
-  layoutKind?: 'sequences' | 'turns') {
+  layoutKind?: 'sequences' | 'turns', noCorners = false) {
   const preference = useStoredSetting(consistencySegments);
   const panelSegments = layoutKind === 'turns' ? layoutKind : preference;
-  const { index: passIndex } = useCornerInsightIndex(consistencyActive ? activeSessionId : null, panelSegments);
+  const { index: passIndex } = useCornerInsightIndex(consistencyActive && !noCorners ? activeSessionId : null, panelSegments);
   const slot = selectedDriverSlot ?? trajectory?.driverSlot ?? null;
   const wet = passIndex?.data.laps.find(l => l.slot === slot && l.lapNumber === trajectory?.currentLap)?.wet;
-  const eligible = useMemo(() => new Set(passIndex?.data.laps
-    .filter(l => l.slot === slot && l.wet === wet && lapCounts(l)).map(l => l.lapNumber)), [passIndex, slot, wet]);
+  const eligible = useMemo(() => new Set(noCorners ? trajectory?.laps?.map(l => l.lapNumber) : passIndex?.data.laps
+    .filter(l => l.slot === slot && l.wet === wet && lapCounts(l)).map(l => l.lapNumber)), [noCorners, trajectory?.laps, passIndex, slot, wet]);
   const selection =
     useConsistencyLapSelection(trajectory, metadata, activeSessionId, slot,
       wet == null ? 'unknown' : wet ? 'wet' : 'dry', eligible);
