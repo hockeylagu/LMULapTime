@@ -56,6 +56,8 @@ describe('FolderPathsCard component', () => {
     render(<FolderPathsCard {...defaultProps} status={missingStatus} />);
     const notFoundBadges = screen.getAllByText(/Not Found/i);
     expect(notFoundBadges).toHaveLength(4);
+    // The app works without telemetry and setups: no warning for them.
+    expect(screen.getAllByText('Not found (optional)')).toHaveLength(2);
   });
 
   it('calls input change handlers when typing in fields', () => {
@@ -178,7 +180,7 @@ describe('FolderPathsCard component', () => {
 
     rerender(<FolderPathsCard {...defaultProps} status={{ ...mockStatus, settingsExist: false }} />);
     expect(screen.getAllByText(/^Detected$/i)).toHaveLength(3);
-    expect(screen.getByText(/^Not found$/i)).toHaveClass('text-lmu-warn');
+    expect(screen.getByText('Not found (optional)')).toHaveClass('text-lmu-muted');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

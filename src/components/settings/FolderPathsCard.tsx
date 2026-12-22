@@ -3,6 +3,7 @@ import { HardDrive, User, Save, RotateCcw } from 'lucide-react';
 import { AppStatus, SessionScanStatus } from '../../../shared/types/index.js';
 import { normalizeFolderPath } from '../../../shared/domain/folderPath.js';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../common/buttonStyles.js';
+import { GAME_OPTIONS } from '../first-run/gameOptions.js';
 import { PathField } from './PathField.js';
 import type { PathErrors } from './useSettingsActions.js';
 import { FeedbackMessage, SettingsFeedback, SettingsPanel } from './SettingsPanel.js';
@@ -148,12 +149,13 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
         <PathField
           id="telemetry-dir"
           label="Telemetry"
-          help="Native telemetry files (.duckdb), usually UserData\Telemetry."
+          help={`Native telemetry files (.duckdb), usually UserData\\Telemetry. The game writes them while "${GAME_OPTIONS.telemetry}" is on in its settings.`}
           value={telemetryDirInput}
           onChange={setTelemetryDirInput}
           icon={folderIcon}
           savedValue={status?.telemetryDir}
           exists={status?.telemetryExist}
+          optional
           error={pathErrors.telemetryDir}
           placeholder={STEAM_USERDATA + 'Telemetry'}
         />
@@ -166,6 +168,7 @@ export const FolderPathsCard: React.FC<FolderPathsCardProps> = ({
           icon={folderIcon}
           savedValue={status?.settingsDir}
           exists={status?.settingsExist}
+          optional
           error={pathErrors.settingsDir}
           placeholder={STEAM_USERDATA + 'player\\Settings'}
         />

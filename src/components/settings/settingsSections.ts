@@ -78,13 +78,12 @@ export function getSettingsSection(id: string): SettingsSectionDef | undefined {
 /** Height of the sticky navbar plus a gap: sticky sidebar offset, anchor scroll margin and scrollspy line. */
 export const SETTINGS_HEADER_OFFSET_PX = 84;
 
-/** Names of the required LMU folders the server could not find (empty while the status is unknown). The setups folder is optional and never listed. */
+/** Names of the required LMU folders the server could not find (empty while the status is unknown). The telemetry and setups folders are optional and never listed. */
 export function getMissingPaths(status: AppStatus | null): string[] {
   if (!status) return [];
   const missing: string[] = [];
   if (!status.resultsExist) missing.push('results folder');
   if (!status.replaysExist) missing.push('replays folder');
-  if (status.telemetryExist === false) missing.push('telemetry folder');
   return missing;
 }
 

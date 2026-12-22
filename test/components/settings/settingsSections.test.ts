@@ -9,10 +9,10 @@ const status: AppStatus = {
 
 describe('getMissingPaths', () => {
   it('lists the required folders that are missing', () => {
-    expect(getMissingPaths({ ...status, replaysExist: false, telemetryExist: false })).toEqual(['replays folder', 'telemetry folder']);
+    expect(getMissingPaths({ ...status, replaysExist: false, telemetryExist: false })).toEqual(['replays folder']);
   });
 
-  it('never lists the optional setups folder, so Folder Paths does not lead for it', () => {
-    expect(getMissingPaths({ ...status, settingsExist: false })).toEqual([]);
+  it('never lists the optional telemetry and setups folders, so Folder Paths does not lead for it', () => {
+    expect(getMissingPaths({ ...status, telemetryExist: false, settingsExist: false })).toEqual([]);
   });
 });

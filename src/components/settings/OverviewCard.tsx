@@ -64,8 +64,9 @@ export const OverviewCard: React.FC<OverviewCardProps> = ({ status, replay, isCl
         <Readout
           text
           label="Folders"
-          value={!status ? '—' : missing.length === 0 ? 'All found' : `${missing.length} missing`}
+          value={!status ? '—' : missing.length === 0 ? (status.telemetryExist === false ? 'Required found' : 'All found') : `${missing.length} missing`}
           tone={missing.length > 0 ? 'warn' : undefined}
+          hint={status?.telemetryExist === false ? 'No telemetry folder (optional)' : undefined}
         />
         <Readout
           label="Sessions"
@@ -92,7 +93,6 @@ export const OverviewCard: React.FC<OverviewCardProps> = ({ status, replay, isCl
           value={formatNumber(liveTelemetryFiles)}
           hint={liveTelemetryFiles === 0 ? 'No live recordings yet' : 'Supplemental DuckDB recordings'}
         />
-      </div>
         <Readout
           text
           label="Track data package"
@@ -100,11 +100,12 @@ export const OverviewCard: React.FC<OverviewCardProps> = ({ status, replay, isCl
           tone={packageState === 'invalid' ? 'warn' : undefined}
           hint={packageState === 'ready' ? undefined : 'Optional and not offered for download. It adds the 3D view, road edges and corner times'}
         />
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-lmu-border pt-4">
         <p className="text-xs text-lmu-muted leading-relaxed max-w-xl">
           {sessionsCount === 0 && status
-            ? 'No sessions are parsed yet, so there is nothing to clear. Set the folders below and save.'
+            ? 'No sessions are parsed yet, so there is nothing to clear. Set the folders in Folder Paths & Driver and save.'
             : 'Parsed sessions are cached in SQLite; a sync reads only new or changed logs. Clearing re-reads them from your XML logs and keeps replays and telemetry.'}
         </p>
 

@@ -14,6 +14,8 @@ export interface PathFieldProps {
   /** The path the server is using now, and whether it found it. */
   savedValue?: string;
   exists?: boolean;
+  /** The app works without this folder: not finding it is no warning. */
+  optional?: boolean;
   placeholder?: string;
   /** Free text (a driver name) rather than a folder path. */
   plain?: boolean;
@@ -32,6 +34,7 @@ export const PathField: React.FC<PathFieldProps> = ({
   icon,
   savedValue,
   exists,
+  optional = false,
   placeholder,
   plain = false,
   error,
@@ -49,9 +52,9 @@ export const PathField: React.FC<PathFieldProps> = ({
           {label}
         </label>
         {showStatus && (
-          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${found ? 'text-lmu-gain' : 'text-lmu-warn'}`}>
-            {found ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <AlertCircle className="w-4 h-4" aria-hidden="true" />}
-            {found ? 'Detected' : 'Not found'}
+          <span className={`inline-flex items-center gap-1 text-xs font-semibold ${found ? 'text-lmu-gain' : optional ? 'text-lmu-muted' : 'text-lmu-warn'}`}>
+            {found ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : !optional && <AlertCircle className="w-4 h-4" aria-hidden="true" />}
+            {found ? 'Detected' : optional ? 'Not found (optional)' : 'Not found'}
           </span>
         )}
         {isEdited && (
