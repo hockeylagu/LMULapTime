@@ -32,8 +32,8 @@ const loadCarAndSetups = async (carId: string, signal: AbortSignal): Promise<Car
   const [detail, list, buildable] = await Promise.all([
     fetchCarDetail(carId, signal),
     fetchCarSetups(carId, signal),
-    // Only whether it exists: a car without one (404) has no "Edit" and no "New setup"; any other failure neither.
-    fetchSetupDefinition(carId, signal).then(() => true, () => false),
+    // Only whether it exists: a car without one has no "Edit" and no "New setup"; any other failure neither.
+    fetchSetupDefinition(carId, signal).then(definition => definition !== null, () => false),
   ]);
   return { car: detail.car, list, buildable };
 };

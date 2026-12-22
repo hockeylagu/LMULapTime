@@ -18,10 +18,10 @@ const list: CarSetups = {
   ],
 };
 
-/** The car's list for every request but its setup definition, which exists unless `definition` is false (404). */
+/** The car's list for every request but its setup definition, which is null when `definition` is false. */
 function mockFetch(body: CarSetups | { status: number; error: string }, definition = true) {
   global.fetch = vi.fn((path: string) => {
-    if (path.includes('/setup-definition') && !definition) return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ error: 'No setup definition for this car' }) });
+    if (path.includes('/setup-definition') && !definition) return Promise.resolve({ ok: true, json: () => Promise.resolve(null) });
     if (path.includes('/setup-definition')) return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
     return Promise.resolve('status' in body
       ? { ok: false, status: body.status, json: () => Promise.resolve({ error: body.error }) }

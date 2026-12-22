@@ -548,7 +548,7 @@ describe('sessionRoutes and filterSessions', () => {
       const read = definition.body as CarSetupDefinition;
       expect([definition.status, read.settings.map(entry => entry.key)]).toEqual([200, ['VM_REAR_WING', 'VM_FUEL_LEVEL']]);
       expect(read.settings[0].labels[23]).toBe('8.8 deg');
-      expect(await request(api).get('/api/cars/gt3-bmw-m4-lmgt3/setup-definition')).toMatchObject({ status: 404, body: { error: 'No setup definition for this car' } });
+      expect(await request(api).get('/api/cars/gt3-bmw-m4-lmgt3/setup-definition')).toMatchObject({ status: 200, body: null });
       const [use] = ((await request(api).get(`${base}/setups`)).body as CarSetups).setups;
       const circuit = { layoutKey: use.layoutKey, trackVenue: use.trackVenue, trackCourse: use.trackCourse };
       const body = { source: { setupId: use.setupId }, name: 'Built', note: '', circuit, session: 'race', conditions: 'dry' };

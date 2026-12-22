@@ -51,7 +51,7 @@ export function mockApi({ definition = DEFINITION, onLayout = {}, saved = [saved
     if (path === `/api/cars/${CAR}/setups`) return reply(list);
     if (path === DEFINITION_PATH || path.startsWith(`${DEFINITION_PATH}?layout=`)) {
       const own = onLayout[new URLSearchParams(path.split('?')[1] ?? '').get('layout') ?? ''] ?? definition;
-      return own ? reply(own) : reply({ error: 'No setup definition for this car' }, 404);
+      return reply(own ?? null);
     }
     if (path === '/api/setups/7') return reply(setupView(7));
     if (path === `/api/cars/${CAR}/setup-files/Spa/Race`) return reply({ symmetric: true, groups: setupView(9).groups, gears: [] });

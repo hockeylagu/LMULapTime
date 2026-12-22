@@ -18,11 +18,11 @@ export const deleteSavedSetup = (carId: string, savedId: number): Promise<void> 
   deleteRequest(`${savedSetupsPath(carId)}/${savedId}`);
 
 /**
- * The car's setup definition from the data package (404 when the package has none for it) with the levels the track
+ * The car's setup definition from the data package (null when the package has none for it) with the levels the track
  * picks on `layout` (a layout key; the base lists when null). The game picks upgrade levels per track: the app never
  * chooses one.
  */
-export function fetchSetupDefinition(carId: string, signal?: AbortSignal, layout: string | null = null): Promise<CarSetupDefinition> {
+export function fetchSetupDefinition(carId: string, signal?: AbortSignal, layout: string | null = null): Promise<CarSetupDefinition | null> {
   const query = layout === null ? '' : `?layout=${encodeURIComponent(layout)}`;
-  return fetchJson<CarSetupDefinition>(`${carPath(carId)}/setup-definition${query}`, { signal });
+  return fetchJson<CarSetupDefinition | null>(`${carPath(carId)}/setup-definition${query}`, { signal });
 }

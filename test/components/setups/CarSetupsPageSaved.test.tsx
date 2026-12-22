@@ -25,7 +25,7 @@ function mockApi(start: Partial<CarSetups> = {}, buildable = false) {
     calls.push({ method, path, body });
     if (path === `/api/cars/${CAR}`) return reply({ car });
     if (path === `/api/cars/${CAR}/setups`) return reply(list);
-    if (path === `/api/cars/${CAR}/setup-definition`) return buildable ? reply({ settings: [] }) : reply({ error: 'No setup definition for this car' }, 404);
+    if (path === `/api/cars/${CAR}/setup-definition`) return reply(buildable ? { settings: [] } : null);
     if (path === `/api/setups/7`) return reply(setupView(7));
     if (path === `/api/cars/${CAR}/setup-files/Spa/Race`) return reply(SAVED_VIEW);
     const match = /\/saved-setups\/(\d+)$/.exec(path);

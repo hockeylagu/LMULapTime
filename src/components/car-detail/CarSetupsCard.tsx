@@ -20,8 +20,8 @@ interface CardData { list: CarSetups; buildable: boolean; }
 const loadCarSetups = async (carId: string, signal: AbortSignal): Promise<CardData> => {
   const [list, buildable] = await Promise.all([
     fetchCarSetups(carId, signal),
-    // Only whether it exists: without one (404), or on any other failure, the builder is not offered.
-    fetchSetupDefinition(carId, signal).then(() => true, () => false),
+    // Only whether it exists: without one, or on any other failure, the builder is not offered.
+    fetchSetupDefinition(carId, signal).then(definition => definition !== null, () => false),
   ]);
   return { list, buildable };
 };

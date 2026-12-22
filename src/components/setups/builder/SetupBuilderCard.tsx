@@ -127,11 +127,12 @@ export const SetupBuilderCard: React.FC<SetupBuilderCardProps> = ({ carId, uses,
     setSwitching(true);
     setFailure(null);
     fetchSetupDefinition(carId, controller.signal, circuitLayout(on)).then(next => {
+      if (!next) throw Error('No setup definition for this car');
       setDefinition(next);
       setIdentity(current => ({ ...current, name: nameOnCircuit(source, current, on), circuit: on }));
       setState(current => restart(current, definition, next, startOn(next)));
       setSwitching(false);
-    }, (error: unknown) => {
+    }).catch((error: unknown) => {
       if (isAbortError(error)) return;
       setSwitching(false);
       setFailure(apiErrorMessage(error, `The ${what} could not be loaded.`));

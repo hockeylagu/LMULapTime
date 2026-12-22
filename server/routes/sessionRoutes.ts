@@ -117,14 +117,12 @@ export function createSessionRouter(context: ServerContext): Router {
     return res.json(view);
   });
   // The car's garage settings from the data package, for the setup builder, with the levels the track picks on a layout
-  // (`?layout=<layoutKey>`, the base lists without); the game picks the other upgrade levels, so none is asked. 404 for
+  // (`?layout=<layoutKey>`, the base lists without); the game picks the other upgrade levels, so none is asked. Null for
   // a car the package has no definition for, 400 for an unknown layout.
   router.get('/cars/:id/setup-definition', (req, res) => {
     const layout = readLayoutQuery(req.query.layout);
     if ('error' in layout) return res.status(400).json({ error: layout.error });
-    const definition = queryCarSetupDefinition(db, req.params.id, dataPlugin.setupDefinitions(), layout.value);
-    if (!definition) return res.status(404).json({ error: 'No setup definition for this car' });
-    return res.json(definition);
+    return res.json(queryCarSetupDefinition(db, req.params.id, dataPlugin.setupDefinitions(), layout.value));
   });
   // The driver's setup library: a new setup from the car's defaults, a driven setup, a setup file or another saved setup, with values built in the setup builder; the source never changes.
   router.post('/cars/:id/saved-setups', async (req, res) => {

@@ -54,7 +54,7 @@ async function loadBuilder({ carId, slot }: { carId: string; slot: SetupSlot | n
   const entry = loaded === null ? { source: null, view: null, from: DEFAULTS } : source && { source, view: loaded.view, from: saveSourceOf(loaded) };
   const identity = entryIdentity(entry?.source ?? null, newSetupCircuit(circuitChoices(list.setups), list.latestCircuit));
   const layout = circuitLayout(identity.circuit);
-  const definition = await fetchSetupDefinition(carId, signal, layout).catch((error: unknown) => { if (notFound(error)) return null; throw error; });
+  const definition = await fetchSetupDefinition(carId, signal, layout);
   return { car: detail.car, list, entry, identity, definition };
 }
 
