@@ -104,7 +104,7 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
    ```bash
    npm run dev
    ```
-   *Windows users can also simply double-click `launch.bat`.*
+   *On Windows, double-clicking `launch.bat` does steps 2, 4 and 5: it installs the app on its first start and opens the browser when the page is ready.*
 
    On Windows, a tray gauge icon appears while the backend runs: double-click it to open the app
    (on the display chosen in **Settings → Live Dashboard**), right-click → **Exit** to stop the server

@@ -34,6 +34,8 @@ export default defineConfig({
   // LMU_UI_PORT / LMU_API_PORT let a second checkout (a worktree) run beside the main one.
   server: {
     port: Number(process.env.LMU_UI_PORT) || 5173,
+    // launch.bat: the browser opens once the page can load.
+    open: process.env.LMU_OPEN_BROWSER === '1',
     warmup: {
       clientFiles: ['./src/main.tsx', './src/components/dashboard/Dashboard.tsx'],
     },
