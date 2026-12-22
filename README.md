@@ -17,9 +17,9 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 ## ✨ Highlights
 
 ### 🗺️ Replay & Telemetry Studio
-- **100 Hz telemetry fused with replays**: Reads LMU's native DuckDB telemetry at microsecond precision, fused with the replay trajectory in shared compact binary lap storage and interpolated cleanly across the start/finish line.
-- **2D GPS map & fullscreen HUD**: Resizable map beside the charts with speed, pedal, delta, and gain/loss heatmaps, follow-car minimap, friction circle, brake boards, ghost sync (`Distance`, `Time`, `From A`), and a docked playback strip. Bundled SVGs cover all 35 LMU 1.5 layouts (including Watkins Glen and Indianapolis); calibrated road boundaries require an optional local data package.
-- **3D Replay View** *(optional local data package)*: One-click 2D/3D toggle in Three.js with streamed scenery, sun-elevation day-to-night sky/floodlights, wet roads & paint raindrops, cascaded shadows, official liveries, live cockpit dash readouts, working car & backfire lamps, multiple camera modes (Chase, Cockpit, Hood, Roof, TV Trackside, Whole-Circuit), and draped 3D racing lines or vertical 3D trace curtains.
+- **100 Hz telemetry fused with replays**: Reads LMU's native DuckDB telemetry at microsecond precision, fused with the replay trajectory in shared compact binary lap storage, streamed in a columnar binary format (`LMTL`), and interpolated cleanly across the start/finish line.
+- **2D GPS map & fullscreen HUD**: Resizable map beside the charts with speed, pedal, delta, and gain/loss heatmaps, follow-car minimap, friction circle, brake boards, ghost sync (`Distance`, `Time`, `From A`), a redesigned corner pass-history card, and a docked playback strip. Bundled SVGs cover all 35 LMU 1.5 layouts (including Watkins Glen and Indianapolis); calibrated road boundaries require an optional local data package.
+- **3D Replay View** *(optional local data package)*: Instant 2D/3D toggle in Three.js with streamed scenery, sun-elevation day-to-night sky/floodlights, irradiance-probe lighting, wet roads & paint raindrops, cascaded shadows, official liveries, live cockpit dash readouts, working car & backfire lamps, multiple camera modes (Chase, Cockpit, Hood, Roof, TV Trackside, Whole-Circuit), and draped 3D racing lines or vertical 3D trace curtains.
 - **Synchronized multi-channel traces**: Speed, delta, throttle & brake (ABS/TC), gear, steering angle & force (FFB / replay-estimated) with understeer/oversteer/scrub markers, G-forces, dampers, tyres, wheel slip, and Hypercar hybrid energy (SoC, VE, Regen), plus a shared `Set A` (`X`) segment-delta marker.
 
 ![Fullscreen GPS Map - Follow-Car & Minimap HUD](assets/fullscreen_gps_map.png)
@@ -36,14 +36,14 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 ![Leaderboard & Rivals](assets/leaderboard_rivals.png)
 - **Leaderboard per layout and class**: Ranks the real drivers you met online on each layout on their representative dry laps, compared against official alien targets.
 - **A dynamic rival to chase**: Automatically picks a competitive rival about 0.3 s ahead (or a ghost target) until you beat them, showing exactly where the time is won or lost corner by corner.
-- **Community benchmark integration**: Synchronizes target lap times directly from community reference sheets with automated diff and patch-level tracking.
+- **Community benchmark integration**: Synchronizes target lap times directly from community reference sheets with patch-level tracking and a diff view filtered to the tracks and classes you race.
 
 ### 🏎️ Dashboard & Sessions
 ![Session Detail & Stint Analysis](assets/session_detail.png)
 - **Session wins, highlights & career facts**: Surfaces race wins, poles, podiums, top-5s, personal bests (lap, true pace, consistency), clean-race badges, and earned highlights (rival beaten, fastest lap, biggest recovery, sector PBs, streaks) on the Dashboard and Session Summary, alongside rotating career-wide Global Facts in the Totals card.
-- **True Pace & Consistency**: Top-3 clean-lap average, theoretical best, and consistency score computed exclusively from clean flying laps (out, in, and start laps excluded).
-- **Multiclass race analysis**: Class-aware standings, online event & split headers, position deltas, sector splits vs best same car, plan-vs-actual fuel/VE/tyre strategy debriefs, tire wear profiles, stewards logs, and guest-session tagging.
-- **Multi-session progression**: Interactive pace trajectory across stints, cars, and layouts with consistent hover cursors and tooltips across every chart.
+- **True Pace & Consistency**: Top-3 clean-lap average, theoretical best, and consistency score computed exclusively from clean flying laps (out, in, start, and cold-tyre warmup laps excluded).
+- **Multiclass race analysis**: Class-aware standings, online event & split headers, position deltas, sector splits vs best same car (and vs your best on hover), plan-vs-actual fuel/VE/tyre strategy debriefs, tire wear profiles, stewards logs, and guest-session tagging.
+- **Multi-session progression**: Interactive pace trajectory across stints, cars, and layouts—with track-page best sectors, theoretical best, and consistent hover cursors and tooltips across every chart.
 
 ![Dashboard Overview](assets/dashboard.png)
 
@@ -59,14 +59,14 @@ Telemetry analytics and lap comparison for **Le Mans Ultimate (LMU)**. It decode
 - **Fuel & Virtual Energy strategy**: one-slot-per-question race plan (lead action, energy/MFD, tyres, car systems) with per-lap use scaled to current BoP, spare per lap, save-to-finish guidance, laps to the pit window, damage repair time estimates, and a pre-start grid/formation-lap checklist verifying load, fuel ratio, and tyres against the plan.
 - **Hypercar hybrid deployment advice**: live battery charge-cycle guidance (`deploymentKw` or map steps) with countdowns to the next change in practice, qualifying, and race.
 - **Wet & dry tyre crossover**: advises slick-to-wet and wet-to-slick pit stops from track wetness, and flags tyre changes from per-wheel wear forecasts.
-- **Race engineer & race director radio calls**: speaks concise pit, traffic, weather/crossover, fuel/VE, deployment, and race-director calls (flags, safety car, penalties, grid countdown, leader's last lap — so LMU 1.5's built-in calls can be turned off), logs them in the session debrief, and replays them as captions in Session Replay.
+- **Race engineer & race director radio calls**: speaks concise pit, traffic, weather/crossover, fuel/VE, deployment, damage (including lap 1), crash-ahead, and race-director calls (pit lane open, formation countdown, green flag, flags, safety car, penalties, leader's last lap — so LMU 1.5's built-in calls can be turned off), logs them in the session debrief, and replays them as captions in Session Replay.
 - **Lap timing**: current lap and sector splits against your best, laps left alongside race total in the session bar, track conditions, and a live throttle & brake trace.
 - **Offline demo**: practice, qualifying, and race scenarios with keyboard (`←`/`→`) stepping to try it without driving (`/live?demo=1`).
 - **Live capture**: each session is recorded to its own DuckDB file, reconciled with the results XML, and keeps each lap's fuel/VE forecast against its use for race reviews. See [live capture storage](docs/LIVE_CAPTURE_FORMAT.md).
 
 ### 🎯 Coaching & Corner Trends
-- **Corner analysis & turn sequences**: entry (braking, trail brake), rotation (apex speed) and exit (throttle pick-up) per layout and class, with consistency scoring, corner conclusions, and faster-class comparison fallback when no same-car lap is faster.
-- **Corner trends & habit focus**: tracks corner-by-corner time loss across sessions, selects a stable 2-corner **Habit Focus** with progress and pins, and jumps straight to the corner's apex in Telemetry Studio.
+- **Corner analysis & shared pass history**: entry (braking, trail brake), rotation (apex speed), and exit (throttle pick-up) per layout and class with a unified lap-by-lap pass-history card across Lap, Fullscreen Map, 3D, and Race views, consistency scoring, corner conclusions, and faster-class comparison fallback when no same-car lap is faster.
+- **Corner trends, focus maps & race mistakes**: tracks corner-by-corner time loss across sessions, selects a stable 2-corner **Habit Focus** with mini circuit focus maps, progress, and pins, lists a race's biggest mistakes in the debrief, and jumps straight to any corner's apex in Telemetry Studio.
 - **Deterministic coaching**: driving deficits ranked by time lost, repeatability and confidence (`priority = timeLoss * repeatability * confidence`).
 
 ### 🔌 Plug & Play
