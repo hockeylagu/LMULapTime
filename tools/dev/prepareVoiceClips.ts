@@ -3,7 +3,7 @@
 // in its sentences. Run it with the game closed: synthesis is CPU heavy, so it never runs during a race. Clips already
 // made are kept, so a run that was stopped goes on where it was. The q8 model comes from Hugging Face once, then the
 // cache.
-// Usage: npx tsx tools/dev/prepareVoiceClips.ts
+// Usage: npm run voice:prepare
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

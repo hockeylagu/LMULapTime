@@ -5,7 +5,7 @@ traffic and race control. See [radio ownership](../../CODE_MAP.md#radio-calls)
 and [outstanding checks](#open).
 
 When changing wording in `liveCalls` or `radio/field/`, update `radioSentences` and run
-`npx tsx tools/dev/prepareVoiceClips.ts` with the game closed.
+`npm run voice:prepare` with the game closed.
 
 ## Driver decisions
 

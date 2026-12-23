@@ -120,6 +120,14 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
    Until the first session is stored, the dashboard shows the found game folder, the driver name and the scan's progress, and asks for the
    folder if the game was not found.
 
+6. **Prepare the race engineer's voice (Optional)**:
+   ```bash
+   npm run voice:prepare
+   ```
+   Makes the radio clips (about 180 MB) in `public/voice/george/`. The first run downloads the voice model. It uses the CPU heavily for
+   about an hour on 16 cores, so close the game first; a stopped run continues where it left off. Without the clips, the radio
+   uses the browser's own voice, on the Windows default output only.
+
 ---
 
 ## ⚙️ Configuration & Directory Settings
@@ -154,6 +162,7 @@ To adjust your paths or driver profile:
 | `npm run dev` | Starts frontend (Vite) and backend (Express) concurrently with hot-reload. |
 | `npm run dev:server` | Starts the backend server using `tsx watch`. |
 | `npm run dev:client` | Starts the Vite development server. |
+| `npm run voice:prepare` | Makes the race engineer's radio clips, or only the missing ones. |
 | `npm run build` | Validates TypeScript types and compiles the production client bundle. |
 | `npm run lint` | Runs type-aware oxlint checks (zero warnings enforced). |
 | `npm test` | Runs the complete Vitest suite. |
