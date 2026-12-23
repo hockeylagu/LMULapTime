@@ -192,9 +192,18 @@ app.use('/api', createLiveRouter(serverContext, liveService, liveCapture));
 // Last, after every router: one JSON error answer for the whole API.
 app.use(errorHandler);
 
+// Express hands a failed listen to the callback. Without this exit, a server whose port is taken (the app is already
+// open, release or dev) would keep running unseen, writing the same database and live recordings.
+const exitIfPortTaken = (error?: Error): void => {
+  if (!error) return;
+  console.error(`The app cannot start, it may already be running: ${error.message}`);
+  process.exit(1);
+};
+
 if (process.env.NODE_ENV !== 'test') {
   let stopSystemTray: (() => void) | undefined;
-  const server = app.listen(PORT, '127.0.0.1', () => {
+  const server = app.listen(PORT, '127.0.0.1', error => {
+    exitIfPortTaken(error);
     stopSystemTray = startSystemTray(() => shutdown(true));
     console.log(`LMU Lap Time Analyzer Server running on http://localhost:${PORT}`);
     console.log(formatPluginStatusLog(dataPlugin.status));
