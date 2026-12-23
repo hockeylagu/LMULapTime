@@ -35,6 +35,7 @@ Success means the driver leaves a session review knowing a few specific, correct
 - One exception while driving: the live dashboard (`/live`), a passive fullscreen page on a second monitor (2560 x 1440, read from 50 inches or more) that opens by itself when LMU starts. It gives advice only (pit lap, VE or fuel to set, damage pace loss beside repair time, pedal trace); the driver sets everything in the game. It never takes input while racing, and the app scans no game files while a session is loaded. Its scale is separate from the analysis pages; see [remaining acceptance](docs/plans/README.md#live-dashboard).
 - Supplemental capture runs whenever the backend and LMU have an eligible loaded live session, even without the dashboard open.
 - A Node/Express server on port 3001 plus the Vite client; started with `npm run dev` / `launch.bat`.
+  `launch-release.bat` runs the built UI from the same server, without Vite.
 - Sources: `UserData/LOG/Results/*.xml`, `UserData/Telemetry/*.duckdb`, `UserData/Replays/*.Vcr`, plus shared memory and LMU's embedded REST API for live evidence. Replays can be several hundred MB to 1 GB and are decoded in workers and cached. The cache is the source of truth once replays are deleted.
 - Main areas: dashboard, sessions and session detail (debrief), tracks and track detail, cars and setups, leaderboard and rivals, telemetry/replay studio (`/telemetry`), settings.
 

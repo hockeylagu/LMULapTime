@@ -17,6 +17,7 @@ import { createReferenceRouter } from './routes/referenceRoutes.js';
 import { createReplayRouter } from './routes/replayRoutes.js';
 import { createSessionRouter } from './routes/sessionRoutes.js';
 import { createSystemRouter } from './routes/systemRoutes.js';
+import { createWebAppRouter } from './routes/webAppRoutes.js';
 
 import { createDataPluginRouter } from './routes/dataPluginRoutes.js';
 import { dataPlugin, formatPluginStatusLog } from './plugins/dataPlugin.js';
@@ -189,6 +190,9 @@ const evidenceReader = new LiveEvidenceReader();
 app.use('/api', createReplayRouter(serverContext, { directory: captureDirectory,
   read: readUnlessRecording(request => evidenceReader.read(request), () => liveCapture.hasOpenRecordingHandle) }));
 app.use('/api', createLiveRouter(serverContext, liveService, liveCapture));
+// launch-release.bat: this server also serves the built UI, on the address Vite uses in dev.
+const servesUi = process.env.LMU_SERVE_UI === '1';
+if (servesUi) app.use(createWebAppRouter(path.resolve('dist')));
 // Last, after every router: one JSON error answer for the whole API.
 app.use(errorHandler);
 
@@ -209,6 +213,7 @@ if (process.env.NODE_ENV !== 'test') {
     console.log(formatPluginStatusLog(dataPlugin.status));
     startReferenceLaptimeRefresh();
   });
+  const uiServer = servesUi ? app.listen(Number(process.env.LMU_UI_PORT) || 5173, 'localhost', exitIfPortTaken) : undefined;
   let shuttingDown = false;
   const shutdown = (exitDevelopment = false): void => {
     if (shuttingDown) return;
@@ -217,6 +222,7 @@ if (process.env.NODE_ENV !== 'test') {
     void evidenceReader.close();
     stopSystemTray?.();
     server.close();
+    uiServer?.close();
     const finish = (code: number): void => {
       const exitFile = process.env.LMU_DEV_EXIT_FILE;
       if (exitDevelopment && exitFile) {

@@ -387,7 +387,8 @@ Allocation check: `tools/benchmarks/livePerformance/allocations.mjs`.
 `systemTray.ts` runs `bin/systemTray-win32-x64.exe` (`systemTray.c`, `monitorBrowser.c`, `npm run build:tray`;
 `LMU_TRAY=0` disables). Browser monitor setting: `browserSettings.ts`, `/api/desktop/browser`,
 `BrowserMonitorSetting.tsx`; auto-open consumed once by `useAppEvents`. Tray Exit → graceful shutdown;
-`tools/dev/runServer.mjs` owns the dev watcher and exit signal.
+`tools/dev/runServer.mjs` owns the dev watcher and exit signal. `launch-release.bat` runs `tools/release/launchRelease.mjs`:
+it rebuilds a stale `dist/`, then the server alone serves UI and API (`LMU_SERVE_UI=1`, `server/routes/webAppRoutes.ts`).
 
 ---
 

@@ -108,6 +108,9 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
    ```
    *On Windows, double-clicking `launch.bat` does steps 2, 4 and 5: it installs the app on its first start and opens the browser when the page is ready.*
 
+   *`launch-release.bat` does the same with the built app: it opens faster and has no hot-reload. It rebuilds the UI when the source changed,
+   and uses the same address, database and settings. It shows the commit it runs. If the app is already open it only opens the browser, and says so when the open one is older than the code.*
+
    On Windows, a tray gauge icon appears while the backend runs: double-click it to open the app
    (on the display chosen in **Settings → Live Dashboard**), right-click → **Exit** to stop the server
    after flushing live capture. Set `LMU_TRAY=0` in `.env.local` to disable it. After editing the

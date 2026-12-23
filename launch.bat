@@ -20,7 +20,15 @@ if not exist "node_modules\.package-lock.json" (
   )
 )
 
-echo Starting LMU Lap Time Analyzer. The browser opens when it is ready.
+rem launch-release.bat passes "release": the built app, without Vite or file watching.
+if "%~1"=="release" (
+  echo Starting LMU Lap Time Analyzer. The browser opens when it is ready.
+  node tools\release\launchRelease.mjs
+  if errorlevel 1 pause
+  exit /b
+)
+
+echo Starting LMU Lap Time Analyzer in dev mode. The browser opens when it is ready.
 rem vite.config.ts opens the browser once the page can load.
 set LMU_OPEN_BROWSER=1
 call npm run dev
