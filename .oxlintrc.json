@@ -8,6 +8,7 @@
   ],
   "rules": {
     "typescript/no-explicit-any": "error",
+    "typescript/no-deprecated": "error",
     "typescript/no-unnecessary-type-assertion": "error",
     "typescript/no-unsafe-assignment": "error",
     "typescript/no-unsafe-argument": "error",
