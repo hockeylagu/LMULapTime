@@ -34,7 +34,7 @@ export const SLOTS = [
   {name: 'fragmentSunLight', exclusive: false},
   /** Lit: on `reflectedLight` right after the sun's direct term. */
   {name: 'fragmentSunDirect', exclusive: false},
-  /** Lit: the environment's light on the surface (`iblIrradiance`); the template looks it up along the normal unless a part does. */
+  /** Lit: the environment's light on the surface (`irradiance`); the template looks it up along the normal unless a part does. */
   {name: 'fragmentIrradiance', exclusive: true},
   /**
    * Lit: the environment's reflection along the view (`radiance`, and `clearcoatRadiance` under a coat); the template reads three's

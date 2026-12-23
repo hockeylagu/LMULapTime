@@ -24,16 +24,16 @@ it("lights as three's standard material under one directional light and the envi
   const {fragmentShader} = composeShader(litTemplate, []), own = lines(fragmentShader);
   // The geometry and the energy terms three's loop sets up for a standard material under a directional light.
   const loop = ['vec3 geometryPosition = - vViewPosition;', 'vec3 geometryNormal = normal;', 'vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );',
-    'float dotNVms = saturate( dot( geometryNormal, geometryViewDir ) );', 'material.dfg = texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg;',
+    'float dotNVms = saturate( dot( geometryNormal, geometryViewDir ) );', 'material.dfg = textureLod( dfgLUT, vec2( material.roughness, dotNVms ), 0.0 ).rg;',
     'float EssMs = material.dfg.x + material.dfg.y;', 'material.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / EssMs - 1.0 );'];
   for (const line of loop) { expect(lines(ShaderChunk.lights_fragment_begin)).toContain(line); expect(own).toContain(line); }
-  expect(lines(ShaderChunk.lights_fragment_maps)).toContain('iblIrradiance += getIBLIrradiance( geometryNormal );');
+  expect(lines(ShaderChunk.lights_fragment_maps)).toContain('irradiance += getIBLIrradiance( geometryNormal );');
   // The light as three's directional light gives it, the light model's functions called by name, the sums as the standard program has them.
   expect(fragmentShader).toContain('directLight.direction = normalize( ( viewMatrix * vec4( lit_sunDirection, 0.0 ) ).xyz );');
   const order = ['directLight.color = lit_sunColour;', 'RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
-    'iblIrradiance += getIBLIrradiance( geometryNormal );', 'radiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
+    'irradiance += getIBLIrradiance( geometryNormal );', 'radiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
     'RE_IndirectDiffuse_Physical( irradiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
-    'RE_IndirectSpecular_Physical( radiance, iblIrradiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    'RE_IndirectSpecular_Physical( radiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
     'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;', 'vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;'];
   const at = order.map(line => own.indexOf(line));
   expect(at.every(index => index >= 0)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -50,7 +50,7 @@ it("places the parts' code around the sun's direct term, on the environment look
   }}]);
   const at = (text: string) => fragmentShader.indexOf(text);
   const order = ['#include <color_fragment>', 'COLOUR;', '#include <lights_physical_fragment>', 'directLight.visible = true;', 'SUN_LIGHT;', 'RE_Direct_Physical(',
-    'SUN_DIRECT;', 'vec3 iblIrradiance = vec3( 0.0 );', 'IRRADIANCE;', 'getIBLRadiance(', 'vec3 outgoingLight', 'OUTGOING;', '#include <opaque_fragment>',
+    'SUN_DIRECT;', 'vec3 irradiance = vec3( 0.0 );', 'IRRADIANCE;', 'getIBLRadiance(', 'vec3 outgoingLight', 'OUTGOING;', '#include <opaque_fragment>',
     '#include <colorspace_fragment>', 'OUTPUT;', '#include <premultiplied_alpha_fragment>'].map(at);
   expect(order.every(index => index >= 0)).toBe(true); expect([...order].sort((a, b) => a - b)).toEqual(order);
   // A part's lookup replaces the template's.

@@ -31,7 +31,7 @@ it("points every scenery program at the venue's convolved cube with the package'
 it("gives a composed program the reflection: its inputs set on the material, its own call in place of three's", () => {
   const {slots} = sceneryReflectionPart;
   expect(slots.fragmentMaterial?.glsl).toBe(SCENERY_REFLECTION_INPUTS);
-  expect(slots.fragmentIndirectSpecular?.glsl.trim()).toMatch(/^surfaceIndirectSpecular\( radiance, iblIrradiance, clearcoatRadiance,/);
+  expect(slots.fragmentIndirectSpecular?.glsl.trim()).toMatch(/^surfaceIndirectSpecular\( radiance, clearcoatRadiance,/);
   expect(slots.fragmentPars?.glsl).not.toContain('#define RE_');
   expect(sceneryReflectionPart.uniforms?.().surface_reflection).toBe(sceneryReflectionUniforms.surface_reflection);
 });

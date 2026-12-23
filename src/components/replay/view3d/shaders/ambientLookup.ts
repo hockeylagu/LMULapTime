@@ -6,5 +6,5 @@ import type { ShaderPart } from './composer.js';
  */
 export const ambientLookupPart: ShaderPart = {
   name: 'ambientLookup',
-  slots: {fragmentIrradiance: {at: 0, glsl: '  iblIrradiance += getIBLIrradiance( transformDirection( inverseTransformDirection( geometryNormal, viewMatrix ) * vec3( 1.0, 0.5, 1.0 ), viewMatrix ) );'}},
+  slots: {fragmentIrradiance: {at: 0, glsl: '  irradiance += getIBLIrradiance( transformDirection( inverseTransformDirection( geometryNormal, viewMatrix ) * vec3( 1.0, 0.5, 1.0 ), viewMatrix ) );'}},
 };

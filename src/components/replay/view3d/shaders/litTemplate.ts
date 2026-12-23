@@ -8,7 +8,7 @@ import { ENVIRONMENT_DEFINES, environmentMaxLod, sceneEnvironmentMap } from './s
  * three's `envmap_common_pars_fragment`, whose uniforms the scene block now carries: the scene's turn, share and last level (the
  * share a pass value), or, for a material lit by an environment of its own (`lit_ownEnvironment.x` 1), whole, unturned and at that
  * environment's last level (`.y`), as three lights a built-in material with an environment map of its own. `roughnessToMip` is
- * three's (r187).
+ * three's (r188).
  */
 const ENVIRONMENT_PARS = `uniform samplerCube envMap;
 uniform vec2 lit_ownEnvironment;
@@ -101,7 +101,7 @@ ${slot('fragmentMaterial')}
     geometryClearcoatNormal = clearcoatNormal;
   #endif
   float dotNVms = saturate( dot( geometryNormal, geometryViewDir ) );
-  material.dfg = texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg;
+  material.dfg = textureLod( dfgLUT, vec2( material.roughness, dotNVms ), 0.0 ).rg;
   float EssMs = material.dfg.x + material.dfg.y;
   material.multiScatteringCompensation = 1.0 + material.specularColorBlended * ( 1.0 / EssMs - 1.0 );
   IncidentLight directLight;
@@ -112,8 +112,7 @@ ${slot('fragmentSunLight')}
   RE_Direct_Physical( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 ${slot('fragmentSunDirect')}
   vec3 irradiance = vec3( 0.0 );
-  vec3 iblIrradiance = vec3( 0.0 );
-${slot('fragmentIrradiance', '  iblIrradiance += getIBLIrradiance( geometryNormal );')}
+${slot('fragmentIrradiance', '  irradiance += getIBLIrradiance( geometryNormal );')}
   vec3 radiance = vec3( 0.0 );
   vec3 clearcoatRadiance = vec3( 0.0 );
 ${slot('fragmentRadiance', `  radiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
@@ -122,7 +121,7 @@ ${slot('fragmentRadiance', `  radiance = getIBLRadiance( geometryViewDir, geomet
   #endif`)}
 ${slot('fragmentReflection')}
   RE_IndirectDiffuse_Physical( irradiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-${slot('fragmentIndirectSpecular', '  RE_IndirectSpecular_Physical( radiance, iblIrradiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );')}
+${slot('fragmentIndirectSpecular', '  RE_IndirectSpecular_Physical( radiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );')}
 ${slot('fragmentOcclusion')}
   vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
   vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
