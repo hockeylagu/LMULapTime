@@ -9,7 +9,6 @@ import type { ReplayTrajectoryData } from '../../../../shared/types/index.js';
 vi.mock('recharts', () => ({
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Bar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Cell: (props: Record<string, unknown> & { children?: ReactNode }) => <button type="button" {...props}>{props.children}</button>,
   CartesianGrid: () => null,
   XAxis: () => null,
   YAxis: () => null,

@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
+import type { BarShapeProps } from 'recharts';
 import { describe, expect, it } from 'vitest';
 import {
   CompareSectorChart,
   CompareSectorChartDataItem,
   CompareSectorTooltip,
+  SectorGapBar,
   SectorTooltipPayloadItem,
 } from '../../../src/components/leaderboard/CompareSectorChart.js';
+import { LMU_COLORS, TELEMETRY_COLORS } from '../../../src/utils/themeColors.js';
 import { ComparableLap } from '../../../shared/types/index.js';
 
 const baseline: ComparableLap = {
@@ -34,6 +37,18 @@ const chartData: CompareSectorChartDataItem[] = [
   { metric: 'S3', metricKey: 's3', baseline: 0, target: 0.5 },
   { metric: 'Lap', metricKey: 'lapTime', baseline: 0, target: 1 },
 ];
+
+describe('SectorGapBar', () => {
+  it.each([
+    ['time gained', -0.5, TELEMETRY_COLORS.gain],
+    ['time lost', 0.5, TELEMETRY_COLORS.loss],
+    ['no gap', 0, LMU_COLORS.muted],
+  ])('colours %s', (_gap, value, fill) => {
+    const bar = { x: 0, y: 0, width: 10, height: 20, value, fill: 'black', isAnimationActive: false } as unknown as BarShapeProps;
+    const { container } = render(<svg><SectorGapBar {...bar} /></svg>);
+    expect(container.querySelector('path')).toHaveAttribute('fill', fill);
+  });
+});
 
 describe('CompareSectorChart component', () => {
   it('renders nothing without a baseline or with fewer than 2 laps', () => {

@@ -81,7 +81,7 @@ vi.mock('recharts', () => {
     BarChart: ChartContainer,
     AreaChart: ChartContainer,
     Bar: ({ children }: { children?: React.ReactNode }) => React.createElement('div', null, children),
-    Cell: (props: Record<string, unknown> & { children?: React.ReactNode }) => React.createElement('button', { type: 'button', ...props }, props.children),
+    Rectangle: ({ fill }: { fill?: string }) => React.createElement('path', { fill }),
     Line: (props: { dataKey?: string; name?: string; stroke?: string }) => {
       const ctx = React.useContext(ChartSeriesContext);
       React.useEffect(() => {

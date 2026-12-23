@@ -8,11 +8,6 @@ import { CornerConsistencyStat } from '../../../../src/utils/cornerConsistency.j
 vi.mock('recharts', () => ({
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Bar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  Cell: (props: Record<string, unknown> & { children?: ReactNode }) => (
-    <button type="button" {...props}>
-      {props.children}
-    </button>
-  ),
   CartesianGrid: () => null,
   XAxis: () => null,
   YAxis: () => null,

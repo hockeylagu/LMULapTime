@@ -8,7 +8,8 @@ import {
   Tooltip,
   CartesianGrid,
   ReferenceLine,
-  Cell,
+  Rectangle,
+  type BarShapeProps,
 } from 'recharts';
 import { Clock } from 'lucide-react';
 import { ComparableLap } from '../../../shared/types/index.js';
@@ -126,6 +127,13 @@ export const CompareSectorTooltip: React.FC<CompareSectorTooltipProps> = ({
   );
 };
 
+/** One gap's bar: green for time gained on the baseline, red for time lost, neutral at no gap. */
+export const SectorGapBar = (props: BarShapeProps): React.ReactElement => {
+  const gap = Number(props.value);
+  const fill = gap < 0 ? TELEMETRY_COLORS.gain : gap > 0 ? TELEMETRY_COLORS.loss : LMU_COLORS.muted;
+  return <Rectangle {...props} fill={fill} />;
+};
+
 export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
   selectedLaps,
   comparedLaps,
@@ -174,18 +182,7 @@ export const CompareSectorChart: React.FC<CompareSectorChartProps> = ({
               content={<CompareSectorTooltip chartData={chartData} selectedLaps={selectedLaps} baselineLap={baselineLap} />}
             />
             {comparedLaps.filter((lap) => lap.id !== baselineLap.id).map((lap) => (
-              <Bar key={lap.id} dataKey={lap.id} name={plainTag(lap.tag) || `Lap ${lap.lapNumber || '-'}`} radius={[4, 4, 0, 0]}>
-                {chartData.map((entry, entryIndex) => {
-                  const val = Number(entry[lap.id] || 0);
-                  const cellColor =
-                    val < 0
-                      ? TELEMETRY_COLORS.gain // Green for faster / time gained
-                      : val > 0
-                      ? TELEMETRY_COLORS.loss // Red for slower / time lost
-                      : LMU_COLORS.muted; // Neutral for 0
-                  return <Cell key={`cell-${lap.id}-${entryIndex}`} fill={cellColor} />;
-                })}
-              </Bar>
+              <Bar key={lap.id} dataKey={lap.id} name={plainTag(lap.tag) || `Lap ${lap.lapNumber || '-'}`} radius={[4, 4, 0, 0]} shape={SectorGapBar} />
             ))}
           </BarChart>
         </ResponsiveContainer>
