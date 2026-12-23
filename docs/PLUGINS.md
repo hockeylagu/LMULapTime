@@ -76,7 +76,7 @@ Set the backend-only setting in your ignored `.env.local`:
 LMU_PLUGIN_ROOT=C:/LocalData/package-v1
 ```
 
-Run `npm start`. The backend reads the manifest and catalogs of one immutable package at startup, and each track file the first time it is asked for.
+Run `npm run dev`. The backend reads the manifest and catalogs of one immutable package at startup, and each track file the first time it is asked for.
 To change packages, select a new folder, restart the backend and reload the app. A
 missing or invalid package disables detailed features; it does not reuse a previous
 package's measurements. Local paths never enter frontend configuration or status responses.

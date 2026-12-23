@@ -7,7 +7,7 @@
  *
  * Prerequisites
  *   1. Record shared memory while driving:
- *        npm run telemetry:record  (see tools/telemetryRecorder.ts)
+ *        npx tsx tools/telemetryRecorder.ts record
  *   2. Save a replay of that same session BEFORE leaving it. Without the paired .Vcr there
  *      is nothing to correlate against.
  *

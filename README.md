@@ -98,7 +98,7 @@ the [code map](docs/CODE_MAP.md) and [open work](docs/plans/README.md).
    ```
 
 3. **Configure Environment (Optional)**:
-   Optional detailed track/vehicle data uses `LMU_PLUGIN_ROOT` in an ignored `.env.local` file in the project root, which `dev:server` loads; see [local package setup](docs/PLUGINS.md).
+   Optional detailed track/vehicle data uses `LMU_PLUGIN_ROOT` in an ignored `.env.local` file in the project root, which the backend loads; see [local package setup](docs/PLUGINS.md).
    The package is made from the game's own files and is not offered for download. Without it the app has no 3D view, road edges or
    corner times; sessions, lap times, telemetry traces, race replay, strategy and the live dashboard all work.
 
@@ -160,20 +160,13 @@ To adjust your paths or driver profile:
 | Command | Description |
 | :--- | :--- |
 | `npm run dev` | Starts frontend (Vite) and backend (Express) concurrently with hot-reload. |
-| `npm run dev:server` | Starts the backend server using `tsx watch`. |
-| `npm run dev:client` | Starts the Vite development server. |
 | `npm run voice:prepare` | Makes the race engineer's radio clips, or only the missing ones. |
 | `npm run build` | Validates TypeScript types and compiles the production client bundle. |
 | `npm run lint` | Runs type-aware oxlint checks (zero warnings enforced). |
 | `npm test` | Runs the complete Vitest suite. |
 | `npm run test:watch` | Runs Vitest in interactive watch mode. |
 | `npm run test:coverage` | Runs the test suite and generates V8 code coverage reports. |
-| `npm run telemetry:probe` | Probes live memory-mapped telemetry structures via TypeScript diagnostic tool. |
-| `npm run telemetry:record`| Records live session telemetry to disk via TypeScript diagnostic tool. |
-| `npm run telemetry:dump` | One-shot diagnostic dump of shared memory buffers via TypeScript diagnostic tool. |
-| `npm run vcr:correlate` | Runs offline correlation between XML results and binary replay streams. |
-| `npm run check:local-data` | Checks release inputs for forbidden detailed local data. |
-| `npm run screenshots` | Captures application screenshots with the configured tooling. |
+| `npm run screenshots` | Retakes the screenshots shown in this README. |
 
 ---
 

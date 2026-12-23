@@ -24,9 +24,9 @@ cross-referencing against the rF2 shared memory plugin, which LMU ships and enab
 
 | Step | Tool | Command |
 |---|---|---|
-| Verify plugin/struct health first | `tools/telemetryRecorder.ts` | `npm run telemetry:probe` |
-| Capture live telemetry | same | `npm run telemetry:record` |
-| Diagnose an empty/odd buffer | same | `npm run telemetry:dump` |
+| Verify plugin/struct health first | `tools/telemetryRecorder.ts` | `npx tsx tools/telemetryRecorder.ts probe` |
+| Capture live telemetry | same | `npx tsx tools/telemetryRecorder.ts record` |
+| Diagnose an empty/odd buffer | same | `npx tsx tools/telemetryRecorder.ts dump` |
 | Sweep VCR bytes vs telemetry | `tools/analysis/correlateVcr.ts` | `npx tsx tools/analysis/correlateVcr.ts --vcr <f.Vcr> --telemetry <f.jsonl>` |
 | Cross-validate a field, no ground truth needed | Historical `verifyRpm.ts` experiment (not shipped in the current tree) | See §2.1 for the recorded method/results; there is no current command for this removed tool |
 
@@ -37,9 +37,6 @@ pedals, hybrid/boost, per-wheel temps/wear/terrain) and `sco` records (5 Hz: `la
 correlation before pairing samples.
 
 **A replay must be saved from the same session as the recording**, or there is nothing to join.
-
-> Note: `npm run vcr:correlate -- --flag` mangles arguments under PowerShell. Call `npx tsx`
-> directly when passing flags.
 
 ### 1.2 Capture constraints
 
