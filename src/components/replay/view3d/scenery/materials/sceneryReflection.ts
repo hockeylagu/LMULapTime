@@ -65,9 +65,8 @@ function reflectionFunction(declarations = '', afterRead = ''): string {
   #ifdef COCKPIT_OCCLUSION
     float surfaceReflectionOcclusion = 1.0; // Set in \`main\` by a car material inside the cockpit (car/cockpitOcclusion.ts).
   #endif
-  void surfaceIndirectSpecular(const in vec3 radiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition,
-    const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material,
-    inout ReflectedLight reflectedLight) {
+  void surfaceIndirectSpecular(const in vec3 radiance, const in vec3 geometryNormal, const in vec3 geometryViewDir,
+    const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
     float roughness = surfaceReflectionRoughness;
     vec2 split = texture2D(surface_integration, vec2(saturate(dot(geometryNormal, geometryViewDir)), roughness)).rg;
     vec3 r = transformDirectionByInverseViewMatrix(reflect(-geometryViewDir, geometryNormal), viewMatrix);
@@ -102,7 +101,7 @@ export function reflectionPart(name: string, uniforms: Record<keyof typeof scene
     slots: {
       fragmentPars: {at: 30, glsl: reflectionFunction(car?.declarations, car?.afterRead)},
       fragmentMaterial: {at: 50, glsl: SCENERY_REFLECTION_INPUTS},
-      fragmentIndirectSpecular: {at: 0, glsl: '  surfaceIndirectSpecular( radiance, clearcoatRadiance, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'},
+      fragmentIndirectSpecular: {at: 0, glsl: '  surfaceIndirectSpecular( radiance, geometryNormal, geometryViewDir, material, reflectedLight );'},
     },
     uniforms: () => uniforms,
   };
