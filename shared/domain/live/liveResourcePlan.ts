@@ -180,5 +180,6 @@ export function planGarage(input: GaragePlanInput): Omit<LiveGaragePlan, 'tyres'
     stops: total === null || capacity === null || capacity <= 0 ? null : Math.max(0, Math.ceil(total / capacity) - 1),
     setInGarage: input.setInGarage,
     firstPitLap: firstPit?.pitLap ?? null,
+    firstStop: firstPit?.finishReachable === false ? firstPit : null,
   };
 }

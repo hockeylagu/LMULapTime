@@ -3,6 +3,7 @@ import type { LiveGaragePlan, LiveGarageTyres, LiveRaceStrategies } from '../../
 import { knownCarClass, resolveVehicle } from '../../../shared/domain/vehicleMapping.js';
 import { formatLapTime, UNKNOWN } from './liveFormat.js';
 import { formatAmount, resourceName } from './race/livePlanFormat.js';
+import { startPlanView, type RacePlanView } from './race/raceAction.js';
 import { isWetCompound, SLIGHTLY_WET_WETNESS } from '../../../shared/domain/lapConditions.js';
 import { LIVE_TYRE_CHANGE_TREAD, LIVE_TYRE_TREAD_FLOOR } from '../../../shared/domain/live/liveInsights.js';
 import { requestDirectoryScan } from '../../api/useAppData.js';
@@ -39,6 +40,8 @@ export interface LiveScreen {
   checks: GarageCheck[];
   /** From the formation lap to the green flag: the same checks on one line, what the car went out with. */
   confirm?: GarageCheck[];
+  /** With them, the race plan to the first planned stop (`LiveStartPlan`), so its MFD values can be set before the green. */
+  startPlan?: RacePlanView;
   /** The pedal trace stays for an input check (starting) and while driving. */
   showTrace: boolean;
   preparation?: { laps: number | null; length: string; stopPlan: string | null };
@@ -203,12 +206,14 @@ export function liveScreen(snapshot: LiveSnapshot): LiveScreen {
       const phase = startingNote(gamePhase);
       const stopPlan = !plan && garage ? garagePreparation(session?.kind, garage).stopPlan : null;
       const confirm = !plan && garage ? garageChecks(snapshot, garage) : undefined;
+      const startPlan = !plan && session?.kind === 'race' ? startPlanView(snapshot) : null;
       return {
-        title: plan ? phase : session?.kind === 'race' ? 'RACE STARTING' : `${kind} STARTING`,
-        note: plan ? '' : stopPlan ? `${phase} · ${stopPlan}` : phase, muted: false,
+        title: plan || startPlan ? phase : session?.kind === 'race' ? 'RACE STARTING' : `${kind} STARTING`,
+        note: plan || startPlan ? '' : stopPlan ? `${phase} · ${stopPlan}` : phase, muted: false,
         preparation: plan ? garagePreparation(session?.kind, plan) : undefined,
         checks: plan ? garageChecks(snapshot, plan) : [],
         ...(confirm ? { confirm } : {}),
+        ...(startPlan ? { startPlan } : {}),
         showTrace: true,
       };
     }

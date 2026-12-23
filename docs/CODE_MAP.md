@@ -327,7 +327,7 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 
 ### Live Race Dashboard
 - Client: `src/api/liveStream.ts` (SSE), `LiveTimingStore` (5 Hz), views `LiveRaceView`, `LivePracticeView`,
-  `LiveRacePlan.tsx` (`raceColumns.ts`, `raceAction.ts`), `LiveRaceStrategy.tsx`, `LiveGarageChecklist.tsx`,
+  `LiveRacePlan.tsx` (`raceColumns.ts`, `raceAction.ts`), `LiveStartPlan.tsx` (formation lap), `LiveRaceStrategy.tsx`, `LiveGarageChecklist.tsx`,
   `LiveDamageRow.tsx`, `LiveSessionReview.tsx`, `liveScreens.ts`, `LivePedalTrace`.
 - Demo: `demo/LiveDemoPage.tsx` (`/live?demo=1`, `demoScenarios.ts`, `demoGarage.ts`, `demoDeployment.ts`)
   runs the real page on sample data. Anonymization: `src/api/anonymizeData.ts` (URL flags only).

@@ -5,6 +5,7 @@ import { LiveDriving } from '../LiveDriving.js';
 import { LivePedalTrace } from '../LivePedalTrace.js';
 import { LiveSessionBar, liveStatus } from '../LiveSessionBar.js';
 import { LiveDamageRow } from '../race/LiveDamageRow.js';
+import { LiveStartPlan } from '../race/LiveStartPlan.js';
 import { LiveStateScreen } from '../LiveStateScreen.js';
 import { liveScreen, type LiveScreen } from '../liveScreens.js';
 import { LiveSessionReview } from '../summary/LiveSessionReview.js';
@@ -23,7 +24,8 @@ export function LiveDashboardView({ snapshot, connection, timing, buffer, periph
     {damage && driving
       ? <LiveDamageRow damage={damage} lapsLeft={driving.lapsLeft?.laps ?? null} status={liveStatus(driving, connection, true)} />
       : <LiveSessionBar snapshot={snapshot} connection={connection} peripherals={peripherals} />}
-    {review && snapshot ? <LiveSessionReview snapshot={snapshot} result={review} /> : driving ? <LiveDriving snapshot={driving} store={timing} /> : <LiveStateScreen screen={screen} />}
+    {review && snapshot ? <LiveSessionReview snapshot={snapshot} result={review} /> : driving ? <LiveDriving snapshot={driving} store={timing} />
+      : screen.startPlan ? <LiveStartPlan screen={screen} view={screen.startPlan} store={timing} /> : <LiveStateScreen screen={screen} />}
     {screen.showTrace && <div className="h-[294px] shrink-0 border-t border-lmu-border pt-3"><LivePedalTrace buffer={buffer} /></div>}
   </>;
 }

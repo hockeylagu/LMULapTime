@@ -202,6 +202,8 @@ export interface LiveGaragePlan {
   setInGarage: number | null;
   /** Resource-based first racing pit lap from the selected start load, allowing one formation/out lap; null if unknown or no stop. */
   firstPitLap?: number | null;
+  /** The race plan to that stop as it will read at the green flag; null with `firstPitLap`. */
+  firstStop?: LiveRacePlan | null;
   /** The tyres the car goes out on (`TireManagement` selected set); null until read. */
   tyres: LiveGarageTyres | null;
   /** The race of the event, planned from any garage before it (`shared/domain/strategy/raceStrategy.ts`); null until it can be. */

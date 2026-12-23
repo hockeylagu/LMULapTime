@@ -270,3 +270,14 @@ export function racePlanView(snapshot: LiveSnapshot): RacePlanView {
     : { label: 'PIT IN', value: `${pitInLaps}`, unit: plural(pitInLaps, 'LAP', 'LAPS') };
   return stopView(mode === 'pit' ? 'pit' : 'stint', { ...lead, ...stopNote(pit, damage?.repairSeconds ?? null), ...stopDetail }, false);
 }
+
+/**
+ * The race plan before the green flag, from the garage plan's first stop: the formation lap is the quiet time to set the
+ * MFD, and every readout is already where the race keeps it. Null without a planned stop.
+ */
+export function startPlanView(snapshot: LiveSnapshot): RacePlanView | null {
+  const strategy = snapshot.strategy;
+  const garage = strategy?.garage;
+  if (!strategy?.resource || !garage?.stops || !garage.firstStop) return null;
+  return racePlanView({ ...snapshot, strategy: { ...strategy, resource: { ...strategy.resource, race: garage.firstStop, saving: null } } });
+}

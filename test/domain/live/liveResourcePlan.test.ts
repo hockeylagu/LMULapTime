@@ -117,7 +117,7 @@ describe('planGarage', () => {
     const input = { kind: 've' as const, formationLap: true, sessionSeconds: 2700, raceLeaderLapSeconds: 121.4, lapSeconds: 121.4, perLap: 4.5,
       perLapSource: 'measured' as const, lapsMeasured: 8, reserveLaps: .5, capacity: 100, setInGarage: 100 };
     // VE: the formation lap costs none (Le Mans 2026-10-23), so 100 % lasts (100 - 2.25) / 4.5 = 21.7 racing laps.
-    expect(planGarage(input)).toMatchObject({ laps: 24, stops: 1, needed: 100, firstPitLap: 21 });
+    expect(planGarage(input)).toMatchObject({ laps: 24, stops: 1, needed: 100, firstPitLap: 21, firstStop: { pitLap: 21, neededAfterStop: 12 } });
     expect(planGarage({ ...input, setInGarage: 80 })).toMatchObject({ firstPitLap: 17 });
     // Back in the garage on lap 6 with the clock running, the pit lap counts on from there.
     expect(planGarage({ ...input, formationLap: false, race: true, firstLap: 6 })).toMatchObject({ firstPitLap: 26 });
@@ -129,7 +129,7 @@ describe('planGarage', () => {
     expect(planGarage({ ...input, perLap: null }).firstPitLap).toBeNull();
     expect(planGarage({ ...input, perLap: 0 }).firstPitLap).toBeNull();
     expect(planGarage({ ...input, setInGarage: 2 }).firstPitLap).toBeNull();
-    expect(planGarage({ ...input, sessionSeconds: 1200 })).toMatchObject({ stops: 0, firstPitLap: null });
+    expect(planGarage({ ...input, sessionSeconds: 1200 })).toMatchObject({ stops: 0, firstPitLap: null, firstStop: null });
   });
   it('loads a quarter lap of fuel for the formation lap (Portimão LMP3 race 2026-10-24)', () => {
     // 20 min at the leader's 100.45 s: the flag at 1205.4 s is within 1 % of the clock, so 13 racing laps are planned
@@ -154,7 +154,7 @@ describe('planGarage', () => {
       reserveLaps: 0.5, capacity: 100, setInGarage: 50,
     })).toEqual({
       kind: 've', unit: '%', sessionMinutes: 15, laps: 12, lapSeconds: 75, perLap: 2.5, perLapSource: 'measured',
-      lapsMeasured: 6, reserveLaps: 0.5, needed: 32, stops: 0, setInGarage: 50, firstPitLap: null,
+      lapsMeasured: 6, reserveLaps: 0.5, needed: 32, stops: 0, setInGarage: 50, firstPitLap: null, firstStop: null,
     });
   });
 

@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LivePage } from '../../../src/components/live/LivePage.js';
 import { LiveStateScreen } from '../../../src/components/live/LiveStateScreen.js';
 import { racePlanView } from '../../../src/components/live/race/raceAction.js';
+import { LiveDashboardView } from '../../../src/components/live/display/LiveDashboardView.js';
+import { PedalBuffer } from '../../../src/components/live/pedalBuffer.js';
+import { LiveTimingStore } from '../../../src/api/liveStream.js';
 import { liveScreen } from '../../../src/components/live/liveScreens.js';
 import { LiveSessionReview } from '../../../src/components/live/summary/LiveSessionReview.js';
 import { FakeEventSource } from '../../helpers/fakeEventSource.js';
@@ -38,7 +41,21 @@ describe('live dashboard improvements', () => {
       perLapSource: 'measured', lapsMeasured: 8, reserveLaps: .5, capacity: 100, setInGarage: 100 }), tyres: null };
     const snapshot = liveSnapshot({ lifecycle: 'starting', strategy: liveStrategy({ garage }) });
     snapshot.session!.gamePhase = 3;
-    expect(liveScreen(snapshot)).toMatchObject({ title: 'RACE STARTING', note: 'FORMATION LAP · 1 STOP PLANNED · PIT ~LAP 21', checks: [] });
+    // The stop reads as it will at the green: the countdown, and the load against what the MFD holds, to set it now.
+    const start = liveScreen(snapshot);
+    expect(start).toMatchObject({ title: 'FORMATION LAP', note: '', checks: [] });
+    expect(start.startPlan).toMatchObject({ mode: 'stint', action: { label: 'PIT IN', value: '20', unit: 'LAPS' } });
+    expect(start.startPlan!.cells[0]).toMatchObject({ label: 'VE · MFD', value: `${garage.firstStop!.neededAfterStop}`, note: 'SET 50%' });
+    render(<LiveDashboardView snapshot={snapshot} connection="live" timing={new LiveTimingStore()} buffer={new PedalBuffer()} />);
+    expect(screen.getByTestId('live-race-cell-1')).toHaveTextContent('VE · MFD');
+    expect(screen.getByRole('region', { name: 'Race start' })).toHaveTextContent('FORMATION LAP');
+    expect(screen.getByTestId('live-setup-confirm')).toBeInTheDocument();
+    // The stop's lap unknown: the text only. On the grid the garage checklist has the screen.
+    garage.firstStop = null;
+    expect(liveScreen(snapshot)).toMatchObject({ title: 'RACE STARTING', note: 'FORMATION LAP · 1 STOP PLANNED · PIT ~LAP 21' });
+    expect(liveScreen(snapshot).startPlan).toBeUndefined();
+    snapshot.session!.gamePhase = 0;
+    expect(liveScreen(snapshot).startPlan).toBeUndefined();
   });
   it('omits repeated matching settings and routine counts while retaining actual mismatches and uncertainty', () => {
     const strategy = liveStrategy();
