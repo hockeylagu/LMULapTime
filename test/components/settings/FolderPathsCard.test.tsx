@@ -110,7 +110,7 @@ describe('FolderPathsCard component', () => {
   });
 
   it('saves an edited path through the form submit', () => {
-    const onSaveFolders = vi.fn((e: React.FormEvent) => e.preventDefault());
+    const onSaveFolders = vi.fn((e: React.SubmitEvent) => e.preventDefault());
     render(<FolderPathsCard {...defaultProps} replaysDirInput="D:\\Replays" onSaveFolders={onSaveFolders} />);
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     expect(onSaveFolders).toHaveBeenCalled();
@@ -172,7 +172,7 @@ describe('FolderPathsCard component', () => {
   });
 
   it('saves an edited setups folder and marks it Not found without calling it an error when it is missing', () => {
-    const onSaveFolders = vi.fn((e: React.FormEvent) => e.preventDefault());
+    const onSaveFolders = vi.fn((e: React.SubmitEvent) => e.preventDefault());
     const { rerender } = render(<FolderPathsCard {...defaultProps} settingsDirInput="D:\\Settings" onSaveFolders={onSaveFolders} />);
     expect(screen.getByText(/changed, save to check/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));

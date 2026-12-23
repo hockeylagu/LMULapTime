@@ -27,7 +27,7 @@ export interface FolderPathsCardProps {
   pathErrors?: PathErrors;
   /** A scan the server is already running (not started here): Saving waits for it. */
   isScanRunning?: boolean;
-  onSaveFolders: (e: React.FormEvent) => void;
+  onSaveFolders: (e: React.SubmitEvent) => void;
   pathMessage: SettingsFeedback | null;
   sessionScanStatus?: SessionScanStatus | null;
 }

@@ -59,7 +59,7 @@ describe('useSettingsActions setups folder', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { result } = setup(status);
     act(() => result.current.setSettingsDirInput(' "D:\\Setups\\" '));
-    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.FormEvent); });
+    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.SubmitEvent); });
     const [, init] = fetchMock.mock.calls[0];
     expect(JSON.parse(init?.body as string)).toMatchObject({ settingsDir: 'D:\\Setups' });
     await waitFor(() => expect(result.current.settingsDirInput).toBe('D:\\Setups'));
@@ -75,7 +75,7 @@ describe('useSettingsActions setups folder', () => {
     const body = JSON.stringify({ error: 'Not a folder path.', field: 'settingsDir' });
     vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(body, { status: 400, headers: { 'Content-Type': 'application/json' } })));
     const { result } = setup(status);
-    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.FormEvent); });
+    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.SubmitEvent); });
     expect(result.current.pathErrors.settingsDir).toBe('Not a folder path.');
   });
 });
@@ -88,7 +88,7 @@ describe('useSettingsActions scan in demo mode', () => {
     vi.stubGlobal('fetch', fetchMock);
     window.history.replaceState(null, '', '/?demo=1#/settings');
     const { result } = setup(status);
-    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.FormEvent); });
+    await act(async () => { result.current.handleSaveFolders({ preventDefault: () => {} } as React.SubmitEvent); });
     expect(fetchMock).toHaveBeenCalledWith('/api/scan', expect.objectContaining({ method: 'POST', body: undefined }));
     expect(fetchMock).not.toHaveBeenCalledWith('/api/settings/folders', expect.anything());
   });

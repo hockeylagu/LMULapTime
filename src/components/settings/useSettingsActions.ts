@@ -100,7 +100,7 @@ export function useSettingsActions({ status, onUpdatePaths, onReplayScanTriggere
   const setTelemetryDirInput = folderSetter('telemetryDir', setTelemetryDirInputState);
   const setSettingsDirInput = folderSetter('settingsDir', setSettingsDirInputState);
 
-  const handleSaveFolders = (e: React.FormEvent) => {
+  const handleSaveFolders = (e: React.SubmitEvent) => {
     e.preventDefault();
     if (inFlight.current.folders || isScanRunning) return;
 
