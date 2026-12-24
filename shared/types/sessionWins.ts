@@ -60,6 +60,7 @@ export type SessionHighlightKind =
   | 'clean_race_streak'
   | 'best_stint'
   | 'longest_clean_run'
+  | 'pb_progress'
   | 'theoretical_pb'
   | 'top_speed_pb'
   | 'endurance_milestone'
@@ -104,6 +105,10 @@ export interface SessionWinHighlight {
   previousBestLapsLed?: number | null;
   /** Consecutive clean finished races in career. */
   cleanStreakCount?: number;
+  /** Lap PB progress on layout + class + condition: which PB it is, and the time gained since the first session. */
+  pbCount?: number;
+  gainSinceFirstSec?: number;
+  conditionGroup?: LapConditionGroup;
   /** Theoretical best lap PB. */
   theoreticalTime?: number;
   previousTheoreticalTime?: number;

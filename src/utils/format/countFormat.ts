@@ -18,6 +18,13 @@ export function pluralize(count: number, singular: string, many = `${singular}s`
   return `${formatNumber(count)} ${plural(count, singular, many)}`;
 }
 
+/** 1st, 2nd, 3rd, 4th, 11th, 21st: a whole count as a rank. */
+export function ordinal(count: number): string {
+  const teen = count % 100 >= 11 && count % 100 <= 13;
+  const suffix = teen ? 'th' : ['th', 'st', 'nd', 'rd'][count % 10] ?? 'th';
+  return `${count}${suffix}`;
+}
+
 /** 512 B, 1.5 KB, 12.3 MB, 4.89 GB, 1,200.00 TB: the unit steps up every 1024. Missing or invalid is 0 B. */
 export function formatBytes(bytes?: number | null): string {
   if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return '0 B';

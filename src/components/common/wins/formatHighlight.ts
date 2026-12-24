@@ -1,6 +1,7 @@
 import type { SessionHighlightKind, SessionTruePacePbWin, SessionWinHighlight } from '../../../../shared/types/sessionWins.js';
 import { formatTime } from '../../../../shared/domain/timing/timeFormat.js';
-import { formatNumber, pluralize } from '../../../utils/format/countFormat.js';
+import { formatNumber, ordinal, pluralize } from '../../../utils/format/countFormat.js';
+import { formatSigned } from '../../../utils/format/signedFormat.js';
 
 export interface FormattedHighlight {
   key: string;
@@ -146,6 +147,17 @@ export function formatSessionHighlight(highlight: SessionWinHighlight): Formatte
         label: 'Clean race streak',
         value: `${count} in a row`,
         detail: 'Finished races with 0 contacts, warnings, or penalties',
+        numeric: true,
+      };
+    }
+    case 'pb_progress': {
+      const wet = highlight.conditionGroup === 'wet' ? 'wet ' : '';
+      return {
+        key: 'pb_progress',
+        kind: highlight.kind,
+        label: `${ordinal(highlight.pbCount ?? 0)} ${wet}PB here`,
+        value: formatSigned(-(highlight.gainSinceFirstSec ?? 0), 3, ' s'),
+        detail: `Since your first ${wet}session`,
         numeric: true,
       };
     }

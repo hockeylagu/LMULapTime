@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Award, Car, Clock, CloudRain, Compass, Crown, Flag, Gauge, Repeat,
+  Award, Car, ChartNoAxesColumnIncreasing, Clock, CloudRain, Compass, Crown, Flag, Gauge, Repeat,
   ShieldCheck, Sparkles, Star, Timer, TrendingUp, UserCheck, Zap, type LucideIcon,
 } from 'lucide-react';
 import type { DriverData } from '../../../../shared/types/index.js';
@@ -22,6 +22,7 @@ const ICONS: Record<FormattedHighlight['kind'], LucideIcon> = {
   clean_race_streak: ShieldCheck,
   best_stint: Timer,
   longest_clean_run: Repeat,
+  pb_progress: ChartNoAxesColumnIncreasing,
   theoretical_pb: Sparkles,
   top_speed_pb: Gauge,
   endurance_milestone: Clock,

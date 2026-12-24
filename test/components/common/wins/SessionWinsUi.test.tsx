@@ -4,6 +4,7 @@ import type { DetailedSession, DriverData, LapData, SessionWins } from '../../..
 import type { DashboardTrends } from '../../../../shared/types/dashboard.js';
 import { DriverPerformancePanel } from '../../../../src/components/session-detail/overview/DriverPerformancePanel.js';
 import { DashboardHero } from '../../../../src/components/dashboard/DashboardHero.js';
+import { formatSessionHighlight } from '../../../../src/components/common/wins/formatHighlight.js';
 import { DrivingOverviewCard } from '../../../../src/components/dashboard/DrivingOverviewCard.js';
 
 function makeDriver(overrides: Partial<DriverData> = {}): DriverData {
@@ -109,6 +110,13 @@ function makeTrends(wins: SessionWins | null, sessionType: 'Race' | 'Qualifying'
 }
 
 describe('Session wins UI components', () => {
+  it('words the PB progress, dry and wet', () => {
+    expect(formatSessionHighlight({ kind: 'pb_progress', pbCount: 7, gainSinceFirstSec: 8.57, conditionGroup: 'dry' }))
+      .toMatchObject({ label: '7th PB here', value: '−8.570 s', detail: 'Since your first session' });
+    expect(formatSessionHighlight({ kind: 'pb_progress', pbCount: 2, gainSinceFirstSec: 1.2, conditionGroup: 'wet' }))
+      .toMatchObject({ label: '2nd wet PB here', detail: 'Since your first wet session' });
+  });
+
   it('compares each best sector with your best on the layout and class, on hover', () => {
     const driver = makeDriver();
     render(

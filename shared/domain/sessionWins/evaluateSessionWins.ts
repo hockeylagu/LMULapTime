@@ -14,6 +14,7 @@ import { nonFinishStatus } from '../raceReplay/nonFinishStatus.js';
 import { compareSessions } from '../sessions/sessionOrder.js';
 import { carIdentityKey, resolveVehicle } from '../vehicleMapping.js';
 import { collectExtraHighlights } from './extraHighlights.js';
+import { pbProgress, sessionBestLap } from './pbProgress.js';
 import {
   msImprove,
   type EvaluateSessionWinsInput,
@@ -228,10 +229,8 @@ export function evaluateSessionWins({ current, earlier, historyReady }: Evaluate
       let prevBestLap: number | null = null;
       let prevBestLapSessionId: string | null = null;
       for (const item of scopePrior) {
-        const condBest = conditionBucket(item.conditions, lapGroup)?.bestLapTime ?? null;
-        const fallbackBest = (item.bestLapWet ? 'wet' : 'dry') === lapGroup ? item.bestLapTime : null;
-        const candidate = condBest && condBest > 0 ? condBest : fallbackBest;
-        if (!candidate || candidate <= 0) continue;
+        const candidate = sessionBestLap(item, lapGroup);
+        if (candidate === null) continue;
         if (prevBestLap === null || candidate < prevBestLap) {
           prevBestLap = candidate;
           prevBestLapSessionId = item.sessionId;
@@ -247,6 +246,11 @@ export function evaluateSessionWins({ current, earlier, historyReady }: Evaluate
           conditionGroup: lapGroup,
           previousSessionId: prevBestLapSessionId,
         };
+        const progress = pbProgress(scopePrior, lapGroup, current.bestLapTime);
+        if (progress) {
+          // After the performance highlights, before the milestones and the bests that repeat the lap PB.
+          candidates.push({ priority: 60, highlight: { kind: 'pb_progress', conditionGroup: lapGroup, ...progress } });
+        }
       }
     }
 

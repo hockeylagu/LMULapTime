@@ -441,4 +441,24 @@ describe('evaluateSessionWins', () => {
     expect(lapMilestone.lapPb).toBeNull();
     expect(lapMilestone.highlights.map(h => h.kind)).toEqual(['theoretical_pb', 'career_milestone', 'sector_pb']);
   });
+
+  it('says which PB it is and the time gained since the first session, before the bests that repeat the lap PB', () => {
+    const session = (sessionId: string, day: number, bestLapTime: number, wet = false) => baseEarlier({
+      sessionId, timestamp: 1_000_000_000 + day * 86_400, timeString: `2026-11-${10 + day} 12:00:00`, bestLapTime, bestLapWet: wet,
+      conditions: [dryCond({ conditionGroup: wet ? 'wet' : 'dry', bestLapTime, longestCleanRun: 12, bestTenLapAvg: 108.1 })],
+    });
+    const current = baseCurrent({ conditions: [dryCond({ bestLapTime: 107.312, bestS1: 33.9, longestCleanRun: 12, bestTenLapAvg: 108.1 })] });
+    // Baseline, a PB, a slower session and a wet one, whatever order they arrive in: this is the 2nd dry PB.
+    const wins = evaluateSessionWins({
+      current,
+      earlier: [session('d', 4, 120, true), session('c', 3, 108.5), session('b', 2, 108), session('a', 1, 109.5)],
+      historyReady: true,
+    });
+    expect(wins.highlights.map(h => h.kind)).toEqual(['pb_progress', 'theoretical_pb', 'sector_pb']);
+    expect(wins.highlights[0]).toMatchObject({ pbCount: 2, gainSinceFirstSec: 2.188, conditionGroup: 'dry' });
+
+    const firstPb = evaluateSessionWins({ current, earlier: [session('a', 1, 109.5), session('b', 2, 110)], historyReady: true });
+    expect(firstPb.lapPb).not.toBeNull();
+    expect(firstPb.highlights.some(h => h.kind === 'pb_progress')).toBe(false);
+  });
 });

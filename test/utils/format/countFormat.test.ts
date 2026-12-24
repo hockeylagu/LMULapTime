@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBytes, formatNumber, plural, pluralize } from '../../../src/utils/format/countFormat.js';
+import { formatBytes, formatNumber, ordinal, plural, pluralize } from '../../../src/utils/format/countFormat.js';
 
 describe('countFormat', () => {
   it('formats numbers with separators and a dash for unknown values', () => {
@@ -9,6 +9,11 @@ describe('countFormat', () => {
     expect(formatNumber(undefined)).toBe('—');
     expect(formatNumber(Number.NaN)).toBe('—');
     expect(formatNumber(Infinity)).toBe('—');
+  });
+
+  it('ranks whole counts, the teens included', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 102, 111].map(ordinal))
+      .toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '102nd', '111th']);
   });
 
   it('pluralizes by count, including zero and irregular words', () => {
