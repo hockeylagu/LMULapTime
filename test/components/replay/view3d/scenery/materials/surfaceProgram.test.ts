@@ -27,7 +27,10 @@ describe('composed scenery surfaces', () => {
       .toEqual(['textureFocus', 'cascadeShadow', 'ambientLookup', 'trackLights', 'surface', 'sceneryReflection', 'haze']);
     expect(names(surface('glass', { maps: { albedo: map('A') } }))).toEqual(['textureFocus', 'cascadeShadow', 'ambientLookup', 'trackLights', 'surface', 'haze']);
     expect(names(surface('highLumSun', { maps: { albedo: map('A') } }))).toContain('lampSize');
-    expect(names(surface('road', { maps: { albedo: map('A') }, flags: { decalBlend: 'addSub', ambientOcclusion: 'local', groove: 'perVertex' } }))).toContain('realRoad');
+    const road = names(surface('road', { maps: { albedo: map('A') }, flags: { decalBlend: 'addSub', ambientOcclusion: 'local', groove: 'perVertex' } }));
+    expect(road).toContain('realRoad');
+    // The road reflects the global probe (sceneryReflection.ts `roadReflectionUniforms`).
+    expect(road).toContain('roadReflection'); expect(road).not.toContain('sceneryReflection');
     const tree = surface('vegetation', { maps: { albedo: map('A') }, flags: { translucency: 'on' }, billboard: true });
     expect(names(tree)).toEqual(expect.arrayContaining(['billboard', 'leafTranslucency', 'sceneryReflection']));
     expect(composedParts(composed(tree))?.at(-1)).toBe(hazePart);

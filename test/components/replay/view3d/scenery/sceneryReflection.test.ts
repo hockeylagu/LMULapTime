@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { CubeTexture, LinearFilter, RGFormat } from 'three';
-import { integrationTexture, reflectionPart, SCENERY_REFLECTION_INPUTS, sceneryReflectionPart, sceneryReflectionUniforms, setSceneryReflection, wetSpecularOcclusion } from '../../../../../src/components/replay/view3d/scenery/materials/sceneryReflection.js';
+import { integrationTexture, reflectionPart, roadReflectionPart, roadReflectionUniforms, SCENERY_REFLECTION_INPUTS, sceneryReflectionPart, sceneryReflectionUniforms, setSceneryReflection, wetSpecularOcclusion } from '../../../../../src/components/replay/view3d/scenery/materials/sceneryReflection.js';
 import type { SurfaceConfig } from '../../../../../src/components/replay/view3d/scenery/materials/surfaceConfig.js';
 import { surfaceDefines } from '../../../../../src/components/replay/view3d/scenery/materials/surfaceProgram.js';
 import { SCENE_BLOCK, sceneBlock, sceneValue } from '../../../../../src/components/replay/view3d/shaders/sceneBlock.js';
@@ -26,6 +26,20 @@ it("points every scenery program at the venue's convolved cube with the package'
   expect(sceneryReflectionPart.slots.fragmentPars?.glsl).toContain('uniform float surface_reflectionReady;');
   expect(sceneryReflectionPart.slots.fragmentPars?.glsl).not.toMatch(/uniform float[^;]*surface_dielectricF0/);
   setSceneryReflection(shading, null, integration); integration.dispose();
+});
+
+it("points the road at the venue's global probe, the rest of the scenery at the probe with the largest share", () => {
+  const shading = testShading(), integration = integrationTexture(shading.integrationMap), local = new CubeTexture(), global = new CubeTexture();
+  const u = sceneryReflectionUniforms, road = roadReflectionUniforms;
+  setSceneryReflection(shading, local, integration, global);
+  expect([u.surface_reflection.value, road.surface_reflection.value, road.surface_reflectionReady.value]).toEqual([local, global, 1]);
+  expect(road.surface_integration).toBe(u.surface_integration);
+  expect(roadReflectionPart.uniforms?.().surface_reflection).toBe(road.surface_reflection);
+  // One cube for both when the road's is not given (the global probe is the largest share).
+  setSceneryReflection(shading, global, integration);
+  expect(road.surface_reflection.value).toBe(global);
+  setSceneryReflection(shading, null, integration); integration.dispose();
+  expect(road.surface_reflectionReady.value).toBe(0);
 });
 
 it("gives a composed program the reflection: its inputs set on the material, its own call in place of three's", () => {

@@ -36,10 +36,27 @@ export function integrationTexture(map: SceneryShading['integrationMap']): DataT
   return texture;
 }
 
-/** Points the scenery at the venue's convolved cube (null: three's environment stands in) and the package's reflection values. */
-export function setSceneryReflection(shading: SceneryShading, cube: Texture | null, integration: Texture): void {
-  const u = sceneryReflectionUniforms;
+/**
+ * The road's own reflection: the venue's global probe, convolved, where the rest of the scenery reflects the probe with the largest
+ * share at the camera. The game's road reads a cube with an open horizon: measured at Algarve, and inferred at the Le Mans rain frame,
+ * where the road beside the edge line read 0.284 off the local probe (trees on its horizon) and 0.472 off the global one, the game
+ * 0.597 (all 76 chunks resident at capture, 2026-12-28). Some of the game's other scenery does read the local probes (Algarve's pit
+ * building and grandstand roof).
+ */
+export const roadReflectionUniforms = {
+  surface_reflection: { value: null } as IUniform<Texture | null>,
+  surface_reflectionReady: { value: 0 } as IUniform<number>,
+  surface_integration: sceneryReflectionUniforms.surface_integration,
+};
+
+/**
+ * Points the scenery at the venue's convolved cube and the road at the global probe's (`roadCube`; null: three's environment stands
+ * in), and sets the package's reflection values.
+ */
+export function setSceneryReflection(shading: SceneryShading, cube: Texture | null, integration: Texture, roadCube: Texture | null = cube): void {
+  const u = sceneryReflectionUniforms, road = roadReflectionUniforms;
   u.surface_reflection.value = cube; u.surface_reflectionReady.value = cube ? 1 : 0; u.surface_integration.value = integration;
+  road.surface_reflection.value = roadCube; road.surface_reflectionReady.value = roadCube ? 1 : 0;
   const {lodScale, dielectricF0, wetSpecularOcclusion: wet} = shading.sceneryReflection;
   setScene('surface_reflectionLodScale', lodScale); setScene('surface_dielectricF0', dielectricF0);
   setScene('surface_wetSpecularOcclusion', [wet.offset, wet.scale, wet.exponent]);
@@ -109,3 +126,6 @@ export function reflectionPart(name: string, uniforms: Record<keyof typeof scene
 
 /** The scenery's reflection of the venue's cube (`reflectionPart` on the shared uniforms). */
 export const sceneryReflectionPart: ShaderPart = reflectionPart('sceneryReflection', sceneryReflectionUniforms);
+
+/** The road's reflection of the venue's global probe (`roadReflectionUniforms`). */
+export const roadReflectionPart: ShaderPart = reflectionPart('roadReflection', roadReflectionUniforms);

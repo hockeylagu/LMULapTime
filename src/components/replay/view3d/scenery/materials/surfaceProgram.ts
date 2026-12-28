@@ -10,7 +10,7 @@ import { realRoadPart } from '../realRoad.js';
 import { textureFocusPart } from '../textureFocus.js';
 import { billboardPart } from './billboardCard.js';
 import { readsRealRoad } from './roadSurface.js';
-import { REFLECTING_KINDS, sceneryReflectionPart, wetSpecularOcclusion } from './sceneryReflection.js';
+import { REFLECTING_KINDS, roadReflectionPart, sceneryReflectionPart, wetSpecularOcclusion } from './sceneryReflection.js';
 import { list, value } from './shaderContext.js';
 import {
   luminousFacingPower, shaderParts, SURFACE_ALPHA_TEST, SURFACE_FACING, SURFACE_METALNESS, SURFACE_ROUGHNESS, SURFACE_SPECULAR, surfaceEmission,
@@ -117,7 +117,7 @@ export function surfaceProgramParts(config: SurfaceConfig, uniforms: Record<stri
     ambientLookupPart,
     trackLightPart('baked', code.lamps),
     surfaceFamilyPart(config, code, uniforms),
-    ...(REFLECTING_KINDS.has(config.kind) ? [sceneryReflectionPart] : []),
+    ...(REFLECTING_KINDS.has(config.kind) ? [config.kind === 'road' ? roadReflectionPart : sceneryReflectionPart] : []),
     ...(readsRealRoad(config) ? [realRoadPart] : []),
     ...[wetRoadPart(config)].filter(part => part !== null),
     ...(isLampKind(config.kind) ? [lampSizePart] : []),

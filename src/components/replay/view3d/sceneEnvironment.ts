@@ -214,7 +214,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   environmentScene.add(environmentSky, reflectedGround);
   // One generator for this environment and the venue's captures: a new one links its prefilter programs again.
   const generator = new PMREMGenerator(renderer);
-  let firstEnvironment: WebGLRenderTarget | null = null, reflection: ReflectionCubes | null = null;
+  let firstEnvironment: WebGLRenderTarget | null = null, reflection: ReflectionCubes | null = null, globalReflection: ReflectionCubes | null = null;
   // The capture points: 0 the venue's global probe, then the local probes with an influence volume.
   const [probeX, probeY, probeZ] = venue.environmentProbe.position, influences = probeInfluences(venue.irradianceProbes, origin);
   const probeAt = [new Vector3(...nativeToScene({x: probeX, y: probeY, z: probeZ}, origin)), ...influences.map(influence => influence.at)];
@@ -327,12 +327,16 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     const {local, global} = probeWeights(influences, eye);
     weights = [global, ...local];
   };
-  /** The probe the scenery's reflection is convolved from (-1: none yet). */
+  /** The probe the scenery's reflection is convolved from (-1: none yet; 0, the global probe, shares the road's `globalReflection`). */
   let reflected = -1;
+  /** Points the scenery at its reflection and the road at the global probe's (`roadReflectionUniforms`). */
+  const showReflection = () => setSceneryReflection(venue.shading, (reflected > 0 ? reflection : globalReflection)?.convolved ?? null, integration,
+    globalReflection?.convolved ?? null);
   /**
    * Shows the probes' blend as the scene's environment: a local probe not captured yet leaves its share to the global one. Again only
    * when a share moved by SHOWN_WEIGHT_STEP (or `force`, a probe captured anew: `renewed`): each blend is drawn and prefiltered. The
-   * scenery reflects the probe with the largest share, convolved again when that changes or is captured anew.
+   * scenery reflects the probe with the largest share, convolved again when that changes or is captured anew; the road the global
+   * probe, convolved again when it is captured anew.
    */
   const showIrradiance = (force: boolean, renewed?: number) => {
     const global = captured[0];
@@ -341,11 +345,14 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
     shares[0] = 1 - shares.reduce((sum, share) => sum + share, 0);
     if (!force && shownShares && shares.every((share, i) => Math.abs(share - shownShares![i]) < SHOWN_WEIGHT_STEP)) return;
     shownShares = shares;
-    const dominant = shares.indexOf(Math.max(...shares));
-    if (dominant !== reflected || dominant === renewed) {
-      reflection = convolveReflection(renderer, captured[dominant]!, venue.shading.convolution.kernels, reflection ?? undefined); reflected = dominant;
-      setSceneryReflection(venue.shading, reflection.convolved, integration);
+    const dominant = shares.indexOf(Math.max(...shares)), kernels = venue.shading.convolution.kernels;
+    let changed = false;
+    if (!globalReflection || renewed === 0) { globalReflection = convolveReflection(renderer, global, kernels, globalReflection ?? undefined); changed = true; }
+    if (dominant !== reflected || (dominant > 0 && dominant === renewed)) {
+      if (dominant > 0) reflection = convolveReflection(renderer, captured[dominant]!, kernels, reflection ?? undefined);
+      reflected = dominant; changed = true;
     }
+    if (changed) showReflection();
     const used = shares.flatMap((share, i) => (share > 0 ? [{share, cube: captured[i]!.texture}] : []));
     const single = used.find(({share}) => share > 1 - 1e-3);
     if (single) irradiance = generator.fromCubemap(single.cube, irradiance);
@@ -382,7 +389,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       dynamic.forEach((object, i) => { object.visible = shown[i]; });
       setPass({surface_emission: 1});
       scene.environment = environment; scene.environmentIntensity = 1;
-      setSceneryReflection(venue.shading, reflection?.convolved ?? null, integration);
+      showReflection();
       renderer.setRenderTarget(previous);
     }
   };
@@ -465,7 +472,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       scene.remove(sun, sun.target); sun.dispose();
       // The composed programs' environment too: the next shell's warm-up would bind the disposed one.
       dropCapture();
-      scene.environment = null; sceneEnvironmentMap.value = null; generator.dispose(); firstEnvironment?.dispose(); reflection?.dispose();
+      scene.environment = null; sceneEnvironmentMap.value = null; generator.dispose(); firstEnvironment?.dispose(); reflection?.dispose(); globalReflection?.dispose();
       captured.forEach(cube => cube?.dispose()); irradiance?.dispose(); blend.dispose();
       setSceneryReflection(venue.shading, null, integration); integration.dispose(); reflectedGround.geometry.dispose(); reflectedGround.material.dispose();
       sky.geometry.dispose(); sky.material.dispose();
