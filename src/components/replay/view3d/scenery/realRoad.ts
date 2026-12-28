@@ -142,19 +142,6 @@ export function smoothPointWater(table: Uint32Array, water: Uint8Array | null, g
   for (let point = 0; point < table.length; point++) out[point] = Math.round(current[point]);
 }
 
-/**
- * The track's median water (0..255) of `water` (one byte per element): the game's `RoadMedianWaterDepth`, which road decals take for
- * their depth (they have no element), as do road and kerb surfaces set to the track average. A dry road (none) is 0.
- */
-export function medianWater(water: Uint8Array | null): number {
-  if (!water || water.length === 0) return 0;
-  const counts = new Uint32Array(256);
-  for (const level of water) counts[level]++;
-  let below = 0;
-  for (let level = 0; level < 256; level++) if ((below += counts[level]) * 2 >= water.length) return level;
-  return 255;
-}
-
 export interface RealRoadSurface {
   /** Gives each mesh under `root` that names points its state attribute and its water. Before the chunk is batched. */
   prepare(root: Object3D): void;
