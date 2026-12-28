@@ -1,7 +1,7 @@
-import type { CarReadout, CarReadoutFont } from '../../../../../shared/packageContract/index.js';
+import type { CarMaterialRecipe, CarReadout, CarReadoutFont } from '../../../../../shared/packageContract/index.js';
 import { CompressedTexture, RGBA_BPTC_Format, type Color, type Texture, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
-import { createReadoutCanvas, readoutPainter, shownGears } from '../../../../../src/components/replay/view3d/car/readoutCanvas.js';
+import { createReadoutCanvas, readoutPainter, readoutScreens, shownGears } from '../../../../../src/components/replay/view3d/car/readoutCanvas.js';
 import { startStreaming, streamTexture, type MipLevel } from '../../../../../src/components/replay/view3d/scenery/materials/mipStreaming.js';
 
 /** A BC7 chain of `size` px: 16 bytes per 4×4 block. */
@@ -45,6 +45,16 @@ it('paints a still canvas again once its font sheet sharpens, and only then', as
   readoutPainter.flush(gpu.renderer);
   expect(gpu.paints).toHaveBeenCalledTimes(2);
   canvas.texture.dispose();
+});
+
+/** A material of the car, with this albedo texture when it has a surface. */
+const material = (id: string, name: string, texture?: string) => ({id, name, paint: false, ...(texture ? {surface: {maps: {albedo: {texture}}}} : {})}) as unknown as CarMaterialRecipe;
+
+it('shows the canvas on every material that shares the named material\'s texture', () => {
+  // The Lamborghini SC63: the readout names the TC and ABS lights; the wheel screen draws the same texture under another name.
+  const materials = [material('a', 'SCREEN', 'textures/canvas'), material('b', 'WHEEL_SCREEN', 'textures/canvas'), material('c', 'BACKING', 'textures/art'), material('d', 'PAINT')];
+  expect([...readoutScreens(readout, materials)]).toEqual(['a', 'b']);
+  expect(() => readoutScreens(readout, [material('a', 'SCREEN')])).toThrow('no albedo map');
 });
 
 it('refuses a readout without a canvas size (the car draws none)', () => {

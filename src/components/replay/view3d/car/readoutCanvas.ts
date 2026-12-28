@@ -1,4 +1,4 @@
-import type { CarReadout } from '../../../../../shared/packageContract/index.js';
+import type { CarMaterialRecipe, CarReadout } from '../../../../../shared/packageContract/index.js';
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, SRGBColorSpace, WebGLRenderTarget, Color, type Object3D, type Texture, type WebGLRenderer } from 'three';
 import type { ReplayTrajectoryPoint } from '../../../../../shared/types/replay.js';
 import type { RenderPose } from '../scene/replayPose.js';
@@ -11,7 +11,17 @@ import { isStreaming } from '../scenery/materials/mipStreaming.js';
 const MAX_GLYPHS = 63;
 
 /**
- * A car's readout canvas: the texture the game redraws every frame for the screen materials the readout names (`CarReadout.material`).
+ * The ids of the materials that show `readout`'s canvas. The game draws into the texture of the material the readout names, so every
+ * material with that texture shows it: the Lamborghini SC63's file names its TC and ABS lights, and its wheel screen shares their texture.
+ */
+export function readoutScreens(readout: CarReadout, materials: readonly CarMaterialRecipe[]): ReadonlySet<string> {
+  const targets = new Set(materials.filter(material => material.name === readout.material).map(material => material.surface?.maps.albedo?.texture));
+  if (!targets.size || targets.has(undefined)) throw Error(`Readout material ${readout.material} has no albedo map`);
+  return new Set(materials.filter(material => targets.has(material.surface?.maps.albedo?.texture)).map(material => material.id));
+}
+
+/**
+ * A car's readout canvas: the texture the game redraws every frame for the readout's screen materials (`readoutScreens`).
  * `draw` takes the lap's sample and its index in the lap; the canvas is repainted at the next `readoutPainter.flush` when its quads changed.
  */
 export interface ReadoutCanvas {

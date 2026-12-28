@@ -8,7 +8,7 @@ import { createLampMaterial, lampFrame, lampGlow, lampTexturePaths, surfaceLamp 
 import { flashes, lampStateFrames, litByEvent, rainLampsFlash, switches, type LampSwitch } from '../car/lampStates.js';
 import { createContactPlane } from '../car/carContactShadow.js';
 import { setUpMap, type CarMapTexture } from '../car/carMapTexture.js';
-import { createReadoutCanvas, type ReadoutCanvas } from '../car/readoutCanvas.js';
+import { createReadoutCanvas, readoutScreens, type ReadoutCanvas } from '../car/readoutCanvas.js';
 import { createSlicer } from '../batching/batchedParts.js';
 import { MAP_COLORS } from '../../../../utils/themeColors.js';
 import { makeCar } from './carObject.js';
@@ -206,14 +206,15 @@ export function createCarModels(templates: CarTemplates, carTextures: CarTexture
     const lampMaterials = new Map<CarLamp, Material>();
     let materials = shareMaterials ? sharedMaterials.get(template) : undefined;
     if (!materials) { materials = new Map<string, Material>(); if (shareMaterials) sharedMaterials.set(template, materials); }
-    // The readout canvas replaces the albedo of the screen materials it names: one canvas for the model, made at its first such material.
+    // The readout canvas replaces the albedo of its screen materials: one canvas for the model, made at its first such material.
     let canvas: ReadoutCanvas | null = null;
     const atlasOf = (path: string) => {
       const copy = copyOf(path);
       copy.wrapS = RepeatWrapping; copy.wrapT = RepeatWrapping; copy.colorSpace = SRGBColorSpace; copy.needsUpdate = true;
       return copy;
     };
-    const showsReadout = (material: Material) => readout !== null && recipeOf(material).name === readout.material;
+    const screens = readout && readoutScreens(readout, car.descriptor.materials);
+    const showsReadout = (material: Material) => screens?.has(recipeOf(material).id) === true;
     const replace = (material: Material) => {
       const recipe = recipeOf(material), plain = white(material), screen = showsReadout(material);
       const key = `${carMaterialKey(recipe, appearance)}${plain ? '|white' : ''}${screen ? '|readout' : ''}`;
