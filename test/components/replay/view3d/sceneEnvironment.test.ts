@@ -214,11 +214,15 @@ it("captures the local probes the camera is within range of and blends them with
   const view = new PerspectiveCamera(48, 1.5, 0.5, 15000), place = (x: number) => { view.position.set(x, 5, 0); view.updateMatrixWorld(); };
   const environment = environmentAt(scene, renderer, at);
   environment.setCamera(view);
+  // The scenery around the venue's probe shows while its faces draw, the camera's again after; the local probes see the camera's.
+  const shownFor: Array<string | null> = [];
+  environment.setVenueScenery((point, reachM) => { shownFor.push(point ? `${point.toArray().join()} ${reachM}` : null); });
   try {
     // Inside the volume at load: the venue's probe, then the local one, each two passes of six faces.
     place(50); const cubemaps = probe.cubemaps;
     environment.captureVenue();
     expect(faces).toEqual([...Array<string>(12).fill('0,0,0'), ...Array<string>(12).fill('50,2,0')]);
+    expect(shownFor).toEqual(['0,0,0 3000', null, '0,0,0 3000', null]);
     expect(probe.cubemaps - cubemaps).toBe(4); expect(blends()).toBe(0); // Each shown alone: prefiltered as captured.
     expect(environment.stepCapture()).toBe('idle');
     // Far from the volume the venue's probe lights the scene alone; 40 m out the local one weighs 0.6: a blend of the two.
@@ -226,6 +230,11 @@ it("captures the local probes the camera is within range of and blends them with
     place(100); environment.update(); expect(probe.cubemaps - cubemaps).toBe(6); expect(blends()).toBe(6);
     // A small move does not blend again.
     place(100.3); environment.update(); expect(probe.cubemaps - cubemaps).toBe(6);
+    // More scenery loaded: the venue's probe alone is captured again, with the scenery around it.
+    environment.renewVenue(); faces.length = 0; shownFor.length = 0;
+    while (environment.stepCapture() !== 'captured');
+    expect(faces).toEqual(Array<string>(12).fill('0,0,0')); expect(shownFor.filter(Boolean)).toHaveLength(2);
+    expect(environment.stepCapture()).toBe('idle');
   } finally { environment.dispose(); }
 });
 

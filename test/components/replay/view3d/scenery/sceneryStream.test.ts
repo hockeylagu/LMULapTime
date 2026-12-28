@@ -92,6 +92,20 @@ describe('sceneryStream', () => {
     expect(stream.circuit()).toEqual({resident: 2, total});
   });
 
+  it("shows the resident chunks a venue probe's capture picks besides the view's, then the view's alone, reporting nothing", async () => {
+    const group = parent(), stream = createSceneryStream(testLayout(), group, deps);
+    await finish('horizon');
+    stream.update({ kind: 'lap', lapDistanceM: 1000.5 }); await finish('s1', 's2', 's0'); await finish('s3', 'p0');
+    stream.update({ kind: 'lap', lapDistanceM: 1600 }); await settle(); // s0 left the window and its margin at 1550.
+    const visible = () => group.children.filter(child => child.visible).map(child => child.name).sort();
+    const view = visible(), changes = deps.changed.mock.calls.length;
+    expect(view).not.toContain('s0');
+    stream.reveal(chunk => chunk.id === 's0');
+    expect(visible()).toEqual([...view, 's0'].sort());
+    stream.reveal(null);
+    expect(visible()).toEqual(view); expect(deps.changed.mock.calls.length).toBe(changes);
+  });
+
   it('adds a loaded root to the scene and reports each change', async () => {
     const group = parent(), stream = createSceneryStream(testLayout(), group, deps);
     await finish('horizon');

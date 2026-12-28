@@ -20,6 +20,11 @@ export interface SceneryStream {
   underView(): {resident: number; total: number};
   /** How many of the circuit's chunks are done (resident, or failed and never retried): the streaming indicator's progress. */
   circuit(): {resident: number; total: number};
+  /**
+   * Shows the resident chunks `extra` picks besides the view's own (the venue probe's capture sees the scenery around it, not the
+   * camera's), or only the view's again (null). Reports no change: the caller draws and puts them back within one frame.
+   */
+  reveal(extra: ((chunk: SceneryChunk) => boolean) | null): void;
   dispose(): void;
 }
 
@@ -110,6 +115,9 @@ export function createSceneryStream(layout: SceneryLayout, parent: Group, deps: 
     },
     underView: () => ({resident: under.filter(resident).length, total: under.length}),
     circuit: () => ({resident: [...chunks.keys()].filter(id => resident(id) || failedIds.has(id)).length, total: chunks.size}),
+    reveal(extra) {
+      for (const [id, {chunk, root}] of entries) if (root) root.visible = shown.has(id) || (extra !== null && extra(chunk));
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

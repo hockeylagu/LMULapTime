@@ -326,6 +326,8 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
     Object.assign(progress, change, loading ? {scenery: stream.underView()} : {}, {circuit, textures});
     onProgress({...progress});
   };
+  /** Whether the venue's probe was captured again once the whole circuit was resident. */
+  let venueRenewed = false;
   const stream = createSceneryStream(layout, sceneryRoot, {
     load: async (chunk, signal) => {
       // The ray tree needs only the geometry: it builds in a worker from the parsed chunk, while its textures download and the
@@ -350,7 +352,12 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
       nightSwitch.add(root);
       return root;
     },
-    changed: () => { batches.sync(); realRoad.refresh(sceneryRoot); freezeScenery(); scheduleRefresh(); reflection.stale(); invalidate(); report(); },
+    changed: () => {
+      batches.sync(); realRoad.refresh(sceneryRoot); freezeScenery(); scheduleRefresh(); reflection.stale(); invalidate(); report();
+      // The venue's probe was first captured with the chunks around the camera only: again once the whole circuit is in.
+      const circuit = stream.circuit();
+      if (!venueRenewed && circuit.resident === circuit.total) { venueRenewed = true; environment.renewVenue(); }
+    },
     failed: (chunk, error) => { if (!disposed) onFailure(`3D scenery chunk ${chunk.id} failed: ${error.message}`); },
   });
   /** Frees what exists from the start; `dispose` adds what the finished scene owns. */
@@ -384,6 +391,12 @@ export function createSceneShell(layout: SceneryLayoutResource, {daylightClock, 
   lit = Promise.resolve().then(() => {
     lifetime.signal.throwIfAborted();
     environment = addSceneEnvironment(scene, renderer, layout, origin, shadowCascadeSet(rig.mode), rig.gameCamera?.shadow ?? null, sun);
+    // The venue's probe sees the resident scenery within its reach, at full detail from where it is, not the camera's window.
+    environment.setVenueScenery((at, reachM) => {
+      stream.reveal(at ? chunk => worldBox(chunk.bounds).distanceToPoint(at) < reachM : null);
+      batches.sync();
+      batches.cull(at ?? (followsCar(rig.mode) ? rig.camera.position : null), at ? 1 : rig.lodMultiplier);
+    });
     reflection = createCarReflection(renderer, scene, layout.shading,
       {*notReflected() { yield* batches.notReflected(); yield* ownNotReflected; }, clipM: layout.reflection.observedClipM,
         around: eye => batches.reflectAround(eye, layout.reflection.observedClipM), forFace: camera => batches.reflectFace(camera)});

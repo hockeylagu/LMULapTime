@@ -73,6 +73,14 @@ export interface SceneEnvironment {
   /** Objects that move (the cars): the cached cascades and the venue capture are drawn without them. */
   setDynamic(objects: readonly Object3D[]): void;
   /**
+   * Shows the scenery within `reachM` of `at` while the venue's global probe draws its faces, and the camera's own again after
+   * (null). Without it the probe, often far from the camera (1.7 km at the Le Mans rain frame), saw little but the horizon around the
+   * camera's chunks: the road that reflects it read 0.776 there with 3 of 76 chunks shown, 0.472 with all, the game 0.597 (2026-12-28).
+   */
+  setVenueScenery(show: (at: Vector3 | null, reachM: number) => void): void;
+  /** Captures the venue's global probe again over the next frames (more of the scenery around it is loaded); none before the first. */
+  renewVenue(): void;
+  /**
    * The package cascade set the sun's shadow comes from (shadows/), with a car camera's own shadow keys over it (`shadowCameraOf`).
    * Cheap when neither changed: the shell sets it every frame.
    */
@@ -222,6 +230,8 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   const captured: (WebGLCubeRenderTarget | null)[] = probeAt.map(() => null), stale = probeAt.map(() => false);
   /** Each probe's weight from the camera (the global one's first), where they were worked out, and the weights the environment shows. */
   let weights = [1, ...influences.map(() => 0)], shownShares: number[] | null = null;
+  /** Shows the scenery around the global probe while it draws (setVenueScenery). */
+  let venueScenery: ((at: Vector3 | null, reachM: number) => void) | null = null;
   const weighedAt = new Vector3(Infinity, Infinity, Infinity), eye = new Vector3();
   // The blend of the probes, prefiltered into one environment the lit programs keep reading (`fromCubemap` reuses it).
   const blend = createCubeBlend(ENVIRONMENT_FACE_PX);
@@ -368,8 +378,10 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
    */
   const drawFaces = (current: NonNullable<typeof capture>, until: number) => {
     const shown = dynamic.map(object => object.visible), environment = scene.environment, previous = renderer.getRenderTarget();
+    const venueProbe = current.probe === 0;
     try {
       dynamic.forEach(object => { object.visible = false; });
+      if (venueProbe) venueScenery?.(probeAt[0], VENUE_PROBE_FAR_M);
       // The game's probe is an unlit G-buffer relit by the sun or the moon and its own bounce: no glow, no lamps (dayLight.ts).
       setPass({surface_emission: 0});
       // The first pass is lit by the sun alone; the second adds the light of the first. The environment stays set, at zero
@@ -387,6 +399,7 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
       }
     } finally {
       dynamic.forEach((object, i) => { object.visible = shown[i]; });
+      if (venueProbe) venueScenery?.(null, VENUE_PROBE_FAR_M);
       setPass({surface_emission: 1});
       scene.environment = environment; scene.environmentIntensity = 1;
       showReflection();
@@ -431,6 +444,12 @@ export function addSceneEnvironment(scene: Scene, renderer: WebGLRenderer, venue
   return {
     setCamera(camera) { view = camera; },
     setDynamic(objects) { dynamic = objects; },
+    setVenueScenery(show) { venueScenery = show; },
+    renewVenue() {
+      if (!captured[0]) return;
+      stale[0] = true;
+      if (capture?.probe === 0) capture.again = true;
+    },
     setShadowCascades(set, own) {
       if (cascades.set === set && cascades.own === own) return;
       const previous = cascades.pass;
