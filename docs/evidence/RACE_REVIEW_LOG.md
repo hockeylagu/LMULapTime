@@ -16,7 +16,7 @@ no stop). Captures `7ed0e1ef` and `407d50f5` (verified). Model version 34.
 | 4 | Formation lap | OK: 0.06 L, VE unchanged |
 | 5 | Stops | n/a: none planned, none made |
 | 6 | Tyre wear | Slight miss (safe side): worst tread 0.864 at the flag against 0.831 in the garage; the live projection read 0.851–0.858 from lap 8. No model for this car here yet |
-| 7 | Incidents | Lap 1 contact with Hayden Sweet at Turn 7 (231 s); lap 7 wall (708 s, about 6 s); lap 16 wall (1509 s, 8 s, suspension 2 %, repair 30 s, right to stay out). Qualifying: contact on lap 2, front right puncture on lap 5 |
+| 7 | Incidents | Lap 1 contact with another car at Turn 7 (231 s); lap 7 wall (708 s, about 6 s); lap 16 wall (1509 s, 8 s, suspension 2 %, repair 30 s, right to stay out). Qualifying: contact on lap 2, front right puncture on lap 5 |
 | 8 | Weather | n/a: dry |
 | 9 | Data | OK: both verified, forecasts stored, garage had all its inputs |
 | 10 | Forecast bias | Event use above race use (+3 %), as on the watch list for this track |
