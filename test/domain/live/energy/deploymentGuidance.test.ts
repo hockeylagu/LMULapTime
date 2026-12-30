@@ -36,6 +36,18 @@ function drive(options: Drive) {
   return { guidance, changes };
 }
 
+/** Le Mans race 2026-12-29: from the green at 100 %, each 4 s spend 4 points at 120 kW and gain 1.3 back. */
+const emptyBattery = (guidance: DeploymentGuidance, current: number, from: { time: number; charge: number }, seconds: number, distance = 0) => {
+  let { charge } = from;
+  const seen: { charge: number; target: number | null }[] = [];
+  for (let time = 0; time <= seconds; time += STEP) {
+    charge += (time % 4 < 3 ? -(current / 120) * 4 / 3 : 1.3) * STEP;
+    guidance.observe({ time: from.time + time, distance: distance + (time / 210) * 13_600, lapLength: 13_600, charge, current });
+    seen.push({ charge, target: guidance.advice.target });
+  }
+  return seen;
+};
+
 describe('deployment guidance', () => {
   it('chooses adjacent values from non-uniform car maps, not a fixed kW increment', () => {
     const settings = [0, 5, 10, 20, 35, 50];
@@ -69,6 +81,27 @@ describe('deployment guidance', () => {
     const { guidance } = drive({ level: 50, current: 60, rate: () => 0, swing: 40, laps: 4 });
     expect(guidance.advice).toMatchObject({ current: 60, target: 60 });
     expect(Math.abs(guidance.changePerLap!)).toBeLessThan(0.1);
+  });
+
+  it('goes straight to the holding setting when the battery falls to 40 % before a lap is measured', () => {
+    const guidance = new DeploymentGuidance([0, 20, 40, 60, 80, 100, 120]);
+    const seen = emptyBattery(guidance, 120, { time: 0, charge: 100 }, 100);
+    const first = seen.findIndex(({ target }) => target !== null);
+    expect(seen[first].charge).toBeCloseTo(40, 0);
+    // 1.3 gained for 4 spent: 120 kW x 0.33 holds, not one step down to 100 kW.
+    expect(seen[first].target).toBe(40);
+    expect(guidance.advice.settlingLaps).toBe(0);
+    expect(guidance.changePerLap).toBeNull();
+    // Followed: the new setting is measured over its own lap, no second early reading below it.
+    expect(emptyBattery(guidance, 40, { time: 101, charge: 38 }, 60, 6_600).every(({ target }) => target === 40)).toBe(true);
+  });
+
+  it('measures lap 1 from the line, where the distance falls back to zero after the formation lap', () => {
+    const guidance = new DeploymentGuidance([0, 20, 40, 60, 80, 100, 120]);
+    for (let time = 0; time < 150; time += STEP) {
+      guidance.observe({ time, distance: (time / 210) * 13_600 + 3_800, lapLength: 13_600, charge: 100, current: 120 });
+    }
+    expect(emptyBattery(guidance, 120, { time: 150, charge: 100 }, 100).at(-1)?.target).toBe(40);
   });
 
   it('advises the moment the lap average is a lap from the edge, anywhere on the lap', () => {

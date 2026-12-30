@@ -92,8 +92,9 @@ The scheduler and the call modules own the details in their comments; these are 
 - Priorities: P1 at once (cuts a P2/P3, waits for another P1); ordinary P2/P3 in a slot, one call per slot, dropped when stale
   or no longer true; at most 2 P3 a lap. A P2/P3 key is said once a run; a P1 may come back after 60 s (a stop not
   taken). Reset on a new run or session. The session's first run continues the garage before it.
-- Silence on the race's first lap except P1, incident and damage calls (damage since 2026-12-17, the driver: "Allow on
-  lap 1", after a Sarthe lap-1 contact's 30 s repair went unsaid until the pits); no strategy, deployment or battle calls on the
+- Silence on the race's first lap except P1, incident, damage and deployment calls (damage since 2026-12-17, the driver: "Allow on
+  lap 1", after a Sarthe lap-1 contact's 30 s repair went unsaid until the pits; deployment since 2026-12-29, 120 kW emptying the battery
+  there half a lap after the green); no strategy, deployment or battle calls on the
   out-lap or in qualifying flying laps except the clock. Only while driving in realtime, not in formation,
   countdown or pause, except the start calls ("Formation lap in 10 seconds.", "Formation lap. Pit lane closed.",
   2026-12-08) and "Pit lane open.", which the garage hears too (2026-12-15).

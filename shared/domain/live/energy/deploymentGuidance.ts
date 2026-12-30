@@ -15,6 +15,13 @@ export const DEPLOYMENT_RANGE = [20, 80] as const;
 export const DEPLOYMENT_CYCLE_HORIZON = 3;
 /** Advice withdraws once the lap-average charge is back inside this band, without the edge in the next laps. */
 const RECOVERED = [30, 70] as const;
+/**
+ * Before a full lap is measured: at this charge, down this much since the setting was chosen, the holding setting is read
+ * from the charge gained against the charge spent. A smaller drop is the in-lap swing (Daytona race 2026-11-05: 64 to
+ * 40 % within a lap that lost 10). A battery above `FULL` refuses charge, so it is left out.
+ */
+const EARLY = { charge: 40, drop: 50 } as const;
+const FULL = 95;
 
 /**
  * Continuous deployment controller over the charge readings. Inside a lap the charge swings far more than it changes
@@ -23,6 +30,9 @@ const RECOVERED = [30, 70] as const;
  * average over that lap. It cycles edge to edge: deplete on one setting down to the low edge, charge on the next lower
  * one up to the high edge, with long holds between changes, and never steers toward the middle of the range. The
  * advice comes as soon as the level is a lap from an edge, anywhere on the lap.
+ *
+ * A setting far too high empties the battery within that first lap (Le Mans race 2026-12-29: 120 kW, 100 % at the green,
+ * 20 % 105 s later on a 210 s lap), so one early reading per setting goes straight to the setting that would hold.
  */
 export class DeploymentGuidance {
   private readonly settings: readonly number[];
@@ -30,6 +40,8 @@ export class DeploymentGuidance {
   private target: number | null = null;
   private settling = false;
   private lap: { seconds: number; change: number; level: number } | null = null;
+  /** Charge gained and spent on the current setting until its first full lap, and whether the early reading was taken. */
+  private early = { gained: 0, spent: 0, read: false };
 
   public constructor(settings: readonly number[]) {
     this.settings = settings.length >= 2 && settings.every((value, index) => Number.isFinite(value) && value >= 0
@@ -46,11 +58,14 @@ export class DeploymentGuidance {
       // The driver changed the setting: measure the new one over a full lap before advising again.
       this.reset(); this.window = [sample]; this.target = sample.current; this.settling = true; return;
     }
+    // The formation lap and lap 1 both count 0 laps done: the distance falls back a lap at the line, so measure from there.
+    if (previous && previous.distance - sample.distance > sample.lapLength / 2) this.reset();
     // Lap distance dips below zero just after the line (Spa: -63 m): a reading that does not move forward is skipped.
-    if (previous && (sample.distance <= previous.distance || sample.time <= previous.time)) return;
+    else if (previous && (sample.distance <= previous.distance || sample.time <= previous.time)) return;
     // Half a lap between readings is not driving (a jump or a long gap): measure again from here.
     if (previous && sample.distance - previous.distance > sample.lapLength / 2) this.reset();
     this.window.push(sample);
+    if (!this.lap) this.readEarly(sample);
     const start = sample.distance - sample.lapLength;
     // Keep one sample at or before the point a lap back, to interpolate it.
     while (this.window.length > 2 && this.window[1].distance <= start) this.window.shift();
@@ -68,6 +83,21 @@ export class DeploymentGuidance {
       const index = this.settings.indexOf(sample.current) + (this.lap.change > 0 ? 1 : -1);
       this.target = this.settings[Math.max(0, Math.min(this.settings.length - 1, index))];
     }
+  }
+
+  /** The setting that would hold the charge, once per setting, when it falls to `EARLY.charge` before a lap is measured. */
+  private readEarly(sample: DeploymentSample): void {
+    const previous = this.window.at(-2);
+    if (!previous || this.early.read) return;
+    const change = sample.charge - previous.charge;
+    if (previous.charge < FULL) this.early[change > 0 ? 'gained' : 'spent'] += Math.abs(change);
+    const { gained, spent } = this.early;
+    // The window still starts where the setting did: it slides only once a lap is measured.
+    if (sample.charge > EARLY.charge || this.window[0].charge - sample.charge < EARLY.drop || spent === 0) return;
+    this.early.read = true;
+    const holding = sample.current * gained / spent;
+    const nearest = this.settings.reduce((best, value) => Math.abs(value - holding) < Math.abs(best - holding) ? value : best);
+    if (nearest < sample.current) { this.target = nearest; this.settling = false; }
   }
 
   /** Net charge change over the last lap, percentage points; null until a full lap is measured. */
@@ -116,6 +146,7 @@ export class DeploymentGuidance {
 
   public reset(): void {
     this.window = []; this.target = null; this.settling = false; this.lap = null;
+    this.early = { gained: 0, spent: 0, read: false };
   }
 }
 

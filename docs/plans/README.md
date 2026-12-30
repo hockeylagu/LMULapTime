@@ -76,6 +76,8 @@ At the next hybrid race
 1. Check that map i reads `deploymentKw[i]` on the MFD (9x8: map 2 = 40 kW, map 3 = 60 kW).
 2. Check the earlier advice against when the driver changes (Daytona: 4 → 9 and 26 → 29 laps), and the in-lap low
    against the 20 % edge on the lap average (Spa practice: 6 % with a 30 % average).
+3. Check the early reading (v33: at 40 %, down 50 points before a lap is measured, straight to the holding setting) comes
+   on lap 1 and in qualifying, is spoken in the race, and names a setting that then holds.
 
 VE remains measured independently. The [official energy guide](https://guide.lemansultimate.com/hc/en-gb/articles/13152376674191-What-is-Virtual-Energy-NRG)
 describes VE as a combined allowance and hybrid power as replacing combustion power while reducing

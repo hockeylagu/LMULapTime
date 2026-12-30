@@ -409,11 +409,14 @@ describe('radio calls', () => {
     expect(atMark(86400, 7190)).toEqual(['Two hours to go.']);
   });
 
-  it('keeps only P1 calls and damage on the race\'s first lap', () => {
+  it('keeps only P1 calls, damage and deployment on the race\'s first lap', () => {
     const value = liveSnapshot({ strategy: liveStrategy(), session: liveSession({ playerLapsCompleted: 0 }) });
     value.strategy!.resource!.race!.sparePerLap = -0.3;
-    value.strategy!.deployment = deployment();
     expect(texts(value)).toEqual([]);
+    // Le Mans race 2026-12-29: 120 kW emptied the battery half a lap after the green.
+    value.strategy!.deployment = deployment();
+    expect(texts(value)).toEqual(['Set deployment 40.']);
+    value.strategy!.deployment = null;
     value.strategy!.damage = { ...value.strategy!.damage!, wheel: { problem: 'detached', corner: 'RL' } };
     expect(texts(value)).toEqual(['Rear left wheel lost. Box this lap.']);
     // The stop a lap-1 contact costs (Sarthe race 2026-12-17: the 30 s repair known from 265 s, nothing said before the stop).
