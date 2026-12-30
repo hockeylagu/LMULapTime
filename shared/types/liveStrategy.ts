@@ -94,6 +94,8 @@ export interface LivePitInfo {
    * the race distance; null without the game's estimate, a stop to plan, or with a penalty.
    */
   plannedServiceSeconds: number | null;
+  /** The pit lane loss of the layout and class (the stored median, else the default), without the service. */
+  laneLossSeconds?: number | null;
   /** Stop-and-go hold while a penalty is pending. */
   penaltySeconds: number | null;
   mfd: LivePitMenu | null;

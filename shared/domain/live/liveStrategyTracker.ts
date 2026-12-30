@@ -540,8 +540,11 @@ export class LiveStrategyTracker {
     const planned = estimate && penalties === 0 ? this.service(estimate, lapsToStop) : null;
     const plannedStop = estimate && penalties === 0 && lapsToStop !== null && neededAfterStop !== null
       ? this.service(estimate, lapsToStop, neededAfterStop).seconds : null;
-    const service = planned?.seconds ?? null;
     const delays = this.delays;
+    // The game's estimate leaves its random repair delay out: 16 repair stops stood 1 to 7 s longer (median 2.8 s), the
+    // stops without one within about a second (recordings 2026-10-21 to 12-30). Half the delay is its average.
+    const repairDelay = estimate && estimate.damage > 0 ? (delays?.fixRandom ?? 0) / 2 : 0;
+    const service = planned?.seconds ?? null;
     const random = estimate && delays
       ? (estimate.damage > 0 ? delays.fixRandom : 0)
         + (planned?.refuels ? Math.max(delays.fuelRandom, delays.veRandom) : 0)
@@ -550,9 +553,10 @@ export class LiveStrategyTracker {
     return {
       state: this.pitState,
       penalties,
-      serviceSeconds: service === null ? null : roundTo(service, 0),
+      serviceSeconds: service === null ? null : roundTo(service + repairDelay, 0),
       serviceMaxSeconds: service === null ? null : roundTo(service + random, 0),
-      plannedServiceSeconds: plannedStop === null ? null : roundTo(plannedStop, 1),
+      plannedServiceSeconds: plannedStop === null ? null : roundTo(plannedStop + repairDelay, 1),
+      laneLossSeconds: this.pitLaneLoss,
       penaltySeconds: estimate && penalties > 0 ? roundTo(estimate.penalties, 0) : null,
       mfd: this.menu,
     };

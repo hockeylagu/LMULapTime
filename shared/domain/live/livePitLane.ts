@@ -55,7 +55,8 @@ interface LaneStop {
  * Measures each race stop's pit lane loss (`pitLaneLoss`) from the scoring readings: the entry seen from the track
  * (a start from the garage is no stop), the time standing still in the lane (the lap distance unchanged for over
  * `PIT_LANE_STOPPED_GAP_SECONDS`), then the in-lap and out-lap once both are timed, against `pace`. A stop with
- * recent damage is not measured (`damageSpoilsStop`). The in-lap and out-lap never count as pace, even when the game times them as valid laps
+ * recent damage is not measured (`damageSpoilsStop`), nor one with a contact on its in-lap or out-lap (Road Atlanta race
+ * 2026-12-30: a drive-through with the wall hit on both read 49.1 s; another car's whole stop cost 27.7 s). The in-lap and out-lap never count as pace, even when the game times them as valid laps
  * (a line outside the pit lane).
  */
 export class LivePitLaneMeter {
@@ -64,16 +65,24 @@ export class LivePitLaneMeter {
   private done: LaneStop | null = null;
   private validLaps: number[] = [];
   private lastLap: number | null = null;
+  /** The lap of the last contact, whatever it damaged, and whether one came since the last reading. */
+  private hitLap: number | null = null;
+  private hit = false;
 
   public reset(): void {
     this.wasInPits = null; this.open = null; this.done = null; this.validLaps = []; this.lastLap = null;
+    this.hitLap = null; this.hit = false;
   }
 
   /** The median of the newest valid laps that were no in-lap or out-lap; null before one. */
   public pace(): number | null { return median(this.validLaps.slice(-PIT_LANE_PACE_LAPS)); }
 
+  /** The car hit something: the lap in progress loses time for its own reasons, damaged or not. */
+  public noteImpact(): void { this.hit = true; }
+
   /** Follows one reading; returns a new loss once the out-lap of a measured stop is timed. */
   public update(player: LiveVehicleReading, et: number, laps: readonly LiveLapRecord[], impactLap: number | null): PitLaneMeasurement | null {
+    if (this.hit) { this.hitLap = player.totalLaps + 1; this.hit = false; }
     const latest = laps[laps.length - 1];
     if (latest && latest.lapNumber !== this.lastLap) {
       this.lastLap = latest.lapNumber;
@@ -101,7 +110,8 @@ export class LivePitLaneMeter {
     if (!stop || !latest || latest.lapNumber < stop.inLap + 1) return null;
     this.done = null;
     const lapSeconds = (number: number) => laps.find(lap => lap.lapNumber === number)?.lapSeconds ?? null;
-    const seconds = damageSpoilsStop(stop.impactLap, stop.inLap) ? null : pitLaneLoss(lapSeconds(stop.inLap), lapSeconds(stop.inLap + 1), this.pace(), stop.stoppedSeconds);
+    const spoiled = damageSpoilsStop(stop.impactLap, stop.inLap) || (this.hitLap !== null && this.hitLap >= stop.inLap);
+    const seconds = spoiled ? null : pitLaneLoss(lapSeconds(stop.inLap), lapSeconds(stop.inLap + 1), this.pace(), stop.stoppedSeconds);
     return seconds === null ? null : { seconds, inLap: stop.inLap };
   }
 }

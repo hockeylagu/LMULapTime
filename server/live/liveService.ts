@@ -566,7 +566,10 @@ export class LiveService {
   /** Damage keeps the stop estimate and the MFD read often; a new impact asks for the condition now. */
   private followCar(car: LiveCarReading): void {
     this.carDamaged = car.detached || car.dentSeverity.some(dent => dent > 0) || car.wheels.some(wheel => wheel.flat || wheel.detached);
-    if (this.lastImpactEt !== null && car.lastImpactEt > this.lastImpactEt) this.pit.trigger('condition');
+    if (this.lastImpactEt !== null && car.lastImpactEt > this.lastImpactEt) {
+      this.pit.trigger('condition');
+      this.tracker.noteImpact();
+    }
     this.lastImpactEt = car.lastImpactEt;
     this.followPitActive();
   }

@@ -213,10 +213,10 @@ describe('LiveStrategyTracker', () => {
     tracker.applyCar(veCar(0.5));
     tracker.applyRest({ type: 'estimate', total: 10, damage: 0, penalties: 10, fuel: 0, ve: 0, tires: 0 });
     expect(context(tracker, inPit(10, 'request', 1))?.pit).toEqual({
-      state: 'request', penalties: 1, serviceSeconds: null, serviceMaxSeconds: null, plannedServiceSeconds: null, penaltySeconds: 10, mfd: null,
+      state: 'request', penalties: 1, serviceSeconds: null, serviceMaxSeconds: null, plannedServiceSeconds: null, laneLossSeconds: null, penaltySeconds: 10, mfd: null,
     });
     tracker.applyRest({ type: 'estimate', total: 33.7, damage: 30, penalties: 0, fuel: 3.7, ve: 1.7, tires: 0 });
-    expect(context(tracker, at(11))?.pit).toMatchObject({ penalties: 0, serviceSeconds: 34, serviceMaxSeconds: 41, penaltySeconds: null });
+    expect(context(tracker, at(11))?.pit).toMatchObject({ penalties: 0, serviceSeconds: 36, serviceMaxSeconds: 41, penaltySeconds: null });
   });
 
   it('times the refuel of the planned stop from the VE left at its pit entry, not from the VE now', () => {

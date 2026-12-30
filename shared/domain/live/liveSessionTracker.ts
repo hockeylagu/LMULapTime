@@ -45,6 +45,9 @@ export class LiveSessionTracker {
   /** The stored pit lane loss of the loaded layout and class (median of the newest stops); null when none. */
   public setStoredLaneLoss(seconds: number | null): void { this.storedLaneLoss = seconds; }
 
+  /** The car hit something (`LivePitLaneMeter`). */
+  public noteImpact(): void { this.lane.noteImpact(); }
+
   /** A stop measured since the last call (`LivePitLaneMeter`), to be stored for the layout and class. */
   public takeLaneLoss(): PitLaneMeasurement | null {
     const measured = this.measured;
