@@ -3,68 +3,46 @@
 Written by the `race-review` skill (`.claude/skills/race-review/SKILL.md`). Newest first. Error = predicted − actual,
 in % of the lap's actual use; negative = underprediction (car runs short).
 
-## 2026-12-21 — LMP3, Fuji Chicane (Ginetta G61-LT-P325 Evo)
+## 2026-12-29 — Hypercar, Le Mans (Peugeot 9x8)
 
-**Session**: qualifying `95Q1`, race `2026_12_21_13_24_56-88R1` (20 min, dry, LMP3 only, 19 cars, grid 7 → 6, 13 laps).
-No stop. Capture `d44daf06` (verified). Model version 32. The radio session's two incident-call fixes from the
-Indianapolis 12-20 review were in the working tree, uncommitted; which code the app server ran is not recorded.
-
-| # | Box | Result |
-|---|---|---|
-| 1 | Fuel/VE per lap | OK: fuel median +1.1 % (8 of 11 eligible); one lap under −2 % (lap 4, −2.4 %), not a run |
-| 2 | Laps | OK: 13 planned, 13 run; the total held from the green to the flag (no change) |
-| 3 | Start load | OK: 0.84 lap at the flag against a 0.46 reserve; need 29 = set 29 |
-| 4 | Formation lap | OK: 0.47 L = 0.23 lap |
-| 5 | Stops | n/a: no stop |
-| 6 | Tyre wear | OK: worst tread 0.953 at the flag against 0.962 planned (−1.0 point); fronts wore 17–24 % more than the model per lap (FL 0.0031 against 0.0025), rears on it |
-| 7 | Incidents | Contact on lap 13 (97.36, +0.8 s on the best); lap 7 invalid; 3.5 s of wheel slip, mostly RR wheelspin (5) |
-| 8 | Weather | n/a: dry |
-| 9 | Data | OK: verified; the garage had race length, leader pace, lap time (97.72) and measured use |
-| 10 | Forecast bias | OK: Ginetta at Fuji +0.4 % (12-15), +1.1 % (12-21): same sign, both within ±1.5 % |
-| 11 | Result | 7 → 11 on the start lap (113.8 s), 10, 8, 7 by lap 4, 6 by lap 6, 5 on laps 8–10, passed on lap 11 (gap behind 0.06 s), 6 at the flag |
-| 12 | Traffic | OK: laps 2 and 3 flagged (gaps 2.0–2.2 s ahead), about 2.6 s against the clean median (97.1) |
-| 13 | Driving | Best 96.546 against the class best 95.100 (+1.45 s), theoretical 96.353, consistency 99.6; qualifying 96.693 against the pole 95.893 (+0.80 s); PB here 96.363 (12-15) not beaten. Takeaway: the start (four places on lap 1) |
-| 14 | App output | Not opened |
-| 15 | Deployment | n/a: no battery |
-| 16 | Last change | OK, not verified: no "clear" followed by the same car's "car off" (three clears, 2.2–7.6 s after their calls), and no green said for the five yellows called; consistent with the radio session's fixes, but whether the server ran them is not recorded |
-| 17 | Radio | OK: 19 calls, all spoken, no burst; the two Turn 12 stopped-car calls (201.8, 301.2) were different cars |
-
-**Findings**: nothing to fix. The +1.1 % fuel median and the front wear above the model are one race each.
-
-**Changed**: nothing.
-
-## 2026-12-20 — GT3, Indianapolis (Ferrari 296 LMGT3)
-
-**Session**: qualifying `88Q1`, race `2026_12_20_16_39_27-64R1` (60 min, dry, Hypercar, LMP2, LMP3 and GT3, 50 cars,
-class grid 20 → 18, overall 36th, 41 laps). One stop (lap 29, no tyres). Capture `cc04e0b6` (verified). Model version 32.
+**Session**: qualifying `50Q1`, race `2026_12_29_21_38_24-19R1` (40 min, dry, Hypercar and GT3, 62 cars, grid 11 → 10,
+12 laps). One unplanned stop (end of lap 1, repair, no tyres). Capture `f51e1a94` (verified). Model version 32.
 
 | # | Box | Result |
 |---|---|---|
-| 1 | Fuel/VE per lap | OK: fuel median +0.2 %, VE +0.4 % (24 of 35 eligible) |
-| 2 | Laps | Miss (lap edge, garage pace): 42 planned, 41 run. The total went 43 → 42 at the green (the leader's lap start read 190.9 then 181.5), 42 → 40 → 41 on laps 2–3 as the Hypercar leader's laps (76.5–76.8 s) replaced its pole, then 41 → 42 → 41 for 10.8 s twice (885 s, 2192 s); 41 from lap 3 to the flag |
-| 3 | Start load | OK: VE 0.76 lap at the flag against a 0.52 reserve, fuel 1.07 laps; garage need 100 = set 100 (a stop race) |
-| 4 | Formation lap | OK: VE unchanged; fuel 1.04 L = 0.45 lap, over `formationLapUse` (0.25) but fuel was not the limit |
-| 5 | Stops | OK: 1 planned, 1 made; the pit lap moved 28 → 29 on lap 2 and held; 16 s stopped against 16.0 s planned; laps left and the load (43 %) held from pit entry; lane loss 42.8 s measured and stored (the first at this layout in GT3; the plan used the 30 s default) |
-| 6 | Tyre wear | OK (safe side): no change at the stop; fronts within 1–7 % of the model, rears wore 15–19 % less than forecast (RL +0.0015, RR +0.0012 a lap) |
-| 7 | Incidents | Contact laps 2, 4 and 11 (lap 11 101.7 s, +14.5 s and 6 places); 4.9 s of wheel slip in all, mostly RR wheelspin (14) |
+| 1 | Fuel/VE per lap | OK: fuel median −0.2 %, VE −0.6 % (8 of 10 eligible) |
+| 2 | Laps | OK: 12 planned, 12 run; the total held from the green to the flag, through the stop |
+| 3 | Start load | OK: VE 0.47 lap at the flag against a 0.21 reserve, fuel 0.55 lap; need 99, set 100 |
+| 4 | Formation lap | OK: 0.54 L = 0.08 lap, VE unchanged |
+| 5 | Stops | OK: 0 planned, 1 made for contact damage; 27 s stopped against the 25 s repair shown; laps left held |
+| 6 | Tyre wear | Miss (one race): per-lap wear above the held-out model on every wheel (FL +19 %, FR +15 %, RL +36 %, RR +40 %). The live projection was right: 0.81 from lap 3, 0.809 at the flag |
+| 7 | Incidents | Lap 1: three contacts with one car (205–210 s), about 2 points of tread on FR and RL, the repair stop. Lap 2: one contact (641 s). 10.2 s of wheel slip in all |
 | 8 | Weather | n/a: dry |
-| 9 | Data | OK: verified, forecasts measured; the garage had race length, leader pace, lap time (86.05), measured use and fuel cap |
-| 10 | Forecast bias | OK: Ferrari at Indianapolis −0.8 % (qualifying), +0.2 % (race): no same sign |
-| 11 | Result | Class 20 → 18; overall 41 → 39 by lap 2, 37 by lap 10, 43 after the lap 11 contact, 39 by lap 17, 36 from lap 38 |
-| 12 | Traffic | OK: laps 5, 6, 13, 14, 26, 27, 35 flagged, about 8.4 s against the clean median (87.2) |
-| 13 | Driving | Best 86.324 against the class best 84.430 (+1.89 s), theoretical 86.014, consistency 99.5; qualifying 85.870 against the pole 84.151 (+1.72 s, P20); PB here 85.823 (12-16) not beaten. Takeaways: lap 11 contact (−6 places) and the start (lap 1 103.9 s) |
+| 9 | Data | OK: verified, forecasts stored; the garage had race length, leader pace (209.06), measured use |
+| 10 | Forecast bias | OK: VE −0.8 % (qualifying, one lap on the game's estimate), −0.6 % (race), inside the band |
+| 11 | Result | 11 → 19 on lap 1 (contact and stop), 13 by lap 3, 11 by lap 6, 10 from lap 10 |
+| 12 | Traffic | OK: lap 3 flagged (0.7 s ahead, 0.2 s behind), about 2.8 s against the clean laps |
+| 13 | Driving | Best 210.659 against the class best 207.149 (+3.51 s), theoretical 209.721, consistency 99.6; qualifying 211.093 against the pole 205.018 (+6.08 s, P11); PB here 210.264 (10-23) not beaten. Takeaway: the lap 1 contact |
 | 14 | App output | Not opened |
-| 15 | Deployment | n/a: GT3, no battery |
-| 16 | Last change | n/a: the 12-17 review changed nothing |
-| 17 | Radio | Miss (bursts): 138 calls, 133 spoken. Three calls within 1.2–1.4 s twice: 3073.6 "Turn 14. Slow car, right." / "Yellow, sector 1." / "Turn 14 clear." (late), and 3455.8 "Turn 4. Slow car, right. In your path." / "Turn 4 clear." (late) / "Turn 4. Car off right." (the clear as the car left the road, then its own car-off, now spoken). "P2 behind" 70 times (traffic 79 of 138), right (driver: they were there and passing) |
+| 15 | Deployment | Miss (mechanism): no advice while 120 kW drained the battery from 100 % at the green to 40 % at 283 s and 20 % at 293 s; 241 s of the race under 20 %. The driver went to 40 kW in the pit box (449 s). Same in qualifying: the driver went 120 → 40 at 173–202 s, first advice reading at 307 s. "Set deployment 60." (2361 s) was withdrawn by 2399 s and not followed |
+| 16 | Last change | n/a for the first stop's plan on the formation lap (no stop planned). Radio fixes: no clear followed by the same car's "car off" |
+| 17 | Radio | Miss: no deployment call when it mattered (box 15). The GT3-ahead calls (8 spoken, 9 dropped) are "not really useful" from a Hypercar (driver). No burst; one clear 2.6 s after its call (Mulsanne Corner, 316 s) |
 
-**Findings**: nothing in the plan to fix: the lap count settled on lap 3 and the stop ran as planned. The garage's
-one lap over is race pace again (86.05 planned against 87.1 average with the start and the contact laps).
+**Driver's remarks**: the energy calculation takes too long to adjust, even in qualifying; the call for the car in front is
+not useful from a Hypercar to a GT3.
 
-**Changed** (by the radio session, `shared/domain/live/radio/field/incidentCalls.ts`, uncommitted on 12-21): a sector's
-green is said only while the nearest car that slowed or went off under its yellow is ahead within 15 s (greens at 2050,
-3334, 3430 go); a car still slow near a called spot holds it after it leaves the track, so no "clear" then its own
-"car off" (3455.8).
+**Findings**: `DeploymentGuidance` needs a full lap of track on one setting before any advice, restarts at each
+change, and moves one step at a time. A Le Mans lap is 210 s and 120 kW empties the battery in about half of one.
+The holding setting can be read earlier: setting × charge gained / charge spent since the last change (above 95 %
+left out). Two more causes kept lap 1 silent: the formation lap and lap 1 both count 0 laps done, so the distance fell
+back at the line and the lap was skipped; and the radio kept deployment calls off the first lap.
+
+**Changed** (v33): `deploymentGuidance.ts` reads the holding setting once per setting when the battery falls to 40 %, down
+50 points or more, before a lap is measured, and measures lap 1 from the line. Replayed: Le Mans race 40 kW at 283 s (166 s
+before the driver's change; 40 kW then held all race), Le Mans qualifying 20 kW at 172 s (one step under the driver's 40,
+as they changed), Spa map 6 → 3 at 222 s; no early reading in the Daytona recordings, where the battery drained slowly.
+`liveCalls.ts`: the deployment call is spoken on the race's first lap (still silent in qualifying). `trafficCalls.ts`: no
+GT3-ahead call from a Hypercar.
 
 **Watch list** — recheck at each review. The observations below span October–December 2026.
 Keep the latest scorecard and carry unresolved items forward. Earlier scorecards are in Git.
@@ -81,7 +59,9 @@ Keep the latest scorecard and carry unresolved items forward. Earlier scorecards
 - Check whether formation fuel is covered by the ratio (Fuji Dec 3 needed 0.86 versus 0.84).
   The garage can miss the actual setting before grid departure. Keeping the checklist up on the grid is deferred.
 - Exercise save-to-finish at the 10% limit without a box call. Recheck the lowest-two-of-five meter.
-  At the next hybrid race compare deployment advice with the driver's actual changes.
+- Deployment (Le Mans Dec 29, fixed in v33): at the next hybrid race check the early advice is spoken on lap 1 before
+  the battery reaches 20 % and that its setting holds, compare it with the driver's changes, and check advice
+  withdrawn soon after its call ("Set deployment 60." at 2361 s).
 
 ### Lap count and stops
 
@@ -110,6 +90,8 @@ Keep the latest scorecard and carry unresolved items forward. Earlier scorecards
   Spa wear differed by about three points twice, then −0.6. Check incident laps trigger no tyre warning.
   Indianapolis Dec 20: rears wore 15–19 % less than forecast (safe side); recheck at the next Ferrari race there.
   Fuji Dec 21 (Ginetta): fronts wore 17–24 % more than forecast, tread at the flag 1 point under the plan.
+  Le Mans Dec 29 (Peugeot, 16 °C air): all wheels wore 15–40 % more than the October laps' model, rears most. Two
+  races on 1.5 now above the model: check whether the update changed wear before blaming the car or the cold.
 - Check grid forecast timing against green, including false rain and missed starts. Road Atlanta race 2
   went from Damp to Slightly wet seconds after the driver boxed. Keep crossover thresholds until multiple
   races agree. Confirm grip levels 0 and 1.
