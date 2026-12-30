@@ -26,7 +26,7 @@ describe("the engineer's clip library", () => {
       'Repair 125 seconds.', 'Costs 300 seconds to the flag.', 'Repair over 5 minutes.', 'No tyre change.', 'Fuel 46 litres.', 'Set energy 0.',
       'Rain expected around lap 200.', 'Rain stopping around lap 1.', 'Track now slightly wet.', 'Track drying, now damp.', 'Track now dry.',
       'Box this lap for slicks.', 'Set new wets.', 'Set new hard.', 'Set new slicks.',
-      'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Pit lane open.', 'Ferrari behind.', 'Car behind.',
+      'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Practice.', 'Qualifying.', 'Pit lane open.', 'Ferrari behind.', 'Car behind.',
       'Formation lap in 30 seconds.', 'Formation lap in 10 seconds.', 'Set energy 54.', 'Set fuel 120.', 'Pit menu good.', 'Set new tyres.',
       'Hyper green flag.', 'P2 green flag.', 'P3 green flag.', 'GT3 green flag.', 'GTE green flag.', 'I-C green flag.',
       'Thirty minutes to go.', 'Five minutes to go.', 'One hour to go.', 'Twenty-three hours to go.', 'Last lap.', 'Leader on the last lap.',

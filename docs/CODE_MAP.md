@@ -355,7 +355,7 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 
 | Step | Owners |
 |---|---|
-| Propose | `shared/domain/live/radio/liveCalls.ts`, `racePlanMode.ts`; field calls `shared/domain/live/radio/field/` (`fieldCalls.ts`, `fieldTrack.ts`, `spokenCar.ts`, `greenFlagCall.ts` for the class starts, `leaderLastLapCall.ts` for the leader's last lap), `server/live/radio/layoutTurns.ts`, `layoutPitLane.ts`, `decodeField` (`shared/types/liveField.ts`) |
+| Propose | `shared/domain/live/radio/liveCalls.ts`, `racePlanMode.ts`, `damageStop.ts` (what a repair costs, how bad the damage is); field calls `shared/domain/live/radio/field/` (`fieldCalls.ts`, `fieldTrack.ts`, `spokenCar.ts`, `greenFlagCall.ts` for the class starts, `leaderLastLapCall.ts` for the leader's and the player's last lap), `server/live/radio/layoutTurns.ts`, `layoutPitLane.ts`, `decodeField` (`shared/types/liveField.ts`) |
 | Schedule and log | `server/live/radio/radioScheduler.ts`, `server/core/live/dbRadioLogStore.ts` (`live_radio_calls`); SSE `call`, `POST /api/live/calls/:id/outcome`, `/calls/ready` |
 | Speak | `src/components/live/display/radioPlayer.ts`, `LiveRadio.tsx`; `src/components/live/voice/` (`clipVoice.ts`, `callPieces.ts`, `browserVoice.ts`, `audioOutput.ts`); `settings/RadioOutputSetting.tsx` |
 | Clips | `shared/domain/live/radio/radioSentences.ts`, `tools/dev/prepareVoiceClips.ts` → uncommitted `public/voice/george/` |

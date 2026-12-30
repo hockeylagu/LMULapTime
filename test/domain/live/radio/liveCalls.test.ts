@@ -129,12 +129,12 @@ describe('radio calls', () => {
       impactLap: 10, lapsSinceImpact: 2, paceLossPerLap: 1, lossToFinish: 5, repairSeconds: 30, significant: true };
     expect(texts({ ...damaged, lapsLeft: { laps: 3, estimated: false } })).toEqual([
       'Front right puncture. Box this lap.', 'Suspension damage. Repair 30 seconds. Costs 5 seconds to the flag. Stay out.']);
-    expect(texts({ ...damaged, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+    expect(texts({ ...damaged, lapsLeft: { laps: 1, estimated: false } })).toEqual([]);
     const fresh = snapshot();
     fresh.strategy!.damage = { ...damaged.strategy!.damage, wheel: null, lossToFinish: null, paceLossPerLap: null };
     fresh.strategy!.pit = { ...fresh.strategy!.pit!, serviceSeconds: 87 };
     expect(texts({ ...fresh, lapsLeft: { laps: 3, estimated: false } })).toEqual(['Damage. Stop 85 seconds.']);
-    expect(texts({ ...fresh, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+    expect(texts({ ...fresh, lapsLeft: { laps: 1, estimated: false } })).toEqual([]);
   });
 
   it('says the saving in whole percent, rounded up', () => {
@@ -253,7 +253,6 @@ describe('radio calls', () => {
     const clock = (patch: Partial<LiveSnapshot>) => texts({ ...snapshot(), ...patch });
     expect(clock({ session: liveSession({ elapsedSeconds: 610, endSeconds: 1200 }) })).toEqual(['Ten minutes to go.']);
     expect(clock({ session: liveSession({ elapsedSeconds: 500, endSeconds: 1200 }) })).toEqual([]);
-    expect(clock({ lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
     const quali = (left: number) => clock({
       session: liveSession({ kind: 'qualifying', elapsedSeconds: 1000 - left, endSeconds: 1000, playerLapsCompleted: 3 }),
       sessionBest: { lapSeconds: 100, lapSectors: [null, null, null], bestSectors: [null, null, null], bestPossibleSeconds: null },
@@ -321,7 +320,7 @@ describe('radio calls', () => {
     expect(liveCalls(value)).toMatchObject([{ text: 'Box this lap for wets.', priority: 1 }, { text: 'Set new wets.', priority: 2 }]);
     value.strategy!.pit!.mfd!.tyres = 'New Wet';
     expect(texts(value)).toEqual(['Box this lap for wets.']);
-    expect(texts({ ...value, lapsLeft: { laps: 1, estimated: false } })).toEqual(['Last lap.']);
+    expect(texts({ ...value, lapsLeft: { laps: 1, estimated: false } })).toEqual([]);
     // The planned stop's box call carries the stop: no second P1 box call.
     value.strategy!.resource!.race!.pitInLaps = 0;
     expect(texts(value)).toEqual(['Box this lap. Pit menu good.']);

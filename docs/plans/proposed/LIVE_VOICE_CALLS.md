@@ -73,8 +73,8 @@ would ask it? Silence is an answer too: no call means "on plan".
 | What is that yellow, is my line blocked? | "Yellow, Turn 6. Car stopped, left. In your path." | Within ~15 s of reaching it |
 | Who is coming, when do they pass? | "Hyper Ferrari behind." | Within 3 s of the pass |
 | Am I catching / being caught? | "Gap to P4 1.2, closing." | After the line |
-| How long is left? Time for another quali lap? | "Thirty minutes to go." "One hour to go." "Leader on the last lap." "Last lap." "One more lap after this." | At those moments; each mark only in a race longer than it by 5 minutes (2026-12-08); the leader's last lap unless the player leads (2026-12-09) |
-| Are we starting? Is the pit lane open? | "Formation lap in 1 minute." "Formation lap in 10 seconds." "Formation lap. Pit lane closed." "Hyper green flag." "GT3 green flag." / "Green flag." "Pit lane open." | Race grid, formation and each class's green up to the player's; practice and qualifying green with the player in the pits (2026-12-08) |
+| How long is left? Time for another quali lap? | "Thirty minutes to go." "One hour to go." "Leader on the last lap." "Last lap." "One more lap after this." | At those moments; each mark only in a race longer than it by 5 minutes (2026-12-08); the leader's last lap unless the player leads (2026-12-09); the player's once known, never estimated: the leader has the flag, or is on its last lap ahead on the road (2026-12-30) |
+| Which session loaded? Are we starting? Is the pit lane open? | "Practice." "Qualifying." "Formation lap in 1 minute." "Formation lap in 10 seconds." "Formation lap. Pit lane closed." "Hyper green flag." "GT3 green flag." / "Green flag." "Pit lane open." | Race grid, formation and each class's green up to the player's; qualifying: the name as the session loads, about 30 s before the lane opens at the green (2026-12-30); practice only once its clock passes 20 s, since it reads before the game has loaded; with the lane already open, both at once. The player's own class is said at its green, without waiting for the others |
 | Who is the blue flag for? | "Hyper Porsche behind." | When the game raises it and no call behind named the car (2026-12-08) |
 | Penalty? | "Penalty pending." ("Drive-through" / "Stop and go" if type is verified) | At once |
 | Am I on pace? | Not spoken: the dashboard delta | — |
@@ -97,7 +97,7 @@ The scheduler and the call modules own the details in their comments; these are 
   there half a lap after the green); no strategy or battle calls on the
   out-lap or in qualifying flying laps except the clock and the deployment (2026-12-30, called too late to use when silent). Only while driving in realtime, not in formation,
   countdown or pause, except the start calls ("Formation lap in 10 seconds.", "Formation lap. Pit lane closed.",
-  2026-12-08) and "Pit lane open.", which the garage hears too (2026-12-15).
+  2026-12-08), the session's name and "Pit lane open.", which the garage hears too (2026-12-15).
 - Chrome plays audio only after a click in the page; after a reload with the voice on, the dashboard shows one
   "Click to enable radio" notice. Calls no page could say (`no-client`, `locked`) are proposed again while they
   still apply once a page can speak.

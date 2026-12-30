@@ -55,6 +55,8 @@ describe('green flag call', () => {
     const greens: Record<string, number> = { GT3: 10, LMP2: 20, Hyper: 30 };
     const heard = run(new GreenFlagWatch(), 0, 60, (t, carClass) => (t >= greens[carClass] ? 5 : 9));
     expect(heard.map(call => call.text)).toEqual(['GT3 green flag.']);
+    // On the first reading that shows it, not a second later.
+    expect(heard[0].t).toBeLessThan(10.3);
   });
 
   it('announces the Innovative class as I-C at its staggered start', () => {
@@ -104,12 +106,13 @@ describe('green flag call', () => {
     single.calls(9.8, 3, all(3), formation);
     for (const entry of all(3)) single.carGreen(entry, 10.02);
     expect(single.calls(10.02, 3, all(3), formation)).toMatchObject([{ text: 'Green flag.', priority: 1 }]);
-    // Only the player's car in telemetry (another car's lap start not set): the scoring reading after it says it.
+    // Only the player's car in telemetry (another car's lap start not set): its class at once, and nothing again after.
     const playerOnly = new GreenFlagWatch();
     playerOnly.calls(9.8, 3, all(3), formation);
     playerOnly.carGreen(all(3)[2], 10.02);
-    expect(playerOnly.calls(10.02, 3, all(3), formation)).toEqual([]);
-    expect(playerOnly.calls(10.2, 5, all(5), snapshot())).toMatchObject([{ text: 'Green flag.', priority: 1 }]);
+    const own = playerOnly.calls(10.02, 3, all(3), formation);
+    expect(own).toMatchObject([{ text: 'GT3 green flag.', priority: 1 }]);
+    expect(playerOnly.calls(10.2, 5, all(5), snapshot()).filter(call => call.priority === 1).map(call => call.key)).toEqual([own[0].key]);
     // The safety car and the garage start no class.
     const ignored = new GreenFlagWatch();
     ignored.calls(9.8, 3, all(3), formation);

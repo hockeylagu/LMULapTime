@@ -113,6 +113,9 @@ const pitOpen = (kind: 'practice' | 'qualifying' | 'race', patch: Partial<LiveFi
 const playerField = (patch: Partial<LiveFieldCar>) =>
   ({ sectorFlags: [11, 11, 11] as [number, number, number], maxLaps: 2147483647, cars: [car(1, 0, { isPlayer: true, ...patch })] });
 
+/** Each call once, as the scheduler says them. */
+const once = (calls: LiveCall[]) => [...new Map(calls.map(call => [call.key, call.text])).values()];
+
 describe('field calls', () => {
   it('calls the field in a public qualifying only, and in practice unless it is private', () => {
     const base = liveSnapshot({ audit: { runId: 'run', status: 'recording' } });
@@ -469,13 +472,38 @@ describe('field calls', () => {
     expect(radio.texts()).toEqual(['Hyper Porsche behind.']);
   });
 
-  it('says the pit lane open in practice and qualifying when the green begins with the player in the pits', () => {
-    expect(pitOpen('practice', { inGarage: true, inPits: true })).toMatchObject([{ text: 'Pit lane open.', priority: 1 }]);
-    expect(pitOpen('qualifying', { inPits: true }).map(call => call.text)).toEqual(['Pit lane open.']);
-    // The race's green says it; on track, or a green already running when first seen: nothing.
-    expect(pitOpen('race', { inPits: true })).toEqual([]);
+  it('names qualifying as it loads and practice once it has, then says the pit lane open (driver, 2026-12-30)', () => {
+    expect(once(pitOpen('practice', { inGarage: true, inPits: true }, [0]))).toEqual([]);
+    expect(pitOpen('qualifying', { inPits: true }, [0])).toMatchObject([{ text: 'Qualifying.', priority: 1 }]);
+    expect(once(pitOpen('practice', { inPits: true }))).toEqual(['Practice. Pit lane open.']);
+    expect(once(pitOpen('qualifying', { inPits: true }))).toEqual(['Qualifying.', 'Pit lane open.']);
+    // Joined after the green: both at once. Over already, on track, or a race, whose countdown and green say it: nothing.
+    expect(once(pitOpen('practice', { inPits: true }, [5, 5]))).toEqual(['Practice. Pit lane open.']);
+    expect(pitOpen('qualifying', { inPits: true }, [8])).toEqual([]);
     expect(pitOpen('practice', {})).toEqual([]);
-    expect(pitOpen('practice', { inPits: true }, [5, 5])).toEqual([]);
+    expect(pitOpen('race', { inPits: true })).toEqual([]);
+  });
+
+  it('names practice before its green only once the clock shows the garage loaded, else with the open lane', () => {
+    const base = liveSnapshot();
+    const context = { snapshot: { ...base, session: { ...base.session!, kind: 'practice' as const } }, pitLaneSeconds: null, turnAt: () => null };
+    const heard = (readings: ReadonlyArray<readonly [number, number]>) => {
+      const watch = new FieldWatch();
+      return once(readings.flatMap(([t, phase]) => watch.observe(t, LENGTH, phase, playerField({ inPits: true }), context)));
+    };
+    // Loaded with the lane still closed: the name, then the lane.
+    expect(heard([[0.2, 0], [15, 0]])).toEqual([]);
+    expect(heard([[0.2, 0], [15, 0], [20, 0], [30, 5]])).toEqual(['Practice.', 'Pit lane open.']);
+    // Road Atlanta 2026-12-30: 0.2 s, then the server's clock at 78 s with the lane open.
+    expect(heard([[0.2, 0], [78, 5]])).toEqual(['Practice. Pit lane open.']);
+  });
+
+  it('does not name the session again on a return to the pits', () => {
+    const watch = new FieldWatch();
+    const base = liveSnapshot();
+    const context = { snapshot: { ...base, session: { ...base.session!, kind: 'practice' as const } }, pitLaneSeconds: null, turnAt: () => null };
+    const heard = [{ inPits: true }, {}, { inPits: true }].map((patch, index) => watch.observe(index, LENGTH, 5, playerField(patch), context).length);
+    expect(heard).toEqual([1, 0, 0]);
   });
 
   it('says the pit lane open on the garage monitor, keyed by the session so getting in does not repeat it (driver, 2026-12-15)', () => {
@@ -486,7 +514,7 @@ describe('field calls', () => {
       watch.observe(t, LENGTH, phase, playerField(patch), { snapshot, pitLaneSeconds: null, turnAt: () => null });
     expect(observe(0, 0, garage, { inGarage: true })).toEqual([]);
     const heard = observe(1, 5, garage, { inGarage: true });
-    expect(heard).toMatchObject([{ text: 'Pit lane open.', priority: 1 }]);
+    expect(heard).toMatchObject([{ text: 'Practice. Pit lane open.', priority: 1 }]);
     const inCar = { ...garage, lifecycle: 'driving' as const, audit: { runId: 'run', status: 'recording' as const }, session: { ...garage.session, inRealtime: true } };
     expect(observe(2, 5, inCar, { inPits: true }).map(call => call.key)).toEqual(heard.map(call => call.key));
   });

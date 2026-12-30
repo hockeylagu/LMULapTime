@@ -279,7 +279,7 @@ const HOUR_RACE = 7200;
 
 /**
  * The session clock: the time left at each mark ("Thirty minutes to go.", "One hour to go." in races of 2 hours or
- * more; 2026-12-08, the driver asked for "more minutes to go") and "Last lap." in a race (P3); in qualifying, once a
+ * more; 2026-12-08, the driver asked for "more minutes to go") (P3; the race's "Last lap." reads the leader, `LeaderLastLapWatch`); in qualifying, once a
  * lap, whether the lap started leaves time for one more (P2), from the player's session best: "Last lap." when it is
  * the last (driver, 2026-11-25: "No time for another lap." was too flat; 2026-12-08: "Remove the push it's
  * awkward"). A pit request does not silence it, only the pit lane: a request can be a misclick (Portimão qualifying
@@ -295,7 +295,6 @@ function clockCalls(snapshot: LiveSnapshot, call: CallSink): void {
       if (mark >= 3600 && length < HOUR_RACE) continue;
       call(`to-go-${mark}`, text, 3, 'clock');
     }
-    if (snapshot.lapsLeft?.laps === 1) call('last-lap', 'Last lap.', 3, 'clock');
     return;
   }
   const pace = snapshot.sessionBest?.lapSeconds ?? null;

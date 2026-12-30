@@ -49,7 +49,8 @@ export function classPhases(cars: readonly LiveFieldCar[]): Record<string, numbe
  * The race's green flag as LMU 1.5's race director says it (driver, 2026-12-08: "can we have the same green flag call
  * of the multiclass like the game does?"). A class is green when its first car's own phase turns green with the
  * session's; when no car's phase ever moves from 0, every class at the session's green. Every class green within 1 s
- * is one start: "Green flag." (P1, key `green`). Classes started apart are said each: "Hyper green flag.", the
+ * is one start: "Green flag." (P1, key `green`), unless the player's class goes first: its own green is said at once, never
+ * held for the others (Le Mans 2026-12-29 and 12-30: "Hyper green flag." 1.0 and 1.2 s late; driver: "slow"). Classes started apart are said each: "Hyper green flag.", the
  * player's own class P1, the classes before it P2 at once (the player's start is next), nothing after it. Only on
  * the race's first lap with the player in the car. A class is also green from its first car's telemetry lap start
  * (`carGreen`) when that comes before the scoring's green: up to 0.16 s sooner at Sarthe (2026-12-17, driver: "this
@@ -95,19 +96,19 @@ export class GreenFlagWatch {
       }
     }
     if (!green || session.playerLapsCompleted !== 0 || this.greenAt.size === 0) return [];
+    const ownGreen = playerClass !== null && this.greenAt.has(playerClass);
     if (this.start === null) {
       const times = [...this.greenAt.values()];
       const first = Math.min(...times);
       const allGreen = Object.keys(phases).every(carClass => this.greenAt.has(carClass));
       if (allGreen && Math.max(...times) - first <= SINGLE_START_S) this.start = 'single';
-      else if (allGreen || t - first > SINGLE_START_S) this.start = 'staggered';
+      else if (allGreen || ownGreen || t - first > SINGLE_START_S) this.start = 'staggered';
       else return [];
     }
     // Still `starting` at the telemetry green: the scoring's phase, and the lifecycle with it, come up to 0.2 s later.
     if ((snapshot.lifecycle !== 'driving' && snapshot.lifecycle !== 'starting') || !session.inRealtime) return [];
     const key = (event: string) => [snapshot.identity?.layoutKey, session.sessionCode, snapshot.audit?.runId, event].join('|');
     if (this.start === 'single') return [{ key: key('green'), text: 'Green flag.', priority: 1, family: 'clock' }];
-    const ownGreen = playerClass !== null && this.greenAt.has(playerClass);
     const calls: LiveCall[] = [];
     for (const [carClass] of [...this.greenAt].toSorted((a, b) => a[1] - b[1])) {
       const text = classGreenFlagText(carClass);

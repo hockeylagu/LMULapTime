@@ -14,6 +14,12 @@ const BEFORE_PHASE = 0;
 const FORMATION_PHASE = 3;
 const GREEN_PHASE = 5;
 
+/** The session's name as it loads; the race's countdown says it is the race. */
+const SESSION_NAMES: Partial<Record<LiveSessionKind, string>> = { practice: 'Practice.', qualifying: 'Qualifying.' };
+
+/** Before the green a practice clock under this may still be the loading game's own: the garage came 13 and 15 s after its first reading. */
+const PRACTICE_LOADED_S = 20;
+
 /** What the field calls read besides the cars: the snapshot (session, run, strategy), the turns and the pit lane loss. */
 export interface FieldContext {
   snapshot: LiveSnapshot | null;
@@ -41,8 +47,8 @@ function alone(kind: LiveSessionKind, sessions: LivePrivateSessions | null): boo
  * The calls from the whole field, read at the scoring rate (plan steps 3 and 4): incidents ahead and the game's
  * sector yellows, multiclass traffic, and where the player rejoins after the stop. Incident calls speak on the race's
  * first lap too; traffic and the blue flag trigger do not. Only on a green track while driving in realtime, and never in a
- * private session; "Pit lane open." and the countdown's first call (`startOpening`) in the garage too, the
- * race's green flag by class (`GreenFlagWatch`) and the leader's last lap (`LeaderLastLapWatch`), under yellow too.
+ * private session; the session's name, "Pit lane open." and the countdown's first call (`startOpening`) in the garage too, the
+ * race's green flag by class (`GreenFlagWatch`) and the last lap, the leader's and the player's (`LeaderLastLapWatch`), under yellow too.
  */
 export class FieldWatch {
   private readonly track = new FieldTrack();
@@ -55,6 +61,8 @@ export class FieldWatch {
   private phaseSession: string | null = null;
   private phase: number | null = null;
   private pitOpen = false;
+  /** The session's name call while the player has not left the pits: undefined before the player is seen, null for none. */
+  private arrival: string | null | undefined = undefined;
   /** The session, and the countdown's first call kept from its first grid reading: null for none, undefined before. */
   private openingSession: string | null = null;
   private opening: { event: string; text: string } | null | undefined = undefined;
@@ -94,8 +102,8 @@ export class FieldWatch {
       this.incidents.reset();
       this.traffic.reset();
     }
-    const clock = [...this.pitLaneOpen(gamePhase, field, context), ...this.startOpen(t, gamePhase, snapshot),
-      ...this.leaderLastLap.calls(field.cars, field.maxLaps, snapshot)];
+    const clock = [...this.pitLaneOpen(t, gamePhase, field, context), ...this.startOpen(t, gamePhase, snapshot),
+      ...this.leaderLastLap.calls(t, field.cars, field.maxLaps, snapshot)];
     if (!snapshot || !session || gamePhase !== GREEN_PHASE || !session.inRealtime || trackLength <= 0) return clock;
     this.track.pitLane = context.pitLane ?? null;
     this.track.observe(t, trackLength, field.cars);
@@ -118,8 +126,14 @@ export class FieldWatch {
    * monitor included (driver, 2026-12-15). Kept and keyed per session, not per run: the recording, and with it the
    * run, starts only in the car, so getting in does not say it again. In the race the pit lane opens at the green,
    * which the green flag call covers.
+   *
+   * Before it "Qualifying." from the session's first reading there, about 30 s before the lane opens (driver,
+   * 2026-12-30: the garage window starts then). Practice waits for the clock to pass `PRACTICE_LOADED_S`: its first
+   * readings come while the game still loads (Road Atlanta 2026-12-30: "Practice." at 0.2 s, 13 and 15 s before the clock
+   * jumped to the server's with the garage; driver: "before the game was completely loaded in the garage"). With the lane
+   * already open, both at once (driver, 2026-12-30: "if the pit lane is open then yes do both").
    */
-  private pitLaneOpen(gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
+  private pitLaneOpen(t: number, gamePhase: number, field: LiveFieldReading, context: FieldContext): LiveCall[] {
     const snapshot = context.snapshot;
     const session = snapshot?.session;
     const sessionKey = session ? sessionCallKey(snapshot, '') : null;
@@ -127,6 +141,7 @@ export class FieldWatch {
       this.phaseSession = sessionKey;
       this.phase = null;
       this.pitOpen = false;
+      this.arrival = undefined;
     }
     const greenBegins = this.phase !== null && this.phase < GREEN_PHASE && gamePhase === GREEN_PHASE;
     this.phase = gamePhase;
@@ -134,8 +149,18 @@ export class FieldWatch {
     const inPits = snapshot?.lifecycle === 'garage' || player?.inPits === true || player?.inGarage === true;
     if (greenBegins && (session?.kind === 'practice' || session?.kind === 'qualifying') && inPits) this.pitOpen = true;
     if (!inPits || gamePhase !== GREEN_PHASE) this.pitOpen = false;
-    if (!this.pitOpen || !snapshot) return [];
-    return [{ key: sessionCallKey(snapshot, 'pit-lane-open'), text: 'Pit lane open.', priority: 1, family: 'clock' }];
+    if (!snapshot || !session) return [];
+    if (inPits && this.arrival === undefined && (gamePhase === GREEN_PHASE || (gamePhase < GREEN_PHASE && (session.kind !== 'practice' || t >= PRACTICE_LOADED_S)))) {
+      const name = SESSION_NAMES[session.kind] ?? null;
+      this.arrival = name && gamePhase === GREEN_PHASE ? `${name} Pit lane open.` : name;
+      if (name && gamePhase === GREEN_PHASE) this.pitOpen = false;
+    }
+    // Out on track, or first seen there: a later return to the pits names nothing.
+    if (player && !inPits) this.arrival = null;
+    const calls: LiveCall[] = [];
+    if (this.arrival) calls.push({ key: sessionCallKey(snapshot, 'session-name'), text: this.arrival, priority: 1, family: 'clock' });
+    if (this.pitOpen) calls.push({ key: sessionCallKey(snapshot, 'pit-lane-open'), text: 'Pit lane open.', priority: 1, family: 'clock' });
+    return calls;
   }
 
   /**
