@@ -183,4 +183,40 @@ describe('deployment guidance', () => {
     guidance.observe({ time: 262, distance: 13_100, lapLength: METERS, charge: Number.NaN, current: 60 });
     expect(guidance.advice.current).toBeNull();
   });
+
+  describe('with the setting that held at earlier events', () => {
+    const MAPS = [0, 20, 40, 60, 80, 100, 120];
+    const known = (holding: number | null) => {
+      const guidance = new DeploymentGuidance(MAPS);
+      guidance.setHolding(holding);
+      return guidance;
+    };
+
+    it('advises it at 60 % when a higher setting got there from a full battery within a lap', () => {
+      const seen = emptyBattery(known(40), 120, { time: 0, charge: 100 }, 100);
+      const first = seen.findIndex(({ target }) => target !== null);
+      expect(seen[first].charge).toBeCloseTo(60, 0);
+      expect(new Set(seen.slice(first).map(({ target }) => target))).toEqual(new Set([40]));
+    });
+
+    it('leaves the edge-to-edge cycle alone: a battery not full a lap ago, or already on the setting or below', () => {
+      // Le Mans race 2026-12-30: 60 kW from 74 %, the cycle's own way down.
+      expect(emptyBattery(known(40), 60, { time: 0, charge: 74 }, 60).every(({ target }) => target === null)).toBe(true);
+      const onSetting = emptyBattery(known(120), 120, { time: 0, charge: 100 }, 75);
+      expect(onSetting.at(-1)!.charge).toBeLessThan(60);
+      expect(onSetting.every(({ target }) => target === null)).toBe(true);
+    });
+
+    it('takes each full lap once, without overlap, and none with a full battery', () => {
+      const guidance = known(null);
+      const taken: number[] = [];
+      for (let time = 0; time <= 3.5 * LAP; time += STEP) {
+        guidance.observe({ time, distance: (time / LAP) * METERS, lapLength: METERS, charge: 60 - (time / LAP) * 5, current: 60 });
+        const lap = guidance.takeLap();
+        if (lap) { taken.push(lap.time); expect(lap.current).toBe(60); expect(lap.change).toBeCloseTo(-5, 1); }
+      }
+      expect(taken.map(time => Math.round(time / LAP))).toEqual([1, 2, 3]);
+      expect(drive({ level: 99, current: 60, rate: () => 0, laps: 2.5 }).guidance.takeLap()).toBeNull();
+    });
+  });
 });

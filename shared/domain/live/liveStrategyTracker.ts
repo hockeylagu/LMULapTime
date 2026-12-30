@@ -9,7 +9,7 @@ import { liveSessionKind } from './liveLifecycle.js';
 import type { LiveScoringReading, LiveState } from './liveLifecycle.js';
 import { liveResourceKind, planGarage, planRace, resourceUnit } from './liveResourcePlan.js';
 import { LiveUsageMeter } from './liveUsage.js';
-import { DeploymentTracker } from './energy/deploymentTracker.js';
+import { DeploymentTracker, type DeploymentLap } from './energy/deploymentTracker.js';
 import { limitingTyreCoverage, planFuelRatio, savingToFinish } from './liveInsights.js';
 import { tyreCrossover } from './liveTyreCrossover.js';
 import { isWetCompound, liveTrackWet, RAIN_WET_MIN } from '../lapConditions.js';
@@ -149,6 +149,12 @@ export class LiveStrategyTracker {
 
   /** The car's plugin deployment settings in kW (`deploymentKw`); null without any, then the advice uses map positions. */
   public setDeploymentKw(kw: readonly number[] | null): void { this.deployment.setPluginKw(kw); }
+
+  /** The motor map that held the battery at earlier events (`holdingMap`); null when unknown. */
+  public setHoldingMap(map: number | null): void { this.deployment.setHoldingMap(map); }
+
+  /** The last full lap measured on one deployment setting, once. */
+  public takeDeploymentLap(): DeploymentLap | null { return this.deployment.takeLap(); }
 
   /** The event's qualifying pole lap, for the race leader's pace before its second lap; null without one. */
   public qualifyingPole(): number | null { return this.qualifyingBest; }

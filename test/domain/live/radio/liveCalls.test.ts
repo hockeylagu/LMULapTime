@@ -229,7 +229,7 @@ describe('radio calls', () => {
     expect(texts(value)).toContain('Set fuel 46.');
   });
 
-  it('says a new deployment target in kW or map position, in races and practice, once per target', () => {
+  it('says a new deployment target in kW or map position, in every session, once per target', () => {
     expect(deploymentText(deployment())).toBe('Set deployment 40.');
     expect(deploymentText(deployment({ unit: 'map', current: 3, target: 5 }))).toBe('Set deployment map 5.');
     for (const hold of [deployment({ target: 60 }), deployment({ target: null }), deployment({ current: null }), deployment({ settlingLaps: 1 }), null]) {
@@ -239,7 +239,7 @@ describe('radio calls', () => {
     value.strategy!.deployment = deployment();
     expect(liveCalls(value)).toMatchObject([{ text: 'Set deployment 40.', priority: 2, family: 'deployment', waitSeconds: 30 }]);
     expect(texts({ ...value, session: liveSession({ kind: 'practice' }) })).toEqual(['Set deployment 40.']);
-    expect(texts({ ...value, session: liveSession({ kind: 'qualifying' }) })).toEqual([]);
+    expect(texts({ ...value, session: liveSession({ kind: 'qualifying' }) })).toEqual(['Set deployment 40.']);
     value.strategy!.pit!.state = 'stopped';
     expect(texts(value)).toEqual([]);
   });

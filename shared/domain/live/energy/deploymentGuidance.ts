@@ -22,6 +22,12 @@ const RECOVERED = [30, 70] as const;
  */
 const EARLY = { charge: 40, drop: 50 } as const;
 const FULL = 95;
+/**
+ * With the holding setting known from earlier events, it is advised at this charge when a higher setting got there from a
+ * full battery within a lap: nothing to measure (Le Mans qualifying 2026-12-30: 169 s instead of 197 s, and 40 kW where
+ * the reading above said 20). A slower drain, or one that began lower, is the edge-to-edge cycle.
+ */
+const HOLDING_CHARGE = 60;
 
 /**
  * Continuous deployment controller over the charge readings. Inside a lap the charge swings far more than it changes
@@ -42,10 +48,26 @@ export class DeploymentGuidance {
   private lap: { seconds: number; change: number; level: number } | null = null;
   /** Charge gained and spent on the current setting until its first full lap, and whether the early reading was taken. */
   private early = { gained: 0, spent: 0, read: false };
+  /** The setting that held the charge at earlier events, and where the battery was last full on the current setting. */
+  private holding: number | null = null;
+  private fullAt: number | null = null;
+  /** The last full lap on one setting not yet taken, and where it ended. */
+  private measured: { time: number; current: number; change: number } | null = null;
+  private measuredAt: number | null = null;
 
   public constructor(settings: readonly number[]) {
     this.settings = settings.length >= 2 && settings.every((value, index) => Number.isFinite(value) && value >= 0
       && (index === 0 || value > settings[index - 1])) ? [...settings] : [];
+  }
+
+  /** The setting that held the charge at earlier events on this layout in this car; null when unknown. */
+  public setHolding(setting: number | null): void { this.holding = setting; }
+
+  /** The last full lap on one setting, once; laps do not overlap, and one with a full battery says nothing. */
+  public takeLap(): { time: number; current: number; change: number } | null {
+    const lap = this.measured;
+    this.measured = null;
+    return lap;
   }
 
   public observe(sample: DeploymentSample): void {
@@ -65,12 +87,17 @@ export class DeploymentGuidance {
     // Half a lap between readings is not driving (a jump or a long gap): measure again from here.
     if (previous && sample.distance - previous.distance > sample.lapLength / 2) this.reset();
     this.window.push(sample);
+    this.readHolding(sample);
     if (!this.lap) this.readEarly(sample);
     const start = sample.distance - sample.lapLength;
     // Keep one sample at or before the point a lap back, to interpolate it.
     while (this.window.length > 2 && this.window[1].distance <= start) this.window.shift();
     if (this.window[0].distance > start) return;
     this.lap = lapOf(this.window, start);
+    if (this.measuredAt === null || sample.distance - this.measuredAt >= sample.lapLength) {
+      this.measuredAt = sample.distance;
+      if (this.window.every(({ charge }) => charge < FULL)) this.measured = { time: sample.time, current: sample.current, change: this.lap.change };
+    }
     if (this.settling) { this.settling = false; this.target = null; }
     const seconds = this.edgeSeconds;
     if (seconds === null) return;
@@ -83,6 +110,16 @@ export class DeploymentGuidance {
       const index = this.settings.indexOf(sample.current) + (this.lap.change > 0 ? 1 : -1);
       this.target = this.settings[Math.max(0, Math.min(this.settings.length - 1, index))];
     }
+  }
+
+  /** The known holding setting, once per setting, when a higher one emptied a full battery to `HOLDING_CHARGE` within a lap. */
+  private readHolding(sample: DeploymentSample): void {
+    if (sample.charge >= FULL) this.fullAt = sample.distance;
+    if (this.holding === null || this.early.read || sample.current <= this.holding || sample.charge > HOLDING_CHARGE
+      || this.fullAt === null || sample.distance - this.fullAt > sample.lapLength) return;
+    this.early.read = true;
+    this.target = this.holding;
+    this.settling = false;
   }
 
   /** The setting that would hold the charge, once per setting, when it falls to `EARLY.charge` before a lap is measured. */
@@ -147,6 +184,7 @@ export class DeploymentGuidance {
   public reset(): void {
     this.window = []; this.target = null; this.settling = false; this.lap = null;
     this.early = { gained: 0, spent: 0, read: false };
+    this.fullAt = null; this.measuredAt = null;
   }
 }
 

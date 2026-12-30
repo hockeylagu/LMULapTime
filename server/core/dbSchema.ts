@@ -517,6 +517,16 @@ export function initDbSchema(db: DatabaseType): void {
       measured_at INTEGER NOT NULL
     ) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_live_pit_lane_layout ON live_pit_lane_losses(layout_key, car_class, measured_at);
+    -- One full lap on one hybrid deployment setting each (shared/domain/live/energy/holdingDeployment.ts): which setting holds the battery.
+    CREATE TABLE IF NOT EXISTS live_deployment_laps (
+      lap_key TEXT PRIMARY KEY,
+      layout_key TEXT NOT NULL,
+      car_model TEXT NOT NULL,
+      motor_map INTEGER NOT NULL,
+      charge_change REAL NOT NULL,
+      measured_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS idx_live_deployment_car ON live_deployment_laps(layout_key, car_model, measured_at);
     -- Every radio call the live engine proposed, said or not (server/core/live/dbRadioLogStore.ts): the debrief's radio timeline.
     CREATE TABLE IF NOT EXISTS live_radio_calls (
       id INTEGER PRIMARY KEY,

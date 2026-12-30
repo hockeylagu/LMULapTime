@@ -343,7 +343,8 @@ linted. Contract: [PLUGINS.md](PLUGINS.md#contract).
 - Balance of Performance: `shared/domain/bop/bopBooks.ts` (`bopBookAt`, `bopTrack`, `bopCarRows`,
   `bopStintEnergyMJ`) over LMU's public books in `shared/domain/bop/books/<version>.json`, read from the PDF by
   `node tools/release/readBopBook.mjs <book.pdf> <version>`.
-- Deployment advice: `shared/domain/live/energy/` (`deploymentGuidance.ts`, `deploymentTracker.ts`),
+- Deployment advice: `shared/domain/live/energy/` (`deploymentGuidance.ts`, `deploymentTracker.ts`,
+  `holdingDeployment.ts` + `server/core/live/dbDeploymentStore.ts`: the setting that held, per car and layout),
   `src/components/live/race/deploymentReadout.ts`.
 - Tyre wear: `server/sessions/sessionTyreWear.ts`, `shared/domain/strategy/tyreWear.ts`; wheel slip
   `shared/domain/live/wheelSlip.ts` (event detection and membership), `replayWheelSlip.ts` and `liveTelemetryFusion.ts`.

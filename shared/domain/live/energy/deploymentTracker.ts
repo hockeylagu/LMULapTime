@@ -37,6 +37,9 @@ export function deploymentAdvice(guidance: DeploymentGuidance, unit: 'kW' | 'map
   };
 }
 
+/** One full lap on one setting: the session second it ended, the motor map and the net battery change, percentage points. */
+export interface DeploymentLap { time: number; motorMap: number; change: number }
+
 /**
  * Feeds `DeploymentGuidance` a sample per scoring reading and builds the snapshot's `deployment`. The settings are the
  * car's plugin kW list (index = the game's motor map, an assumption to validate) when its length is `motorMapMax + 1`,
@@ -48,9 +51,28 @@ export class DeploymentTracker {
   private hybrid: LiveHybridReading | null = null;
   private guidance: DeploymentGuidance | null = null;
   private key = '';
+  private holdingMap: number | null = null;
 
   /** The car's plugin deployment list in kW, null without one. */
   public setPluginKw(kw: readonly number[] | null): void { this.pluginKw = kw; }
+
+  /** The motor map that held the battery at earlier events; null when unknown. Kept over a session change. */
+  public setHoldingMap(map: number | null): void {
+    this.holdingMap = map;
+    this.applyHolding();
+  }
+
+  private applyHolding(): void {
+    const values = this.settings()?.values;
+    this.guidance?.setHolding(this.holdingMap === null ? null : values?.[this.holdingMap] ?? null);
+  }
+
+  /** The last full lap measured on one setting, once. */
+  public takeLap(): DeploymentLap | null {
+    const lap = this.guidance?.takeLap();
+    const motorMap = lap ? this.settings()?.values.indexOf(lap.current) ?? -1 : -1;
+    return lap && motorMap >= 0 ? { time: lap.time, motorMap, change: lap.change } : null;
+  }
 
   public applyCar(hybrid: LiveHybridReading | undefined): void {
     this.hybrid = hybrid ?? null;
@@ -59,6 +81,7 @@ export class DeploymentTracker {
     if (key !== this.key) {
       this.key = key;
       this.guidance = settings ? new DeploymentGuidance(settings.values) : null;
+      this.applyHolding();
     }
   }
 

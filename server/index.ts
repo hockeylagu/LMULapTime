@@ -25,6 +25,7 @@ import { LiveService } from './live/liveService.js';
 import { loadLiveSettings } from './live/liveSettings.js';
 import { queryLivePersonalBest } from './core/sessionSummaries/contextQueries.js';
 import { readPitLaneLoss, recordPitLaneLoss } from './core/live/dbPitLaneStore.js';
+import { readHoldingMap, recordDeploymentLap } from './core/live/dbDeploymentStore.js';
 import { logRadioCall, settleRadioCall } from './core/live/dbRadioLogStore.js';
 import { saveRacePlan } from './core/live/dbRacePlanStore.js';
 import { readStrategyHistory } from './sessions/sessionStrategy.js';
@@ -157,6 +158,10 @@ const liveService = new LiveService({
   racePlan: (recordingId, plan) => saveRacePlan(sessionDb.getDb(), recordingId, plan, Date.now()),
   raceHistory: (layoutKey, carClass, carId) => readStrategyHistory(sessionDb, layoutKey, carClass, carId),
   tyreWearProfile: (layoutKey, carModel, compound, driverName, signal) => readTyreWearProfile(sessionDb, layoutKey, carModel, compound, driverName, signal),
+  deployment: {
+    read: (layoutKey, carModel) => readHoldingMap(sessionDb.getDb(), layoutKey, carModel),
+    record: row => recordDeploymentLap(sessionDb.getDb(), row),
+  },
   deploymentKw: (carModel, carClass) => dataPlugin.deploymentKw({ carType: carModel, carClass }),
   tyreWearRevision: () => `${sessionDb.getSessionRevision()}:${sessionDb.getTelemetryMetadataRevision()}`,
 });

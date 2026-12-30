@@ -12,6 +12,7 @@ import { LiveResultTracker } from '../../shared/domain/live/liveResults.js';
 import type { LiveRestUpdate } from '../../shared/domain/live/liveStrategyTracker.js';
 import type { PersonalBestLookup } from '../../shared/domain/live/liveIdentity.js';
 import type { PitLaneLossRow } from '../core/live/dbPitLaneStore.js';
+import type { DeploymentLapRow } from '../core/live/dbDeploymentStore.js';
 import { LiveSessionTracker, NO_SESSION_DETAILS } from '../../shared/domain/live/liveSessionTracker.js';
 import { listedCarId } from '../../shared/domain/vehicleMapping.js';
 import { DEFAULT_LIVE_SETTINGS, LIVE_HEARTBEAT_MS, LIVE_STREAM_EVENTS } from '../../shared/types/live.js';
@@ -79,6 +80,11 @@ export interface LiveServiceOptions {
   tyreWearRevision?: () => string;
   /** The data plugin's hybrid deployment settings in kW for a car model and class; none without a plugin record. */
   deploymentKw?: (carModel: string, carClass: string) => readonly number[] | null;
+  /** The motor map that holds the battery per layout and car (`server/core/live/dbDeploymentStore.ts`); none without it. */
+  deployment?: {
+    read(layoutKey: string, carModel: string): number | null;
+    record(row: DeploymentLapRow): void;
+  };
   /** The radio voice (Settings) and its call log (`server/core/live/dbRadioLogStore.ts`); no calls without it. */
   radio?: {
     enabled: boolean;
@@ -128,6 +134,8 @@ export class LiveService {
   private raceHistoryShown: string | null = null;
   private tyreWearKey: string | null = null;
   private deploymentKey: string | null = null;
+  private holdingKey: string | null = null;
+  private holdingSession = 0;
   private readonly tyreWearCache = new Map<string, TyreWearProfile | null>();
   private readonly tyreWearPending = new Set<string>();
   private tyreWearRead: AbortController | null = null;
@@ -478,6 +486,29 @@ export class LiveService {
     this.strategy.setDeploymentKw(key && carModel && carClass ? this.options.deploymentKw?.(carModel, carClass) ?? null : null);
   }
 
+  /**
+   * The motor map that held the battery on this layout in this car at earlier events, for the advice before a lap is
+   * measured; each full lap measured now is stored and joins it. A storage failure only loses that lap.
+   */
+  private followHoldingDeployment(layoutKey: string | null, carModel: string | null): void {
+    const store = this.options.deployment;
+    if (!store) return;
+    const key = layoutKey && carModel ? `${layoutKey}|${carModel}` : null;
+    const lap = this.strategy.takeDeploymentLap();
+    try {
+      if (lap && layoutKey && carModel) {
+        const recordingId = this.options.capture?.status().recordingId ?? `live-${this.holdingSession}`;
+        store.record({ lapKey: `${recordingId}|${Math.round(lap.time)}`, layoutKey, carModel, motorMap: lap.motorMap, chargeChange: lap.change, measuredAt: Date.now() });
+      }
+      if (key === this.holdingKey && !lap) return;
+      if (key !== this.holdingKey) this.holdingSession = Date.now();
+      this.holdingKey = key;
+      this.strategy.setHoldingMap(layoutKey && carModel ? store.read(layoutKey, carModel) : null);
+    } catch (error) {
+      console.warn('[Live] Deployment store failed:', error);
+    }
+  }
+
   /** Cohort reads only start in the garage; cached answers cannot cross layout, model, driver or compound. */
   private followTyreWear(layoutKey: string | null, carModel: string | null, compound: string | null,
     driverName: string | null, lifecycle: LiveLifecycle): void {
@@ -580,6 +611,7 @@ export class LiveService {
     // The previous strategy: the planned stop it holds shortens the race distance (`LiveSessionTracker`).
     const details = this.tracker.apply(reading, state, previous.strategy ?? null, this.strategy.qualifyingPole());
     this.followPitLane(identity?.layoutKey ?? null, identity?.carClass ?? null);
+    this.followHoldingDeployment(identity?.layoutKey ?? null, identity?.vehicleModel ?? null);
     this.followRaceHistory(identity?.layoutKey ?? null, identity?.carClass ?? null, identity?.vehicleModel ?? null);
     this.followTyreWear(identity?.layoutKey ?? null, identity?.vehicleModel ?? null,
       this.strategy.tyreCompound(), reading?.player?.driverName ?? null, state.lifecycle);

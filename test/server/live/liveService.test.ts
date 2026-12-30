@@ -740,6 +740,30 @@ describe('LiveService', () => {
       void service.stop();
     });
 
+    it('reads the held motor map of the layout and car once, and stores each measured lap before reading it again', async () => {
+      const readNavigation = vi.fn(() => Promise.resolve({ ok: true as const, navigation: { sceneDesc: 'LEMANSWEC', classes: [], vehFile: null } }));
+      const deployment = { read: vi.fn(() => 2), record: vi.fn() };
+      const take = vi.spyOn(LiveStrategyTracker.prototype, 'takeDeploymentLap').mockReturnValue(null);
+      const holding = vi.spyOn(LiveStrategyTracker.prototype, 'setHoldingMap');
+      const { service, frame } = setup({ identity: { readNavigation }, deployment });
+      const send = (currentEt: number) => frame(lap(3, { vehicleName: 'Ginetta G61-LT-P325 Evo', vehicleClass: 'LMP3' }, { trackName: 'Circuit de la Sarthe', currentEt }));
+      send(19);
+      await vi.advanceTimersByTimeAsync(0);
+      send(20);
+      send(21);
+      const { vehicleModel } = service.getSnapshot().identity!;
+      expect(deployment.read.mock.calls).toEqual([['sarthe_full', vehicleModel]]);
+      expect(holding).toHaveBeenLastCalledWith(2);
+      take.mockReturnValueOnce({ time: 230.4, motorMap: 3, change: -6 });
+      send(22);
+      expect(deployment.record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        lapKey: expect.stringMatching(/\|230$/) as string, layoutKey: 'sarthe_full', carModel: vehicleModel, motorMap: 3, chargeChange: -6 }));
+      expect(deployment.read).toHaveBeenCalledTimes(2);
+      take.mockRestore();
+      holding.mockRestore();
+      void service.stop();
+    });
+
     it('reads the earlier races of the exact layout, class and car once, for the race plan', async () => {
       const readNavigation = vi.fn(() => Promise.resolve({ ok: true as const, navigation: { sceneDesc: 'LEMANSWEC', classes: [], vehFile: null } }));
       const raceHistory = vi.fn(() => Promise.resolve([]));

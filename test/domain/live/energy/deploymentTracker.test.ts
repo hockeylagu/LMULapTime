@@ -95,4 +95,18 @@ describe('DeploymentTracker', () => {
     tracker.applyCar(hybrid());
     expect(tracker.deployment(true)).toMatchObject({ target: null, changePerLap: null });
   });
+
+  it('names the held motor map in the car\'s own unit, kept over a session change, and gives back measured laps by map', () => {
+    const tracker = new DeploymentTracker();
+    tracker.setPluginKw(KW);
+    tracker.setHoldingMap(2);
+    tracker.reset();
+    laps(tracker, 100, -60, 0.7);
+    expect(tracker.deployment(true)).toMatchObject({ unit: 'kW', current: 60, target: 40 });
+    const measured = new DeploymentTracker();
+    measured.setPluginKw(KW);
+    laps(measured, 60, -5, 1.1);
+    expect(measured.takeLap()).toMatchObject({ motorMap: 3, change: expect.closeTo(-5, 1) as number });
+    expect(measured.takeLap()).toBeNull();
+  });
 });

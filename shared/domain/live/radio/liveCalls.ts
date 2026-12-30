@@ -58,7 +58,7 @@ export function deploymentText(deployment: LiveDeployment | null | undefined): s
 /**
  * Every call that applies to a snapshot, most important first: radio adds a decision or consequence, routine dashboard
  * values stay silent. The scheduler says the first one not yet said, so a call heard once lets the next one through.
- * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice too. Only while driving in realtime and not paused,
+ * Strategy calls only in a race; weather calls in qualifying too; the deployment call in practice and qualifying too (qualifying since 2026-12-30, driver). Only while driving in realtime and not paused,
  * the start calls also before the green and in the garage;
  * on the race's first lap only P1 calls, damage and deployment. Keys carry the run and session, so a new run never inherits an old call;
  * calls that hold for a whole stop carry the stop, so a moving value does not repeat them.
@@ -84,7 +84,7 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
   const inPit = mode === 'in-pit';
   const deployment = deploymentText(strategy.deployment);
   // Once per target; dropped after 30 s (the advice comes a lap before the edge, and moves with every reading).
-  if (deployment && !inPit && (session.kind === 'race' || session.kind === 'practice')) {
+  if (deployment && !inPit) {
     call(`deployment-${strategy.deployment!.current}-${strategy.deployment!.target}`, deployment, 2, 'deployment', 30);
   }
   clockCalls(snapshot, call);
