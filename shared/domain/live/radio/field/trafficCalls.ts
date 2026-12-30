@@ -221,6 +221,8 @@ export class TrafficWatch {
       const carRank = classRank(carClassOf(car));
       if (car.isPlayer || car.inPits || car.inGarage || car.finishStatus !== 0 || carRank === null || carRank === rank) continue;
       const faster = carRank > rank;
+      // A Hypercar passes GT3s all race: the call says nothing the driver does not see (Le Mans race 2026-12-29, driver).
+      if (!faster && playerClass === 'Hyper' && carClassOf(car) === 'GT3') continue;
       const metres = faster ? aheadOf(car.lapDist, player.car.lapDist, track.length) : aheadOf(player.car.lapDist, car.lapDist, track.length);
       if (faster) this.passed(motion, metres, track, playerClass, crawling);
       if (metres > track.length / 2) continue;

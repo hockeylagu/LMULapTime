@@ -564,6 +564,23 @@ describe('field calls', () => {
     expect(spokenCar(car(40, 0, PORSCHE), 'Hyper')).toBe('Porsche');
   });
 
+  it('says a slower car caught in a corner, but no GT3 from a Hypercar (Le Mans race 2026-12-29, driver)', () => {
+    const cornerPace = shape([[0, 80], [1400, 80], [1500, 30], [1700, 30], [1900, 80], [LENGTH, 80]]);
+    const caught = (own: Partial<LiveFieldCar>, slower: Partial<LiveFieldCar>) => {
+      const player: Driven = { car: car(1, 0, { isPlayer: true, ...own }), speed: cornerPace };
+      const cars = [player, ...Array.from({ length: 10 }, (_, index): Driven => ({ car: car(10 + index, index * 300, own), speed: cornerPace }))];
+      const radio = race(cars);
+      radio.step(130);
+      while (!(player.car.lapDist >= 1300 && player.car.lapDist < 1320)) radio.step(0.2);
+      cars.push({ car: car(40, player.car.lapDist + 90, slower), speed: target => cornerPace(target) * 0.6 });
+      radio.step(4);
+      return radio.texts().filter(text => text.includes('ahead'));
+    };
+    expect(caught(ORECA, LEXUS)).toEqual([expect.stringMatching(/^GT3 Lexus ahead\. \d seconds?\.$/)]);
+    expect(caught(PORSCHE, ORECA)).toEqual([expect.stringMatching(/^P2 ahead\. \d seconds?\.$/)]);
+    expect(caught(PORSCHE, LEXUS)).toEqual([]);
+  });
+
   it('says a car of a one-make class by its class alone, and a Hyper with its make', () => {
     expect(spokenCar(car(40, 0, ORECA), 'GT3')).toBe('P2');
     expect(spokenCar(car(40, 0, ORECA), 'LMP2')).toBe('P2');

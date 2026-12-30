@@ -43,7 +43,8 @@ When changing wording in `liveCalls` or `radio/field/`, update `radioSentences` 
   and 12.6 to 4.1 s at Spa. Instantaneous closing speed overpredicted through braking.
 - A blue flag can trigger a nearby lapper call, including on pit exit. Deduplicate against
   the normal traffic call. Identify cars by make and class where needed, class alone for
-  a single-make class. Keep slower cars ahead within the P3 budget.
+  a single-make class. Keep slower cars ahead within the P3 budget,
+  but no GT3 ahead from a Hypercar (driver, Le Mans 2026-12-29).
 - The box call combines load, tyres and ratio. Confirm the menu only if it covers every
   check. Without a reading, give the full stop instruction. Use the dashboard deployment
   target once per change. Avoid duplicate crossover and planned-stop calls.
