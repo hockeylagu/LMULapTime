@@ -63,31 +63,31 @@ describe('radio calls', () => {
     expect(texts(value)).toEqual(['Box next lap.', 'Set energy 62.', 'Fuel ratio too low. Set 0.90.', 'Set new tyres.']);
   });
 
-  it('explains damage costs, saying stay out only when the repair alone costs more', () => {
+  it('explains damage by its percent and costs, saying stay out when repairing costs more', () => {
     const damaged = snapshot();
     damaged.strategy!.damage = { wheel: null, body: 0.4, suspension: null, partsDetached: false,
       impactLap: 10, lapsSinceImpact: 2, paceLossPerLap: 1, lossToFinish: 45, repairSeconds: 30, significant: true };
-    expect(texts(damaged)).toEqual(['Damage. Repair 30 seconds. Costs 45 seconds to the flag.']);
+    expect(texts(damaged)).toEqual(['Body damage 40 percent. Costs 45 seconds to the flag. Repair 30 seconds.']);
     damaged.strategy!.damage.repairSeconds = 50;
     damaged.strategy!.damage.suspension = 0.7;
-    expect(texts(damaged)).toEqual(['Suspension damage. Repair 50 seconds. Costs 45 seconds to the flag. Stay out.']);
+    expect(texts(damaged)).toEqual(['Suspension damage 70 percent. Costs 45 seconds to the flag. Repair 50 seconds. Stay out.']);
     // Past a minute to the nearest 5 seconds, so every value has a clip; said again only when the said repair changes.
     damaged.strategy!.damage.repairSeconds = 127;
     damaged.strategy!.damage.lossToFinish = 412;
     const long = liveCalls(damaged)[0];
-    expect(long.text).toBe('Suspension damage. Repair 125 seconds. Costs over 5 minutes to the flag.');
+    expect(long.text).toBe('Suspension damage 70 percent. Costs over 5 minutes to the flag. Repair 125 seconds.');
     damaged.strategy!.damage.repairSeconds = 126;
     expect(liveCalls(damaged)[0].key).toBe(long.key);
     damaged.strategy!.damage.repairSeconds = 400;
     damaged.strategy!.damage.lossToFinish = 90;
-    expect(texts(damaged)).toEqual(['Suspension damage. Repair over 5 minutes. Costs 90 seconds to the flag. Stay out.']);
+    expect(texts(damaged)).toEqual(['Suspension damage 70 percent. Costs 90 seconds to the flag. Repair over 5 minutes. Stay out.']);
     damaged.strategy!.damage.repairSeconds = 50;
     damaged.strategy!.damage.wheel = { problem: 'flat', corner: 'FR' };
-    // Right after the impact, before the pace loss is known: how long the stop stands, from the game's estimate.
+    // Right after the impact, before the pace loss is known: how bad it is and what the stop costs.
     const fresh = snapshot();
     fresh.strategy!.damage = { ...damaged.strategy!.damage, repairSeconds: 79, lossToFinish: null, paceLossPerLap: null };
-    fresh.strategy!.pit = { ...fresh.strategy!.pit!, serviceSeconds: 87 };
-    expect(texts(fresh)).toEqual(['Front right puncture. Box this lap.', 'Damage. Stop 85 seconds.']);
+    fresh.strategy!.pit = { ...fresh.strategy!.pit!, serviceSeconds: 87, laneLossSeconds: 30 };
+    expect(texts(fresh)).toEqual(['Front right puncture. Box this lap.', 'Suspension damage 70 percent. Stop costs 115 seconds.']);
     const stop = liveCalls(fresh)[1];
     expect(stop).toMatchObject({ priority: 2, family: 'damage' });
     // The total creeps with the fuel; the call stays the same one.
@@ -96,6 +96,30 @@ describe('radio calls', () => {
     fresh.strategy!.pit.serviceSeconds = null;
     expect(texts(fresh)).toEqual(['Front right puncture. Box this lap.']);
     expect(liveCalls(damaged)[0]).toMatchObject({ text: 'Front right puncture. Box this lap.', priority: 1, family: 'damage' });
+  });
+
+  it('counts the whole stop, pit lane included, when none is planned (Road Atlanta race 2026-12-30)', () => {
+    const value = snapshot();
+    value.strategy!.resource!.race!.finishReachable = true;
+    value.strategy!.pit = { ...value.strategy!.pit!, serviceSeconds: 36, laneLossSeconds: 30 };
+    const light = { wheel: null, body: 0.01, suspension: 0.07, partsDetached: false, impactLap: 1, lapsSinceImpact: 1,
+      paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
+    value.strategy!.damage = light;
+    // The stop cost 67 s in the lane; the call said "Damage. Stop 35 seconds.".
+    expect(texts(value)).toEqual(['Suspension damage 7 percent. Stop costs 65 seconds.']);
+    // A loss above the repair alone but under the whole stop: stay out. Above both: the driver weighs.
+    value.strategy!.damage = { ...light, paceLossPerLap: 2, lossToFinish: 45 };
+    expect(texts(value)).toEqual(['Suspension damage 7 percent. Costs 45 seconds to the flag. Stop costs 65 seconds. Stay out.']);
+    value.strategy!.damage = { ...light, paceLossPerLap: 4, lossToFinish: 80 };
+    expect(texts(value)).toEqual(['Suspension damage 7 percent. Costs 80 seconds to the flag. Stop costs 65 seconds.']);
+    // The repair estimate came before the damage reply: the call waits for the percent.
+    value.strategy!.damage = { ...light, body: 0, suspension: 0 };
+    expect(texts(value)).toEqual([]);
+    // Never read, or a body share past its known scale: no percent.
+    value.strategy!.damage = { ...light, body: null, suspension: null };
+    expect(texts(value)).toEqual(['Damage. Stop costs 65 seconds.']);
+    value.strategy!.damage = { ...light, body: 1.57, suspension: 0 };
+    expect(texts(value)).toEqual(['Damage. Stop costs 65 seconds.']);
   });
 
   it('makes no wheel call leaving the pits, where the refitted wheel still read flat (Road Atlanta race 2026-12-01)', () => {
@@ -113,7 +137,7 @@ describe('radio calls', () => {
     repaired.strategy!.damage = { wheel: null, body: 0.09, suspension: 0.13, partsDetached: false, impactLap: 1, lapsSinceImpact: 1,
       paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
     repaired.strategy!.pit = { ...repaired.strategy!.pit!, serviceSeconds: 30 };
-    expect(texts(repaired)).toEqual(['Damage. Stop 30 seconds.']);
+    expect(texts(repaired)).toEqual(['Suspension damage 13 percent. Repair 30 seconds.']);
     for (const state of ['entering', 'stopped', 'exiting'] as const) {
       repaired.strategy!.pit.state = state;
       expect(texts(repaired), state).toEqual([]);
@@ -128,12 +152,12 @@ describe('radio calls', () => {
     damaged.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: 0.7, partsDetached: false,
       impactLap: 10, lapsSinceImpact: 2, paceLossPerLap: 1, lossToFinish: 5, repairSeconds: 30, significant: true };
     expect(texts({ ...damaged, lapsLeft: { laps: 3, estimated: false } })).toEqual([
-      'Front right puncture. Box this lap.', 'Suspension damage. Repair 30 seconds. Costs 5 seconds to the flag. Stay out.']);
+      'Front right puncture. Box this lap.', 'Suspension damage 70 percent. Costs 5 seconds to the flag. Repair 30 seconds. Stay out.']);
     expect(texts({ ...damaged, lapsLeft: { laps: 1, estimated: false } })).toEqual([]);
     const fresh = snapshot();
     fresh.strategy!.damage = { ...damaged.strategy!.damage, wheel: null, lossToFinish: null, paceLossPerLap: null };
     fresh.strategy!.pit = { ...fresh.strategy!.pit!, serviceSeconds: 87 };
-    expect(texts({ ...fresh, lapsLeft: { laps: 3, estimated: false } })).toEqual(['Damage. Stop 85 seconds.']);
+    expect(texts({ ...fresh, lapsLeft: { laps: 3, estimated: false } })).toEqual(['Suspension damage 70 percent. Repair 30 seconds.']);
     expect(texts({ ...fresh, lapsLeft: { laps: 1, estimated: false } })).toEqual([]);
   });
 
@@ -422,6 +446,6 @@ describe('radio calls', () => {
     value.strategy!.damage = { wheel: null, body: 0.09, suspension: 0.13, partsDetached: false, impactLap: 1, lapsSinceImpact: 0,
       paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
     value.strategy!.pit = { ...value.strategy!.pit!, serviceSeconds: 34 };
-    expect(texts(value)).toEqual(['Damage. Stop 35 seconds.']);
+    expect(texts(value)).toEqual(['Suspension damage 13 percent. Repair 30 seconds.']);
   });
 });

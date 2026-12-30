@@ -19,10 +19,11 @@ export function LiveDashboardView({ snapshot, connection, timing, buffer, periph
   const driving = connection !== 'disconnected' && snapshot?.lifecycle === 'driving' && snapshot.session !== null ? snapshot : null;
   const review = connection !== 'disconnected' && snapshot?.result && (snapshot.result.kind === 'race' || snapshot.result.kind === 'qualifying' || snapshot.result.kind === 'practice') && (snapshot.lifecycle === 'finished' || snapshot.lifecycle === 'garage') ? snapshot.result : null;
   // Damage that matters in a race takes the bar's place, keeping its data status.
-  const damage = driving?.session?.kind === 'race' && driving.strategy?.damage?.significant ? driving.strategy.damage : null;
+  const strategy = driving?.session?.kind === 'race' ? driving.strategy : null;
+  const damage = strategy?.damage?.significant ? strategy.damage : null;
   return <>
-    {damage && driving
-      ? <LiveDamageRow damage={damage} lapsLeft={driving.lapsLeft?.laps ?? null} status={liveStatus(driving, connection, true)} />
+    {damage && strategy && driving
+      ? <LiveDamageRow damage={damage} strategy={strategy} lapsLeft={driving.lapsLeft?.laps ?? null} status={liveStatus(driving, connection, true)} />
       : <LiveSessionBar snapshot={snapshot} connection={connection} peripherals={peripherals} />}
     {review && snapshot ? <LiveSessionReview snapshot={snapshot} result={review} /> : driving ? <LiveDriving snapshot={driving} store={timing} />
       : screen.startPlan ? <LiveStartPlan screen={screen} view={screen.startPlan} store={timing} /> : <LiveStateScreen screen={screen} />}

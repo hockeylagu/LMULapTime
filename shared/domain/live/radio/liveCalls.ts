@@ -2,6 +2,7 @@ import type { LiveSnapshot } from '../../../types/live.js';
 import type { LiveCorner, LiveDeployment } from '../../../types/liveStrategy.js';
 import { DAMP_WETNESS, SLIGHTLY_WET_WETNESS } from '../../lapConditions.js';
 import { LIVE_TYRE_CHANGE_TREAD } from '../liveInsights.js';
+import { damagePercent, damageStop } from './damageStop.js';
 import { racePlanMode } from './racePlanMode.js';
 
 /** P1 interrupts at once; P2 and P3 wait for a straight; only incidents in the first 4 s after the line; P3 has a budget per lap. */
@@ -172,22 +173,27 @@ export function liveCalls(snapshot: LiveSnapshot | null): LiveCall[] {
       call(`tyre-coverage-${coverage.target}-${stop}`, `Tyres won't reach the ${coverage.target === 'finish' ? 'flag' : 'stop'}. Plan a change.`, 3);
     }
   }
-  const stopSeconds = spokenSeconds(pit?.serviceSeconds ?? 0);
-  if (damage?.significant && damageCalls && damage.lossToFinish === null && damage.repairSeconds !== null && pit?.serviceSeconds != null) {
-    // Before the pace loss is known (two laps after the impact): how long the stop stands, from the game's estimate as
-    // the MFD is set (Sebring race 2026-11-25: 87 s known 10 s after the crash, the pits 3 minutes later, nothing said).
+  const repairStop = damageStop(strategy);
+  if (damage?.significant && damageCalls && damage.repairSeconds !== null && repairStop) {
+    const known = damagePercent(damage);
+    const what = known ? `${known.part === 'suspension' ? 'Suspension' : 'Body'} damage ${known.percent} percent.` : 'Damage.';
+    const stopCost = spokenSeconds(repairStop.seconds);
+    const amount = stopCost === null ? 'over 5 minutes' : `${stopCost} seconds`;
+    const cost = repairStop.extraStop ? `Stop costs ${amount}.` : `Repair ${amount}.`;
     // Keyed by the repair, which settles within seconds of the impact while the total creeps with the fuel.
-    call(`damage-stop-${spokenSeconds(damage.repairSeconds) ?? 'long'}`,
-      `Damage. Stop ${stopSeconds === null ? 'over 5 minutes' : `${stopSeconds} seconds`}.`, 2, 'damage');
-  }
-  if (damage?.significant && damageCalls && damage.lossToFinish !== null && damage.repairSeconds !== null) {
-    // LMU's repair estimate against our measured loss to the flag; staying out is said only when the repair alone costs more.
-    const what = damage.suspension ? 'Suspension damage' : 'Damage';
-    const verdict = damage.repairSeconds >= damage.lossToFinish ? ' Stay out.' : '';
-    const repair = spokenSeconds(damage.repairSeconds);
-    const cost = spokenSeconds(damage.lossToFinish);
-    call(`damage-${repair ?? 'long'}`,
-      `${what}. Repair ${repair === null ? 'over 5 minutes' : `${repair} seconds`}. Costs ${cost === null ? 'over 5 minutes' : `${cost} seconds`} to the flag.${verdict}`, 2, 'damage');
+    const repair = spokenSeconds(damage.repairSeconds) ?? 'long';
+    if (damage.lossToFinish !== null) {
+      // The stop against our measured loss to the flag.
+      const loss = spokenSeconds(damage.lossToFinish);
+      const verdict = repairStop.seconds >= damage.lossToFinish ? ' Stay out.' : '';
+      call(`damage-${repair}`, `${what} Costs ${loss === null ? 'over 5 minutes' : `${loss} seconds`} to the flag. ${cost}${verdict}`, 2, 'damage');
+    } else if (pit?.serviceSeconds != null && !(damage.suspension === 0 && damage.body === 0)) {
+      // Before the pace loss is known (three laps after the impact): how bad it is and what the stop costs (Sebring race
+      // 2026-11-25: 87 s known 10 s after the crash, the pits 3 minutes later, nothing said). The repair estimate can come
+      // before the damage reply, still all zero: the call waits for the percent (driver, 2026-12-30: "i was not going to
+      // do the whole race with a yellow suspension, but at 7%").
+      call(`damage-stop-${repair}`, `${what} ${cost}`, 2, 'damage');
+    }
   }
   if (mode === 'saving' && resource?.saving) {
     call(`saving-to-finish-${stop}`, `Save ${Math.max(1, Math.ceil(resource.saving.savePercent))} percent to finish.`, 3);

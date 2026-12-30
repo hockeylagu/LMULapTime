@@ -50,7 +50,7 @@ function DemoStrategyDriving({ snapshot, store, buffer, plan, volume }: { snapsh
   const cells = view.cells.map(cell => cell && { ...cell, ...plan.cells?.[cell.label] }) as typeof view.cells;
   const damage = snapshot.strategy?.damage?.significant ? snapshot.strategy.damage : null;
   return <>
-    {damage ? <LiveDamageRow damage={damage} lapsLeft={snapshot.lapsLeft?.laps ?? null} status={liveStatus(snapshot, 'live', true)} />
+    {damage && snapshot.strategy ? <LiveDamageRow damage={damage} strategy={snapshot.strategy} lapsLeft={snapshot.lapsLeft?.laps ?? null} status={liveStatus(snapshot, 'live', true)} />
       : <LiveSessionBar snapshot={snapshot} connection="live" />}
     <LiveRacePlan view={{ ...view, cells }} store={store} />
     <LivePracticeHistory laps={snapshot.recentLaps} best={snapshot.sessionBest} store={store} completedRows={damage ? 1 : 2} estimate />

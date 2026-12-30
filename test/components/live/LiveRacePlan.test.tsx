@@ -210,10 +210,13 @@ describe('race page with a plan', () => {
     send({ ...withRace({}, { damage }), sequence: 3, lapsLeft: { laps: 5, estimated: true } });
     const row = screen.getByTestId('live-damage-row');
     expect(row).toHaveTextContent('PACE LOSS · MEASURED+0.8s/lap');
-    expect(row).toHaveTextContent('SINCE IMPACT3LAPS');
+    expect(row).toHaveTextContent('SUSPENSION10%BODY 40%');
     expect(row).toHaveTextContent('TO FINISH · 5 LAPS+4.0s');
     expect(row).toHaveTextContent('REPAIR TIME · EST.30s');
     expect(row).toHaveTextContent('LIVE');
+    // No stop planned: the repair costs the whole stop.
+    send({ ...withRace({ finishReachable: true }, { damage, pit: { ...liveStrategy().pit!, serviceSeconds: 36, laneLossSeconds: 30 } }), sequence: 3, lapsLeft: { laps: 5, estimated: true } });
+    expect(row).toHaveTextContent('STOP COST · EST.66s');
     // The bar gives way; the plan stays, and the history keeps the latest lap.
     expect(screen.queryByTestId('live-personal-best')).not.toBeInTheDocument();
     expect(screen.getByTestId('live-race-plan')).toBe(plan);

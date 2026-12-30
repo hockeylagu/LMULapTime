@@ -1,22 +1,27 @@
-import type { LiveDamage } from '../../../../shared/types/liveStrategy.js';
+import type { LiveDamage, LiveStrategy } from '../../../../shared/types/liveStrategy.js';
+import { damageStop } from '../../../../shared/domain/live/radio/damageStop.js';
 import { UNKNOWN } from '../liveFormat.js';
 import { RACE_COLUMN, RACE_LEAD, RACE_ROW, UNRULED } from '../raceColumns.js';
 import { formatSigned } from '../../../utils/format/signedFormat.js';
-import { plural, pluralize } from '../../../utils/format/countFormat.js';
+import { pluralize } from '../../../utils/format/countFormat.js';
 
 const LABEL = 'mb-2 whitespace-nowrap text-[48px] font-semibold text-lmu-text-soft';
 const VALUE = 'whitespace-nowrap font-mono text-[88px] font-semibold leading-[1.1] tracking-[-0.025em]';
 const UNIT = 'ml-3 text-[48px] font-normal text-lmu-text-soft';
 
+/** A damage share as a percent; above 1 (the body after a big hit) its full scale is unknown. */
+const share = (value: number | null) => (value === null ? UNKNOWN : value > 1 ? '100+' : String(Math.round(value * 100)));
+
 /**
  * A red alert in the session bar's place while damage matters: the pace it costs (measured on the driver's own laps),
- * laps since the impact, the loss to the finish at that pace, and the repair time the game estimates, with the bar's
- * data status at its right end. Never a repair call: the driver weighs the two.
+ * how bad the suspension and body are, the loss to the finish at that pace, and what the repair costs: the whole stop, or
+ * the repair alone in a stop planned anyway (`damageStop`), with the bar's data status at its right end. Never a repair call: the driver weighs the two.
  */
-export function LiveDamageRow({ damage, lapsLeft, status }: {
-  damage: LiveDamage; lapsLeft: number | null; status: { label: string; className: string };
+export function LiveDamageRow({ damage, strategy, lapsLeft, status }: {
+  damage: LiveDamage; strategy: LiveStrategy; lapsLeft: number | null; status: { label: string; className: string };
 }) {
   const pace = damage.paceLossPerLap;
+  const stop = damageStop(strategy);
   return (
     <section
       aria-label="Damage impact"
@@ -31,10 +36,10 @@ export function LiveDamageRow({ damage, lapsLeft, status }: {
         </div>
       </div>
       <div className={`${RACE_COLUMN} ${UNRULED}`}>
-        <h2 className={LABEL}>SINCE IMPACT</h2>
+        <h2 className={LABEL}>SUSPENSION</h2>
         <div className={VALUE}>
-          {damage.lapsSinceImpact ?? UNKNOWN}
-          <span className={UNIT}>{plural(damage.lapsSinceImpact ?? 0, 'LAP', 'LAPS')}</span>
+          {share(damage.suspension)}%
+          <span className={UNIT}>BODY {share(damage.body)}%</span>
         </div>
       </div>
       <div className={`${RACE_COLUMN} ${UNRULED}`}>
@@ -45,9 +50,9 @@ export function LiveDamageRow({ damage, lapsLeft, status }: {
         </div>
       </div>
       <div className={`${RACE_COLUMN} ${UNRULED}`}>
-        <h2 className={LABEL}>REPAIR TIME · EST.</h2>
+        <h2 className={LABEL}>{stop?.extraStop ? 'STOP COST · EST.' : 'REPAIR TIME · EST.'}</h2>
         <div className={VALUE}>
-          {damage.repairSeconds === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : damage.repairSeconds}
+          {stop === null ? <span className="text-lmu-muted">{UNKNOWN}</span> : stop.seconds}
           <span className={UNIT}>s</span>
         </div>
       </div>

@@ -23,7 +23,7 @@ describe("the engineer's clip library", () => {
     for (const sentence of ['Front left puncture.', 'Yellow, Turn 10A.', 'Tertre Rouge clear.', 'Energy 0 percent.', 'New wet.', 'Save to pit on lap 200.',
       'Six GT3s behind.', 'Hyper Aston ahead.', '1 second.', '3 seconds.', 'P2 behind.', 'Three cars off both sides.', 'Car rejoining, careful.', 'Set 1.50.',
       'Set deployment 200.', 'Rejoin P60.', 'Behind the Genesis.', 'Ahead of the Hyper Porsche.', 'Behind the car.', 'Ahead of two GT3s.', 'Ahead of six cars.',
-      'Repair 125 seconds.', 'Costs 300 seconds to the flag.', 'Repair over 5 minutes.', 'No tyre change.', 'Fuel 46 litres.', 'Set energy 0.',
+      'Repair 125 seconds.', 'Stop costs 65 seconds.', 'Suspension damage 7 percent.', 'Body damage 100 percent.', 'Costs 300 seconds to the flag.', 'Repair over 5 minutes.', 'No tyre change.', 'Fuel 46 litres.', 'Set energy 0.',
       'Rain expected around lap 200.', 'Rain stopping around lap 1.', 'Track now slightly wet.', 'Track drying, now damp.', 'Track now dry.',
       'Box this lap for slicks.', 'Set new wets.', 'Set new hard.', 'Set new slicks.',
       'Formation lap.', 'Pit lane closed.', 'Green flag.', 'Practice.', 'Qualifying.', 'Pit lane open.', 'Ferrari behind.', 'Car behind.',

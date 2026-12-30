@@ -132,6 +132,13 @@ export const DEMO_SCENARIOS: readonly Scenario[] = [
     s.strategy!.damage = { wheel: null, body: 0.4, suspension: 0.1,
       partsDetached: false, impactLap: 9, lapsSinceImpact: 3, paceLossPerLap: 1.2, lossToFinish: 27.6, repairSeconds: 35, significant: true };
   }),
+  // Lap 1 at Road Atlanta (2026-12-30): a yellow suspension on the game's display, 7 % of damage, no stop planned.
+  scenario('damage-suspension', 'Alternative conditions and incidents', 'Damage · light suspension', s => {
+    Object.assign(s.strategy!.resource!.race!, { finishReachable: true, atFinish: 8 });
+    Object.assign(s.strategy!.pit!, { serviceSeconds: 36, laneLossSeconds: 30 });
+    s.strategy!.damage = { wheel: null, body: 0.01, suspension: 0.07,
+      partsDetached: false, impactLap: 1, lapsSinceImpact: 1, paceLossPerLap: null, lossToFinish: null, repairSeconds: 30, significant: true };
+  }),
   scenario('damage-flat', 'Alternative conditions and incidents', 'Damage · flat', s => {
     s.strategy!.damage = { wheel: { problem: 'flat', corner: 'FR' }, body: 0.4, suspension: 0.1,
       partsDetached: false, impactLap: 9, lapsSinceImpact: 3, paceLossPerLap: 1.2, lossToFinish: 27.6, repairSeconds: 35, significant: true };

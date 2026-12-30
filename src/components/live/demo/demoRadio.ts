@@ -27,9 +27,9 @@ export const DEMO_RADIO_CALLS: readonly DemoRadioGroup[] = [
   { group: 'Damage and penalties', calls: [
     call(1, 'Front right puncture. Box this lap.'),
     call(1, 'Rear left wheel lost. Box this lap.'),
-    call(2, 'Damage. Stop 85 seconds.'),
-    call(2, 'Damage. Repair 30 seconds. Costs 45 seconds to the flag.'),
-    call(2, 'Suspension damage. Repair 50 seconds. Costs 45 seconds to the flag. Stay out.'),
+    call(2, 'Suspension damage 28 percent. Stop costs 85 seconds.'),
+    call(2, 'Body damage 14 percent. Costs 45 seconds to the flag. Repair 30 seconds.'),
+    call(2, 'Suspension damage 7 percent. Costs 45 seconds to the flag. Stop costs 65 seconds. Stay out.'),
     call(1, 'Penalty pending.'),
     call(1, 'Penalty. No service on this stop.'),
   ] },
